@@ -20,10 +20,11 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const J = (p) => path.join(ROOT, p);
+// The PDF export of the MCP server: Chrome or Edge, leaving nothing in the temporary folder.
+const { findBrowser, printToPdf } = require(J('mcp/headless.js'));
 global.I18N = require(J('src/js/i18n.js'));
 global.MCA = require(J('src/js/engine.js'));
 global.Charts = require(J('src/js/charts.js'));
@@ -45,24 +46,23 @@ const outDir = path.resolve(ROOT, arg('--out', 'dist/reports'));
 fs.mkdirSync(outDir, { recursive: true });
 const slug = `${base.subject.address || 'property'} ${base.subject.municipality || ''}`
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
-const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find((p) => fs.existsSync(p));
+const chrome = findBrowser();
 
-for (const lang of langs) {
-  const state = JSON.parse(JSON.stringify(base));
-  state.meta.reportLang = lang;
-  const res = MCA.compute(state);
-  const fonts = Report.filterFontCss(['src/css/fonts.css', 'src/css/fonts-cjk.css'].map((f) => fs.readFileSync(J(f), 'utf8')).join('\n'), Report.usedFonts(state));
-  const css = fonts + '\n' + fs.readFileSync(J('src/css/report.css'), 'utf8') + '\n' + Report.brandCss(state);
-  const html = Report.documentHtml(Report.render(state, res), css, Report.documentTitle(state), lang, { autoFit: true });
-  const file = path.join(outDir, `${Report.fileTitle(lang)}_${slug}_${lang.toUpperCase()}.html`);
-  fs.writeFileSync(file, html, 'utf8');
-  console.log(`HTML ${lang}:`, path.relative(path.resolve(ROOT, '..'), file), Math.round(html.length / 1024) + ' KB · total', res.total);
-  if (args.includes('--pdf')) {
-    if (!chrome) throw new Error('Chrome/Edge not found');
-    const pdf = file.replace(/\.html$/, '.pdf');
-    execFileSync(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${path.join(process.env.TEMP || '/tmp', 'valesta-pdf')}`,
-      '--no-pdf-header-footer', '--virtual-time-budget=10000', `--print-to-pdf=${pdf}`, 'file:///' + file.replace(/\\/g, '/')], { stdio: 'ignore', timeout: 120000 });
-    console.log(`PDF  ${lang}:`, path.relative(path.resolve(ROOT, '..'), pdf), Math.round(fs.statSync(pdf).size / 1024) + ' KB');
+(async () => {
+  for (const lang of langs) {
+    const state = JSON.parse(JSON.stringify(base));
+    state.meta.reportLang = lang;
+    const res = MCA.compute(state);
+    const fonts = Report.filterFontCss(['src/css/fonts.css', 'src/css/fonts-cjk.css'].map((f) => fs.readFileSync(J(f), 'utf8')).join('\n'), Report.usedFonts(state));
+    const css = fonts + '\n' + fs.readFileSync(J('src/css/report.css'), 'utf8') + '\n' + Report.brandCss(state);
+    const html = Report.documentHtml(Report.render(state, res), css, Report.documentTitle(state), lang, { autoFit: true });
+    const file = path.join(outDir, `${Report.fileTitle(lang)}_${slug}_${lang.toUpperCase()}.html`);
+    fs.writeFileSync(file, html, 'utf8');
+    console.log(`HTML ${lang}:`, path.relative(path.resolve(ROOT, '..'), file), Math.round(html.length / 1024) + ' KB · total', res.total);
+    if (args.includes('--pdf')) {
+      if (!chrome) throw new Error('Chrome/Edge not found');
+      const pdf = await printToPdf(chrome, file, file.replace(/\.html$/, '.pdf'));
+      console.log(`PDF  ${lang}:`, path.relative(path.resolve(ROOT, '..'), pdf), Math.round(fs.statSync(pdf).size / 1024) + ' KB');
+    }
   }
-}
+})().catch((e) => { console.error(e); process.exitCode = 1; });

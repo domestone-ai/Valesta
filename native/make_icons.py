@@ -19,8 +19,11 @@ Then: npx @capacitor/assets generate --android --ios
 """
 import json
 import os
-import subprocess
-import tempfile
+import sys
+
+# The screenshots of build.py, which leave nothing in the temporary folder.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from build import screenshot  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "assets")
@@ -47,14 +50,7 @@ def chrome():
 
 
 def shot(name, html, size, transparent):
-    tmp = tempfile.mkdtemp(prefix="valesta-icon-")
-    page = os.path.join(tmp, "p.html")
-    open(page, "w", encoding="utf-8").write(f'<!doctype html><html><body style="margin:0;background:transparent">{html}</body></html>')
-    args = [chrome(), "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={os.path.join(tmp, 'prof')}", "--hide-scrollbars",
-            "--force-device-scale-factor=1", f"--window-size={size},{size}", f"--screenshot={os.path.join(OUT, name)}"]
-    if transparent:
-        args.append("--default-background-color=00000000")
-    subprocess.run(args + ["file:///" + page.replace("\\", "/")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    screenshot(chrome(), html, os.path.join(OUT, name), size, transparent, timeout=120)
 
 
 def main():

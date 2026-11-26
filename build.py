@@ -26,6 +26,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -165,6 +166,103 @@ def find_chrome():
     return None
 
 
+# On Windows Edge relaunches itself when it runs with a compatibility layer, and Chromium when it is started from an
+# elevated process: the process started here then ends at once, before the image exists, and the browser that takes it
+# runs on out of reach, with its profile. In a new profile the browser would also download components.
+HEADLESS = ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--edge-skip-compat-layer-relaunch",
+            "--do-not-de-elevate", "--disable-component-update", "--disable-background-networking"]
+
+
+def kill_tree(pid):
+    """Ends a process and its child processes at once."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
+def kill_users(folder):
+    """Ends the processes whose command line names the folder: a browser that has it as its profile, and its child processes."""
+    name = os.path.basename(folder)
+    if os.name == "nt":
+        # the name goes in through the environment, so that PowerShell does not find its own command line
+        cmd = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_Process -Filter "
+               "\"CommandLine LIKE '%$($env:VALESTA_FOLDER)%'\" | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }"]
+    else:
+        cmd = ["ps", "-eo", "pid=,args="]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=30, env={**os.environ, "VALESTA_FOLDER": name}).stdout
+    except (OSError, subprocess.SubprocessError):
+        return
+    for line in out.splitlines():
+        m = re.match(r"\s*(\d+)\s+(.*)", line)
+        if m and name in m.group(2) and int(m.group(1)) != os.getpid():
+            kill_tree(int(m.group(1)))
+
+
+def remove_dir(folder):
+    """Removes a temporary folder, trying again while Windows keeps the files of a process that has just ended locked; a
+    process that still holds one of its files is ended first."""
+    error = None
+    for seconds in (3, 10):
+        end = time.monotonic() + seconds
+        while True:
+            try:
+                shutil.rmtree(folder)
+            except OSError as e:
+                error = e
+            if not os.path.exists(folder):
+                return
+            if time.monotonic() >= end:
+                break
+            time.sleep(0.1)
+        if seconds == 3:
+            kill_users(folder)
+    print(f"could not remove {folder}: {error}", file=sys.stderr)
+
+
+def screenshot(browser, body, out, size, transparent=False, timeout=90):
+    """Renders an HTML body into a PNG image of size x size pixels with a headless browser. The browser has a folder of its
+    own in the temporary folder, for its profile, its temporary files and the image, removed when it has ended; one that
+    does not end in time is ended with its child processes. Fails (RuntimeError) when no image comes out; out is then left
+    as it was."""
+    tmp = tempfile.mkdtemp(prefix="valesta-icons-")
+    ok = False
+    try:
+        page = os.path.join(tmp, "page.html")
+        write(page, f'<!doctype html><html><body style="margin:0;background:transparent">{body}</body></html>')
+        shot = os.path.join(tmp, "shot.png")
+        args = [browser, *HEADLESS, f"--user-data-dir={os.path.join(tmp, 'profile')}", "--hide-scrollbars", "--force-device-scale-factor=1",
+                f"--window-size={size},{size}", f"--screenshot={shot}"]
+        if transparent:
+            args.append("--default-background-color=00000000")
+        args.append("file:///" + page.replace("\\", "/"))
+        # the temporary folder of the browser, where one that is ended leaves files (Edge: .ses, cv_debug.log, Importer_0_4)
+        temp = os.path.join(tmp, "temp")
+        os.mkdir(temp)
+        proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, "TEMP": temp, "TMP": temp, "TMPDIR": temp})
+        try:
+            code = proc.wait(timeout)
+        except subprocess.TimeoutExpired:
+            kill_tree(proc.pid)
+            try:
+                proc.wait(10)
+            except subprocess.TimeoutExpired:
+                pass
+            raise RuntimeError(f"{os.path.basename(out)}: the browser did not take the screenshot in {timeout} s") from None
+        if not os.path.isfile(shot):
+            raise RuntimeError(f"{os.path.basename(out)}: the browser ended (exit code {code}) without taking the screenshot")
+        shutil.copyfile(shot, out)
+        ok = True
+    finally:
+        if not ok:
+            kill_users(tmp)  # a browser that has not ended, or that relaunched itself, still uses the folder
+        remove_dir(tmp)
+
+
 def icons(web):
     """PNG icons rendered from the SVG mark with headless Chrome (kept if Chrome is missing)."""
     out = os.path.join(web, "icons")
@@ -176,18 +274,12 @@ def icons(web):
     chrome = find_chrome()
     if not chrome:
         return "icons skipped (Chrome/Edge not found)"
-    tmp = tempfile.mkdtemp(prefix="valesta-icons-")
     jobs = [("icon-192.png", ICON_ROUND, 192, True), ("icon-512.png", ICON_ROUND, 512, True), ("maskable-512.png", ICON_FULL, 512, False), ("apple-touch-icon.png", ICON_FULL, 180, False)]
     for name, svg, size, transparent in jobs:
-        page = os.path.join(tmp, name + ".html")
-        write(page, f'<!doctype html><html><body style="margin:0;background:transparent">{svg.replace("<svg ", f"<svg width={chr(34)}{size}{chr(34)} height={chr(34)}{size}{chr(34)} style={chr(34)}display:block{chr(34)} ", 1)}</body></html>')
-        args = [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", f"--user-data-dir={os.path.join(tmp, 'profile')}",
-                "--hide-scrollbars", "--force-device-scale-factor=1", f"--window-size={size},{size}", f"--screenshot={os.path.join(out, name)}"]
-        if transparent:
-            args.append("--default-background-color=00000000")
-        args.append("file:///" + page.replace("\\", "/"))
-        subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
-    shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            screenshot(chrome, svg.replace("<svg ", f'<svg width="{size}" height="{size}" style="display:block" ', 1), os.path.join(out, name), size, transparent)
+        except RuntimeError as e:
+            sys.exit(f"icons not rendered: {e}")
     open(stamp, "w").write(digest)
     return "icons rendered"
 
@@ -236,8 +328,8 @@ def mcp():
         shutil.copyfile(f, os.path.join(lib, "lang", os.path.basename(f)))
     for f in ["fonts.css", "fonts-cjk.css", "report.css"]:
         shutil.copyfile(os.path.join(ROOT, "src", "css", f), os.path.join(lib, f))
-    shutil.copyfile(os.path.join(ROOT, "mcp", "valesta-mcp.js"), os.path.join(dest, "valesta-mcp.js"))
-    shutil.copyfile(os.path.join(ROOT, "mcp", "README.md"), os.path.join(dest, "README.md"))
+    for f in ["valesta-mcp.js", "headless.js", "README.md"]:
+        shutil.copyfile(os.path.join(ROOT, "mcp", f), os.path.join(dest, f))
     os.makedirs(os.path.join(dest, "brand"), exist_ok=True)   # Valesta logo for the neutral profile (brand files, see brand/README.md)
     for f in ["valesta-logo.svg", "valesta-logo-reverse.svg", "README.md"]:
         shutil.copyfile(os.path.join(BRAND, f), os.path.join(dest, "brand", f))
@@ -273,7 +365,7 @@ def check(paths):
 
 
 def main():
-    js = [f for k, rel in PARTS.items() if k.endswith("_JS") for f in part_files(rel)] + [os.path.join(ROOT, "mcp", "valesta-mcp.js")]
+    js = [f for k, rel in PARTS.items() if k.endswith("_JS") for f in part_files(rel)] + [os.path.join(ROOT, "mcp", f) for f in ("valesta-mcp.js", "headless.js")]
     status = check(js)
     html = assemble()
     write(os.path.join(OUT, "Valesta.html"), html)

@@ -109,6 +109,7 @@ function install() {
   for (const f of fs.readdirSync(path.join(JS, 'lang'))) fs.copyFileSync(path.join(JS, 'lang', f), path.join(lib, 'lang', f));
   for (const f of ['fonts.css', 'fonts-cjk.css', 'report.css']) fs.copyFileSync(path.join(__dirname, '..', 'src', 'css', f), path.join(lib, f));
   fs.copyFileSync(SERVER, path.join(root, 'mcp', 'valesta-mcp.js'));
+  fs.copyFileSync(path.join(__dirname, '..', 'mcp', 'headless.js'), path.join(root, 'mcp', 'headless.js'));
   return root;
 }
 async function listProjects(root) {

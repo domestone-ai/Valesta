@@ -29,7 +29,8 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const readline = require('readline');
-const { execFile, spawn } = require('child_process');
+const { spawn } = require('child_process');
+const { findBrowser, printToPdf } = require('./headless.js');
 
 const HERE = __dirname;
 const LIB = fs.existsSync(path.join(HERE, 'lib', 'engine.js')) ? path.join(HERE, 'lib') : path.join(HERE, '..', 'src', 'js');
@@ -126,18 +127,6 @@ const reportDir = (folder) => {
 };
 
 // ---------- report export ----------
-function findChrome() {
-  const env = process.env;
-  const list = [env.CHROME_PATH,
-    path.join(env.ProgramFiles || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe'),
-    path.join(env['ProgramFiles(x86)'] || 'C:/Program Files (x86)', 'Google/Chrome/Application/chrome.exe'),
-    path.join(env.LOCALAPPDATA || '', 'Google/Chrome/Application/chrome.exe'),
-    path.join(env['ProgramFiles(x86)'] || 'C:/Program Files (x86)', 'Microsoft/Edge/Application/msedge.exe'),
-    path.join(env.ProgramFiles || 'C:/Program Files', 'Microsoft/Edge/Application/msedge.exe'),
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge'];
-  return list.find((p) => p && fs.existsSync(p)) || null;
-}
 async function nodeDataUrl(url) {
   if (typeof fetch !== 'function') return null;
   const r = await fetch(url, { headers: { 'User-Agent': `Valesta/${VERSION} (property valuation tool)` } });
@@ -163,13 +152,9 @@ async function exportReport(args) {
   fs.writeFileSync(file, html, 'utf8');
   const out = { html: file, value: res.total, pages: (html.match(/<section class="page/g) || []).length };
   if (args.format === 'pdf' || args.format === 'both') {
-    const chrome = findChrome();
+    const chrome = findBrowser();
     if (!chrome) { out.pdf_error = 'Chrome or Edge not found (set CHROME_PATH)'; return out; }
-    const pdf = file.replace(/\.html$/, '.pdf');
-    await new Promise((resolve, reject) => execFile(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-      `--user-data-dir=${path.join(require('os').tmpdir(), 'valesta-pdf')}`, '--no-pdf-header-footer', '--virtual-time-budget=10000', `--print-to-pdf=${pdf}`,
-      'file:///' + file.replace(/\\/g, '/')], { timeout: 120000 }, (err) => (err ? reject(err) : resolve())));
-    out.pdf = pdf;
+    out.pdf = await printToPdf(chrome, file, file.replace(/\.html$/, '.pdf'));
   }
   return out;
 }
