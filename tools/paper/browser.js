@@ -16,11 +16,13 @@
  */
 // Drives a headless Chromium browser (Edge or Chrome) over the DevTools protocol, with no dependency: prints a page to
 // a tagged PDF with bookmarks, takes screenshots and evaluates scripts. Node.js 22 or later (fetch and WebSocket).
+// Each run has a profile folder of its own in the temporary folder and leaves nothing behind: the browser is closed over
+// DevTools, ended with its child processes when it does not close, and its profile is removed.
 'use strict';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, spawnSync, execFileSync } = require('child_process');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -39,40 +41,148 @@ function findBrowser() {
 
 const fileUrl = (p) => 'file:///' + path.resolve(p).replace(/\\/g, '/').replace(/^\/+/, '');
 
-// withBrowser(async (page) => …): page.open(url), page.print(pdfOptions), page.shot(png, opts), page.eval(expr), page.send(method, params)
-async function withBrowser(fn) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-paper-'));
-  const proc = spawn(findBrowser(), ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-    '--hide-scrollbars', '--force-color-profile=srgb', `--user-data-dir=${dir}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' });
-  let ws;
+// On Windows Edge relaunches itself when it runs with a compatibility layer, and Chromium when it is started from an
+// elevated process: the process started here then ends at once, and the browser that does the work runs on out of its
+// reach, with the profile. In a new profile Edge would also download about 0.5 GB of components.
+const SWITCHES = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+  '--hide-scrollbars', '--force-color-profile=srgb', '--edge-skip-compat-layer-relaunch', '--do-not-de-elevate',
+  '--disable-component-update', '--disable-background-networking'];
+
+// Temporary folders of the paper tools: valesta-paper-[<kind>-]<pid>-XXXXXX. The process id in the name lets a later run
+// remove the folders of a run that was killed before it could clean up.
+const TEMP_NAME = /^valesta-paper-(?:[a-z]+-)?(\d+)-[A-Za-z0-9]{6}$/;
+const tempDir = (kind) => fs.mkdtempSync(path.join(os.tmpdir(), `valesta-paper-${kind ? `${kind}-` : ''}${process.pid}-`));
+
+const running = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+
+// Ends a process and its child processes at once.
+function killTree(pid) {
+  if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+  else try { process.kill(pid, 'SIGKILL'); } catch (e) { /* ended */ }
+}
+
+// Ends the processes whose command line names the folder: those of a browser that has it as its profile.
+function killUsers(dir) {
+  const name = path.basename(dir);
+  let out;
   try {
-    let port;
-    for (let t = 0; t < 200 && !port; t++) {
-      const f = path.join(dir, 'DevToolsActivePort');
-      try { if (fs.existsSync(f)) port = +fs.readFileSync(f, 'utf8').split('\n')[0]; } catch (e) { /* still being written */ }
-      if (!port) await sleep(100);
+    out = process.platform === 'win32'
+      // the name goes in through the environment, so that PowerShell does not find its own command line
+      ? execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process -Filter '
+        + "\"CommandLine LIKE '%$($env:VALESTA_FOLDER)%'\" | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }"],
+      { encoding: 'utf8', windowsHide: true, timeout: 30000, env: { ...process.env, VALESTA_FOLDER: name } })
+      : execFileSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8', timeout: 30000 });
+  } catch (e) { return; }
+  for (const m of out.split(/\r?\n/).map((l) => /^\s*(\d+)\s+(.*)$/.exec(l))) if (m && m[2].includes(name) && +m[1] !== process.pid) killTree(+m[1]);
+}
+
+// Removes a folder, trying again while Windows keeps the files of a process that has just ended locked.
+async function tryRemove(dir, ms) {
+  for (const end = Date.now() + ms; ;) {
+    try { await fs.promises.rm(dir, { recursive: true, force: true }); return true; } catch (e) { if (Date.now() >= end) return false; }
+    await sleep(100);
+  }
+}
+
+// Removes a temporary folder of the paper tools; a process that still holds one of its files is ended first.
+async function removeDir(dir) {
+  if (await tryRemove(dir, 3000)) return;
+  killUsers(dir);
+  if (!(await tryRemove(dir, 10000))) console.warn(`could not remove ${dir}: a process still uses it`);
+}
+
+// The folders of runs that ended before they could clean up: their process has ended and, on Windows, their browser too
+// (a child process ends with Node). Folders of runs still going on are left alone.
+async function sweep() {
+  let names;
+  try { names = fs.readdirSync(os.tmpdir()); } catch (e) { return; }
+  for (const n of names) {
+    const m = TEMP_NAME.exec(n);
+    if (m && +m[1] !== process.pid && !running(+m[1])) await removeDir(path.join(os.tmpdir(), n));
+  }
+}
+
+// A DevTools connection: send(method, params, ms) gives the answer, or fails when the browser does not answer within ms
+// or closes the connection; the events wait in a list.
+async function connect(url) {
+  const ws = new WebSocket(url);
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`no DevTools connection to ${url}`)), 10000);
+    ws.onopen = () => { clearTimeout(timer); resolve(); };
+    ws.onerror = () => { clearTimeout(timer); reject(new Error(`no DevTools connection to ${url}`)); };
+  });
+  let id = 0;
+  let closed = '';
+  const pending = new Map();
+  const events = [];
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id === undefined) { events.push(d); return; }
+    const call = pending.get(d.id);
+    if (!call) return;   // the answer to a call that has timed out
+    pending.delete(d.id);
+    clearTimeout(call.timer);
+    if (d.error) call.reject(new Error(`${call.method}: ${d.error.message}`)); else call.resolve(d.result);
+  };
+  ws.onclose = () => {
+    closed = 'the browser closed the DevTools connection';
+    for (const call of pending.values()) { clearTimeout(call.timer); call.reject(new Error(`${call.method}: ${closed}`)); }
+    pending.clear();
+  };
+  const send = (method, params = {}, ms = 60000) => new Promise((resolve, reject) => {
+    if (closed) { reject(new Error(`${method}: ${closed}`)); return; }
+    const i = ++id;
+    const timer = setTimeout(() => { pending.delete(i); reject(new Error(`${method}: no answer from the browser in ${ms / 1000} s`)); }, ms);
+    pending.set(i, { method, resolve, reject, timer });
+    ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  return { send, events, close: () => { try { ws.close(); } catch (e) { /* closed */ } } };
+}
+
+const ended = (proc) => !proc.pid || proc.exitCode !== null || proc.signalCode !== null;
+
+// Ends the browser and removes its profile. Asked over DevTools, the browser closes with its child processes whichever
+// process it is; one that does not close in time is ended with its child processes.
+async function shutdown(proc, browser, dir) {
+  if (browser) {
+    await browser.send('Browser.close', {}, 5000).catch(() => { /* it may close the connection before it answers */ });
+    browser.close();
+    for (const end = Date.now() + 5000; !ended(proc) && Date.now() < end;) await sleep(50);
+  }
+  if (!ended(proc)) killTree(proc.pid);
+  await removeDir(dir);
+}
+
+// withBrowser(async (page) => …): page.open(url), page.print(pdfOptions), page.shot(png, opts), page.eval(expr),
+// page.send(method, params, ms). When it settles, the browser has ended and its profile folder is gone.
+async function withBrowser(fn) {
+  await sweep();
+  const exe = findBrowser();
+  const dir = tempDir();
+  const proc = spawn(exe, [...SWITCHES, `--user-data-dir=${dir}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' });
+  let failed = null;
+  proc.on('error', (e) => { failed = e; });
+  let browser;
+  let conn;
+  try {
+    // the browser writes its DevTools port and the path of its own endpoint into the profile
+    let active;
+    for (let t = 0; t < 200 && !active; t++) {
+      if (failed) throw failed;
+      try { const [port, endpoint] = fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n'); if (endpoint && endpoint.trim()) active = { port: +port, endpoint: endpoint.trim() }; } catch (e) { /* not written yet */ }
+      if (!active) await sleep(100);
     }
-    if (!port) throw new Error('the browser did not open its DevTools port');
+    if (!active) throw new Error('the browser did not open its DevTools port');
+    browser = await connect(`ws://127.0.0.1:${active.port}${active.endpoint}`);
     let target;
     for (let t = 0; t < 50 && !target; t++) {
-      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      const list = await (await fetch(`http://127.0.0.1:${active.port}/json/list`)).json();
       target = list.find((x) => x.type === 'page');
       if (!target) await sleep(100);
     }
-    ws = new WebSocket(target.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
-    let id = 0;
-    const pending = new Map();
-    const events = [];
-    ws.onmessage = (m) => {
-      const d = JSON.parse(m.data);
-      if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); } else events.push(d);
-    };
-    const send = (method, params = {}) => new Promise((resolve, reject) => {
-      const i = ++id;
-      pending.set(i, (d) => (d.error ? reject(new Error(`${method}: ${d.error.message}`)) : resolve(d.result)));
-      ws.send(JSON.stringify({ id: i, method, params }));
-    });
+    if (!target) throw new Error('the browser has no page');
+    conn = await connect(target.webSocketDebuggerUrl);
+    const { send, events } = conn;
     const waitEvent = async (name, ms = 30000) => {
       for (let t = 0; t < ms / 25; t++) {
         const k = events.findIndex((e) => e.method === name);
@@ -115,11 +225,9 @@ async function withBrowser(fn) {
     };
     return await fn(page);
   } finally {
-    try { if (ws) ws.close(); } catch (e) { /* closed */ }
-    proc.kill();
-    await sleep(400);
-    try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* the browser may still hold a file */ }
+    if (conn) conn.close();
+    await shutdown(proc, browser, dir);
   }
 }
 
-module.exports = { withBrowser, fileUrl, findBrowser };
+module.exports = { withBrowser, fileUrl, findBrowser, tempDir, removeDir };

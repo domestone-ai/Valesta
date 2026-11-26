@@ -260,7 +260,7 @@ function headings(md, lang) {
 // Chromium builds the bookmarks from the laid-out lines of each heading, and joins wrapped lines without a space: the
 // bookmarks are matched to the headings by order (their letters must agree) and then given the exact titles.
 async function printPdf(md, lang, out) {
-  const { withBrowser } = require('./browser.js');
+  const { withBrowser, tempDir, removeDir } = require('./browser.js');
   const { readPdf, outline, setOutlineTitles } = require('./pdf.js');
   const want = headings(md, lang);
   const letters = (s) => s.toLowerCase().replace(/[’ʼ]/g, "'").replace(/[\s ]+/g, '');
@@ -270,7 +270,7 @@ async function printPdf(md, lang, out) {
     marks.forEach((b, k) => { if (letters(b.title) !== letters(want[k])) throw new Error(`bookmark ${k + 1} "${b.title}" is not "${want[k]}"`); });
     return Object.fromEntries(want.map((t, k) => [t, marks[k].page]));
   };
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-paper-print-'));
+  const tmp = tempDir('print');
   try {
     return await withBrowser(async (page) => {
       const first = path.join(tmp, `pass1.${lang}.html`);
@@ -292,7 +292,7 @@ async function printPdf(md, lang, out) {
       return { pages: readPdf(fixed).pages.length, bookmarks: check.length };
     });
   } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    await removeDir(tmp);
   }
 }
 

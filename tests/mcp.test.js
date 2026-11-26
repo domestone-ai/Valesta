@@ -25,6 +25,8 @@ const { spawn } = require('child_process');
 
 const SERVER = path.join(__dirname, '..', 'mcp', 'valesta-mcp.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-mcp-'));
+// The folder goes when the tests are over; a server that has just been ended may hold one of its files for a moment.
+test.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
 
 function startStdio(extra) {
   const proj = path.join(tmp, `p${Date.now()}${Math.random().toString(36).slice(2, 6)}.json`);
