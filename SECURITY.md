@@ -23,9 +23,10 @@ We release security fixes for the latest version only.
 
 **In scope**: the code in this repository:
 
-- the web app (single file and progressive web app) and its installation page (`src/install`);
+- the web app (single file and progressive web app), its installation page (`src/install`) and its privacy policy
+  (`src/privacy`);
 - Valesta for Windows (`desktop/`), with the small server for the phone;
-- the link between a phone and a computer (`src/js/link.js`, `wire.js`, `sealed.js`);
+- the link between a phone and a computer (`src/js/link.js`, `wire.js`, `sealed.js`, `gcm.js`);
 - Valesta for Android (`native/android`) and for iPhone and iPad (`native/ios`);
 - the MCP server (`mcp/`);
 - the build tools.

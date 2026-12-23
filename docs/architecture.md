@@ -42,7 +42,7 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 | | `method.js` | The facts of the method applied in one valuation, for the report and the method panel |
 | | `review.js` | Quality checks and the quality score (0–100, grade A–E), without AI |
 | | `workflow.js` | The four phases, their steps, the status of each step and the commands of the command bar |
-| | `appcore.js` | Number parsing, data paths, suggestions, validation and migration of projects, a new valuation, safe persistence |
+| | `appcore.js` | Number parsing, data paths, suggestions, validation, migration of the valuations of earlier versions, a new valuation, safe persistence |
 | Data and rules (pure) | `taxonomy.js` | Property types, purposes, approaches and the 19 country packs |
 | | `rooms.js` | The rooms of a property and the places of a site visit: names in 17 languages, measures, names and order of the photos |
 | | `checks.js` | Document checks and the wording of what the valuer verified |
@@ -83,7 +83,8 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 
 The styles are in `src/css/`: `app.css` (interface and design tokens), `report.css` (A4 pages), `fonts.css` and
 `fonts-cjk.css` (embedded fonts). The installation page is in `src/install/`: `page.html`, `page.css`, `page.js`,
-`texts.js` (17 languages) and `device.js` (which device opens the page).
+`texts.js` (17 languages) and `device.js` (which device opens the page). The privacy policy is in `src/privacy/page.html`, in
+English and in Italian.
 
 <p align="center">
   <picture>
@@ -128,7 +129,8 @@ which it was written. The words of the examples exist in all the languages (`I18
 4. It writes `dist/Valesta.html`.
 5. It writes `dist/Web/`: the same page, a web app manifest, a service worker and the icons.
 6. It writes `dist/Web/install/`: the installation page, with the links to the files of this version.
-7. It writes `dist/mcp/`: the server, the modules that it needs and a `package.json`.
+7. It writes `dist/Web/privacy/`: the privacy policy, with its drawing.
+8. It writes `dist/mcp/`: the server, the modules that it needs and a `package.json`.
 
 ## Platforms
 
@@ -217,7 +219,8 @@ administrator first.
 - **New version.** The service worker keeps one version of the app in its cache. When a new version is ready, a message offers
   to load it. Before that, the app saves the open valuation.
 
-The installation page (`install/`) is always read from the network: its links lead to the files of the last version.
+The installation page (`install/`) and the privacy policy (`privacy/`) are always read from the network. The links of the first
+lead to the files of the last version, and the second says what is true now.
 
 ## The web app and the MCP server
 

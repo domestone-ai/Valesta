@@ -23,9 +23,10 @@ Pubblichiamo le correzioni di sicurezza solo per l'ultima versione.
 
 **È compreso** il codice di questo repository:
 
-- la web app (file unico e app web da installare) e la sua pagina di installazione (`src/install`);
+- la web app (file unico e app web da installare), la sua pagina di installazione (`src/install`) e la sua informativa sulla
+  privacy (`src/privacy`);
 - Valesta per Windows (`desktop/`), con il piccolo server per il telefono;
-- il collegamento tra telefono e computer (`src/js/link.js`, `wire.js`, `sealed.js`);
+- il collegamento tra telefono e computer (`src/js/link.js`, `wire.js`, `sealed.js`, `gcm.js`);
 - Valesta per Android (`native/android`) e per iPhone e iPad (`native/ios`);
 - il server MCP (`mcp/`);
 - gli strumenti di compilazione.
