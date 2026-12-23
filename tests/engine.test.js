@@ -476,3 +476,118 @@ test('the balconies and the annexes among the rooms are not usable area', () => 
   const of = (subject) => MCA.suggestRatings(Object.assign({}, s.subject, { terraceM2: null, galleryM2: null, gardenM2: null }, subject), comp({ terraceM2: 0, gardenM2: 0 }), s.settings).terr;
   assert.deepEqual([of({ rooms: [] }), of({ rooms })], [0, 1]);
 });
+
+test('a factor is known when both sides have its data, or when the valuer decided it', () => {
+  const s = baseState();
+  Object.assign(s.subject, { energyCert: 'D' });
+  const bare = { id: 'X', price: 200000, areaBuilt: 113, source: 'portal', date: '2026-11-22' };
+  const known = (c, subject) => MCA.compute(Object.assign({}, s, { subject: Object.assign({}, s.subject, subject), comparables: [Object.assign({}, bare, c)] })).comps[0].factors.filter((f) => f.known).map((f) => f.id);
+  assert.deepEqual(known({}), ['size'], 'price and area only');
+  assert.deepEqual(known({ address: 'Via di prova, 1' }), ['loc', 'size']);
+  assert.deepEqual(known({ zone: 'Centro' }), ['loc', 'size']);
+  assert.deepEqual(known({ lat: 44.6, lon: 10.9 }), ['loc', 'size']);
+  assert.deepEqual(known({ municipality: 'Modena' }), ['size'], 'the town says nothing on the place');
+  assert.deepEqual(known({ floor: 2 }), ['size', 'floor']);
+  assert.deepEqual(known({ floor: 0 }), ['size', 'floor', 'lift'], 'a ground floor needs no lift');
+  assert.deepEqual(known({ elevator: false }), ['size', 'lift']);
+  assert.deepEqual(known({ elevator: true }, { elevator: null }), ['size'], 'nobody said it for the property');
+  assert.deepEqual(known({ yearBuilt: 1980 }), ['size', 'age']);
+  assert.deepEqual(known({ newBuild: true }), ['size', 'age']);
+  assert.deepEqual(known({ condition: 'buen_estado' }), ['size', 'cond']);
+  assert.deepEqual(known({ bedrooms: 3 }), ['size', 'dist']);
+  assert.deepEqual(known({ bathrooms: 1 }), ['size'], 'the layout is compared from the bedrooms');
+  assert.deepEqual(known({ orientation: 'S' }), ['size', 'orient']);
+  assert.deepEqual(known({ terraceM2: 0 }), ['size', 'terr'], 'no balcony is a datum');
+  assert.deepEqual(known({ ac: false }), ['size', 'clim']);
+  assert.deepEqual(known({ pool: false }), ['size', 'common']);
+  assert.deepEqual(known({ energyCert: 'E' }), ['size', 'energy']);
+  assert.deepEqual(known({ price: null, areaBuilt: null }), []);
+  // A decision of the valuer: a level, a coefficient, a reason, or "the same" set by hand.
+  assert.deepEqual(known({ ratings: { cond: 1 } }), ['size', 'cond']);
+  assert.deepEqual(known({ kOverride: { orient: 1.02 } }), ['size', 'orient']);
+  assert.deepEqual(known({ ratingNotes: { loc: { it: 'Stessa via.' } } }), ['loc', 'size']);
+  assert.deepEqual(known({ ratingNotes: { loc: { it: '  ' } } }), ['size']);
+  const follow = Object.fromEntries(MCA.FACTORS.map((f) => [f.id, true]));
+  delete follow.loc;
+  assert.deepEqual(known({ follow }), ['size'], 'the location is always of the valuer: "=" is its beginning, not a decision');
+  delete follow.common;
+  assert.deepEqual(known({ follow }), ['size', 'common']);
+});
+
+test('the result names the factors that the valuer decided', () => {
+  const s = baseState();
+  const own = (c) => MCA.compute(Object.assign({}, s, { comparables: [Object.assign({ id: 'X', price: 200000, areaBuilt: 88, condition: 'buen_estado', ratings: { size: -2, cond: 1 } }, c)] })).comps[0].factors.filter((f) => f.own).map((f) => f.id);
+  assert.deepEqual(own({}), [], 'the levels that the data give');
+  assert.deepEqual(own({ ratings: { size: -2, cond: 2, loc: 1 } }), ['loc', 'cond']);
+  assert.deepEqual(own({ ratingNotes: { cond: 'Bagno rifatto.' } }), ['cond']);
+  assert.deepEqual(own({ kOverride: { lift: 1.1 } }), ['lift']);
+});
+
+test('the reliability is high only when at least half of the factors are compared', () => {
+  const s = baseState();
+  const six = (c) => MCA.compute(Object.assign({}, s, { comparables: [0, 1, 2, 3, 4, 5].map((i) => Object.assign({ id: `T${i}`, price: 200000 + i * 1000, areaBuilt: 113, source: 'portal', date: '2026-11-22' }, typeof c === 'function' ? c(i) : c)) }));
+  const few = six({});
+  assert.equal(few.informed, 1);
+  assert.ok(few.stats.cv < 0.02);
+  assert.equal(few.quality, 'media', 'six prices alone are no proof, however near to each other');
+  const five = { floor: 3, elevator: true, yearBuilt: 1999, condition: 'muy_bueno' };
+  assert.equal(six(five).informed, 5);
+  assert.equal(six(five).quality, 'media');
+  const full = six(Object.assign({ zone: 'Centro' }, five));
+  assert.equal(full.informed, 6);
+  assert.equal(full.quality, 'alta');
+  assert.equal(full.total, few.total, 'the value is the same');
+  assert.deepEqual([full.rangeLow, full.rangeHigh], [few.rangeLow, few.rangeHigh]);
+  assert.equal(six((i) => (i < 3 ? Object.assign({ zone: 'Centro' }, five) : {})).informed, 3.5, 'the mean of the comparables in the calculation');
+  // A reference that is not used does not count, and without comparables there is nothing to say.
+  const one = six((i) => (i ? { include: false } : Object.assign({ zone: 'Centro' }, five)));
+  assert.equal(one.informed, 6);
+  assert.equal(six({ include: false }).informed, null);
+});
+
+test('a kind of property is compared on the factors that it has', () => {
+  const s = baseState();
+  const bare = { id: 'X', price: 200000, areaBuilt: 113, zone: 'Centro', source: 'portal', date: '2026-11-22' };
+  const fit = (code, c) => MCA.compute(Object.assign({}, s, { subject: Object.assign({}, s.subject, { propertyType: { code } }), comparables: [Object.assign({}, bare, c)] })).relevant;
+  const all = MCA.FACTORS.map((f) => f.id);
+  assert.deepEqual(fit(''), all);
+  assert.deepEqual(fit('RES.APARTMENT'), all);
+  assert.deepEqual(fit('HOS.HOTEL'), all);
+  assert.deepEqual(fit('RES.VILLA'), all.filter((x) => !['floor', 'lift'].includes(x)), 'a house has no floor of its own and no lift of the building');
+  assert.deepEqual(fit('OFF.OFFICE_UNIT'), all.filter((x) => !['dist', 'common'].includes(x)));
+  assert.deepEqual(fit('IND.WAREHOUSE'), fit('OFF.OFFICE_UNIT'));
+  assert.deepEqual(fit('ACC.GARAGE'), ['loc', 'size', 'floor', 'lift', 'age', 'cond']);
+  assert.deepEqual(fit('LND.BUILDABLE_RESIDENTIAL'), ['loc', 'size', 'orient']);
+  // What the valuer decided to compare stays, and so does what the data of both give.
+  assert.deepEqual(fit('LND.BUILDABLE_RESIDENTIAL', { ratings: { common: 1 } }), ['loc', 'size', 'orient', 'common']);
+  assert.deepEqual(fit('RES.VILLA', { floor: 2 }), all.filter((x) => x !== 'lift'));
+  // The half is of these: six plots with their place and their area are enough, as before.
+  const six = [0, 1, 2, 3, 4, 5].map((i) => Object.assign({}, bare, { id: `T${i}`, price: 200000 + i * 1000 }));
+  const of = (code) => MCA.compute(Object.assign({}, s, { subject: Object.assign({}, s.subject, { propertyType: { code } }), comparables: six }));
+  assert.deepEqual([of('LND.AGRICULTURAL').quality, of('LND.AGRICULTURAL').informed], ['alta', 2]);
+  assert.equal(of('RES.APARTMENT').quality, 'media');
+});
+
+test('a level that the data give has its data, and the simulation finds the same value', () => {
+  const rnd = MCA.util.mulberry32(7);
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const side = () => ({ floor: pick([null, -1, 0, 1, 2, 5]), elevator: pick([null, true, false]), yearBuilt: pick([null, 1950, 1980, 2015]), newBuild: pick([false, true]),
+    condition: pick(['', 'a_reformar', 'nuevo', 'buen_estado']), bedrooms: pick([null, 1, 4]), bathrooms: pick([null, 1, 3]), orientation: pick(['', 'N', 'S']), terraceM2: pick([null, 0, 40]), gardenM2: pick([null, 0, 200]),
+    ac: pick([null, true, false]), heating: pick([null, true, false]), pool: pick([null, true, false]), garden: pick([null, true, false]), energyCert: pick(['', 'A', 'G']), areaBuilt: pick([60, 100, 180]) });
+  const seen = {};
+  for (let i = 0; i < 3000; i++) {
+    const s = baseState();
+    s.subject = side();
+    const c = Object.assign({ id: 'T1', price: 200000 }, side());
+    c.ratings = MCA.suggestRatings(s.subject, c, s.settings);
+    s.comparables = [c];
+    const r = MCA.compute(s);
+    r.comps[0].factors.forEach((f) => {
+      assert.ok(!f.own, `${f.id}: from the data`);
+      if (f.level) { seen[f.id] = (seen[f.id] || 0) + 1; assert.ok(f.known, `${f.id} ${f.level}: ${JSON.stringify([s.subject, c])}`); }
+    });
+    const q = MCA.compute(s, { quick: true });
+    assert.deepEqual([q.total, q.stats, q.warnings.length], [r.total, r.stats, r.warnings.length]);
+  }
+  assert.equal(Object.keys(seen).length, 11, 'every factor that has data was seen');
+});

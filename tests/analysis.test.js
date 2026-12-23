@@ -103,6 +103,36 @@ test('review: stale comparables and heavy adjustments are reported by id', () =>
   assert.match(gross.detail.en, new RegExp(s.comparables[1].id));
 });
 
+test('review: comparables with little more than a price are reported, with the number of factors compared', () => {
+  const s = fresh();
+  const all = byId(Review.run(s, MCA.compute(s)), 'sample-data');
+  assert.deepEqual([all.level, all.area], ['ok', 'sample']);
+  assert.deepEqual([all.detail.it, all.detail.en, all.detail.es], ['Fattori confrontati, in media: 10,4 su 12.', 'Factors compared, on average: 10.4 of 12.', 'Factores comparados, de media: 10,4 de 12.']);
+  // Of each comparable only the price and the area.
+  s.comparables = s.comparables.map((c) => Object.assign(AppCore.newComparable(s), { id: c.id, price: c.price, areaBuilt: c.areaBuilt, zone: '' }));
+  const few = byId(Review.run(s, MCA.compute(s)), 'sample-data');
+  assert.equal(few.level, 'warn');
+  assert.equal(few.detail.it, 'Fattori confrontati, in media: 1 su 12. Più dati nei comparabili rendono la stima più affidabile.');
+  assert.equal(few.fix.tab, 'comparabili');
+  // Without comparables there is nothing to count: the size of the sample says it.
+  s.comparables = [];
+  assert.equal(byId(Review.run(s, MCA.compute(s)), 'sample-data'), undefined);
+});
+
+test('a decimal number in the checks and in the warnings has the comma of the language', () => {
+  const s = fresh();
+  s.comparables[0].price *= 1.6;
+  const res = MCA.compute(s);
+  const cv = byId(Review.run(s, res), 'sample-cv').detail;
+  assert.match(cv.it, /^CV \d+,\d%/);
+  assert.match(cv.es, /^CV \d+,\d%/);
+  assert.match(cv.en, /^CV \d+\.\d%/);
+  const w = res.warnings.find((x) => x.code === 'high_cv');
+  assert.match(w.it, /CV \d+,\d%/);
+  assert.match(w.es, /CV \d+,\d%/);
+  assert.match(w.en, /CV \d+\.\d%/);
+});
+
 test('review: every check that is not ok points to a tab of the editor', () => {
   const blank = AppCore.blankState(DEFAULT_STATE, fresh());
   const rv = Review.run(blank, MCA.compute(blank));

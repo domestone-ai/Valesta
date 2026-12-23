@@ -124,6 +124,11 @@ test('compute, review and get_valuation summarise the case (personal data can be
   const c = await run('compute_valuation', {}, env(s));
   assert.equal(c.result.value, 518000);
   assert.ok(c.result.range.low < 518000 && c.result.range.high > 518000);
+  // How many factors were compared, and which data the assistant can still look for.
+  assert.deepEqual(c.result.factors_compared, { on_average: 10.4, of: 12, missing: ['energy'] });
+  const none = fresh();
+  none.comparables = [];
+  assert.equal((await run('compute_valuation', {}, env(none))).result.factors_compared, null);
   const r = await run('review_valuation', {}, env(s));
   assert.ok(r.result.score > 0 && Array.isArray(r.result.issues));
   const g = await run('get_valuation', {}, env(s, { redact: true }));

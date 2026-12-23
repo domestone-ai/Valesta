@@ -30,7 +30,9 @@
   const L3 = (it, en, es) => ({ it, en, es });
   // A text with values: templates with {0}, {1}. The English template is the key of the translations in other languages.
   const fill = (s, a) => String(s).replace(/\{(\d+)\}/g, (m, i) => (a[+i] == null ? '' : a[+i]));
-  const L3f = (it, en, es, ...a) => ({ it: fill(it, a), en: fill(en, a), es: fill(es, a), _tpl: en, _args: a });
+  // A decimal number has the comma of the language (UI_I18N.text does it for the other languages).
+  const comma = (a) => a.map((x) => String(x).replace(/^(\d+)\.(\d+)$/, '$1,$2'));
+  const L3f = (it, en, es, ...a) => ({ it: fill(it, comma(a)), en: fill(en, a), es: fill(es, comma(a)), _tpl: en, _args: a });
   const PENALTY = { ok: 0, info: 1.5, warn: 5, error: 14 };
   const fmt1 = (v) => (Math.round(v * 10) / 10).toString();
   const pct = (v) => `${Math.round(v * 100)}%`;
@@ -106,6 +108,15 @@
         : n >= 4 ? L3f('Solo {0} comparabili: se ne consigliano almeno 6.', 'Only {0} comparables: at least 6 are recommended.', 'Solo {0} testigos: se recomiendan al menos 6.', n)
           : L3f('{0} comparabili: campione insufficiente per una stima affidabile.', '{0} comparables: not enough for a reliable estimate.', '{0} testigos: muestra insuficiente para una estimación fiable.', n),
       { tab: 'comparabili' });
+    // How much is known of the comparables: a factor without data makes no difference, so a value from few of them is less solid.
+    if (res.informed != null) {
+      const enough = res.informed * 2 >= res.relevant.length;
+      add('sample-data', 'sample', enough ? 'ok' : 'warn', L3('Dati dei comparabili', 'Data of the comparables', 'Datos de los testigos'),
+        enough ? L3f('Fattori confrontati, in media: {0} su {1}.', 'Factors compared, on average: {0} of {1}.', 'Factores comparados, de media: {0} de {1}.', fmt1(res.informed), res.relevant.length)
+          : L3f('Fattori confrontati, in media: {0} su {1}. Più dati nei comparabili rendono la stima più affidabile.', 'Factors compared, on average: {0} of {1}. More data in the comparables makes the estimate more reliable.',
+            'Factores comparados, de media: {0} de {1}. Más datos en los testigos hacen la estimación más fiable.', fmt1(res.informed), res.relevant.length),
+        { tab: 'comparabili' });
+    }
     if (n >= 2 && res.stats.cv != null) {
       const cv = res.stats.cv;
       add('sample-cv', 'sample', cv <= 0.15 ? 'ok' : cv <= 0.2 ? 'warn' : 'error', L3('Dispersione del campione (CV)', 'Sample dispersion (CV)', 'Dispersión de la muestra (CV)'),

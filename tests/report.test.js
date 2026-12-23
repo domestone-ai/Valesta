@@ -1129,8 +1129,9 @@ test('Valesta 1.1: draft report languages name the method, follow the price kind
     assert.equal(typeof T.steps[2][1], 'function', `${c}: the unit price step names the area basis`);
     const r = T.auto.result({ est: 'X', mean: '1', median: '2', weighted: '3', estSpread: '4,4%', estAgree: false, unitTotal: '5', avg: '6', traits: '' });
     assert.ok(r.includes('4,4%'), `${c}: the result states the spread between estimators`);
-    const letter = T.auto.letter({ addr: 'A', zone: '', town: 'B', visit: 'C', nAll: 7, nFactors: 12, total: 'T', words: 'W', ci: 80, lo: 'L', hi: 'H' });
-    assert.ok(letter.includes('80'), `${c}: the letter gives the confidence level of the interval`);
+    const st = fresh();
+    st.meta.reportLang = c;
+    assert.match(Report.autoTexts(st, MCA.compute(st)).letter, /(?<!\d)80[\s-]?%/, `${c}: the letter gives the confidence level of the interval`);
   }
 });
 
@@ -1143,11 +1144,12 @@ test('review fix I1: without a sales-comparison range, the letter, the summary a
   const h = Report.render(st, res);
   assert.doesNotMatch(h, /— – —|from — to —/);
   assert.ok(!h.includes('confidence interval of the estimate ('), 'no interval clause in the letter');
-  const RI = require('../src/js/report_i18n.js');
-  for (const l of ['es', 'it', 'en', 'fr', 'de', 'pt', 'nl', 'pl', 'cs', 'hu', 'ro', 'hr', 'da', 'sv', 'nb', 'ru', 'zh']) {
-    const ctx = { noun: RI[l].nouns.residential, addr: 'A', zone: '', town: 'B', visit: 'C', nAll: 7, nFactors: 12, total: 'T', words: 'W', ci: 80 };
-    assert.ok(!RI[l].auto.letter(Object.assign({ lo: '', hi: '' }, ctx)).includes('80'), `${l}: no interval without a range`);
-    assert.ok(RI[l].auto.letter(Object.assign({ lo: 'L', hi: 'H' }, ctx)).includes('80'), `${l}: interval with a range`);
+  const withRange = fresh();
+  const full = MCA.compute(withRange);
+  for (const l of I18N.LANGS) {
+    const letter = (state, r) => { state.meta.reportLang = l; return Report.autoTexts(state, r).letter; };
+    assert.doesNotMatch(letter(st, res), /(?<!\d)80[\s-]?%/, `${l}: no interval without a range`);
+    assert.match(letter(withRange, full), /(?<!\d)80[\s-]?%/, `${l}: interval with a range`);
   }
 });
 

@@ -46,10 +46,14 @@
     used.forEach((x) => { bySource[srcOf(x)] = (bySource[srcOf(x)] || 0) + 1; });
     const asking = used.filter((x) => M.SOURCES[srcOf(x)].negotiation == null);
     const priceKind = !used.length || asking.length === used.length ? 'asking' : asking.length ? 'mixed' : 'closed';
+    const neg = M.negotiationDefault(s);
+    const onDefault = asking.filter((x) => coef(x.c.negotiation) == null).length;
     const dates = used.map((x) => String(x.c.date || '').slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
     const months = used.map((x) => num(x.r.months) || 0);
     const uniform = s.scalePreset === 'uniform10';
-    const flist = Array.isArray(state && state.factors) && state.factors.length ? state.factors : M.FACTORS;   // as the engine reads them
+    // The factors as the engine reads them, but for those that this kind of property does not have (a plot has no lift).
+    const flist = (Array.isArray(state && state.factors) && state.factors.length ? state.factors : M.FACTORS)
+      .filter((f) => !(res && Array.isArray(res.relevant)) || res.relevant.includes(f && f.id));
     const factors = flist.map((f) => ({
       id: f && f.id, delta: uniform ? 0.1 : num(f && f.delta) || 0, origin: uniform ? 'default' : M.factorOrigin(f), source: String((f && f.source) || '') }));
     const overrides = used.reduce((n, x) => n + (x.r.factors || []).filter((k) => k.overridden).length, 0);
@@ -71,7 +75,7 @@
         dateFrom: dates[0] || '', dateTo: dates[dates.length - 1] || '',
         time: { on: s.timeAdjust !== false && (num(s.timeTrendAnnual) || 0) !== 0, trend: num(s.timeTrendAnnual) || 0, monthsMax: months.length ? Math.max(...months) : 0 },
         // The default coefficient applies to the asking prices without a coefficient of their own; closing prices keep 1.
-        negotiation: { value: M.negotiationDefault(s), onDefault: asking.filter((x) => coef(x.c.negotiation) == null).length,
+        negotiation: { value: neg, onDefault, starting: onDefault > 0 && s.marketConfirmed === false && neg === M.NEGOTIATION_START,
           own: used.filter((x) => coef(x.c.negotiation) != null).length, reason: s.negotiationReason || '' },
         confirmed: s.marketConfirmed !== false,
       },

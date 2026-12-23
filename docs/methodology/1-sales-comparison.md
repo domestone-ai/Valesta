@@ -9,7 +9,7 @@ Valesta's main approach is the sales comparison approach: the market approach of
 [IVSC-2025]. Valesta uses a variant that turns the comparison between the subject and each comparable into
 multiplicative coefficients.
 
-All of it is computed by `src/js/engine.js:318` (`function compute`), a pure function with no access to the page. The
+All of it is computed by `src/js/engine.js:322` (`function compute`), a pure function with no access to the page. The
 same function serves:
 
 - the app;
@@ -65,12 +65,12 @@ The source sets two defaults: `src/js/engine.js:98` (`SOURCES`).
 | `portal` | Property portal, asking price | 0.85 | valuation default |
 | `otro` | Other source | 0.80 | valuation default |
 
-- **Unknown source code.** It counts as `otro`: `src/js/engine.js:336` (`SOURCES.otro`).
-- **Weights per valuation.** They can be changed in `settings.sourceWeights`: `src/js/engine.js:352`
+- **Unknown source code.** It counts as `otro`: `src/js/engine.js:341` (`SOURCES.otro`).
+- **Weights per valuation.** They can be changed in `settings.sourceWeights`: `src/js/engine.js:365`
   (`sourceWeights`).
-- **Valid comparable.** It needs a price and an area greater than zero: `src/js/engine.js:335` (`valid`). Invalid
+- **Valid comparable.** It needs a price and an area greater than zero: `src/js/engine.js:340` (`valid`). Invalid
   comparables are dropped with the warning `invalid_comp`.
-- **Used comparable.** It is valid and the valuer has not excluded it: `src/js/engine.js:365` (`include`). The report
+- **Used comparable.** It is valid and the valuer has not excluded it: `src/js/engine.js:378` (`include`). The report
   still lists excluded comparables, as references, with the reason.
 - **Distance to the subject.** It is a great-circle (haversine) distance on a sphere of radius 6,371.0088 km:
   `src/js/engine.js:169` (`distanceKm`), `src/js/engine.js:172` (`6371.0088`). It is shown in the report and used by one
@@ -80,33 +80,33 @@ The source sets two defaults: `src/js/engine.js:98` (`SOURCES`).
 
 Cleansing turns each comparable's price into the probable price of the dwelling alone at the valuation date:
 
-> P′ = P × K_neg × K_t − A — `src/js/engine.js:353` (`priceAdj`), `src/js/engine.js:354` (`dwellingPrice`)
+> P′ = P × K_neg × K_t − A — `src/js/engine.js:366` (`priceAdj`), `src/js/engine.js:367` (`dwellingPrice`)
 
 ### Negotiation coefficient K_neg
 
-`src/js/engine.js:337` (`kSource`). The first of these that applies is used:
+`src/js/engine.js:342` (`kSource`). The first of these that applies is used:
 
-1. the comparable's own coefficient, if it lies in (0, 1.5]: `src/js/engine.js:326` (`coef`);
+1. the comparable's own coefficient, if it lies in (0, 1.5]: `src/js/engine.js:331` (`coef`);
 2. the default of its source: 1.00 for land-registry and closed sales;
 3. the valuation default `settings.negotiationDefault`. It starts at 0.94 (`src/js/data.js:161` (`negotiationDefault`)), the same in
    every language of the app. A new valuation takes it from the valuation of the valuer that was open before it, and never from an
    example (`src/js/appcore.js:468` (`function nextSettings`));
 4. 1.00, when no valid default is set: `src/js/engine.js:239` (`function negotiationDefault`), used by the engine
-   (`src/js/engine.js:327` (`const negDefault`)), by the Monte Carlo (`src/js/engine.js:594` (`const neg0 = negotiationDefault`)) and by
-   the report (`src/js/report.js:412` (`MCA().negotiationDefault`)).
+   (`src/js/engine.js:332` (`const negDefault`)), by the Monte Carlo (`src/js/engine.js:656` (`const neg0 = negotiationDefault`)) and by
+   the report (`src/js/report.js:434` (`MCA().negotiationDefault`)).
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
-the valuer can empty its field (`src/js/editor.js:1907` (`negotiationDefault`)).
+the valuer can empty its field (`src/js/editor.js:1912` (`negotiationDefault`)).
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
-of the report prints: `src/js/editor.js:1912` (`negotiationReason`). The report states only the coefficient applied:
+of the report prints: `src/js/editor.js:1917` (`negotiationReason`). The report states only the coefficient applied:
 `src/js/report_i18n.js:621` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
 ### Time adjustment K_t
 
-`src/js/engine.js:338` (`monthsBetween`), `src/js/engine.js:339` (`kTime`):
+`src/js/engine.js:343` (`monthsBetween`), `src/js/engine.js:344` (`kTime`):
 
 > K_t = (1 + g)^(m/12)
 
@@ -114,7 +114,7 @@ industry sources» without naming them (finding F-10, fixed).
 - **m** is the number of months from the comparable's date to the valuation date. A month is 30.4375 days:
   `src/js/engine.js:184` (`30.4375`).
 - **m is never negative.** A comparable dated after the valuation date, or without a date, gets m = 0.
-- **Valuation date.** It is `meta.valuationDate` or, if missing, today: `src/js/engine.js:329` (`valuationDate`).
+- **Valuation date.** It is `meta.valuationDate` or, if missing, today: `src/js/engine.js:334` (`valuationDate`).
 - **Switching it off.** With `settings.timeAdjust = false`, m = 0 for every comparable.
 
 The rate compounds. With g = 8.1%:
@@ -124,14 +124,14 @@ The rate compounds. With g = 8.1%:
 
 The rate is an input. Valesta does not derive it from an index. The demo sets 8.1% a year (`src/js/data.js:169`
 (`timeTrendAnnual`)). New valuations start without a trend, and the quality review asks the valuer to confirm the
-market inputs: `src/js/review.js:168` (`'method-market'`) (finding F-02, fixed).
+market inputs: `src/js/review.js:179` (`'method-market'`) (finding F-02, fixed).
 
 Updating comparable prices to the valuation date with an index is the technique of the German regulation: see § 9(1)
 sentence 2 and § 18 of [DE-IMMOWERTV].
 
 ### Annex deduction A
 
-`src/js/engine.js:340` (`annexDeduct`).
+`src/js/engine.js:345` (`annexDeduct`).
 
 - **Amount.** It is the comparable's `annexOverride`, if numeric. Otherwise it is the parking value (if the comparable
   includes parking) plus the storage value (if it includes storage), both from `settings.annex`.
@@ -140,12 +140,12 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
 The engine also reads `annexOverride` and the per-factor `kOverride` (§1.6). The editor does not offer either, and
-the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:314` (`(kOverride`). A value
+the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:320` (`(kOverride`). A value
 set in a file is marked with an asterisk in the adjustment table of the report (finding F-20, fixed).
 
 ## 1.5 Unit price and area basis
 
-> p = P′ / S — `src/js/engine.js:356` (`unitBase`)
+> p = P′ / S — `src/js/engine.js:369` (`unitBase`)
 
 The areas depend on `settings.areaBasis`: `src/js/engine.js:209` (`subjectRefArea`), `src/js/engine.js:218`
 (`compArea`).
@@ -162,12 +162,12 @@ The areas depend on `settings.areaBasis`: `src/js/engine.js:209` (`subjectRefAre
   F-29).
 - **The ratio r.** It is `settings.builtToUseful`, 1.18 by default: `src/js/engine.js:220` (`1.18`).
 - **Missing subject area.** If the subject's area is missing or not positive, the sales comparison gives no value
-  and the warning `invalid_area` appears: `src/js/engine.js:452` (`refArea > 0`). If another approach is switched
+  and the warning `invalid_area` appears: `src/js/engine.js:466` (`refArea > 0`). If another approach is switched
   on, a value is computed from the other approaches alone (Part 3, §3.5); the warning says so, and no range is shown
   (finding F-21, fixed).
 - **`builtCommon`.** The comparables' area is taken as recorded. The valuer must make sure it is on the same basis
   (finding F-06, open).
-- **The asking unit price P / S.** The report shows it: `src/js/engine.js:355` (`unitAsk`). It does not enter the
+- **The asking unit price P / S.** The report shows it: `src/js/engine.js:368` (`unitAsk`). It does not enter the
   value.
 
 The report's method chapter names the area on which the unit price is computed:
@@ -198,7 +198,7 @@ gives the maximum adjustment ±2δ.
 
 The factor list and its δ values belong to the valuation file. The defaults come from `FACTORS`:
 `src/js/engine.js:227` (`factorList`). In the editor the valuer can change δ factor by factor:
-`src/js/editor.js:1811` (`factors.${j}.delta`).
+`src/js/editor.js:1816` (`factors.${j}.delta`).
 
 ### Rating scale
 
@@ -223,15 +223,15 @@ The rating compares the subject with the comparable. If the subject is better, t
 
 | Element | Rule | Code |
 |---|---|---|
-| Rating n | rounded to an integer, kept in [−2, +2] | `src/js/engine.js:344` (`clamp(Math.round`) |
+| Rating n | rounded to an integer, kept in [−2, +2] | `src/js/engine.js:351` (`clamp(Math.round`) |
 | δ | kept in [0, 0.25], so every k stays in [0.5, 1.5] | `src/js/engine.js:233` (`uniform10`) |
 | Preset `uniform10` | δ = 0.10 for every factor, whatever the factor list says | `src/js/engine.js:233` (`uniform10`) |
-| Override | a valuer's `kOverride` greater than zero replaces k, kept in [0.5, 1.5] | `src/js/engine.js:342` (`kOverride`), `src/js/engine.js:346` (`clamp(ov, 0.5, 1.5)`) |
-| Total coefficient K | product of the k | `src/js/engine.js:349` (`kTotal`) |
-| Gross adjustment G | sum of the corrections in absolute value | `src/js/engine.js:350` (`grossAdj`) |
-| Net adjustment | K − 1 | `src/js/engine.js:374` (`netAdj`) |
+| Override | a valuer's `kOverride` greater than zero replaces k, kept in [0.5, 1.5] | `src/js/engine.js:347` (`kOverride`), `src/js/engine.js:354` (`clamp(ov, 0.5, 1.5)`) |
+| Total coefficient K | product of the k | `src/js/engine.js:362` (`kTotal`) |
+| Gross adjustment G | sum of the corrections in absolute value | `src/js/engine.js:363` (`grossAdj`) |
+| Net adjustment | K − 1 | `src/js/engine.js:387` (`netAdj`) |
 
-> p_h = p × K — `src/js/engine.js:357` (`unitHomog`)
+> p_h = p × K — `src/js/engine.js:370` (`unitHomog`)
 
 K itself is not clamped. With the default δ values and every rating at +2, K = 2.2172; with every rating at −2,
 K = 0.4195. In practice the warnings of §1.13 catch heavy adjustments long before that.
@@ -272,21 +272,21 @@ follows.
 ## 1.8 Suggested ratings
 
 For every factor except location, the engine can suggest a rating from the data of the subject and the comparable:
-`src/js/engine.js:495` (`suggestRatings`).
+`src/js/engine.js:514` (`suggestRatings`).
 
 | Factor | Rule (subject compared with the comparable) | Code |
 |---|---|---|
-| Size | ratio r = subject area ÷ comparable area: r ≥ 1.25 → −2; r ≥ 1.08 → −1; r ≤ 0.80 → +2; r ≤ 0.926 → +1. A larger subject has a lower unit price. | `src/js/engine.js:501` (`out.size`) |
-| Floor | floors capped at 3; a difference of ≥ 2 floors → ±1 | `src/js/engine.js:508` (`out.floor`) |
-| Lift | a unit needs a lift from the first floor up, or when its floor is unknown. A unit is served if it has a lift or does not need one (ground floor). Subject served, comparable not: +1, or +2 if the comparable is on floor 2 or higher. The reverse: −1, or −2 if the subject is on floor 2 or higher. 0 if a unit that needs a lift does not state whether it has one. | `src/js/engine.js:514` (`out.lift`) |
-| Age | new-build comparable → −2, or 0 when the subject is new too (finding F-24, fixed). Otherwise the difference in years of construction: ≥ 30 → +2; ≥ 12 → +1; the same thresholds downwards. | `src/js/engine.js:518` (`newBuild`), `src/js/engine.js:520` (`12, 30`) |
-| Condition | scores 1 (to refurbish) to 6 (new build): `src/js/engine.js:106` (`CONDITIONS`). A difference of ≥ 3 → +2; ≥ 1 → +1; the same downwards. | `src/js/engine.js:526` (`out.cond`) |
-| Layout | difference in bedrooms plus difference in bathrooms: ≥ 3 → +2; ≥ 1 → +1; the same downwards. Only when both bedroom counts are known; the bathrooms count only when both counts are known. | `src/js/engine.js:532` (`out.dist`) |
-| Orientation | score 1 for north, north-east and north-west; 2 for east and west; 3 for south, south-east, south-west or all directions. The difference is kept in ±1. | `src/js/engine.js:483` (`ORIENT_SCORE`), `src/js/engine.js:536` (`out.orient`) |
-| Outdoor space | m² of balconies, terraces, enclosed balcony and garden for the subject (those of the form, or those in the list of the rooms when they are more: `src/js/engine.js:203` (`function outdoorArea`)); terrace and garden only for the comparable. Difference ≥ 30 → +2; ≥ 6 → +1; the same downwards; 0 if one of the two states no outdoor area. | `src/js/engine.js:538` (`outdoorArea(subject)`), `src/js/engine.js:540` (`6, 30`) |
-| Climate | air conditioning plus heating (0–2), smallest certain difference (see below) | `src/js/engine.js:546` (`out.clim`) |
-| Communal areas | score 2 with a pool, otherwise 1 with a garden, otherwise 0; smallest certain difference (see below) | `src/js/engine.js:547` (`out.common`) |
-| Energy | class A = 7 … G = 1; A0, A+, A++, A+++ and the Italian A1–A4 = 7; the German H = 0 (finding F-18, fixed). Difference ≥ 4 → +2; ≥ 2 → +1; the same downwards; 0 if either class is missing. | `src/js/engine.js:485` (`ENERGY_SCORE`), `src/js/engine.js:550` (`bucket(se - ce, 2, 4)`) |
+| Size | ratio r = subject area ÷ comparable area: r ≥ 1.25 → −2; r ≥ 1.08 → −1; r ≤ 0.80 → +2; r ≤ 0.926 → +1. A larger subject has a lower unit price. | `src/js/engine.js:520` (`out.size`) |
+| Floor | floors capped at 3; a difference of ≥ 2 floors → ±1 | `src/js/engine.js:527` (`out.floor`) |
+| Lift | a unit needs a lift from the first floor up, or when its floor is unknown. A unit is served if it has a lift or does not need one (ground floor). Subject served, comparable not: +1, or +2 if the comparable is on floor 2 or higher. The reverse: −1, or −2 if the subject is on floor 2 or higher. 0 if a unit that needs a lift does not state whether it has one. | `src/js/engine.js:533` (`out.lift`) |
+| Age | new-build comparable → −2, or 0 when the subject is new too (finding F-24, fixed). Otherwise the difference in years of construction: ≥ 30 → +2; ≥ 12 → +1; the same thresholds downwards. | `src/js/engine.js:537` (`newBuild`), `src/js/engine.js:539` (`12, 30`) |
+| Condition | scores 1 (to refurbish) to 6 (new build): `src/js/engine.js:106` (`CONDITIONS`). A difference of ≥ 3 → +2; ≥ 1 → +1; the same downwards. | `src/js/engine.js:545` (`out.cond`) |
+| Layout | difference in bedrooms plus difference in bathrooms: ≥ 3 → +2; ≥ 1 → +1; the same downwards. Only when both bedroom counts are known; the bathrooms count only when both counts are known. | `src/js/engine.js:551` (`out.dist`) |
+| Orientation | score 1 for north, north-east and north-west; 2 for east and west; 3 for south, south-east, south-west or all directions. The difference is kept in ±1. | `src/js/engine.js:502` (`ORIENT_SCORE`), `src/js/engine.js:555` (`out.orient`) |
+| Outdoor space | m² of balconies, terraces, enclosed balcony and garden for the subject (those of the form, or those in the list of the rooms when they are more: `src/js/engine.js:203` (`function outdoorArea`)); terrace and garden only for the comparable. Difference ≥ 30 → +2; ≥ 6 → +1; the same downwards; 0 if one of the two states no outdoor area. | `src/js/engine.js:557` (`outdoorArea(subject)`), `src/js/engine.js:559` (`6, 30`) |
+| Climate | air conditioning plus heating (0–2), smallest certain difference (see below) | `src/js/engine.js:565` (`out.clim`) |
+| Communal areas | score 2 with a pool, otherwise 1 with a garden, otherwise 0; smallest certain difference (see below) | `src/js/engine.js:566` (`out.common`) |
+| Energy | class A = 7 … G = 1; A0, A+, A++, A+++ and the Italian A1–A4 = 7; the German H = 0 (finding F-18, fixed). Difference ≥ 4 → +2; ≥ 2 → +1; the same downwards; 0 if either class is missing. | `src/js/engine.js:504` (`ENERGY_SCORE`), `src/js/engine.js:569` (`bucket(se - ce, 2, 4)`) |
 | Location | never suggested: the valuer's judgement | — |
 
 **When suggestions are applied.** In a new valuation the ratings of a comparable follow the data: when a person or an
@@ -308,15 +308,15 @@ How they are applied: `src/js/appcore.js:77` (`applySuggestions`).
 
 **Smallest certain difference.** A feature has three states: yes, no, and not stated. The engine never reads «not
 stated» as «no». It computes the score of each unit twice, with every feature that is not stated absent and then
-present, and suggests only the difference that is there in both cases: `src/js/engine.js:542` (`const sure`). Example:
+present, and suggests only the difference that is there in both cases: `src/js/engine.js:561` (`const sure`). Example:
 the subject has heating and air conditioning. The comparable has no heating and does not state the air conditioning.
 The difference is 1 or 2, so the suggestion is +1. Before version 1.2.0 a feature that was not stated counted as absent
 (finding F-28).
 
 ## 1.9 Weights
 
-> w_i = f_i × s_i  s_i = max(0.2, 1 − G_i) — `src/js/engine.js:376` (`wSource * similarity`),
-> `src/js/engine.js:351` (`similarity`)
+> w_i = f_i × s_i  s_i = max(0.2, 1 − G_i) — `src/js/engine.js:389` (`wSource * similarity`),
+> `src/js/engine.js:364` (`similarity`)
 
 - **f** is the reliability of the source (§1.3).
 - **s** is the similarity. It is the complement of the gross adjustment, with a floor of 0.2 that is reached when
@@ -333,12 +333,12 @@ fixed).
 ## 1.10 Estimators
 
 The unit value p* is one of four estimators of the adjusted prices p_h, chosen in `settings.estimator`. If the chosen
-one cannot be computed, the weighted mean is used: `src/js/engine.js:410` (`unitValue`).
+one cannot be computed, the weighted mean is used: `src/js/engine.js:423` (`unitValue`).
 
 | Estimator | Definition | Code |
 |---|---|---|
-| `weighted` (default) | Σ w·p_h / Σ w | `src/js/engine.js:390` (`weighted`) |
-| `mean` | arithmetic mean | `src/js/engine.js:387` (`mean`) |
+| `weighted` (default) | Σ w·p_h / Σ w | `src/js/engine.js:403` (`weighted`) |
+| `mean` | arithmetic mean | `src/js/engine.js:400` (`mean`) |
 | `median` | median | `src/js/engine.js:136` (`median`) |
 | `trimmed` | mean after removing k = ⌊n · t / 2⌋ values from each tail, t = `settings.trimPct` | `src/js/engine.js:151` (`trimmedMean`), `src/js/engine.js:155` (`Math.floor`) |
 
@@ -346,13 +346,13 @@ one cannot be computed, the weighted mean is used: `src/js/engine.js:410` (`unit
   missing, t = 0 and nothing is trimmed. The demo uses t = 0.10, with which nothing is trimmed below 20 comparables, so
   the trimmed mean equals the mean.
 - **The estimator name is checked.** Only the four estimators are accepted:
-  `src/js/engine.js:409` (`ESTIMATORS.includes`). The pre-release code accepted any statistic of the result, for example
+  `src/js/engine.js:422` (`ESTIMATORS.includes`). The pre-release code accepted any statistic of the result, for example
   `max` (finding F-23, fixed).
 - **The quartiles** used by a quality check follow QUARTILE.INC [MS-QUARTILE-INC]: linear interpolation between order
   statistics, known as definition 7 in [HYNDMAN-FAN-1996] (content to be verified). See `src/js/engine.js:142`
   (`quantileInc`).
 - **The report's sensitivity table** shows the value under each estimator, computed by the engine with deductions and
-  reconciliation: `src/js/report.js:1208` (`function sensitivityRows`) (finding F-03, fixed).
+  reconciliation: `src/js/report.js:1286` (`function sensitivityRows`) (finding F-03, fixed).
 
 ## 1.11 Dispersion, reliability and confidence interval
 
@@ -360,27 +360,55 @@ one cannot be computed, the weighted mean is used: `src/js/engine.js:410` (`unit
 
 - **Standard deviation s.** The sample standard deviation (n − 1) of the adjusted prices: `src/js/engine.js:162`
   (`stdSample`).
-- **Coefficient of variation.** CV = s ÷ arithmetic mean: `src/js/engine.js:401` (`stats.cv`). It is always the
+- **Coefficient of variation.** CV = s ÷ arithmetic mean: `src/js/engine.js:414` (`stats.cv`). It is always the
   unweighted one, whatever the estimator.
-- **Reliability.** `src/js/engine.js:473` (`quality`):
-  - high, if CV ≤ 10% and n ≥ 6;
+- **Reliability.** `src/js/engine.js:492` (`quality`):
+  - high, if CV ≤ 10%, n ≥ 6 and at least half of the factors were compared (see below);
   - medium, if CV ≤ 15%;
   - low, otherwise;
   - none, below two comparables.
+
+**Compared factors.** Prices that are near to each other are no proof by themselves: a sample also looks consistent when
+nobody stated the differences. Therefore the engine marks each factor of each comparable as compared or not:
+`src/js/engine.js:360` (`known: own`). A factor is compared when one of these is true:
+
+- both units state what the factor looks at, for example the year of construction: `src/js/engine.js:575`
+  (`function dataOf`). For the location, the address, the zone or the position of the comparable is enough;
+- its rating is not «=»;
+- the valuer decided it: with a coefficient, with a note, with a rating that is not the suggested one, or with a rating
+  that no longer follows the data: `src/js/engine.js:358` (`const own`), `src/js/engine.js:359` (`const byHand`).
+
+A factor that was not compared keeps the coefficient 1.00. The report and the app show it as «·», not as «=».
+
+The mean number of compared factors over the comparables in use is `src/js/engine.js:489` (`const informed`). The engine
+sets it against the number of factors that the kind of property has, `src/js/engine.js:488` (`const relevant`). Some kinds
+do not have all of them: `src/js/engine.js:597` (`const LACKING`).
+
+| Kind of property | Factors that it does not have |
+|---|---|
+| Land | floor, lift, age, condition, layout, outdoor space, climate, communal areas, energy |
+| Garage, parking space, storage room | layout, orientation, outdoor space, climate, communal areas, energy |
+| Detached, semi-detached, terraced and rural house, villa | floor, lift |
+| Shop, warehouse, office, industrial and special property | layout, communal areas |
+| Every other kind | none |
+
+A factor of this table counts all the same when it was compared, for example because the valuer rated it. The number of
+compared factors never changes the value, the weights or the interval. Before version 1.2.0 the class «high» asked only
+for the dispersion and the number of comparables (finding F-33).
 
 ### Confidence interval
 
 | Element | Rule | Code |
 |---|---|---|
-| Level | `settings.ciLevel`, one of 0.80, 0.90, 0.95. Any other value gives 0.95. The demo and the valuations started from it use 0.80. | `src/js/engine.js:396` (`ciLevel`), `src/js/data.js:176` (`ciLevel`) |
+| Level | `settings.ciLevel`, one of 0.80, 0.90, 0.95. Any other value gives 0.95. The demo and the valuations started from it use 0.80. | `src/js/engine.js:409` (`ciLevel`), `src/js/data.js:176` (`ciLevel`) |
 | Critical value t | two-sided Student t [STUDENT-1908], tabulated for 1–30 degrees of freedom; beyond 30, the normal values 1.282 / 1.645 / 1.96 | `src/js/engine.js:116` (`T_TABLE`), `src/js/engine.js:127` (`tab.inf`) |
-| Weighted estimator | effective size n_eff = (Σw)² / Σw², the effective sample size of [KISH-1965] (content to be verified); weighted standard deviation s_w = √(Σw(x − x̄_w)² / (Σw − Σw²/Σw)), the weighted variance of the GNU Scientific Library, which reduces to the usual n − 1 form when the weights are equal [GSL-WSTATS]; degrees of freedom ⌊n_eff − 1⌋, at least 1; half-width h = t · s_w / √n_eff. If s_w cannot be computed or n_eff ≤ 1, the formula of the other estimators is used instead. | `src/js/engine.js:413` (`useW`), `src/js/engine.js:405` (`nEff`), `src/js/engine.js:406` (`stdWeighted`), `src/js/engine.js:414` (`Math.floor(stats.nEff - 1`), `src/js/engine.js:415` (`half`) |
-| Other estimators | h = t(n − 1) · s / √n, centred on the chosen estimator | `src/js/engine.js:415` (`half`) |
-| Interval of the unit value | [p* − h, p* + h] | `src/js/engine.js:397-398` (`ciLow`) |
-| Range in money | round((bound × S_ref + annexes) × ratio − deductions). The ratio is 1 unless other approaches are reconciled (Part 3). | `src/js/engine.js:468` (`rangeLow`), `src/js/engine.js:469` (`rangeHigh`) |
+| Weighted estimator | effective size n_eff = (Σw)² / Σw², the effective sample size of [KISH-1965] (content to be verified); weighted standard deviation s_w = √(Σw(x − x̄_w)² / (Σw − Σw²/Σw)), the weighted variance of the GNU Scientific Library, which reduces to the usual n − 1 form when the weights are equal [GSL-WSTATS]; degrees of freedom ⌊n_eff − 1⌋, at least 1; half-width h = t · s_w / √n_eff. If s_w cannot be computed or n_eff ≤ 1, the formula of the other estimators is used instead. | `src/js/engine.js:426` (`useW`), `src/js/engine.js:418` (`nEff`), `src/js/engine.js:419` (`stdWeighted`), `src/js/engine.js:427` (`Math.floor(stats.nEff - 1`), `src/js/engine.js:428` (`half`) |
+| Other estimators | h = t(n − 1) · s / √n, centred on the chosen estimator | `src/js/engine.js:428` (`half`) |
+| Interval of the unit value | [p* − h, p* + h] | `src/js/engine.js:410-411` (`ciLow`) |
+| Range in money | round((bound × S_ref + annexes) × ratio − deductions). The ratio is 1 unless other approaches are reconciled (Part 3). | `src/js/engine.js:482` (`rangeLow`), `src/js/engine.js:483` (`rangeHigh`) |
 
 With a single comparable, a value is still computed, but there is no interval and no reliability class, and the
-warning says so: `src/js/engine.js:420` (`insufficient`) (finding F-21, fixed).
+warning says so: `src/js/engine.js:433` (`insufficient`) (finding F-21, fixed).
 
 What the interval means, and its approximations:
 
@@ -405,24 +433,24 @@ What the interval means, and its approximations:
 
 ## 1.12 From unit value to market value
 
-1. **Value of the dwelling.** V_dwelling = p* × S_ref: `src/js/engine.js:444` (`dwellingValue`).
+1. **Value of the dwelling.** V_dwelling = p* × S_ref: `src/js/engine.js:458` (`dwellingValue`).
 2. **Add the subject's annexes.** V_market = V_dwelling + annexes, where annexes are the values of the parking space
-   and storage room from `settings.annex`: `src/js/engine.js:442` (`annexValue`), `src/js/engine.js:448`
+   and storage room from `settings.annex`: `src/js/engine.js:456` (`annexValue`), `src/js/engine.js:462`
    (`marketGross`).
 3. **Deductions D.** The sum of the positive amounts the valuer lists, for example the cost of regularising an
-   installation: `src/js/engine.js:446` (`deductions`).
+   installation: `src/js/engine.js:460` (`deductions`).
 4. **Raw value.** V_raw = V_market − D. When other approaches are reconciled, V_raw = R − D, with R the reconciled
-   value: `src/js/engine.js:461` (`ap.active`), `src/js/engine.js:463` (`totalRaw`).
-5. **Rounding.** `src/js/engine.js:464` (`roundTo(totalRaw, rounding)`).
-   - The step is `settings.rounding` if positive (at least 1); otherwise 1,000: `src/js/engine.js:247` (`1000`).
+   value: `src/js/engine.js:475` (`ap.active`), `src/js/engine.js:477` (`totalRaw`).
+5. **Rounding.** `src/js/engine.js:478` (`roundTo(totalRaw, rounding)`).
+   - The step is `settings.rounding` if positive (at least 1); otherwise 1,000: `src/js/engine.js:249` (`1000`).
    - New valuations get a step by country: 100,000 for HU; 10,000 for CZ, DK, NO and SE; 1,000 elsewhere.
      `src/js/appcore.js:505` (`ROUNDING`).
    - The country step replaces the previous one only if that was the previous country's default:
      `src/js/appcore.js:461` (`roundingFor(state.meta.country)`).
 6. **Unit value of the total.** V ÷ S_ref.
 7. **Listing price.** V × (1 + m/100), rounded to five rounding steps (5,000 with the step of 1,000), where m =
-   `settings.listingMarginPct` (5 in the demo): `src/js/engine.js:470` (`listingMarginPct`),
-   `src/js/engine.js:249` (`const listingStep`). The pre-release code always rounded to 5,000 (finding F-08, fixed).
+   `settings.listingMarginPct` (5 in the demo): `src/js/engine.js:484` (`listingMarginPct`),
+   `src/js/engine.js:251` (`const listingStep`). The pre-release code always rounded to 5,000 (finding F-08, fixed).
    - The listing price is a marketing recommendation, not a value. The report's glossary calls it «listing price»:
      `src/js/report_i18n.js:602` (`'Listing price'`) (finding F-12, fixed).
 
@@ -432,57 +460,58 @@ The engine attaches these warnings to the result:
 
 | Code | Condition | Code reference |
 |---|---|---|
-| `invalid_comp` | comparable without a price or area: excluded | `src/js/engine.js:360` (`invalid_comp`) |
-| `high_adjustment` | gross adjustment above 35% | `src/js/engine.js:367` (`high_adjustment`) |
-| `insufficient` | fewer than 2 comparables in use | `src/js/engine.js:420` (`insufficient`) |
-| `small_sample` | 2–5 comparables; the text recommends at least six, a requirement of the Spanish order | `src/js/engine.js:424` (`small_sample`) |
-| `high_cv` | CV above 15% | `src/js/engine.js:435` (`high_cv`) |
-| `invalid_area` | subject without a valid reference area: no value, or a value from the other approaches alone | `src/js/engine.js:454` (`invalid_area`) |
+| `invalid_comp` | comparable without a price or area: excluded | `src/js/engine.js:373` (`invalid_comp`) |
+| `high_adjustment` | gross adjustment above 35% | `src/js/engine.js:380` (`high_adjustment`) |
+| `insufficient` | fewer than 2 comparables in use | `src/js/engine.js:433` (`insufficient`) |
+| `small_sample` | 2–5 comparables; the text recommends at least six, a requirement of the Spanish order | `src/js/engine.js:437` (`small_sample`) |
+| `high_cv` | CV above 15% | `src/js/engine.js:449` (`high_cv`) |
+| `invalid_area` | subject without a valid reference area: no value, or a value from the other approaches alone | `src/js/engine.js:468` (`invalid_area`) |
 
 The quality review, `src/js/review.js`, runs these checks:
 
 | Check | ok / info / warn / error | Code reference |
 |---|---|---|
-| Address and municipality | both present / — / — / missing | `src/js/review.js:56` (`subject-address`) |
-| Coordinates | present / — / missing / — | `src/js/review.js:60` (`subject-coords`) |
-| Reference area | > 0 / — / — / missing | `src/js/review.js:63` (`subject-area`) |
-| Cadastral reference | present / — / missing / — | `src/js/review.js:66` (`subject-cadastre`) |
-| Year built | present / — / missing / — | `src/js/review.js:70` (`subject-year`) |
-| Energy certificate | present / missing / — / — | `src/js/review.js:73` (`subject-energy`) |
-| Photos | ≥ 4 / 1–3 / none / — | `src/js/review.js:78` (`subject-photos`) |
-| Sample size | ≥ 6 / — / 4–5 / ≤ 3 | `src/js/review.js:103` (`n >= 6`) |
-| Dispersion (CV) | ≤ 15% / — / ≤ 20% / > 20% | `src/js/review.js:111` (`cv <= 0.15`) |
-| Gross adjustments | all ≤ 35% / — / some > 35% / some > 50% | `src/js/review.js:117` (`grossAdj > 0.5`) |
-| Data recency | ≤ 6 months / — / > 6 months / > 12 months | `src/js/review.js:124` (`age(x) > 12`) |
-| Proximity | all ≤ 2 km / — / some > 2 km / — | `src/js/review.js:129` (`distanceKm > 2`) |
-| Sources | other sources present / every comparable at an asking price, as the engine defines it (portal, agency mandate, other or no source) / — / — | `src/js/review.js:136` (`onlyAsking`) |
-| Outliers | none / — / outside Q1 − 1.5·IQR … Q3 + 1.5·IQR, from 4 comparables / — | `src/js/review.js:143` (`1.5 * iqr`) |
-| Comparable sizes | all within −40%/+40% / — / otherwise / — | `src/js/review.js:151` (`0.6`) |
-| Negotiation coefficient | 0.88–0.99 / — / otherwise / — | `src/js/review.js:159` (`0.88`) |
-| Annex values | consistent / — / annex without value / — | `src/js/review.js:202` (`annexBad`) |
-| Location rationale | notes present / location rated without a note / — / — | `src/js/review.js:206` (`ratingNotes`) |
-| Time adjustment | — / off, with data older than 3 months / — / — | `src/js/review.js:210` (`timeAdjust === false`) |
-| Data of the example | — / — / — / the market data or a comparable are the invented ones of the example | `src/js/review.js:96` (`example-data`) |
-| Market analysis | average price or series, with the source / no market data: the report has no market chapter / figures without a source / — | `src/js/review.js:88` (`market-data`) |
-| Width of the range | ≤ 20% of the value / — / > 20% / — | `src/js/review.js:217` (`w > 0.2`) |
-| Market inputs | confirmed / — / not confirmed (negotiation coefficient, time trend, annex values), or a file saved before this version with the demo's inputs / — | `src/js/review.js:168` (`'method-market'`) |
-| Reasoning of the negotiation coefficient | — / asking prices on the default coefficient without reasoning / — / — | `src/js/review.js:180` (`'method-negotiation-reason'`) |
-| Overrides | none / coefficients or annex amounts set outside the editor / — / — | `src/js/review.js:188` (`'method-overrides'`) |
-| Reconciliation | reasoning given / — / other approaches weighted without reasoning / — | `src/js/review.js:195` (`'method-reconciliation'`) |
-| Advisor, agency, purpose, dates, date of the visit, client | see the code | `src/js/review.js:225` (`report-advisor`), `src/js/review.js:229` (`report-office`), `src/js/review.js:234` (`report-purpose`), `src/js/review.js:247` (`report-dates`), `src/js/review.js:237` (`visit-date`), `src/js/review.js:248` (`report-client`) |
+| Address and municipality | both present / — / — / missing | `src/js/review.js:58` (`subject-address`) |
+| Coordinates | present / — / missing / — | `src/js/review.js:62` (`subject-coords`) |
+| Reference area | > 0 / — / — / missing | `src/js/review.js:65` (`subject-area`) |
+| Cadastral reference | present / — / missing / — | `src/js/review.js:68` (`subject-cadastre`) |
+| Year built | present / — / missing / — | `src/js/review.js:72` (`subject-year`) |
+| Energy certificate | present / missing / — / — | `src/js/review.js:75` (`subject-energy`) |
+| Photos | ≥ 4 / 1–3 / none / — | `src/js/review.js:80` (`subject-photos`) |
+| Sample size | ≥ 6 / — / 4–5 / ≤ 3 | `src/js/review.js:105` (`n >= 6`) |
+| Data of the comparables | at least half of the factors compared, on average / — / less than half / — | `src/js/review.js:113` (`const enough`) |
+| Dispersion (CV) | ≤ 15% / — / ≤ 20% / > 20% | `src/js/review.js:122` (`cv <= 0.15`) |
+| Gross adjustments | all ≤ 35% / — / some > 35% / some > 50% | `src/js/review.js:128` (`grossAdj > 0.5`) |
+| Data recency | ≤ 6 months / — / > 6 months / > 12 months | `src/js/review.js:135` (`age(x) > 12`) |
+| Proximity | all ≤ 2 km / — / some > 2 km / — | `src/js/review.js:140` (`distanceKm > 2`) |
+| Sources | other sources present / every comparable at an asking price, as the engine defines it (portal, agency mandate, other or no source) / — / — | `src/js/review.js:147` (`onlyAsking`) |
+| Outliers | none / — / outside Q1 − 1.5·IQR … Q3 + 1.5·IQR, from 4 comparables / — | `src/js/review.js:154` (`1.5 * iqr`) |
+| Comparable sizes | all within −40%/+40% / — / otherwise / — | `src/js/review.js:162` (`0.6`) |
+| Negotiation coefficient | 0.88–0.99 / — / otherwise / — | `src/js/review.js:170` (`0.88`) |
+| Annex values | consistent / — / annex without value / — | `src/js/review.js:213` (`annexBad`) |
+| Location rationale | notes present / location rated without a note / — / — | `src/js/review.js:217` (`ratingNotes`) |
+| Time adjustment | — / off, with data older than 3 months / — / — | `src/js/review.js:221` (`timeAdjust === false`) |
+| Data of the example | — / — / — / the market data or a comparable are the invented ones of the example | `src/js/review.js:98` (`example-data`) |
+| Market analysis | average price or series, with the source / no market data: the report has no market chapter / figures without a source / — | `src/js/review.js:90` (`market-data`) |
+| Width of the range | ≤ 20% of the value / — / > 20% / — | `src/js/review.js:228` (`w > 0.2`) |
+| Market inputs | confirmed / — / not confirmed (negotiation coefficient, time trend, annex values), or a file saved before this version with the demo's inputs / — | `src/js/review.js:179` (`'method-market'`) |
+| Reasoning of the negotiation coefficient | — / asking prices on the default coefficient without reasoning / — / — | `src/js/review.js:191` (`'method-negotiation-reason'`) |
+| Overrides | none / coefficients or annex amounts set outside the editor / — / — | `src/js/review.js:199` (`'method-overrides'`) |
+| Reconciliation | reasoning given / — / other approaches weighted without reasoning / — | `src/js/review.js:206` (`'method-reconciliation'`) |
+| Advisor, agency, purpose, dates, date of the visit, client | see the code | `src/js/review.js:236` (`report-advisor`), `src/js/review.js:240` (`report-office`), `src/js/review.js:245` (`report-purpose`), `src/js/review.js:258` (`report-dates`), `src/js/review.js:248` (`visit-date`), `src/js/review.js:259` (`report-client`) |
 
-- **Score.** 100 minus the penalties (info 1.5, warn 5, error 14), kept between 0 and 100: `src/js/review.js:34`
-  (`PENALTY`), `src/js/review.js:255` (`score`).
-- **Grade.** A ≥ 90, B ≥ 80, C ≥ 65, D ≥ 50, otherwise E: `src/js/review.js:256` (`grade`).
+- **Score.** 100 minus the penalties (info 1.5, warn 5, error 14), kept between 0 and 100: `src/js/review.js:36`
+  (`PENALTY`), `src/js/review.js:266` (`score`).
+- **Grade.** A ≥ 90, B ≥ 80, C ≥ 65, D ≥ 50, otherwise E: `src/js/review.js:267` (`grade`).
 - **Outlier fences.** They follow the box-plot rule usually attributed to Tukey [TUKEY-1977] (content to be
   verified).
 - **Negotiation check.** The check presents its range of 0.88–0.99 as Valesta's expectation:
-  `src/js/review.js:161` (`Valesta expects 0.88`). The pre-release code called it the normal discount, without a source
+  `src/js/review.js:172` (`Valesta expects 0.88`). The pre-release code called it the normal discount, without a source
   (finding F-10, fixed).
 
 All thresholds are Valesta's design choices. Only the minimum of six comparables has an external source, art. 21.1.c of
 the Spanish order [ES-ECO805]; Valesta recommends it in every country and names its origin. The cadastral and energy
-texts of the checks name Spanish sources only for Spain: `src/js/review.js:46` (`const isES`) (finding F-09, fixed).
+texts of the checks name Spanish sources only for Spain: `src/js/review.js:48` (`const isES`) (finding F-09, fixed).
 
 ## 1.14 Worked example
 
@@ -537,6 +566,7 @@ checks them. Values are in euros, rounded half up for display.
 | + annexes 22,000, rounded to 1,000 | **518,000** |
 | Range: (4,129.68 × 113 + 22,000) and (4,647.40 × 113 + 22,000), rounded | 489,000 – 547,000 |
 | Listing price: 518,000 × 1.05, rounded to 5,000 | 545,000 |
+| Factors compared, on average | 10.43 of 12 |
 | Reliability | medium (CV above 10%) |
 | Warnings | T6 and T7: gross adjustment above 35% |
 

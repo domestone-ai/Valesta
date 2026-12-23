@@ -39,6 +39,9 @@ test('a pack extends the interface over English and translates the labels of the
   assert.equal(UI.text(comps, 'it'), 'Comparabili');
   assert.equal(UI.text({ en: 'Not translated', es: 'x', it: 'y' }, 'xx'), 'Not translated');
   assert.equal(UI.text({ en: 'Ask the AI: “hi”', es: '-', it: '-', _tpl: 'Ask the AI: “{0}”', _args: ['hi'] }, 'xx'), 'XX ask: hi');
+  // A decimal number has the comma of the language; a version number or an id stays as it is.
+  UI.extend('xy', () => ({ labels: { 'CV {0}% of {1}': 'XY {0}% {1}' } }));
+  assert.equal(UI.text({ en: '-', es: '-', it: '-', _tpl: 'CV {0}% of {1}', _args: ['10.5', '1.2.0'] }, 'xy'), 'XY 10,5% 1.2.0');
   assert.equal(UI.text('plain', 'xx'), 'plain');
   assert.equal(UI.text(null, 'xx'), '');
 });

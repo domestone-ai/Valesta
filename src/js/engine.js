@@ -240,6 +240,8 @@
     const x = num(settings && settings.negotiationDefault);
     return x != null && x > 0 && x <= 1.5 ? x : 1;
   }
+  // The coefficient that a new valuation starts from (data.js): a value to confirm, until somebody does.
+  const NEGOTIATION_START = 0.94;
   const ESTIMATORS = ['weighted', 'mean', 'median', 'trimmed'];
   // Rounding step of the value (1,000 when not set) and of the listing price (five steps, so it follows the currency).
   function roundingStep(settings) {
@@ -315,7 +317,10 @@
     return out;
   }
 
-  function compute(state) {
+  /* opts.quick: only the numbers of the value. The simulation repeats the calculation hundreds of times: which factors had
+   * data, and the class of reliability that follows, are of the valuation itself. */
+  function compute(state, opts) {
+    const quick = !!(opts && opts.quick);
     const settings = state.settings || {};
     const subject = state.subject || {};
     const meta = state.meta || {};
@@ -340,11 +345,19 @@
       const annexDeduct = num(c.annexOverride) != null ? num(c.annexOverride) : (c.parking ? parkingV : 0) + (c.storage ? storageV : 0);
       const ratings = c.ratings || {};
       const overrides = c.kOverride || {};
+      const data = quick ? {} : dataOf(subject, c, settings);
+      const suggested = quick ? {} : suggestRatings(subject, c, settings);
       const fs = factors.map((f) => {
         const level = clamp(Math.round(num(ratings[f.id]) || 0), -2, 2);
         const ov = num(overrides[f.id]);
-        const k = ov != null && ov > 0 ? clamp(ov, 0.5, 1.5) : factorK(f, level, settings);
-        return { id: f.id, level, k, overridden: ov != null && ov > 0 };
+        const overridden = ov != null && ov > 0;
+        const k = overridden ? clamp(ov, 0.5, 1.5) : factorK(f, level, settings);
+        if (quick) return { id: f.id, level, k, overridden };
+        // own: the valuer decided it (a coefficient, a reason, a level that is not the one of the data).
+        // known: it was compared, from the data of both or by decision of the valuer. The rest is "=" because nobody knows.
+        const own = overridden || noted(c, f.id) || level !== (suggested[f.id] || 0);
+        const byHand = !!c.follow && data[f.id] === false && f.id !== 'loc' && !c.follow[f.id];
+        return { id: f.id, level, k, overridden, own, known: own || level !== 0 || !!data[f.id] || byHand };
       });
       const kTotal = fs.reduce((p, f) => p * f.k, 1);
       const grossAdj = fs.reduce((s, f) => s + Math.abs(f.k - 1), 0);
@@ -432,10 +445,11 @@
         es: `Muestra de ${n} testigos: se recomiendan al menos 6.` });
     }
     if (stats.cv != null && stats.cv > 0.15) {
-      warnings.push({ code: 'high_cv', _tpl: 'High dispersion (CV {0}%): review coefficients or sample.', _args: [(stats.cv * 100).toFixed(1)],
-        it: `Dispersione elevata (CV ${(stats.cv * 100).toFixed(1)}%): rivedere coefficienti o campione.`,
-        en: `High dispersion (CV ${(stats.cv * 100).toFixed(1)}%): review coefficients or sample.`,
-        es: `Dispersión elevada (CV ${(stats.cv * 100).toFixed(1)}%).` });
+      const cv = (stats.cv * 100).toFixed(1);
+      warnings.push({ code: 'high_cv', _tpl: 'High dispersion (CV {0}%): review coefficients or sample.', _args: [cv],
+        it: `Dispersione elevata (CV ${cv.replace('.', ',')}%): rivedere coefficienti o campione.`,
+        en: `High dispersion (CV ${cv}%): review coefficients or sample.`,
+        es: `Dispersión elevada (CV ${cv.replace('.', ',')}%): revisar coeficientes o muestra.` });
     }
 
     const refArea = subjectRefArea(subject, settings);
@@ -469,13 +483,18 @@
     const rangeHigh = hasRange ? roundTo((stats.ciHigh * refArea + annexValue) * ratio - deductions, rounding) : null;
     const margin = num(settings.listingMarginPct) || 0;
     const listingPrice = total != null ? roundTo(total * (1 + margin / 100), listingStep(settings)) : null;
+    // How many factors were compared, on average, among those that this kind of property has or that were compared all the same.
+    const without = lacking(subject);
+    const relevant = factors.map((f) => f.id).filter((id) => !without.includes(id) || used.some((c) => c.factors.some((f) => f.id === id && f.known)));
+    const informed = used.length && !quick ? mean(used.map((c) => c.factors.filter((f) => f.known).length)) : null;
+    // Prices that are near to each other are no proof by themselves: "high" also needs at least half of the factors compared.
     let quality = null;
-    if (n >= 2 && stats.cv != null) quality = stats.cv <= 0.1 && n >= 6 ? 'alta' : stats.cv <= 0.15 ? 'media' : 'baja';
+    if (n >= 2 && stats.cv != null) quality = stats.cv <= 0.1 && n >= 6 && informed * 2 >= relevant.length ? 'alta' : stats.cv <= 0.15 ? 'media' : 'baja';
 
     return {
       comps, stats, estimator, unitValue, refArea, usefulArea: usefulArea(subject), annexValue, dwellingValue, deductions, marketGross, marketTotal, approaches: ap,
       totalRaw, total, rangeLow, rangeHigh, rangeBasis: hasRange ? 'market' : null, listingPrice, unitTotal: total && refArea ? total / refArea : null,
-      quality, warnings,
+      quality, informed, relevant, warnings,
     };
   }
 
@@ -551,6 +570,49 @@
     return out;
   }
 
+  // The factors for which both sides give what is compared. The location has no datum of its own: an address, a zone or a point
+  // of the comparable is enough for the valuer to judge it.
+  function dataOf(subject, comp, settings) {
+    const both = (f) => f(subject) && f(comp);
+    const given = (...keys) => (o) => keys.some((k) => num(o[k]) != null);
+    const say = (k) => both((o) => o[k] != null);
+    const among = (table, k) => (o) => table[String(o[k] || '').toUpperCase()] != null;
+    const text = (v) => String(v || '').trim() !== '';
+    return {
+      loc: text(comp.address) || text(comp.zone) || (num(comp.lat) != null && num(comp.lon) != null),
+      size: !!(subjectRefArea(subject, settings) && compArea(comp, settings)),
+      floor: both(given('floor')),
+      lift: both((o) => o.elevator != null || (num(o.floor) != null && num(o.floor) < 1)),   // a ground floor needs none
+      age: !!comp.newBuild || both((o) => !!num(o.yearBuilt)),
+      cond: both((o) => !!CONDITIONS[o.condition]),
+      dist: both(given('bedrooms')),
+      orient: both(among(ORIENT_SCORE, 'orientation')),
+      terr: (outdoorArea(subject) != null || num(subject.gardenM2) != null) && given('terraceM2', 'gardenM2')(comp),
+      clim: say('ac') || say('heating'),
+      common: say('pool') || say('garden'),
+      energy: both(among(ENERGY_SCORE, 'energyCert')),
+    };
+  }
+  // The factors that a kind of property does not have: a plot of land has no floor, a garage no bedrooms.
+  const LACKING = {
+    LND: ['floor', 'lift', 'age', 'cond', 'dist', 'terr', 'clim', 'common', 'energy'],
+    ACC: ['dist', 'orient', 'terr', 'clim', 'common', 'energy'],
+    HOUSE: ['floor', 'lift'],
+    WORK: ['dist', 'common'],
+  };
+  const HOUSES = ['RES.DETACHED_HOUSE', 'RES.SEMI_DETACHED_HOUSE', 'RES.TERRACED_HOUSE', 'RES.VILLA', 'RES.RURAL_HOUSE'];
+  function lacking(subject) {
+    const code = String((subject.propertyType || {}).code || '');
+    const kind = code.split('.')[0];
+    if (HOUSES.includes(code)) return LACKING.HOUSE;
+    return ['RET', 'WHO', 'OFF', 'IND', 'SPC'].includes(kind) ? LACKING.WORK : kind === 'LND' || kind === 'ACC' ? LACKING[kind] : [];
+  }
+  // A comparable whose level of a factor has its reason written: the level is of the valuer.
+  function noted(comp, id) {
+    const n = (comp.ratingNotes || {})[id];
+    return !!(n && (typeof n === 'object' ? Object.values(n).join('') : String(n)).trim());
+  }
+
   // ---------- robustness: leave-one-out + seeded Monte Carlo on the judgement inputs ----------
   function mulberry32(seed) {
     let a = seed >>> 0;
@@ -584,7 +646,7 @@
       if (!rc.include) return;
       const s = lite(state);
       s.comparables[i].include = false;
-      const r = compute(s);
+      const r = compute(s, { quick: true });
       if (r.total != null) loo.push({ id: rc.id, total: r.total, delta: (r.total - base.total) / base.total });
     });
     const n = Math.max(20, Math.min(5000, Math.round(num(opts.n) || 800)));
@@ -607,7 +669,7 @@
           if (rnd() < 0.1) c.ratings[fid] = clamp(Math.round(num(c.ratings[fid]) || 0) + (rnd() < 0.5 ? -1 : 1), -2, 2);
         });
       });
-      const r = compute(s);
+      const r = compute(s, { quick: true });
       if (r.totalRaw != null && isFinite(r.totalRaw)) totals.push(r.totalRaw);
     }
     if (!totals.length) return { base: base.total, loo, looMaxAbs: 0, mc: null };
@@ -629,8 +691,8 @@
     };
   }
 
-  return { approaches, negotiationDefault, ESTIMATORS, roundingStep, listingStep, factorOrigin,
-    FACTORS, LEVELS, SOURCES, CONDITIONS, compute, suggestRatings, robustness, usefulArea, outdoorArea, subjectRefArea, compArea,
+  return { approaches, negotiationDefault, NEGOTIATION_START, ESTIMATORS, roundingStep, listingStep, factorOrigin,
+    FACTORS, LEVELS, SOURCES, CONDITIONS, compute, suggestRatings, noted, robustness, usefulArea, outdoorArea, subjectRefArea, compArea,
     util: { median, quantileInc, trimmedMean, mean, stdSample, tCrit, tCrit95, roundTo, monthsBetween, num, distanceKm, mulberry32 },
   };
 });

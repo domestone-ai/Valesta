@@ -40,7 +40,7 @@ VERSION = "1.1"
 PARTS = {
     "FONTS_CSS": "src/css/fonts.css", "FONTS_CJK_CSS": "src/css/fonts-cjk.css", "REPORT_CSS": "src/css/report.css", "APP_CSS": "src/css/app.css",
     "I18N_JS": "src/js/i18n.js", "NUMWORDS_JS": "src/js/numwords.js", "ENGINE_JS": "src/js/engine.js", "DATA_JS": "src/js/data.js", "ASSETS_JS": "src/js/assets.js",
-    "CHARTS_JS": "src/js/charts.js", "REPORT_I18N_JS": "src/js/report_i18n.js", "LANG_PACKS_JS": "src/js/lang", "REFERENCES_JS": "src/js/references.js", "METHOD_JS": "src/js/method.js", "REPORT_JS": "src/js/report.js", "PROFILES_ASSETS_JS": "src/js/profiles_assets.js", "PROFILES_JS": "src/js/profiles.js", "APPCORE_JS": "src/js/appcore.js",
+    "CHARTS_JS": "src/js/charts.js", "REPORT_I18N_JS": "src/js/report_i18n.js", "LANG_PACKS_JS": "src/js/lang", "REFERENCES_JS": "src/js/references.js", "METHOD_JS": "src/js/method.js", "SHEET_JS": "src/js/sheet.js", "REPORT_JS": "src/js/report.js", "PROFILES_ASSETS_JS": "src/js/profiles_assets.js", "PROFILES_JS": "src/js/profiles.js", "APPCORE_JS": "src/js/appcore.js",
     "REVIEW_JS": "src/js/review.js", "UI_I18N_JS": "src/js/ui_i18n.js", "UI_PACKS_JS": "src/js/lang-ui", "AITOOLS_JS": "src/js/aitools.js", "PROVIDERS_JS": "src/js/providers.js",
     "TAXONOMY_JS": "src/js/taxonomy.js", "CHECKS_JS": "src/js/checks.js", "AIREVIEW_JS": "src/js/aireview.js", "WORKFLOW_JS": "src/js/workflow.js", "MAPS_JS": "src/js/maps.js", "GEO_JS": "src/js/geo.js", "GEOCODE_JS": "src/js/geocode.js", "MAPVIEW_JS": "src/js/mapview.js", "ZIP_JS": "src/js/zip.js", "STORE_JS": "src/js/store.js", "ASSISTANT_JS": "src/js/assistant.js", "EDITOR_JS": "src/js/editor.js",
     "SUPPORT_JS": "src/js/support.js",
@@ -64,7 +64,7 @@ PARTS["WEBAPP_JS"] = "src/js/webapp.js"
 # The phone and the computer on one valuation: QR code, sealed boxes, union of the changes, messages, session, page.
 PARTS.update({"QR_JS": "src/js/qr.js", "QRREAD_JS": "src/js/qrread.js", "SEALED_JS": "src/js/sealed.js", "SYNC_JS": "src/js/sync.js", "WIRE_JS": "src/js/wire.js", "LINK_JS": "src/js/link.js",
               "PHONE_JS": "src/js/phone.js", "MOBILE_JS": "src/js/mobile.js"})
-MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js", "rooms.js", "data_it.js"]
+MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "sheet.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js", "rooms.js", "data_it.js"]
 # Brand files (not under AGPL-3.0, see brand/README.md): app icons, favicon and the name in the header.
 BRAND = os.path.join(ROOT, "brand")
 # The files of a release, as the installation page names them, with their size in MB: to correct when the files of a version are made.

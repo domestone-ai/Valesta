@@ -60,5 +60,5 @@ test('the sources chapter lists the methodological references with their status'
   assert.ok(html.includes('Methodological references'));
   assert.ok(html.includes('Orden ECO/805/2003'));
   assert.ok(html.includes('International Valuation Standards'));
-  assert.ok(/verified 2026-11-24/.test(html));
+  assert.ok(html.includes('verified on 24 November 2026'));
 });
