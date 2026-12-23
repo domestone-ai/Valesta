@@ -58,7 +58,7 @@ The point of success that the platform actually reports:
 | Same, in the Android and iOS apps | the system share sheet completed; cancelling it counts nothing. |
 | Share (Web Share API) | the share completed; cancelling it counts nothing. |
 | PDF (printing) | **never**: neither the browser nor the apps tell whether a PDF was made or the print dialog was cancelled. |
-| Project file (JSON), Standard format, agency profile | never: they are not report exports. |
+| Valuation file (JSON), Standard format, agency profile | never: they are not report exports. |
 
 A failed export (an error while making the file) counts nothing.
 

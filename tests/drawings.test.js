@@ -74,7 +74,10 @@ test('drawings: every text is inside the paper, and none covers another', () => 
 test('drawings: a text can be read on what is behind it, in the light and in the dark theme', () => {
   for (const { file, svg } of made.concat(figs)) {
     const C = themeOf(file);
-    const boxes = Array.from(svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="(#\w+)"/g), (m) => ({ at: m.index, x: +m[1], y: +m[2], w: +m[3], h: +m[4], fill: m[5] }));
+    const boxes = Array.from(svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="(#\w+)"/g), (m) => ({ at: m.index, x: +m[1], y: +m[2], w: +m[3], h: +m[4], fill: m[5] }))
+      // and the disc of a number
+      .concat(Array.from(svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="(1\d)" fill="(#\w+)"/g), (m) => ({ at: m.index, x: m[1] - m[3], y: m[2] - m[3], w: 2 * m[3], h: 2 * m[3], fill: m[4] })))
+      .sort((a, b) => a.at - b.at);
     for (const t of texts(svg)) {
       const [x, y] = [(t.left + t.right) / 2, (t.top + t.bottom) / 2];
       const behind = t.fill === C.onStone ? C.stone : boxes.filter((b) => b.at < t.at && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h).pop().fill;
@@ -107,15 +110,18 @@ test('drawings: each one says in words what it shows, in every language and in b
 
 test('drawings: the modules, the ways between them and the times are the ones of the code', () => {
   const root = path.join(__dirname, '..');
-  const read = (file) => fs.readFileSync(['src/js', 'mcp', '.'].map((d) => path.join(root, d, file)).find((f) => fs.existsSync(f)) || path.join(root, file), 'utf8');
+  const read = (file) => fs.readFileSync(['src/js', 'mcp', 'desktop', '.'].map((d) => path.join(root, d, file)).find((f) => fs.existsSync(f)) || path.join(root, file), 'utf8');
   for (const { file, svg } of made) for (const s of words(svg)) for (const [name] of s.matchAll(/\b(?!Node\.)[\w-]+\.(?:js|py)\b/g)) assert.ok(read(name), `${file}: ${name}`);
   // A module asks another one by its file, or by the name that it has in the page.
   const known = (to) => { const [, name] = /\b(?:root|window)\.([A-Z]\w+) = (?:mod;|\{)/.exec(read(to)) || []; return [to, name].filter(Boolean); };
-  const ways = [...links.modules, ...links.compute];
+  const ways = [...links.modules, ...links.compute, ...links.link];
   assert.ok(ways.length > 8);
   for (const [from, to] of ways) assert.ok(known(to).some((n) => new RegExp(`\\b${n.replace('.', '\\.')}\\b`).test(read(from))), `${from} does not ask ${to}`);
   // The core stays without a page and without a network.
   for (const name of links.core) assert.doesNotMatch(read(name).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /\bfetch\(|\bXMLHttpRequest\b|\bdocument\.(?!body\.classList)\w+/, name);
+  // Who passes the messages between the phone and the window has nothing to open them with.
+  assert.doesNotMatch(read('hub.js'), /require\([^)]*(?:sealed|wire|gcm)|createDecipher/);
+  assert.match(read('sealed.js'), /name: 'AES-GCM'/);
   assert.ok(made.some((m) => m.file === 'compute.en.svg' && words(m.svg).some((s) => s.includes('0.26 s'))), 'the pause of the preview');
 });
 

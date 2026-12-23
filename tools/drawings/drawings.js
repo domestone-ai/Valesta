@@ -18,7 +18,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { text, lines, title, box, way, stones, r1 } = require('./kit.js');
+const { text, lines, title, box, way, dot, stones, r1 } = require('./kit.js');
 const src = (name) => require(path.join(__dirname, '..', '..', 'src', 'js', name));
 
 const ICONS = Object.fromEntries(Array.from(/const ICONS = \{([\s\S]*?)\n {2}\};/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'js', 'editor.js'), 'utf8'))[1].matchAll(/^ {4}(\w+): '(.*)',$/gm), (m) => [m[1], m[2]]));
@@ -401,17 +401,68 @@ function compute(C, lang) {
   return { w: W, h: y + note.height - 20 + M, title: L.title.join(' '), desc: L.desc(p), body: b };
 }
 
-// Who asks whom in these two drawings: tests/drawings.test.js looks for it in the code.
+// ---------- 7. the phone and the computer, for who changes the code ----------
+const LINK = {
+  en: {
+    title: ['The phone', 'and the computer'],
+    code: 'QR code',
+    ends: [['phone', 'The phone', 'the app, or its own browser'], ['link', 'hub.js', 'a small server on your network'], ['laptop', 'The window', 'link.js, with the valuations']],
+    windows: 'Valesta for Windows',
+    steps: [['The key goes from the screen to the camera', 'It is only in the QR code, never on the network.'],
+      ['Every message is sealed', 'With AES-256-GCM, in sealed.js: hub.js passes it on and cannot read it.'],
+      ['Only the changes travel', 'sync.js joins the two sides: the newer value stays, and the computer keeps a copy of its version.']],
+    note: 'No account, no cable and no server on the internet.',
+    desc: 'On the left the phone, with the app or with the page in its browser. On the right Valesta for Windows: hub.js, a small server on the local network, and the window, where link.js works on the valuations. First: the window shows a QR code with the address and the key, and the phone reads it with its camera; the key is never on the network. Second: every message is sealed with AES-256-GCM, in sealed.js; hub.js passes it on and cannot read it. Third: each side sends only its changes, and sync.js joins them; the newer value stays, and the computer keeps a copy of its version. There is no account, no cable and no server on the internet.',
+  },
+};
+function link(C, lang) {
+  const L = LINK[lang];
+  let b = title(C, M, 52, L.title);
+  const [top, w, h, pad] = [166, 150, 132, 14];
+  const at = [M, W - M - pad - 2 * w - 74, W - M - pad - w];
+  const mid = at.map((x) => x + w / 2);
+  // Valesta for Windows holds the server and the window
+  b += box(C, at[1] - pad, top - pad, W - M - at[1] + pad, h + pad + 38, { fill: C.ground, edge: C.line, r: 18 });
+  b += text((at[1] + at[2] + w) / 2, top + h + 25, L.windows, { ...N, fill: C.muted, anchor: 'middle' });
+  // the key: from the screen to the camera, over the network and not in it
+  b += way(C, `M${mid[2]} ${top - 6}V114q0 -10 -10 -10H${mid[0] + 10}q-10 0 -10 10V${top - 11}`, { ink: C.accent, head: 'arrow-accent' });
+  b += dot(C, W / 2, 104, '1') + text(W / 2 + 22, 96, L.code, { ...T, fill: C.accent });
+  L.ends.forEach(([sign, name, what], i) => {
+    const own = i !== 1;
+    b += box(C, at[i], top, w, h, own ? { fill: C.okSoft, edge: C.ok, stroke: 2 } : {});
+    b += icon(sign, at[i] + 15, top + 16, 30, own ? C.ok : C.muted);
+    if (own) b += dot(C, at[i] + w - 28, top + 31, '3');
+    b += text(at[i] + 16, top + 73, name, { ...T, fill: C.text, max: w - 28 });
+    b += lines(at[i] + 16, top + 94, what, { ...N, fill: own ? C.soft : C.muted, max: w - 28, most: 3 }).body;
+  });
+  for (const [a, z] of [[at[0] + w, at[1] - pad], [at[1] + w, at[2]]]) {
+    b += way(C, `M${a + 10} ${top + h / 2 + 14}H${z - 10}`, { ink: C.ok, head: 'arrow-ok', both: true });
+    b += dot(C, (a + z) / 2, top + h / 2 - 12, '2');
+  }
+  let y = top + h + 38 + 38;
+  L.steps.forEach(([name, what], i) => {
+    b += dot(C, M + 14, y, String(i + 1)) + text(M + 42, y + 6, name, { ...T, fill: C.text, max: W - 2 * M - 42 });
+    const said = lines(M + 42, y + 28, what, { ...N, fill: C.muted, max: W - 2 * M - 42, most: 2 });
+    b += said.body;
+    y += 28 + said.height + 16;
+  });
+  y += 4;
+  b += `<path d="M${M + 5} ${y - 9}h18l-9 17z" fill="${C.key}"/>` + text(M + 42, y + 6, L.note, { ...T, fill: C.text, max: W - 2 * M - 42 });
+  return { w: W, h: y + 6 + M, title: L.title.join(' '), desc: L.desc, body: b };
+}
+
+// Who asks whom in these drawings: tests/drawings.test.js looks for it in the code.
 const links = {
   modules: [['editor.js', 'store.js'], ['editor.js', 'phone.js'], ['editor.js', 'maps.js'], ['editor.js', 'engine.js'], ['editor.js', 'report.js'], ['report.js', 'engine.js'], ['review.js', 'engine.js'], ['method.js', 'engine.js'],
     ['assistant.js', 'aitools.js'], ['valesta-mcp.js', 'aitools.js'], ['aitools.js', 'engine.js']],
   compute: [['editor.js', 'engine.js'], ['editor.js', 'report.js'], ['editor.js', 'store.js']],
+  link: [['phone.js', 'link.js'], ['link.js', 'sync.js'], ['link.js', 'sealed.js']],
   core: ['review.js', 'method.js', 'engine.js', 'taxonomy.js', 'i18n.js'],
 };
 
 const both = ['en', 'it'];
 const drawings = {
   method: { langs: both, draw: method }, ai: { langs: both, draw: ai }, privacy: { langs: both, draw: privacy }, platforms: { langs: both, draw: platforms },
-  modules: { langs: both, draw: modules }, compute: { langs: ['en'], draw: compute },
+  modules: { langs: both, draw: modules }, compute: { langs: ['en'], draw: compute }, link: { langs: ['en'], draw: link },
 };
 module.exports = { drawings, links, W, M };

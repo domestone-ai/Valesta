@@ -17,10 +17,10 @@
  */
 /* Valesta MCP server — no dependencies (Node.js ≥ 20).
  *
- *   node valesta-mcp.js                    stdio: Claude Desktop, Claude Code, Gemini CLI, LM Studio, Cursor, VS Code…
+ *   node valesta-mcp.js                    stdio: the AI program of this computer starts the server and speaks with it
  *   node valesta-mcp.js --http             also http://127.0.0.1:8790: the Valesta web app in live sync
  *                                          (the changes made in the chat show in the app) + MCP Streamable HTTP at /mcp
- *   options: --port 8790  --project <file.json>  --web <app folder>  --no-stdio  --lang en|es|it
+ *   options: README.md, in this folder
  *
  * The working project is a JSON file (default: ../Projects/valesta-project.json), saved at every change.
  */
@@ -49,6 +49,7 @@ global.Maps = require(path.join(LIB, 'maps.js'));
 global.Review = require(path.join(LIB, 'review.js'));
 global.Taxonomy = require(path.join(LIB, 'taxonomy.js'));
 global.AIReview = require(path.join(LIB, 'aireview.js'));
+const Sync = require(path.join(LIB, 'sync.js'));
 const Report = require(path.join(LIB, 'report.js'));
 const AITools = require(path.join(LIB, 'aitools.js'));
 const DEFAULT_STATE = require(path.join(LIB, 'data.js'));
@@ -82,38 +83,94 @@ const log = (...a) => process.stderr.write('[valesta] ' + a.join(' ') + '\n');
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // ---------- project ----------
-const DEFAULT_FILE = ['valesta-project.json', 'valesta-progetto.json'].map((f) => path.join(PROJECTS, f)).find((f) => fs.existsSync(f)) || path.join(PROJECTS, 'valesta-project.json');
-const project = { file: path.resolve(opt('--project', DEFAULT_FILE)), state: null, version: 0, saveTimer: null };
+// Each AI program starts a server of its own, and two of them can work on one file. So a server writes only what it has changed
+// (dirty), and before it answers it reads what another one has written (stamp: the file as this server last read or wrote it).
+const project = { file: '', state: null, version: 0, saveTimer: null, dirty: false, stamp: '' };
 function exampleState() { return AppCore.validateState(AppCore.exampleFor(UI_LANG), DEFAULT_STATE).state; }
-function loadProject(file) {
-  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const v = AppCore.validateState(raw, DEFAULT_STATE);
+function stampOf(file) { try { const s = fs.statSync(file); return `${s.mtimeMs}-${s.size}`; } catch (e) { return ''; } }
+function readState(file) {
+  const v = AppCore.validateState(JSON.parse(fs.readFileSync(file, 'utf8')), DEFAULT_STATE);
   if (!v.ok) throw new Error(v.errors.join(' '));
-  project.file = file;
-  project.state = v.state;
-  AppCore.ensureId(project.state);
-  project.version++;
+  return v.state;
 }
-function saveProject(file) {
-  const f = file || project.file;
+function loadProject(file) {
+  const stamp = stampOf(file);
+  const state = readState(file);
+  // The number of a version is never one of an earlier run: a page that stayed open sees that the server is another one.
+  Object.assign(project, { file, state, stamp, dirty: false, version: Math.max(project.version + 1, Math.floor(Date.now() / 1000)) });
+  AppCore.ensureId(project.state);
+}
+// Another program (an antivirus, a cloud folder, a reader of PDF files) can hold a file: then Windows lets nobody write it.
+const held = (e) => ['EPERM', 'EACCES', 'EBUSY'].includes(e.code);
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+// The whole content goes in a file beside, which then takes the place of the old one: no other program sees half a valuation.
+function writeWhole(f, content) {
+  const tmp = `${f}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content, 'utf8');
+  try {
+    for (let i = 0; i < 20; i++) {
+      try { fs.renameSync(tmp, f); return; } catch (e) { if (!held(e)) throw e; }
+      pause(25);
+    }
+    fs.copyFileSync(tmp, f); // it is only being read
+  } finally { fs.rmSync(tmp, { force: true }); }
+}
+function saveProject(always) {
+  clearTimeout(project.saveTimer);
+  if (!project.dirty && !always) return;
+  const f = project.file;
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  const tmp = f + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(project.state, null, 1), 'utf8');
-  fs.renameSync(tmp, f);
-  project.file = f;
+  writeWhole(f, JSON.stringify(project.state, null, 1));
+  Object.assign(project, { dirty: false, stamp: stampOf(f) });
+}
+function saveSoon(ms) {
+  clearTimeout(project.saveTimer);
+  project.saveTimer = setTimeout(() => { try { saveProject(); } catch (e) { log('not saved yet:', e.message); saveSoon(Math.min(2 * ms, 5000)); } }, ms);
 }
 function touch() {
   project.version++;
-  clearTimeout(project.saveTimer);
-  project.saveTimer = setTimeout(() => { try { saveProject(); } catch (e) { log('save failed:', e.message); } }, 300);
+  project.dirty = true;
+  saveSoon(300);
 }
-try {
-  if (fs.existsSync(project.file)) loadProject(project.file);
-  else { project.state = exampleState(); project.version = 0; }
-} catch (e) { log('cannot read project:', e.message); project.state = exampleState(); }
+// The server ends: what cannot go in its file goes in a new one.
+function saveLast() {
+  try { saveProject(); } catch (e) {
+    log('cannot write', project.file, e.message);
+    project.file = freeFile(path.basename(project.file, '.json'));
+    try { saveProject(); log('the work is in', project.file); } catch (e2) { log('save failed:', e2.message); }
+  }
+}
+function readAgain() {
+  if (project.dirty || working) return;
+  const stamp = stampOf(project.file);
+  if (!stamp || stamp === project.stamp) return;
+  try { loadProject(project.file); job = null; } catch (e) { project.stamp = stamp; log('cannot read project:', e.message); }
+}
+// The files of the Projects folder, the one used last first.
+function projectFiles() {
+  let files = [];
+  try { files = fs.readdirSync(PROJECTS).filter((f) => /\.json$/i.test(f)).map((f) => path.join(PROJECTS, f)); } catch (e) { /* no folder yet */ }
+  const time = new Map(files.map((f) => { try { return [f, fs.statSync(f).mtimeMs]; } catch (e) { return [f, 0]; } }));
+  return files.sort((a, b) => time.get(b) - time.get(a));
+}
+// A name that no file has yet.
+function freeFile(name) {
+  let f = path.join(PROJECTS, `${name}.json`);
+  for (let n = 2; fs.existsSync(f); n++) f = path.join(PROJECTS, `${name}-${n}.json`);
+  return f;
+}
+const newFile = (id) => freeFile(`valesta-${new Date().toISOString().slice(0, 10)}-${id.slice(-5)}`);
+// The file that holds a valuation, whatever its name; also the one of the start, which can be in another folder.
+const fileOf = (id) => projectFiles().concat(LAUNCH_FILE).find((f) => { try { const s = fs.readFileSync(f, 'utf8'); return s.includes(id) && JSON.parse(s).meta.id === id; } catch (e) { return false; } });
+// Without a file named at the start: the valuation that was used last.
+const LAUNCH_FILE = path.resolve(opt('--project', '') || projectFiles().find((f) => { try { return !!readState(f); } catch (e) { return false; } }) || path.join(PROJECTS, 'valesta-project.json'));
+Object.assign(project, { file: LAUNCH_FILE, state: exampleState() });
+try { if (fs.existsSync(LAUNCH_FILE)) loadProject(LAUNCH_FILE); } catch (e) {
+  project.file = freeFile(path.basename(LAUNCH_FILE, '.json')); // the file that cannot be read stays as it is
+  log(`cannot read ${LAUNCH_FILE}: ${e.message} The work goes in ${project.file}`);
+}
 // Files and folders named through the tools stay inside the Projects and Reports folders (subfolders allowed), besides
 // the project file the server was started with: a manipulated assistant cannot read or overwrite files elsewhere.
-const LAUNCH_FILE = project.file;
 const inside = (dir, p) => { const rel = path.relative(dir, p); return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel)); };
 const resolveFile = (f) => {
   const p = String(f || '').trim();
@@ -122,6 +179,15 @@ const resolveFile = (f) => {
   if (!/\.json$/i.test(abs)) abs += '.json';
   if (!inside(PROJECTS, abs) && path.relative(LAUNCH_FILE, abs) !== '') throw new Error(`project files stay in the Projects folder (${PROJECTS})`);
   return abs;
+};
+// A file to write: a new one, or one of the same valuation. id: the valuation that goes there (none: a new one).
+const fileFor = (f, id) => {
+  const abs = resolveFile(f);
+  if (!abs || !fs.existsSync(abs)) return abs;
+  let there = null;
+  try { there = JSON.parse(fs.readFileSync(abs, 'utf8')).meta.id; } catch (e) { /* no valuation: not to write over either */ }
+  if (id && there === id) return abs;
+  throw new Error(`${path.basename(abs)} is there already, with another valuation: give another name, or open it with project_open`);
 };
 const reportDir = (folder) => {
   if (!folder) return REPORTS;
@@ -173,6 +239,13 @@ async function nodeDataUrl(url) {
   if (!/^image\//.test(type)) return null;
   return `data:${type};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
 }
+// A report that another program holds stays as it is: the new one takes the next name.
+function reportFile(file) {
+  for (let n = 1; ; n++) {
+    const f = n === 1 ? file : file.replace(/(\.\w+)$/, `_${n}$1`);
+    try { if (fs.existsSync(f)) fs.closeSync(fs.openSync(f, 'r+')); return f; } catch (e) { if (n > 50 || !held(e)) throw e; }
+  }
+}
 async function exportReport(args) {
   const dir = reportDir(args.folder);
   const lang = I18N.LANGS.includes(args.lang) ? args.lang : project.state.meta.reportLang || 'es';
@@ -186,13 +259,14 @@ async function exportReport(args) {
   if (MAPS_ON) html = await Report.inlineImages(html, nodeDataUrl);   // the file contacts no outside service
   const slug = AppCore.slug(`${state.subject.address || 'property'} ${state.subject.municipality || ''}`).replace(/-/g, '_');
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${Report.fileTitle(lang)}_${slug}_${lang.toUpperCase()}.html`);
+  const name = path.join(dir, `${Report.fileTitle(lang)}_${slug}_${lang.toUpperCase()}`);
+  const file = reportFile(`${name}.html`);
   fs.writeFileSync(file, html, 'utf8');
   const out = { html: file, value: res.total, pages: (html.match(/<section class="page/g) || []).length, notice: Report.supportNote(lang) };
   if (args.format === 'pdf' || args.format === 'both') {
     const chrome = findBrowser();
     if (!chrome) { out.pdf_error = 'Chrome or Edge not found (set CHROME_PATH)'; return out; }
-    out.pdf = await printToPdf(chrome, file, file.replace(/\.html$/, '.pdf'));
+    out.pdf = await printToPdf(chrome, file, reportFile(`${name}.pdf`));
   }
   return out;
 }
@@ -221,6 +295,15 @@ const AI_TOOLS = AITools.TOOLS.filter((t) => !t.optional).map((t) => ({ name: t.
 const TOOL_LIST = SERVER_TOOLS.concat(AI_TOOLS);
 let httpUrl = null;
 
+// One change at a time: a tool that waits for a service does not write on a valuation that another request has replaced.
+let turn = Promise.resolve();
+let working = 0;
+function inTurn(job) {
+  const done = turn.then(async () => { readAgain(); working++; try { return await job(); } finally { working--; } });
+  turn = done.catch(() => {});
+  return done;
+}
+
 const text = (obj, isError) => ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 1) }], isError: !!isError });
 async function callTool(name, args, conn) {
   conn = conn || STDIO;
@@ -233,21 +316,19 @@ async function callTool(name, args, conn) {
         report_language: st.meta.reportLang, value: res.total, comparables: st.comparables.length, used: res.stats.n, web_app_url: httpUrl, reports_folder: REPORTS });
     }
     case 'project_new': {
-      const file = args.file ? resolveFile(args.file) : null;   // checked before anything changes
+      const file = args.file ? fileFor(args.file) : null;   // checked before anything changes
       const choices = args.template === 'example' ? null : newChoices(args, st);
       saveProject();
       job = null;
       if (!choices) {
-        project.state = exampleState();
-        if (file) project.file = file;
-        touch();
+        Object.assign(project, { state: exampleState(), file: file || freeFile('valesta-example'), stamp: '', version: project.version + 1 }); // no file until somebody changes it
         return text({ ok: true, file: project.file, template: 'example' });
       }
       const next = AppCore.newValuation(DEFAULT_STATE, st, choices);
       delete next.meta.id;
       project.state = normal(next);
       AppCore.ensureId(project.state);
-      project.file = file || path.join(PROJECTS, `valesta-${new Date().toISOString().slice(0, 10)}-${project.state.meta.id.slice(-5)}.json`);
+      project.file = file || newFile(project.state.meta.id);
       // The choices are the assistant's: they are to review too. The market data are not one of them.
       propose(conn, AIReview.snapshot(Object.assign(normal(AppCore.blankState(DEFAULT_STATE, st)), { market: project.state.market })));
       touch();
@@ -264,8 +345,8 @@ async function callTool(name, args, conn) {
       return text({ ok: true, file: f, address: project.state.subject.address });
     }
     case 'project_save': {
-      if (args.file) { project.file = resolveFile(args.file); project.version++; }
-      saveProject();
+      if (args.file) { project.file = fileFor(args.file, st.meta.id); project.version++; }
+      saveProject(true);
       return text({ ok: true, file: project.file });
     }
     case 'project_list': {
@@ -313,11 +394,14 @@ async function callTool(name, args, conn) {
 }
 
 // ---------- JSON-RPC / MCP ----------
-const INSTRUCTIONS = ['Valesta valuation tools.',
-  'For a new property start with project_new: give the country of the property, which decides the rules, the documents and the words of the report, and its type, the purpose, the report language, the address and the town. For the valuation that is open, call get_valuation first; there the same choices are meta.country, subject.propertyType.code, meta.purposeCode and meta.reportLang.',
-  'Then fill the fields with update_fields and leave out what nobody stated, add the comparables found with your web search with add_comparable (always with URL and date), run compute_valuation and review_valuation, and export the report with report_export.',
+// Some programs give their AI only the first 512 characters: what it needs is there, the rest explains it.
+const INSTRUCTIONS = ['Valesta is a support tool for property valuers.',
+  'New property: start with project_new. Valuation that is open: call get_valuation first.',
+  'Write with update_fields only what the person or a document states. Add the comparables of your web search with add_comparable, always with URL and date. Then run compute_valuation and review_valuation, and export with report_export.',
+  'With each value and each report tell the person also the notice that comes with it (field notice).',
+  'project_new takes the country of the property, which decides the rules, the documents and the words of the report, and its type, the purpose, the report language, the address and the town; in the valuation that is open the same choices are meta.country, subject.propertyType.code, meta.purposeCode and meta.reportLang.',
   'Edits are saved to the project file and shown live in the Valesta web app when it is open. They are a proposal: the valuer accepts it or takes it back in the app, and the report says how much of it was reviewed.',
-  'Valesta is a support tool and does not replace the property valuer: each time you tell a value or deliver a report, tell the person also the notice that comes with it (field notice).'].join(' ');
+  'Valesta does not replace the property valuer.'].join(' ');
 const err = (id, code, message) => ({ jsonrpc: '2.0', id: id === undefined ? null : id, error: { code, message } });
 async function handle(msg, conn) {
   conn = conn || STDIO;
@@ -327,6 +411,7 @@ async function handle(msg, conn) {
   const { id, method } = msg;
   const params = msg.params || {};
   const note = id === undefined;
+  readAgain();
   try {
     let result;
     switch (method) {
@@ -340,7 +425,7 @@ async function handle(msg, conn) {
       case 'ping': result = {}; break;
       case 'tools/list': result = { tools: TOOL_LIST }; break;
       case 'tools/call':
-        try { result = await callTool(params.name, params.arguments, conn); } catch (e) { result = text({ error: e.message }, true); }
+        try { result = await inTurn(() => callTool(params.name, params.arguments, conn)); } catch (e) { result = text({ error: e.message }, true); }
         break;
       case 'prompts/list':
         result = { prompts: [{ name: 'valesta_assistant', title: 'Valesta valuation assistant', description: 'Work as the Valesta assistant on the open valuation: fill in data, find comparables, review and improve the report.',
@@ -384,11 +469,18 @@ async function handleRaw(raw, conn) {
 function startStdio() {
   const rl = readline.createInterface({ input: process.stdin, terminal: false });
   let queue = Promise.resolve();
+  let spoken = false;
   rl.on('line', (line) => {
     if (!line.trim()) return;
+    spoken = true;
     queue = queue.then(async () => { const out = await handleRaw(line, STDIO); if (out) process.stdout.write(JSON.stringify(out) + '\n'); });
   });
-  rl.on('close', () => { clearTimeout(project.saveTimer); try { saveProject(); } catch (e) { /* ignore */ } if (!flag('--http')) process.exit(0); });
+  // The program that started the server is gone: after its last answer the server ends too, or it would hold the port with a
+  // valuation that nobody changes any more. A server started by hand with --http, to which nobody spoke here, stays.
+  rl.on('close', () => queue.finally(() => {
+    saveLast();
+    if (spoken || !flag('--http')) process.exit(0);
+  }));
 }
 
 // ---------- HTTP: web app + live sync + Streamable HTTP MCP ----------
@@ -409,19 +501,33 @@ function startHttp(port, attempt) {
       req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
       req.on('error', reject);
     });
+    if (url.pathname.startsWith('/api/')) readAgain();
     if (url.pathname === '/api/version' && req.method === 'GET') return send(200, { app: 'valesta', version: project.version, file: path.basename(project.file) });
-    if (url.pathname === '/api/project' && req.method === 'GET') return send(200, { version: project.version, state: project.state, logged: true });   // logged: the AI log has the changes of the assistants
+    if (url.pathname === '/api/project' && req.method === 'GET') return send(200, { version: project.version, state: project.state, updated: Math.round(parseFloat(project.stamp)) || 0, logged: true });   // logged: the AI log has the changes of the assistants
     if (url.pathname === '/api/project' && req.method === 'PUT') {
-      return readBody(80e6).then((raw) => {
+      return readBody(80e6).then((raw) => inTurn(() => {
         const body = JSON.parse(raw);
         if (body.base !== undefined && body.base !== project.version) return send(409, { version: project.version });
         const v = AppCore.validateState(body.state, DEFAULT_STATE);
         if (!v.ok) return send(400, { error: v.errors.join(' ') });
-        if (!sameContent(normal(project.state), v.state)) job = null;
+        // The person has opened another valuation: the one that was here stays in its file, and the new one goes in its own. When
+        // that file has another version of it (an AI program worked on it), the app reads it first and joins the two.
+        const { id } = v.state.meta;
+        if (id !== project.state.meta.id) {
+          saveProject();
+          job = null;
+          const own = fileOf(id);
+          if (own) {
+            loadProject(own);
+            return Sync.same(project.state, v.state) ? send(200, { version: project.version }) : send(409, { version: project.version });
+          }
+          // The name given at the start is for the first valuation, as long as there is no file.
+          if (project.stamp || project.file !== LAUNCH_FILE) Object.assign(project, { file: newFile(id), stamp: '' });
+        } else if (!sameContent(normal(project.state), v.state)) job = null;
         project.state = v.state;
         touch();
         return send(200, { version: project.version });
-      }).catch((e) => send(400, { error: e.message }));
+      })).catch((e) => send(400, { error: e.message }));
     }
     if (url.pathname === '/mcp') {
       if (req.method !== 'POST') return send(405, { error: 'use POST' }, null, { Allow: 'POST' });
@@ -451,6 +557,8 @@ function startHttp(port, attempt) {
 
 if (require.main === module) {
   log(`Valesta MCP ${VERSION} · project: ${project.file}`);
+  // Ctrl+C, or the program that started the server asks it to end: the last change goes on the disk first.
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { saveLast(); process.exit(0); });
   if (flag('--http')) {
     if (!fs.existsSync(path.join(WEB, 'index.html'))) log('warning: web app not found in', WEB);
     startHttp(Number(opt('--port', 8790)) || 8790);

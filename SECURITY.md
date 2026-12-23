@@ -23,16 +23,25 @@ We release security fixes for the latest version only.
 
 **In scope**: the code in this repository:
 
-- the web app (single file and progressive web app);
-- Valesta for Windows (`desktop/`);
-- Valesta for Android (`native/android`) and the iOS shell (`native/ios`);
+- the web app (single file and progressive web app) and its installation page (`src/install`);
+- Valesta for Windows (`desktop/`), with the small server for the phone;
+- the link between a phone and a computer (`src/js/link.js`, `wire.js`, `sealed.js`);
+- Valesta for Android (`native/android`) and for iPhone and iPad (`native/ios`);
 - the MCP server (`mcp/`);
 - the build tools.
 
 **Out of scope**:
 
 - third-party services that the app can connect to, for example AI providers, map services and public registers;
-- installations that third parties changed.
+- installations that third parties changed;
+- a device that an attacker already controls.
+
+Test only on your own devices and with invented data.
+
+These documents describe the protections, and help you to find what is not as it must be:
+
+- [Architecture](docs/architecture.md): Content-Security-Policy, Windows app, link between phone and computer, outside services;
+- [MCP server](mcp/README.md#live-sync-and-security): what an AI program can read and write.
 
 ## What to expect
 

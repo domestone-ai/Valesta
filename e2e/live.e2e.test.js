@@ -54,10 +54,11 @@ const soon = async (look, what) => {
   throw new Error(`not seen in time: ${what}`);
 };
 
-// The server with a valuation in Carpi that an assistant has just started, and the calls of that assistant.
-async function served(t) {
-  const dir = fs.mkdtempSync(path.join(tmp, 's-'));
-  const child = spawn(process.execPath, [path.join(ROOT, 'mcp', 'valesta-mcp.js'), '--project', path.join(dir, 'now.json'), '--projects', dir, '--reports', dir, '--web', WEB, '--http', '--port', String(20100 + Math.floor(Math.random() * 9000)), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
+// The server with a valuation in Carpi that an assistant has just started, and the calls of that assistant. again: a server that was
+// closed, on the same address and with the same files.
+async function served(t, again) {
+  const dir = again ? again.dir : fs.mkdtempSync(path.join(tmp, 's-'));
+  const child = spawn(process.execPath, [path.join(ROOT, 'mcp', 'valesta-mcp.js'), '--projects', dir, '--reports', dir, '--web', WEB, '--http', '--port', String(again ? again.port : 20100 + Math.floor(Math.random() * 9000)), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
   t.after(() => child.kill());
   const base = await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error('server did not start')), 8000);
@@ -73,13 +74,14 @@ async function served(t) {
   };
   await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-ai', version: '1' } });
   const call = async (name, args) => { const r = await rpc('tools/call', { name, arguments: args }); assert.equal(r.isError, false, r.content[0].text); return JSON.parse(r.content[0].text); };
-  await call('project_new', { template: 'blank', country: 'IT', property_type: 'RES.APARTMENT', report_language: 'it', address: 'Via dei Tigli 4', municipality: 'Carpi' });
-  return { base, call, set: (field, value) => call('update_fields', { updates: [{ path: field, value }] }),
+  if (!again) await call('project_new', { template: 'blank', country: 'IT', property_type: 'RES.APARTMENT', report_language: 'it', address: 'Via dei Tigli 4', municipality: 'Carpi' });
+  const close = () => new Promise((done) => { child.once('exit', done); child.kill(); });
+  return { base, call, dir, port: Number(new URL(base).port), close, set: (field, value) => call('update_fields', { updates: [{ path: field, value }] }),
     project: async () => (await (await fetch(`${base}api/project`)).json()).state };
 }
-async function open(t, base) {
-  const context = await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 } });
-  t.after(() => context.close());
+async function open(t, base, before) {
+  const context = before || await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 } });
+  if (!before) t.after(() => context.close());
   await context.route((u) => /^https?:$/.test(u.protocol) && !u.href.startsWith(base), (r) => r.abort());
   const page = await context.newPage();
   const errors = [];
@@ -88,7 +90,7 @@ async function open(t, base) {
   await page.goto(base);
   const has = (field, value) => soon(() => page.evaluate(([f, v]) => { const x = f.split('.').reduce((o, k) => (o == null ? o : o[k]), window.Valesta && window.Valesta.state); return JSON.stringify(x) === JSON.stringify(v); }, [field, value]), `${field} = ${value} in the app`);
   await has('subject.municipality', 'Carpi');
-  return { page, has, log: () => page.evaluate(() => (window.Valesta.state.aiLog || []).map((e) => [e.provider, e.status, e.changes.length])) };
+  return { page, has, context, log: () => page.evaluate(() => (window.Valesta.state.aiLog || []).map((e) => [e.provider, e.status, e.changes.length])) };
 }
 
 test('what the assistant does through MCP is one proposal in the app, and the report says who reviewed it', async (t) => {
@@ -162,4 +164,53 @@ test('another valuation opened by the assistant takes the place of the open one'
   assert.equal(await page.evaluate(() => window.Valesta.state.meta.country), 'FR');
   // The one of Carpi is still in the archive of the app.
   assert.ok(await page.evaluate(async (x) => !!(await window.ValestaStore.get(x)), id));
+});
+
+test('work done while the assistants were closed is joined with theirs at the next start', async (t) => {
+  const s = await served(t);
+  const one = await open(t, s.base);
+  const write = async (page, field, value) => { const el = page.locator(`[data-bind="${field}"]`).first(); await el.fill(value); await el.blur(); };
+  await one.page.evaluate(() => window.Valesta.openStep('features'));
+  await write(one.page, 'subject.yearBuilt', '1985');
+  await soon(async () => (await s.project()).subject.yearBuilt === 1985, 'the year on the server');
+  await s.close();
+  await soon(() => one.page.evaluate(() => document.querySelector('#live-badge').hidden), 'the page knows that the server is closed');
+  await write(one.page, 'subject.yearBuilt', '1986');
+  await write(one.page, 'subject.bathrooms', '2');
+  const kept = () => one.page.evaluate(async () => { const r = await window.ValestaStore.get(window.Valesta.state.meta.id); return [r.state.subject.yearBuilt, r.state.subject.bathrooms]; });
+  await soon(async () => String(await kept()) === '1986,2', 'kept in the browser');
+  await one.page.close();
+  // The next day the AI program starts the server again, and works before the page is open.
+  const again = await served(t, s);
+  assert.equal((await again.project()).subject.municipality, 'Carpi', 'the valuation that was used last');
+  await again.set('subject.areaBuilt', 77);
+  const two = await open(t, again.base, one.context);
+  await two.has('subject.areaBuilt', 77);
+  await two.has('subject.yearBuilt', 1986);
+  await two.has('subject.bathrooms', 2);
+  await soon(async () => { const x = (await again.project()).subject; return x.yearBuilt === 1986 && x.bathrooms === 2 && x.areaBuilt === 77; }, 'all of it on the server');
+});
+
+test('a valuation that the person opens in the page: each one stays in its file, with the work of everybody', async (t) => {
+  const s = await served(t);
+  const { page, has } = await open(t, s.base);
+  const inFile = (town) => fs.readdirSync(s.dir).filter((f) => f.endsWith('.json')).map((f) => path.join(s.dir, f)).filter((f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')).subject.municipality === town; } catch (e) { return false; } });
+  const carpi = await page.evaluate(() => window.Valesta.state.meta.id);
+  await soon(() => inFile('Carpi').length === 1, 'the file of Carpi');
+  await page.evaluate(() => window.__valesta.goNew());
+  await soon(() => page.evaluate((id) => window.Valesta.state.meta.id !== id, carpi), 'a new valuation');
+  await page.evaluate(() => { const b = window.Valesta; const x = b.beginChange(); b.state.subject.municipality = 'Parma'; b.commitChange(); return !!x; });
+  await soon(() => inFile('Parma').length === 1, 'the file of Parma');
+  assert.equal(inFile('Carpi').length, 1);
+  // Another AI program adds the rooms to the first one, in its file.
+  const [file] = inFile('Carpi');
+  const st = JSON.parse(fs.readFileSync(file, 'utf8'));
+  st.subject.bedrooms = 4;
+  fs.writeFileSync(file, JSON.stringify(st));
+  await page.evaluate(() => window.__valesta.goHome());
+  await page.click(`[data-action="arch-open"][data-id="${carpi}"], [data-id="${carpi}"] [data-action="arch-open"]`);
+  await has('subject.municipality', 'Carpi');
+  await has('subject.bedrooms', 4);
+  assert.deepEqual([inFile('Carpi').length, inFile('Parma').length], [1, 1]);
+  assert.equal(JSON.parse(fs.readFileSync(inFile('Carpi')[0], 'utf8')).subject.bedrooms, 4);
 });

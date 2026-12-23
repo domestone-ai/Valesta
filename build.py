@@ -20,7 +20,7 @@ Output (in the folder dist/):
   Web/                    the same app as a PWA to install on a phone (index.html, manifest, service worker, icons)
   Web/install/            the page that installs Valesta on every device (src/install), with the links to the files of this version
   Web/privacy/            the privacy policy, in English and in Italian (src/privacy)
-  mcp/                    MCP server for Claude Desktop / Claude Code / Gemini CLI / LM Studio (Node.js, no dependencies)
+  mcp/                    MCP server for the AI programs of the same computer (Node.js, no dependencies)
 """
 import base64
 import hashlib
@@ -51,6 +51,7 @@ PARTS["LAYOUT_JS"] = "src/js/layout.js"  # workspace modes (Form, Form + documen
 PARTS["MOTION_JS"] = "src/js/motion.js"  # sliding indicators of segmented controls and tabs
 PARTS["HISTORY_JS"] = "src/js/history.js"  # the Back button: entries of the browser history for the screens
 PARTS["DATA_IT_JS"] = "src/js/data_it.js"  # the Italian example (data.js: that of the other languages); after the engine and the rooms
+PARTS["DATA_LANGS_JS"] = "src/js/data_langs.js"  # the words of the first example and of a new valuation in the other 14 languages
 PARTS["ROOMS_JS"] = "src/js/rooms.js"  # the names of rooms and places in every language, measures, names and order of the photos
 PARTS["PHOTOS_JS"] = "src/js/photos.js"  # the photos on the screen: import, small pictures, the window of a photo
 PARTS["PHOTOGRID_JS"] = "src/js/photogrid.js"  # the step of the photos: the cards in the order of the report, moved with mouse, finger or keys
@@ -65,7 +66,7 @@ PARTS["WEBAPP_JS"] = "src/js/webapp.js"
 # The phone and the computer on one valuation: QR code, sealed boxes, union of the changes, messages, session, page.
 PARTS.update({"QR_JS": "src/js/qr.js", "QRREAD_JS": "src/js/qrread.js", "GCM_JS": "src/js/gcm.js", "SEALED_JS": "src/js/sealed.js", "SYNC_JS": "src/js/sync.js", "WIRE_JS": "src/js/wire.js", "LINK_JS": "src/js/link.js",
               "PHONE_JS": "src/js/phone.js", "MOBILE_JS": "src/js/mobile.js"})
-MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "sheet.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js", "rooms.js", "data_it.js"]
+MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "sheet.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js", "rooms.js", "data_it.js", "data_langs.js", "sync.js"]
 # Brand files (not under AGPL-3.0, see brand/README.md): app icons, favicon and the name in the header.
 BRAND = os.path.join(ROOT, "brand")
 # The files of a release, as the installation page names them, with their size in MB: to correct when the files of a version are made.

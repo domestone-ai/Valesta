@@ -4,7 +4,7 @@ English: [support-and-feedback.md](support-and-feedback.md)
 
 ## Chiedi aiuto
 
-1. Leggi la guida che ti serve: [primi passi](../README.md), [IA](ai/README.md), [metodo](methodology/README.it.md).
+1. Leggi la guida che ti serve: [primi passi](../README.it.md), [IA](ai/README.it.md), [metodo](methodology/README.it.md).
 2. In Valesta apri il menu ⋯ → **Aiuto** → **Invia feedback**. Scrivi che cosa stavi facendo e che cosa è successo. Se
    vuoi, il modulo aggiunge la versione dell'app e il tuo dispositivo.
 3. Copia il testo, oppure apri una segnalazione pubblica su [GitHub](https://github.com/domestone-ai/Valesta/issues). Su
@@ -37,13 +37,13 @@ scegliere «Star» in alto nella pagina e l'interruttore «Mostra occasionalment
 
 Devono essere vere tutte queste condizioni:
 
-1. Su questo dispositivo sono riuscite **due esportazioni del rapporto** (più avanti è scritto che cosa conta).
+1. Su questo dispositivo sono riuscite **due esportazioni del report** (più avanti è scritto che cosa conta).
 2. L'app è stata aperta in **due giorni diversi**, secondo il fuso orario del dispositivo. Ricaricarla nello stesso giorno
    non aggiunge un giorno.
 3. L'invito automatico **non è spento** («Non mostrare più», o l'interruttore della finestra).
 4. **GitHub non è stato aperto** da qui (dalla scheda o dalla finestra).
 5. È **finita l'attesa** dopo l'ultimo invito, «Non ora», la chiusura della scheda o il modulo.
-6. Un'esportazione del rapporto **è appena finita, in questa sessione** dell'app: la scheda compare nel passo Consegna al
+6. Un'esportazione del report **è appena finita, in questa sessione** dell'app: la scheda compare nel passo Consegna al
    primo momento adatto.
 
 Il primo avvio non basta mai, perché è un solo giorno d'uso.
@@ -58,7 +58,7 @@ Il punto in cui la piattaforma dice davvero che è riuscita:
 | Gli stessi, nelle app per Android e iOS | la finestra di condivisione del sistema è arrivata in fondo; se la annulli non conta. |
 | Condividi (Web Share API) | la condivisione è arrivata in fondo; se la annulli non conta. |
 | PDF (stampa) | **mai**: né il browser né le app dicono se il PDF è stato creato o se la stampa è stata annullata. |
-| File della valutazione (JSON), formato Standard, profilo dell'agenzia | mai: non sono esportazioni del rapporto. |
+| File della valutazione (JSON), formato Standard, profilo dell'agenzia | mai: non sono esportazioni del report. |
 
 Un'esportazione fallita, con un errore mentre crea il file, non conta.
 
@@ -120,7 +120,7 @@ di ogni decisione: una scheda vista in una non compare in un'altra.
   Nessun voto, nessun NPS.
 - **Prima di condividere**, il modulo ti avvisa di non includere indirizzi, dati dei clienti, documenti riservati o
   credenziali, e di controllare gli screenshot. Valesta non fa screenshot e non allega niente: né la valutazione, né il
-  rapporto, indirizzi, valori, nomi, contatti, documenti, conversazioni con l'IA, registri, contenuti della pagina o URL.
+  report, indirizzi, valori, nomi, contatti, documenti, conversazioni con l'IA, registri, contenuti della pagina o URL.
 - **Dati tecnici**, mostrati per intero e tolti con una spunta (proposti già accesi per i problemi tecnici e le
   difficoltà d'uso): versione e compilazione, piattaforma (web o app, browser e versione principale, sistema operativo:
   non la stringa completa del browser), lingua dell'app, sezione (il nome del passo, per esempio `deliver`). Il testo

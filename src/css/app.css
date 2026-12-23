@@ -1331,8 +1331,11 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 /* Form grids follow the width of the workspace (it changes with the layout mode and the divider), not of the window. */
 .main { container: work / inline-size; }
 @container work (max-width: 700px) {
-  .sum-row, .grid-4, .grid-3, .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-4, .grid-3, .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Type, country, language, purpose: four in a row, two, or one under the other, so that no name breaks in the middle of a word. */
+@container work (max-width: 860px) { .sum-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container work (max-width: 480px) { .sum-row { grid-template-columns: minmax(0, 1fr); } .sum-item { min-height: 54px; } }
 /* Two short fields on a line; the others take it whole. */
 @container work (max-width: 560px) {
   :is(.grid, .grid-3, .grid-4):not(.pair) > :not(.s) { grid-column: 1 / -1; }
@@ -1393,7 +1396,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .tb-ai { min-width: 38px; padding: 0; }
 }
 @media (max-width: 900px) {
-  .tchip.c-type, .tchip.c-type + .sep { display: none; }
+  .tchip.c-type .lbl { display: none; } .chips .tchip.c-type { min-width: 34px; justify-content: center; }
   .sum-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root { --ws-pad: 22px; }
   .main { padding-top: 22px; }

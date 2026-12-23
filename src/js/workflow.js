@@ -148,8 +148,8 @@
   // ---------- command bar ----------
   const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const ACTIONS = [
-    ['act:save', 'action', L('Save the project file', 'Guardar el archivo del proyecto', 'Salva il file della pratica')],
-    ['act:open', 'action', L('Open a project file', 'Abrir un archivo de proyecto', 'Apri un file di pratica')],
+    ['act:save', 'action', L('Save the valuation to a file', 'Guardar la valoración en un archivo', 'Salva la valutazione su file')],
+    ['act:open', 'action', L('Open a valuation file', 'Abrir un archivo de valoración', 'Apri il file di una valutazione')],
     ['act:undo', 'action', L('Undo', 'Deshacer', 'Annulla')],
     ['act:redo', 'action', L('Redo', 'Rehacer', 'Ripeti')],
     ['act:paste', 'action', L('Prepare with your AI: copy and paste, no key', 'Prepara con tu IA: copiar y pegar, sin clave', 'Prepara con la tua IA: copia e incolla, senza chiave')],

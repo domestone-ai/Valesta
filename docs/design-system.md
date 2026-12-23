@@ -1,7 +1,7 @@
 # Design system
 
 This document describes the visual system of the Valesta interface: colour tokens, type, spacing, components, header,
-workspace layout and themes. Motion has its own document: [motion-guidelines.md](motion-guidelines.md).
+screens, workspace layout and themes. Motion has its own document: [motion-guidelines.md](motion-guidelines.md).
 
 ## 1. Principle
 
@@ -11,7 +11,13 @@ workspace layout and themes. Motion has its own document: [motion-guidelines.md]
 - **The report** gives authority and transparency. It has its own identity (paper, agency profile). It does not follow
   the theme of the app.
 
-The quality comes from the precision of the system, not from effects.
+The quality comes from the precision of the system, not from effects. Four rules help a person who opens the app for
+the first time:
+
+- **The next step is always in sight.** Each screen has one main button.
+- **What is rare is closed.** A closed part says in its line what it holds.
+- **No question that Valesta can answer.** An action is done at once, and "Undo" takes it back.
+- **No button does nothing.** When a device or a browser cannot do an action, the app says why and what to do.
 
 ## 2. Colour: "Carta e inchiostro"
 
@@ -70,14 +76,16 @@ This is an automatic check. Tests with screen readers and with users are still n
 
 ## 3. Type
 
-- **Families.** **Inter** for the interface and the data. **Literata** for the titles of the steps and for the value
-  on the Result step. The fonts are in the app (SIL Open Font License 1.1). The app loads no remote fonts.
+- **Families.** **Inter** for the interface and the data. **Literata** for the titles of the screens and for the value.
+  The fonts are in the app (SIL Open Font License 1.1). The app loads no remote fonts.
 - **Three separate scopes.** The "Valesta" wordmark is the SVG of the brand. The fonts of the report are set in
   "Style and brand" and apply to the document only.
-- **Scale** (seven sizes):
+- **Scale**:
 
   | Role | Size / line height, weight |
   |---|---|
+  | Title of the first screen | 44 px Literata 600 (30 px on a phone) |
+  | The value on the Result step and in the short path | 46 px Literata 600 (38 px on a phone) |
   | Title of the step | 28/34 px Literata 600 (22 px on a phone) |
   | Title of a card or section | 15/21 px, 600 |
   | Value in the header, key figures | 16/20 px, 600 |
@@ -86,17 +94,20 @@ This is an automatic check. Tests with screen readers and with users are still n
   | Micro text, badges, metadata | 12/16 px |
   | Eyebrows (phase and step, menu groups) | 11/16 px, 600, spaced capitals |
 
-- **Weights.** 400 for text, 500 for labels and summary values, 600 for titles and selected items. 700 only for the
-  value on the Result step and for the labels on the map.
+- **Weights.** 400 for text, 500 for labels and summary values, 600 for titles, values and selected items. 700 only for
+  the labels on the map and for the code of a language.
 - **Numbers.** Tabular figures for prices, areas, statistics, coefficients, counters and tables. Align them to the
   right when people compare them. Every value and range shows its unit.
 - **Labels.** A placeholder is never the only label of a field.
+- **17 languages.** Prices, percentages, decimals and dates follow the rules of each language (`src/js/i18n.js`). A long
+  word can break only at a soft hyphen. No text is cut on a phone or on a small laptop: the browser tests examine this.
 
 ## 4. Spacing, sizes, radii
 
 - **Scale `--sp-*`**: 4, 8, 12, 16, 24, 32, 48 px.
 - **Distances**: label to field 6 px; related fields 12–16 px; cards and sections 24 px; card padding 20 × 24 px.
-- **Fields**: 40 px high (42 px on touch screens). **Buttons**: 38 px (32 px for the small version).
+- **Fields**: 40 px high, with 16 px text on touch screens. **Buttons**: 38 px (32 px for the small version, 46 to 52 px for
+  the main button of the first screen and of the short path). On touch screens: 42 px or more (38 px for the small version).
 - **Radii**: 6 px for fields, 8 px for buttons, 10 px for cards and panels.
 - **Work area**: padding of 28 px at the top and 32 px at the sides (24 px up to 1440 px).
 
@@ -125,10 +136,28 @@ This is an automatic check. Tests with screen readers and with users are still n
   comparables means included of total.
 - **Foot of the sidebar**: the completion of the essential data, and the open checks ("3 open checks", which opens the
   Checks tab).
-- **Comparison view of the comparables**: a table at the top of the step. From the left: the "In the calculation"
-  switch, the ID (it opens the card), location, asking price with its price per m², area, base price per m², factors,
-  adjusted price per m² (bold), source and condition. The factors show in ochre when the gross adjustment is above
-  35 %. The table shows the values of the engine and does not calculate them again.
+- **Comparables**: a table on a computer, with the form of the selected comparable under it. From the left: the switch
+  "In the calculation", the ID, location with distance and source, asking price with its price per m², area, base price
+  per m², factors, adjusted price per m² (bold). The factors show in ochre when the gross adjustment is above 35 %. On a
+  phone each comparable is a card: a touch opens its form. The numbers come from the engine.
+- **Levels** (−−, −, =, +, ++): five buttons in a row, with the word for the selected one. A level that comes from the data
+  says so. "·" shows a factor without data: it is never written as equal. The matrix of the Adjustments step has a column
+  for each comparable, and the head of the column selects it.
+- **Value on a line of prices**: a point for each comparable, a band for the range, a line for the value. A touch on a
+  point shows its comparable. The drawings of the solidity use the same marks.
+- **Choice of one in a few** (type, country, language, purpose): buttons that show the name and the value. Each one opens a
+  list with a search.
+- **Three answers** (yes, no, not stated): one control in three parts. "Not stated" is the start, and it is neutral in the
+  calculation.
+- **Photos**: a grid in the order of the report. Each photo has its number, its place, its caption and the star of the
+  cover. A photo changes its place with the mouse, a finger or the arrow keys.
+- **Closed parts**: a line with the title, what the part holds and an arrow. A part that a person opened stays open.
+- **Notices**: at the foot of the window, with their action, for example "Undo". On a phone the action is under the words. A
+  notice does not take the focus.
+- **Questions**: only before an action that nothing can take back. They have a window of their own, never the one of the
+  browser. The main button says the action, for example "Delete".
+- **Proposals of an AI**: plum, with the value before and the value after, in words. "Accept", "Edit" and "Reject" are in one
+  row, at the same size.
 - **Switch** (`role="switch"`): on, terracotta track with the knob on the right; off, sunken track with a control
   border.
 - **Options with a description** (report models, starting points of the cover, font pairs): a name, one line on what
@@ -152,9 +181,10 @@ This is an automatic check. Tests with screen readers and with users are still n
 - **Field errors**: a message under the field, with `aria-invalid` and `aria-describedby`. It goes away when the value
   can be read.
 - **Location map**: 360 px high; it can grow to 640 px (`valesta-map-big`). Zoom, centre and "My location" are on the
-  map.
-- **Preview toolbar**: zoom in percent, then icons with a name: fit width, fit page, chapters, follow the step, full
-  screen. The device keeps the zoom, the choice and the position (`valesta-preview`).
+  map. When the outside maps are off, a low drawing of the position is in its place.
+- **Preview toolbar**: zoom in percent, then icons with a name: fit width, fit page, chapters, pages with a smaller text,
+  follow the step, full screen. The device keeps the zoom, the choice and the position (`valesta-preview`). At every zoom the
+  preview breaks the lines as the paper does.
 
 ## 6. Header
 
@@ -165,16 +195,30 @@ The zones, from left to right:
    its choice.
 3. **State**: "Market value · 3 open checks" with the value, and "Quality 81/100 · B" (accessible name "Quality check:
    81 of 100, class B"). The score is 100 minus the penalties of the checks. The class goes from A to E.
-4. **Tools**: search and commands ("Search or go to…", Ctrl K), the AI assistant (a separate plum button), undo and
-   redo.
+4. **Tools**: search and commands ("Search or go to…", Ctrl K), the AI assistant, the link with the phone, undo and redo.
 5. **View**: the three workspace modes.
 6. **Actions**: "Export" and the menu.
 
-When space is short, the title of the valuation stays on a computer. These items go first, in this order: the text
-mark (below 1600 px), the text of the search (below 1366 px; the icon stays, with a tooltip), "Valuations /" (below
-1320 px), undo and redo (below 1080 px), quality and labels (below 900 px).
+A screen shows only the zones that it needs. The first screen has the brand, the search, the phone and the menu. The short
+path and the site visit have no state, no view and no "Export": an eye opens the report.
 
-## 7. Workspace layout
+When space is short, the title of the valuation stays on a computer. These items go first, in this order: the text
+mark (below 1600 px), the text of the search (from 1366 px down; the icon stays, with a tooltip), "Valuations /" (from 1320 px
+down), the names of the figures and the quality (from 1240 px down), undo, redo and the word of the assistant (from 1080 px
+down). On a phone the header has the icon, the title with the value, the assistant, the report and the menu.
+
+## 7. Screens and workspace layout
+
+- **First screen.** Who opens Valesta for the first time sees what it does, two buttons ("Try it with your property", "See the
+  example"), how it works in three steps, and the notice that Valesta is a support tool. Who has worked with it sees the
+  last valuation, then the others as cards with their value and what they still need.
+- **Short path.** Three screens: the property, the comparables, the value and the PDF. A bar at the foot has the value and the
+  main button. "All the steps" opens the complete path; the data are the same.
+- **Complete path.** Four phases (Property, Market, Analysis, Report) with fourteen steps.
+- **Site visit.** One room at a time, for a phone in one hand: photos, sides and area together, then the building, the
+  equipment and the notes.
+- **Phone.** A bar at the foot has the visit and the four phases. The steps of the phase are in a line at the top, and it
+  moves with a finger. The button of the next step stays above the bar. The panels are sheets.
 
 **Width by task.** Forms are 800 px wide. Comparables, adjustment, methods, result, checks and the list of valuations
 go up to 1120 px. The width comes from `data-view` on `#tab-body`, not from the width of the window.
@@ -188,14 +232,14 @@ go up to 1120 px. The width comes from `data-view` on `#tab-body`, not from the 
 
 **Steps drawer.** The steps become a drawer when the sidebar (216 px), a 720 px form and a 400 px document do not fit
 (below about 1390 px), in Document review, and on a tablet in portrait. The "Steps" button at the top of the step
-strip opens it. Select a step, click outside or press Esc to close it.
+strip opens it. Select a step, click outside or press Esc to close it. The list always has the current step in sight.
 
 **Divider.** Drag it with the mouse, or use ← → (24 px), Shift + ← → (96 px), Home and End (limits), Enter or a double
 click (default width). The form is never narrower than 520 px. The device keeps the mode and one width for each mode
 (`valesta-layout`). Menu → View → "Reset the layout" sets the default values again.
 
-**Narrow screens.** Below 1240 px the document is a drawer on the right. Below 760 px the app uses the bottom bar of
-the phone layout. Form grids follow the work area (container queries): 4 columns, 2 below 700 px, 1 below 470 px.
+**Narrow screens.** From 1240 px down the document is a drawer on the right. From 760 px down the app uses the phone
+layout. Form grids follow the work area (container queries): 4 columns, then 2, and 1 for the long fields on a phone.
 
 ## 8. Themes
 
@@ -205,13 +249,15 @@ the phone layout. Form grids follow the work area (container queries): 4 columns
   surfaces #2C2621) and ivory text.
 - **Report and map**: the report stays on white paper with the colours of the agency profile. The map stays light,
   with no filter.
-- **Browser bar**: it keeps the petrol green of the brand (#0B4F47).
+- **Browser bar and phone bars**: they take the colour of the header (#FFFDFA light, #25201B dark). The change is immediate.
 
 ## 9. Do not
 
 - Generic SaaS dashboards, glassmorphism, decorative gradients, heavy shadows.
 - Cards in cards without a function, badges everywhere, small text to fit more content.
 - Slow or spectacular animations.
+- Windows of the browser for a question (`alert`, `confirm`, `prompt`).
+- One AI service in front of the others: cloud AI services and local AI are two equal groups.
 - The same maximum width for all tasks.
 - Changes to the brand identity (logo, petrol green of the reports).
 
@@ -220,12 +266,17 @@ the phone layout. Form grids follow the work area (container queries): 4 columns
 | File | Content |
 |---|---|
 | `src/css/app.css` | tokens, components, header, layout |
+| `src/js/home.js`, `src/js/quick.js`, `src/js/visit.js` | first screen, short path, site visit |
+| `src/js/photos.js`, `src/js/photogrid.js` | window of a photo, grid of the photos |
+| `src/js/valueplot.js` | value on a line of prices, drawings of the solidity |
 | `src/js/layout.js` | modes, divider, steps drawer, reset |
 | `src/js/theme.js` | theme |
 | `src/js/motion.js` | indicators that slide under the selected option (segmented controls, panel tabs) |
 | `src/index.template.html` | header zones, controls, divider, theme script in `<head>` |
 | `src/js/editor.js` | state of the value, quality, step states, step strip, `data-view`, focus, comparison view, font sample, field errors, preview tools |
 | `src/js/ui_i18n.js`, `src/js/lang-ui/*` | labels in 17 languages |
+| `src/install/*` | installation page, with the tokens and the fonts of the app |
+| `e2e/steps.e2e.test.js`, `e2e/languages.e2e.test.js` | sizes on five screens, words in 17 languages |
 | `tests/theme.test.js`, `e2e/app.e2e.test.js` | contrast, layout, header and states |
 | `tools/drawings/*`, `tests/drawings.test.js` | drawings of the documents |
 | `tools/screens/*`, `tests/screens.test.js` | pictures of the app in the documents |

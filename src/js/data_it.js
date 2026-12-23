@@ -212,7 +212,7 @@
       valuationDate: '2026-12-15',
       reportDate: '2026-12-15',
       client: { name: 'Mario Esempio', role: T('Proprietario', 'Owner', 'Propietario') },
-      advisor: { name: 'Anna Esempio', role: T('Consulente immobiliare', 'Real estate advisor', 'Asesora inmobiliaria'), signature: null },
+      advisor: { name: 'Anna Esempio', role: T('Consulente immobiliare', 'Real estate advisor', 'Asesoría inmobiliaria'), signature: null },
     }),
     subject,
     settings,

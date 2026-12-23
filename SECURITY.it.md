@@ -23,16 +23,25 @@ Pubblichiamo le correzioni di sicurezza solo per l'ultima versione.
 
 **È compreso** il codice di questo repository:
 
-- la web app (file unico e app web da installare);
-- Valesta per Windows (`desktop/`);
-- Valesta per Android (`native/android`) e per iOS (`native/ios`);
+- la web app (file unico e app web da installare) e la sua pagina di installazione (`src/install`);
+- Valesta per Windows (`desktop/`), con il piccolo server per il telefono;
+- il collegamento tra telefono e computer (`src/js/link.js`, `wire.js`, `sealed.js`);
+- Valesta per Android (`native/android`) e per iPhone e iPad (`native/ios`);
 - il server MCP (`mcp/`);
 - gli strumenti di compilazione.
 
 **Non sono compresi**:
 
 - i servizi di altri a cui l'app si può collegare, per esempio servizi IA, mappe e registri pubblici;
-- le installazioni modificate da altri.
+- le installazioni modificate da altri;
+- un dispositivo già in mano a chi attacca.
+
+Fai le prove solo sui tuoi dispositivi e con dati inventati.
+
+Questi documenti, in inglese, descrivono le protezioni e aiutano a trovare ciò che non è come dovrebbe:
+
+- [Architettura](docs/architecture.md): Content-Security-Policy, app per Windows, collegamento tra telefono e computer, servizi esterni;
+- [Server MCP](mcp/README.md#live-sync-and-security): che cosa può leggere e scrivere un programma IA.
 
 ## Che cosa succede dopo
 

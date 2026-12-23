@@ -102,6 +102,10 @@ Nel codice precedente alla pubblicazione, quando l'impostazione mancava il rappo
 motore 1,00 (rilievo F-01 in [6-code-findings.md](6-code-findings.md), corretto). Nell'app l'impostazione può ancora
 mancare: il valutatore può svuotare il campo (`src/js/editor.js` (`negotiationDefault`)).
 
+0,94 è un valore di partenza, non un dato di mercato. Finché il valutatore non conferma i dati di mercato o non cambia il
+coefficiente, il rapporto lo chiama «valore di partenza, da confermare» (rilievo F-34) e la verifica della qualità chiede di
+confermarlo.
+
 Valesta non stima il coefficiente: lo sceglie il valutatore, che può scriverne il motivo. Il capitolo sul metodo del
 rapporto lo stampa: `src/js/editor.js` (`negotiationReason`). Il rapporto indica solo il coefficiente applicato:
 `src/js/report_i18n.js` (`chosen by the valuer`). Il codice precedente alla pubblicazione citava anche un margine del

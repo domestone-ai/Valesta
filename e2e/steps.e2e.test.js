@@ -94,16 +94,19 @@ test('steps: the name of a field on two lines does not push its box under the ot
 });
 
 // ---------- the summary of the case ----------
-test('steps: type, country, language and purpose are four buttons, in two rows on a phone', async (t) => {
+test('steps: type, country, language and purpose are four buttons, one under the other on a phone, two by two beside the preview', async (t) => {
   const page = await example(t, 'identity', PHONE);
   const tiles = page.locator('.sum-row > button');
   assert.equal(await tiles.count(), 4);
   assert.match(await tiles.nth(0).innerText(), /Tipologia\s+Appartamento in condominio/);
-  assert.ok((await box(page, '.sum-row')).height < 170, 'two rows');
+  const rows = () => page.$$eval('.sum-row > button', (els) => new Set(els.map((x) => Math.round(x.getBoundingClientRect().top))).size);
+  assert.equal(await rows(), 4, 'no word is broken in a narrow button');
   await tiles.nth(3).click();
   await page.click('#pop [data-action="set-purpose"][data-key="purchase"]');
   assert.equal((await state(page)).meta.purposeCode, 'purchase');
   assert.match(await tiles.nth(3).innerText(), /Acquisto/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await rows(), 2);
 });
 test('steps: what is rare is closed and says what it holds; it stays open when the page is written again', async (t) => {
   const page = await example(t, 'identity');
@@ -141,6 +144,22 @@ test('steps: on a phone the next step is at hand all the time and covers nothing
 
 // ---------- areas ----------
 const row = (n) => `.rm[data-i="${n}"]`;
+test('steps: the list has the step of the page in sight, in a low window too, and stays where the person moves it', async (t) => {
+  const page = await example(t, 'identity', { viewport: { width: 1440, height: 700 } });
+  const seen = () => page.evaluate(() => {
+    const b = document.querySelector('#side [aria-current="step"]').getBoundingClientRect();
+    return [b.top + 2, b.bottom - 2].every((y) => !!document.elementFromPoint(b.left + 40, y).closest('[aria-current="step"]'));
+  });
+  for (const step of STEPS.concat('identity')) { await go(page, step); assert.equal(await seen(), true, step); }
+  const top = () => page.evaluate(() => document.getElementById('side').scrollTop);
+  await page.evaluate(() => { document.getElementById('side').scrollTop = 900; });
+  const at = await top();
+  assert.ok(at > 0);
+  await put(page, 'meta.internalRef', 'A-7');
+  await soon(page, () => window.__valesta.state.meta.internalRef === 'A-7');
+  assert.equal(await top(), at, 'who looks at the end of the list while a field is written stays there');
+});
+
 test('steps: a room has its name, its sides and its area; on a phone the name keeps the room of the sides', async (t) => {
   const page = await example(t, 'areas', { viewport: { width: 1440, height: 900 } });
   const total = () => page.innerText('[data-live="rooms-total"]');

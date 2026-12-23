@@ -332,7 +332,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
 
 - **What happened (1.1.0).** The app kept the first letter of a text typed by hand as a text without a language. The
   report in another language showed only that letter.
-- **Status: fixed (1.2.0).** A text has its language from the first letter: `src/js/i18n.js:49` (`function setLoc`).
+- **Status: fixed (1.2.0).** A text has its language from the first letter: `src/js/i18n.js:58` (`function setLoc`).
   A file of an earlier version is put right when it opens: `src/js/appcore.js:286` (`function dropFirstLetters`).
 
 ## F-33 — «High» reliability without data

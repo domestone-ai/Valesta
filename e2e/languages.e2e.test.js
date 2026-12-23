@@ -113,6 +113,21 @@ const wrong = (own) => {
       if (/auto|scroll/.test(c.overflowX + c.overflowY)) break;
     }
     if (cut) continue;
+    // A word that goes on in the next line without a hyphen (a Chinese text goes to a new line anywhere).
+    if (r.getClientRects().length > 1 && !p.closest('pre, code')) {
+      for (const m of n.data.matchAll(/[\p{L}\p{M}\u00ad]{4,}/gu)) {
+        if (/[\u2e80-\u9fff]/.test(m[0])) continue;
+        let line = null;
+        for (let i = 0; i < m[0].length; i++) {
+          r.setStart(n, m.index + i);
+          r.setEnd(n, m.index + i + 1);
+          const q = [...r.getClientRects()].pop();
+          if (!q || m[0][i] === '\u00ad') continue;
+          if (line != null && q.top > line + 4 && m[0][i - 1] !== '\u00ad') out.add('broken: ' + name(p.closest('button, label') || p) + ' «' + m[0].slice(0, i) + '|' + m[0].slice(i) + '»');
+          line = q.top;
+        }
+      }
+    }
     const box = p.closest('button, .btn, .chip, .pill, summary, th, td, label, .sbadge');
     const q = box && style(box).display !== 'inline' && box.getBoundingClientRect();
     if (q && (b.right > q.right + 1 || b.left < q.left - 1)) out.add('out of its box: ' + name(box) + ' «' + word + '»');

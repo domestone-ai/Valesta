@@ -61,7 +61,7 @@
   const AI_KEY = 'valesta-ai-consent';     // the AI services that the person has agreed to, each with its date (assistant.js)
   const VOICE_KEY = 'valesta-voice';       // who writes what is dictated: { use: 'browser' | 'system' }, with the date (assistant.js)
   const hist = { undo: [], redo: [], last: null, timer: null, field: null }; // field: where the last step is being written
-  const LIVE = { on: false, version: 0, timer: null, pushTimer: null, busy: false, failures: 0, synced: null };
+  const LIVE = { on: false, version: 0, timer: null, pushTimer: null, busy: false, failures: 0, synced: null, names: new Map() }; // names: the pictures and their names (Sync.slim)
   const CURRENT_KEY = 'valesta-current';
   const WAY_KEY = 'valesta-way'; // how a valuation opens on this device: 'quick' (the short path) or 'steps'
   const VERSION = '1.1';
@@ -642,6 +642,18 @@
     return x.status === 'warn' ? 'part' : x.status;
   }
   const stepIcon = (id) => { const s = stepState(id); return `<svg class="st st-${s}" viewBox="0 0 16 16" aria-hidden="true">${ST_SVG[s] || ST_SVG.todo}</svg>`; };
+  // A step that opens is in sight in the list, above the foot that stays there; a list that the person has moved is left as it is.
+  let listAt = '';
+  function inSight() {
+    const side = $('#side'), on = side.querySelector('[aria-current]');
+    const at = on ? on.dataset.step || on.dataset.action : '';
+    if (at === listAt) return;
+    listAt = at;
+    if (!on) return;
+    const box = side.getBoundingClientRect(), b = on.getBoundingClientRect(); // not scrollIntoView: it can move the page too
+    const low = b.bottom - (box.bottom - side.querySelector('.side-foot').offsetHeight - 8), high = box.top + 8 - b.top;
+    if (low > 0) side.scrollTop += low; else if (high > 0) side.scrollTop -= high;
+  }
   function renderSide() {
     const f = flow;
     const st = (id) => (f ? f.byStep[id] : { status: 'todo', badge: '', issues: 0 });
@@ -674,6 +686,7 @@
       `<div class="prog-bar${comp >= 100 ? ' full' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${comp}" aria-label="${esc(t('compLabel'))}"><i style="width:${comp}%"></i></div>` +
       `<button type="button" class="side-checks${nIss ? ' has' : ''}" data-ctx="issues">${ic(nIss ? 'alert' : 'check')}<span>${esc(nIss ? t('vsOpen')(nIss) : t('vsClear'))}</span>${ic('chev')}</button></div>`;
     restoreFocus(keep, $('#side'));
+    inSight();
     const ph = Workflow.phaseOf(step);
     $$('#bottomnav button').forEach((b) => {
       const on = b.dataset.phase ? screen === 'step' && !!ph && ph.id === b.dataset.phase : screen === 'visit';
@@ -3585,7 +3598,27 @@
 
   // ---------- live link with the Valesta MCP server (app served by it on localhost) ----------
   // LIVE.synced: the valuation as this window and the server had it together the last time. What changed since then on the two
-  // sides is joined (sync.js); where both changed the same field, the person who writes here is right.
+  // sides is joined (sync.js); where both changed the same field, the person who writes here is right. The archive keeps it too, with
+  // the valuation and without its pictures (held.mcp): so what was done here while the server was closed, and there while this page
+  // was, is joined at the next start.
+  function agree(st) {
+    LIVE.synced = st;
+    if (st.meta.id === state.meta.id) held = Object.assign({}, held, { mcp: { base: Sync.slim(st, LIVE.names).state, at: Date.now() } });
+  }
+  function joinLive(base, mine, theirs, prefer) {
+    const next = Sync.merge(base, mine, theirs, { prefer }).state;
+    // A proposal that grew while the person was deciding it is still to review.
+    const log = (st, id) => ((st && st.aiLog) || []).find((e) => e.id === id);
+    next.aiLog = (next.aiLog || []).map((e) => { const s = log(theirs, e.id), b = log(base, e.id); return s && b && s.status === 'open' && !Sync.same(s.changes, b.changes) ? s : e; });
+    return next;
+  }
+  // own: this valuation as this browser has it, { state, link, updated }. Without a version that both had, the newer one is right.
+  function joinKept(own, theirs, updated) {
+    if (!own || Sync.same(own.state, theirs)) return theirs;
+    const base = own.link && own.link.mcp && own.link.mcp.base;
+    const a = Sync.slim(own.state, LIVE.names), b = Sync.slim(theirs, LIVE.names);
+    return Sync.fat(joinLive(base || null, a.state, b.state, base || own.updated >= updated ? 'mine' : 'theirs'), (k) => a.assets.get(k) || b.assets.get(k));
+  }
   async function liveDetect() {
     if (!/^https?:$/.test(location.protocol) || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
     try {
@@ -3605,8 +3638,9 @@
       const r = await fetch('api/version', { cache: 'no-store' });
       const v = await r.json();
       if (LIVE.failures >= 3) { $('#live-badge').hidden = false; }
+      const back = LIVE.failures > 0;
       LIVE.failures = 0;
-      if (v.version !== LIVE.version && !LIVE.pushTimer) await livePull(false);
+      if (v.version !== LIVE.version && !LIVE.pushTimer) await livePull(false); else if (back) liveSchedulePush(); // what was written in the meantime
     } catch (e) {
       LIVE.failures++;
       if (LIVE.failures === 3) { $('#live-badge').hidden = true; toast(t('liveLost')); }
@@ -3621,24 +3655,30 @@
       const v = data && AppCore.validateState(data.state, DEFAULT_STATE);
       if (!v || !v.ok) return;
       const base = LIVE.synced;
+      const id = v.state.meta.id;
+      const theirs = Sync.copy(v.state);
       LIVE.version = data.version;
-      LIVE.synced = Sync.copy(v.state);
-      const here = () => { if (screen === 'home') setPlace({ screen: 'step', step: 'identity' }); }; // what the assistant works on is shown
-      if (initial || !base) { here(); return loadState(v.state); }
-      // Another valuation, opened by the assistant: it takes the place of the open one, which stays in the archive.
-      if (v.state.meta.id && v.state.meta.id !== state.meta.id) return await replaceOpen(() => { here(); loadState(v.state, { msg: t('liveUpdated') }); });
+      if (!base || base.meta.id !== id || id !== state.meta.id) {
+        // The first time, or another valuation: opened by the assistant, it takes the place of the open one, which stays in the archive.
+        const kept = id === state.meta.id ? null : await linkArchive.get(id);
+        await replaceOpen(() => {
+          const own = id === state.meta.id ? { state, link: held, updated: editedAt } : kept;
+          if (screen === 'home') setPlace({ screen: 'step', step: 'identity' }); // what the assistant works on is shown
+          loadState(joinKept(own, v.state, data.updated || 0), { link: own && own.link, msg: initial || (own && own.state === state) ? '' : t('liveUpdated') });
+          agree(theirs);
+        });
+        return liveSchedulePush();
+      }
       if (!data.logged) { // an older server does not write the AI log
         const prop = AIReview.fromExternal(base, v.state, { provider: 'MCP', summary: t('mcpProposal') });
         if (prop) v.state.aiLog = (v.state.aiLog || []).concat([prop]);
       }
-      const next = Sync.merge(base, state, v.state, { prefer: 'mine' }).state;
-      // A proposal that grew while the person was deciding it is still to review.
-      const log = (st, id) => (st.aiLog || []).find((e) => e.id === id);
-      next.aiLog = (next.aiLog || []).map((e) => { const s = log(v.state, e.id), b = log(base, e.id); return s && b && s.status === 'open' && !Sync.same(s.changes, b.changes) ? s : e; });
+      const next = joinLive(base, state, v.state, 'mine');
       const ai = !Sync.same(v.state.aiLog || [], base.aiLog || []);
       settleHistory();
       hist.undo.push(snap());
       hist.redo = [];
+      agree(theirs);
       adopt(next);
       if (ai) toast(t('liveUpdated'));
       liveSchedulePush();
@@ -3660,7 +3700,7 @@
       const r = await fetch('api/project', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base: LIVE.version, state: sent }) });
       const d = await r.json().catch(() => null);
       late = r.status === 409;
-      if (r.ok && d && d.version) { LIVE.version = d.version; LIVE.synced = sent; }
+      if (r.ok && d && d.version) { LIVE.version = d.version; agree(sent); if (!unsaved) saveNow(); }
     } catch (e) { /* offline: the next change tries again */ } finally { LIVE.busy = false; }
     if (late) await livePull(false).catch(() => null);
   }
@@ -3917,7 +3957,7 @@
     });
     PHOTOGRID.mount({ t, ic, card, toast, changed, closeStep, state: () => state, lang: RL, draw: renderTab });
     VISIT.mount({
-      t, ic, N, langTag, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, place: placeText, here: CAN_LOCATE ? locateMe : null, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
+      t, ic, N, langTag, soft: I18N.soft, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, place: placeText, here: CAN_LOCATE ? locateMe : null, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
       fields: { card, fNum, fSel, fDate, triRow, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
     });
     // A phone can close the page any time after it goes behind another one, without a word.

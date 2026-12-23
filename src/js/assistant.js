@@ -267,7 +267,7 @@
     body().innerHTML = `<div class="ai-ways"><h3>${esc(t('aiWays'))}</h3>${way(t('aiWay1'), t('pbLead'), `<button type="button" class="btn btn-primary" data-action="paste">${esc(t('pbT'))}</button>`)}${way(t('aiWay2'), t('aiWay2L'), `<button type="button" class="btn" data-ai="settings">${esc(t('aiConnect'))}</button>`)}${ownApp()}</div>`;
   }
   // The third way, on a computer: the program of the AI connects to Valesta, where the service allows it.
-  const ownApp = () => (device() === 'phone' ? '' : `<p class="hint">${esc(t('aiSubHint'))} <a href="${REPO}/blob/main/docs/ai/README.md" target="_blank" rel="noopener noreferrer">${esc(t('aiSubHow'))}</a></p>`);
+  const ownApp = () => (device() === 'phone' ? '' : `<p class="hint">${esc(t('aiSubHint'))} <a href="${REPO}/blob/main/docs/ai/README.md#6-your-ai-program-connected-to-valesta" target="_blank" rel="noopener noreferrer">${esc(t('aiSubHow'))}</a></p>`);
   function updateComposer() {
     const b = panel.querySelector('[data-ai="send"]');
     b.innerHTML = busy ? IC.stop : IC.send;

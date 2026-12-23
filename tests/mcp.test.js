@@ -28,9 +28,10 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-mcp-'));
 // The folder goes when the tests are over; a server that has just been ended may hold one of its files for a moment.
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
 
-function startStdio(extra) {
-  const proj = path.join(tmp, `p${Date.now()}${Math.random().toString(36).slice(2, 6)}.json`);
-  const args = [SERVER, '--project', proj].concat(extra || []);
+// file: the one to open (null: none, as the AI programs start the server).
+function startStdio(extra, file) {
+  const proj = file || path.join(tmp, `p${Date.now()}${Math.random().toString(36).slice(2, 6)}.json`);
+  const args = [SERVER].concat(file === null ? [] : ['--project', proj], extra || []);
   if (!args.includes('--projects')) args.push('--projects', path.join(tmp, 'Projects'));
   if (!args.includes('--reports')) args.push('--reports', path.join(tmp, 'Reports'));
   const child = spawn(process.execPath, args, { stdio: ['pipe', 'pipe', 'pipe'] });
@@ -61,6 +62,10 @@ test('MCP stdio: initialize, list tools, read and edit the valuation, project sa
     assert.equal(init.result.protocolVersion, '2025-06-18');
     assert.equal(init.result.serverInfo.name, 'valesta');
     assert.ok(init.result.capabilities.tools);
+    // Some programs show their AI only the first 512 characters: the way to work and the notice are there, in whole sentences.
+    const start = init.result.instructions.slice(0, 512);
+    for (const w of ['support tool', 'project_new', 'get_valuation', 'update_fields', 'add_comparable', 'compute_valuation', 'report_export', 'notice']) assert.ok(start.includes(w), w);
+    assert.match(start, /notice[^.]*\./, 'the sentence of the notice ends there too');
     s.notify('notifications/initialized', {});
     const list = await s.rpc('tools/list', {});
     const names = list.result.tools.map((t) => t.name);
@@ -218,6 +223,269 @@ test('MCP stdio: agency profile library can be listed and applied', async () => 
     const bad = await s.rpc('tools/call', { name: 'profile_apply', arguments: { id: 'nope' } });
     assert.equal(bad.result.isError, true);
   } finally { s.child.kill(); }
+});
+
+test('MCP: with --http the server ends with the AI program that started it, after its last answer; one started by hand stays', async () => {
+  const ended = (child, ms) => new Promise((done) => { const to = setTimeout(() => done(false), ms); child.once('exit', () => { clearTimeout(to); done(true); }); });
+  const http = () => ['--http', '--port', String(18900 + Math.floor(Math.random() * 900))];
+  const used = startStdio(http());
+  const byHand = startStdio(http());
+  try {
+    await used.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {} });
+    const last = used.rpc('tools/call', { name: 'compute_valuation', arguments: {} });
+    used.child.stdin.end();
+    byHand.child.stdin.end();
+    assert.equal(await ended(used.child, 5000), true, 'it would hold the port, with a valuation that nobody changes any more');
+    assert.equal(toolJson(await last).value, 518000);
+    assert.equal(await ended(byHand.child, 1500), false);
+  } finally { used.child.kill(); byHand.child.kill(); }
+});
+
+// Each AI program starts a server of its own: two that are open together work on the same file.
+const hello = async (s) => { await s.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } }); return s; };
+const use = async (s, name, args) => { const r = await s.rpc('tools/call', { name, arguments: args || {} }); return Object.assign(toolJson(r), r.result.isError ? { failed: true } : {}); };
+const written = async (file, look) => {
+  for (let i = 0; i < 60; i++) {
+    try { const st = JSON.parse(fs.readFileSync(file, 'utf8')); if (look(st)) return st; } catch (e) { /* not there yet */ }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error('not written in time');
+};
+const leave = (s) => new Promise((r) => { s.child.once('exit', r); s.child.stdin.end(); });
+
+test('MCP: two AI programs on one valuation: each reads what the other has written, and the one that did nothing writes nothing', async () => {
+  const file = path.join(tmp, 'shared.json');
+  const a = await hello(startStdio([], file));
+  const b = await hello(startStdio([], file));
+  try {
+    const set = (s, field, value) => use(s, 'update_fields', { updates: [{ path: field, value }] });
+    await set(a, 'subject.address', 'Via Prova 1');
+    await written(file, (st) => st.subject.address === 'Via Prova 1');
+    assert.match((await use(b, 'project_info')).address, /^Via Prova 1,/);
+    await set(b, 'subject.municipality', 'Carpi');
+    await written(file, (st) => st.subject.municipality === 'Carpi');
+    assert.match((await use(a, 'project_info')).address, /^Via Prova 1,.*Carpi$/);
+    await set(a, 'subject.areaBuilt', 123);
+    await leave(a);
+    await leave(b);
+    const st = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual([st.subject.address, st.subject.municipality, st.subject.areaBuilt], ['Via Prova 1', 'Carpi', 123]);
+  } finally { a.child.kill(); b.child.kill(); }
+});
+
+test('MCP: the server opens the valuation that was used last, and one that nobody has changed makes no file', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'last-'));
+  const first = await hello(startStdio(['--projects', dir], null));
+  await use(first, 'get_valuation');
+  await leave(first);
+  assert.deepEqual(fs.readdirSync(dir), [], 'the example is not a work of anybody');
+  const names = [];
+  for (const town of ['Carpi', 'Parma']) {
+    const s = await hello(startStdio(['--projects', dir], null));
+    names.push(path.basename((await use(s, 'project_new', { template: 'blank', country: 'IT', municipality: town, file: town })).file));
+    await leave(s);
+  }
+  assert.deepEqual(names, ['Carpi.json', 'Parma.json']);
+  fs.utimesSync(path.join(dir, 'Parma.json'), new Date('2026-12-01T10:00:00Z'), new Date('2026-12-01T10:00:00Z'));
+  fs.writeFileSync(path.join(dir, 'broken.json'), '{"meta":');
+  const s = await hello(startStdio(['--projects', dir], null));
+  try { assert.equal(path.basename((await use(s, 'project_info')).file), 'Carpi.json'); } finally { s.child.kill(); }
+});
+
+test('MCP: an assistant does not write over another valuation', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'over-'));
+  const s = await hello(startStdio(['--projects', dir], null));
+  try {
+    const make = (file, town) => use(s, 'project_new', { template: 'blank', country: 'IT', municipality: town, file });
+    await make('one', 'Carpi');
+    const one = path.join(dir, 'one.json');
+    await written(one, (st) => st.subject.municipality === 'Carpi');
+    for (const again of [() => make('one', 'Parma'), () => use(s, 'project_new', { template: 'example', file: 'one' })]) assert.match((await again()).error, /one\.json.*(another|name)/i);
+    assert.match((await use(s, 'project_info')).address, /Carpi/, 'nothing has changed');
+    await make('two', 'Parma');
+    const no = await use(s, 'project_save', { file: 'one' });
+    assert.equal(no.failed, true);
+    assert.equal(JSON.parse(fs.readFileSync(one, 'utf8')).subject.municipality, 'Carpi');
+    // Its own file, a new name, and then its first file again: always the same valuation.
+    for (const file of ['two', 'three', 'two']) assert.equal((await use(s, 'project_save', { file })).ok, true, file);
+    assert.equal((await use(s, 'project_open', { file: 'one' })).ok, true);
+    assert.match((await use(s, 'project_info')).address, /Carpi/);
+  } finally { s.child.kill(); }
+});
+
+test('MCP: the example does not take the file of the valuation that was open', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'example-'));
+  const s = await hello(startStdio(['--projects', dir], null));
+  try {
+    await use(s, 'project_new', { template: 'blank', country: 'IT', municipality: 'Carpi', file: 'one' });
+    const shown = await use(s, 'project_new', { template: 'example' });
+    assert.notEqual(path.basename(shown.file), 'one.json');
+    await use(s, 'update_fields', { updates: [{ path: 'subject.areaBuilt', value: 99 }] });
+    await written(shown.file, (st) => st.subject.areaBuilt === 99);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'one.json'), 'utf8')).subject.municipality, 'Carpi');
+  } finally { s.child.kill(); }
+});
+
+test('MCP: the example is known as the example in every language, and a second one does not write over the first', async () => {
+  for (const lang of ['en', 'it']) {
+    const dir = fs.mkdtempSync(path.join(tmp, 'examples-'));
+    const s = await hello(startStdio(['--projects', dir, '--lang', lang], null));
+    try {
+      const made = [];
+      for (const area of [91, 92]) {
+        made.push((await use(s, 'project_new', { template: 'example' })).file);
+        assert.match((await use(s, 'get_valuation')).example || '', /invented example/, lang);
+        await use(s, 'update_fields', { updates: [{ path: 'subject.areaBuilt', value: area }] });
+        await written(made[made.length - 1], (st) => st.subject.areaBuilt === area);
+      }
+      assert.deepEqual(made.map((f) => JSON.parse(fs.readFileSync(f, 'utf8')).subject.areaBuilt), [91, 92], lang);
+    } finally { s.child.kill(); }
+  }
+});
+
+test('MCP: a project file that cannot be read stays as it is', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'unread-'));
+  const file = path.join(dir, 'mine.json');
+  fs.writeFileSync(file, '{"meta":');
+  const s = await hello(startStdio(['--projects', dir], file));
+  try {
+    await use(s, 'update_fields', { updates: [{ path: 'subject.areaBuilt', value: 93 }] });
+    await written((await use(s, 'project_info')).file, (st) => st.subject.areaBuilt === 93);
+    assert.equal(fs.readFileSync(file, 'utf8'), '{"meta":');
+  } finally { s.child.kill(); }
+});
+
+// Another program that holds a file for a moment, as an antivirus, a cloud folder or a reader of PDF files does.
+const hold = (file, ms) => new Promise((resolve, reject) => {
+  const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$h = [IO.File]::Open($env:HELD, 'Open', 'Read', 'None'); 'held'; Start-Sleep -Milliseconds $env:HELD_MS; $h.Close()"],
+    { env: { ...process.env, HELD: file, HELD_MS: String(ms) }, stdio: ['ignore', 'pipe', 'inherit'] });
+  p.stdout.on('data', (d) => { if (/held/.test(String(d))) resolve(p); });
+  p.on('exit', () => reject(new Error('the file was not held')));
+});
+const onWindows = { skip: process.platform !== 'win32' && 'only Windows refuses to write a file that another program holds' };
+
+test('MCP: a change is saved also when another program holds the file at that moment', onWindows, async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'held-'));
+  const s = await hello(startStdio(['--projects', dir], null));
+  try {
+    await use(s, 'project_new', { template: 'blank', country: 'IT', municipality: 'Carpi', file: 'one' });
+    const one = path.join(dir, 'one.json');
+    await written(one, (st) => st.subject.municipality === 'Carpi');
+    await hold(one, 1500);
+    await use(s, 'update_fields', { updates: [{ path: 'subject.bedrooms', value: 5 }] });
+    await written(one, (st) => st.subject.bedrooms === 5);
+    assert.deepEqual(fs.readdirSync(dir), ['one.json'], 'nothing is left behind');
+    // The program of the assistant ends while the file is held: the work goes in a file beside it.
+    await hold(one, 9000);
+    await use(s, 'update_fields', { updates: [{ path: 'subject.bedrooms', value: 6 }] });
+    await leave(s);
+    const beside = fs.readdirSync(dir).filter((f) => f !== 'one.json');
+    assert.equal(beside.length, 1, String(beside));
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, beside[0]), 'utf8')).subject.bedrooms, 6);
+  } finally { s.child.kill(); }
+});
+
+test('MCP: the last change is on the disk when the server is told to end (Ctrl+C, or a signal of the program that started it)', async () => {
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    const dir = fs.mkdtempSync(path.join(tmp, 'signal-'));
+    const hook = path.join(tmp, 'hook.js'); // Windows ends a program without a signal: the test gives it from inside
+    fs.writeFileSync(hook, "process.on('message', (name) => process.emit(name));");
+    const child = spawn(process.execPath, ['-r', hook, SERVER, '--project', path.join(dir, 'one.json'), '--projects', dir], { stdio: ['pipe', 'pipe', 'ignore', 'ipc'] });
+    const ask = (id, method, params) => new Promise((resolve) => {
+      let all = '';
+      const look = (d) => { all += d; if (all.includes(`"id":${id}`)) { child.stdout.off('data', look); resolve(); } };
+      child.stdout.on('data', look);
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    });
+    await ask(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {} });
+    await ask(2, 'tools/call', { name: 'update_fields', arguments: { updates: [{ path: 'subject.bedrooms', value: 8 }] } });
+    const over = new Promise((r) => child.once('exit', r));
+    const late = setTimeout(() => child.kill(), 10000);
+    child.send(signal);
+    assert.equal(await over, 0, signal);
+    clearTimeout(late);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'one.json'), 'utf8')).subject.bedrooms, 8, signal);
+  }
+});
+
+test('MCP: a report that is open in another program stays; the new one takes the next name', onWindows, async () => {
+  const s = await hello(startStdio(['--reports', fs.mkdtempSync(path.join(tmp, 'reports-'))]));
+  try {
+    const first = await use(s, 'report_export', { format: 'html', lang: 'en' });
+    const holder = await hold(first.html, 20000);
+    const second = await use(s, 'report_export', { format: 'html', lang: 'en' });
+    assert.notEqual(second.html, first.html, JSON.stringify(second));
+    assert.match(fs.readFileSync(second.html, 'utf8'), /<html lang="en">/);
+    await new Promise((r) => { holder.on('exit', r); holder.kill(); });
+    assert.equal((await use(s, 'report_export', { format: 'html', lang: 'en' })).html, first.html, 'the name is free again');
+  } finally { s.child.kill(); }
+});
+
+test('MCP over HTTP: a valuation whose file is not in the Projects folder goes back to that file', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'outside-'));
+  const mine = path.join(fs.mkdtempSync(path.join(tmp, 'elsewhere-')), 'mine.json');
+  const port = 19600 + Math.floor(Math.random() * 190);
+  const child = spawn(process.execPath, [SERVER, '--project', mine, '--projects', dir, '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  try {
+    await new Promise((resolve, reject) => {
+      const to = setTimeout(() => reject(new Error('server did not start')), 8000);
+      child.stderr.on('data', (d) => { if (/live sync/.test(String(d))) { clearTimeout(to); resolve(); } });
+    });
+    const now = async () => (await request(port, 'GET', '/api/project')).body;
+    const start = await now();
+    const some = (id, bedrooms) => { const st = JSON.parse(JSON.stringify(start.state)); st.meta.id = id; st.subject.bedrooms = bedrooms; return st; };
+    const put = async (state) => { const r = await request(port, 'PUT', '/api/project', { base: (await now()).version, state }); assert.equal(r.status, 200); };
+    await put(some('vtest0000first', 1));
+    await written(mine, (st) => st.meta.id === 'vtest0000first');
+    await put(some('vtest000second', 2));
+    await put(JSON.parse(fs.readFileSync(mine, 'utf8')));
+    await put(some('vtest0000first', 3));
+    await written(mine, (st) => st.subject.bedrooms === 3);
+    assert.deepEqual(fs.readdirSync(dir).filter((x) => x.endsWith('.json')).map((x) => JSON.parse(fs.readFileSync(path.join(dir, x), 'utf8')).meta.id), ['vtest000second']);
+  } finally { child.kill(); }
+});
+
+test('MCP over HTTP: another valuation that the person opens in the app has its own file, and the first one stays', async () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'pages-'));
+  const port = 19800 + Math.floor(Math.random() * 190);
+  const child = spawn(process.execPath, [SERVER, '--projects', dir, '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  try {
+    await new Promise((resolve, reject) => {
+      const to = setTimeout(() => reject(new Error('server did not start')), 8000);
+      child.stderr.on('data', (d) => { if (/live sync/.test(String(d))) { clearTimeout(to); resolve(); } });
+    });
+    const now = async () => (await request(port, 'GET', '/api/project')).body;
+    const put = async (state) => request(port, 'PUT', '/api/project', { base: (await now()).version, state });
+    const files = () => fs.readdirSync(dir).filter((x) => x.endsWith('.json')).map((x) => [x, JSON.parse(fs.readFileSync(path.join(dir, x), 'utf8'))]);
+    const inTown = (town) => files().filter(([, st]) => st.subject.municipality === town);
+    const some = (id, town) => { const st = JSON.parse(JSON.stringify(example)); st.meta.id = id; st.subject.municipality = town; return st; };
+    const example = (await now()).state;
+    const carpi = some('vtest0000carpi', 'Carpi'), parma = some('vtest0000parma', 'Parma');
+    assert.equal((await put(carpi)).status, 200);
+    assert.equal((await put(parma)).status, 200);
+    for (let i = 0; i < 60 && !inTown('Parma').length; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual([inTown('Carpi').length, inTown('Parma').length], [1, 1], String(files().map((x) => x[0])));
+    // In the meantime another AI program works on the first one. The app that opens it has an older version: it is told so, and nothing is written over.
+    const [name, there] = inTown('Carpi')[0];
+    there.subject.bedrooms = 7;
+    fs.writeFileSync(path.join(dir, name), JSON.stringify(there));
+    assert.equal((await put(carpi)).status, 409);
+    const back = (await now()).state;
+    assert.deepEqual([back.meta.id, back.subject.bedrooms], ['vtest0000carpi', 7]);
+    // The same version: no question.
+    assert.equal((await put(inTown('Parma')[0][1])).status, 200);
+    assert.equal((await now()).state.subject.municipality, 'Parma');
+    assert.equal(files().length, 2);
+    // From the example, which nobody has changed: the first one goes in its own file again, a new one does not take the name of the example.
+    const example2 = async () => JSON.parse((await request(port, 'POST', '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'project_new', arguments: { template: 'example' } } })).body.result.content[0].text).file;
+    await example2();
+    assert.equal((await put(inTown('Carpi')[0][1])).status, 200);
+    const shown = path.basename(await example2());
+    assert.equal((await put(some('vtest0000lucca', 'Lucca'))).status, 200);
+    for (let i = 0; i < 60 && !inTown('Lucca').length; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(['Carpi', 'Parma', 'Lucca'].map((town) => inTown(town).length), [1, 1, 1], String(files().map((x) => x[0])));
+    assert.notEqual(inTown('Lucca')[0][0], shown);
+  } finally { child.kill(); }
 });
 
 test('MCP stdio: the report exports in every report language, Chinese and Russian included', async () => {
