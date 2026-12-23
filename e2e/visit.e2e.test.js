@@ -69,7 +69,7 @@ test('visit: a room keeps its photos and its measures together, and the steps ha
   assert.equal(await p.page.inputValue('[data-bind="subject.rooms.0.name"]'), 'Cucina');
   assert.equal(await p.page.inputValue('[data-bind="subject.rooms.0.m2"]'), '12');
   // A room added there is one like the others: with an id (the link joins the rooms one by one) and the next name.
-  await p.page.click('[data-action="room-add"]');
+  await p.page.click('[data-action="room-add"][data-key="bedroom"]');
   assert.deepEqual((await rooms(p))[3], ['Camera 3', null, null, null]);
   assert.match(await p.state((s) => s.subject.rooms[3].id || ''), /^r[a-z0-9]{6,}$/);
 });
@@ -199,6 +199,54 @@ test('visit: features, equipment and notes; the numbers of rooms follow the list
   assert.equal(await p.page.locator('[data-action="vs-today"]').count(), 0);
 });
 
+test('visit: the position of the property is the one of the phone, with one touch; the one before comes back, and a refusal says what to do', async (t) => {
+  const p = await app(t);
+  await make(p, 'vvisita0010', 'Via Prova 15', (x) => { x.subject.lat = null; x.subject.lon = null; });
+  await visit(p);
+  const says = (re) => p.page.waitForFunction((x) => new RegExp(x).test((document.querySelector('#toast.show') || {}).innerText || ''), re.source);
+  assert.match(await p.page.innerText('.vs-pos'), /Posizione sulla mappa\s+non ancora posizionato/);
+  await p.context.clearPermissions();
+  await p.page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok, no) => setTimeout(() => no({ code: 1 }), 300); });
+  await p.page.click('[data-action="vs-here"]');
+  await says(/Cerco la posizione/);
+  await says(/permesso/);
+  await p.page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 3 }); });
+  await p.page.click('[data-action="vs-here"]');
+  await says(/Posizione non trovata/);
+  assert.deepEqual(await p.state((s) => [s.subject.lat, s.subject.lon]), [null, null]);
+
+  // The real one of the browser, twice: the second time in another place.
+  await p.page.evaluate(() => { delete navigator.geolocation.getCurrentPosition; });
+  await p.context.grantPermissions(['geolocation'], { origin: 'https://localhost' });
+  await p.context.setGeolocation({ latitude: 44.647123, longitude: 10.925211, accuracy: 8 });
+  await p.page.click('[data-action="vs-here"]');
+  await until(p, (s) => s.subject.lat === 44.647123 && s.subject.lon === 10.925211, null, 'the position of the phone');
+  await says(/circa 8 m/);
+  await soon(async () => !/non ancora/.test(await p.page.innerText('.vs-pos')), 'the line has the position');
+  await p.context.setGeolocation({ latitude: 44.7, longitude: 10.9, accuracy: 30 });
+  await p.page.click('[data-action="vs-here"]');
+  await until(p, (s) => s.subject.lat === 44.7, null, 'the second position');
+  await p.page.click('#toast button');
+  await until(p, (s) => s.subject.lat === 44.647123 && s.subject.lon === 10.925211, null, 'the first position again');
+});
+
+test('visit: the position of the device is not offered where the system never gives it', async (t) => {
+  const c = await computer(t);
+  await c.page.evaluate(() => window.__valesta.goStep('features'));
+  await c.page.waitForSelector('[data-mv="center"]');
+  assert.equal(await c.page.locator('[data-mv="locate"]').count(), 0, 'the Windows app');
+  // The page of the computer on a phone: its address is of the local network, without encryption of the browser.
+  const context = await c.page.context().browser().newContext({ locale: 'it-IT', viewport: { width: 384, height: 752 }, isMobile: true, hasTouch: true });
+  t.after(() => context.close());
+  await context.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
+  const p = await phone(t, await c.url(), { context });
+  await visit(p);
+  assert.equal(await p.page.locator('.vs-pos').count(), 0);
+  await p.page.evaluate(() => window.__valesta.goStep('features'));
+  await p.page.waitForSelector('[data-mv="center"]');
+  assert.equal(await p.page.locator('[data-mv="locate"]').count(), 0);
+});
+
 test('visit: on the page of the computer it is the first screen; the bar brings back to it, and the computer sees the room at once', async (t) => {
   const c = await computer(t);
   await c.state((s) => { s.subject.rooms = [{ id: 'r1', name: 'Cucina', m2: 10 }]; s.photos = []; });
@@ -225,6 +273,23 @@ test('visit: on the page of the computer it is the first screen; the bar brings 
   await ready(p.page);
   await phase(p.page, 'on');
   await p.page.waitForSelector('.vs-rooms');
+});
+
+test('visit: the short path on the computer says what the phone has given, and opens it', async (t) => {
+  const c = await computer(t);
+  await c.page.evaluate(() => window.__valesta.goNew());
+  await c.page.waitForSelector('.q-bar');
+  assert.equal(await c.page.locator('.q-visit').count(), 0, 'nothing yet');
+  const p = await phone(t, await c.url());
+  await c.page.click('#dlg [data-action="dlg-close"]');
+  await p.page.click('.vs-add [data-key="kitchen"]');
+  await type(p, '.vs-item.open [data-side="m2"]', '12');
+  await p.page.click('.vs-add [data-key="bedroom"]');
+  await soon(async () => /ambienti misurati: 1 su 2/.test(await c.page.innerText('.q-in')), 'the rooms of the phone');
+  await pick(p.page, '.vs-item.open [data-action="vs-shoot"]', png('IMG_5.png', 5));
+  await soon(async () => /1 foto · ambienti misurati: 1 su 2/.test(await c.page.innerText('.q-visit')), 'the photo of the phone');
+  await c.page.click('.q-visit');
+  await c.page.waitForSelector('.vs-rooms');
 });
 
 test('visit: on an Android phone the page of the computer offers the app, with the code of the computer', async (t) => {

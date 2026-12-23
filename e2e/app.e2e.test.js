@@ -150,7 +150,7 @@ test('layout: three modes, a divider moved with the keyboard, reset from the men
 test('preview toolbar: the tools stay on one line on laptop screens; the status texts get shorter instead', async (t) => {
   const { page, errors } = await session(t);
   // A row is a group of tools whose vertical centres are less than 10 px apart.
-  const rows = () => page.$$eval('.pv-toolbar > button, .pv-toolbar > .seg', (els) => els.map((b) => { const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })
+  const rows = () => page.$$eval('.pv-toolbar > button, .pv-toolbar > .seg', (els) => els.filter((b) => b.offsetWidth).map((b) => { const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })
     .sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1] >= 10));
   for (const width of [1360, 1440, 1600]) {
     await page.setViewportSize({ width, height: 900 });
@@ -211,7 +211,7 @@ test('comparison view, field errors and preview tools: changes are undone, the v
   await page.waitForFunction((s) => document.querySelector(s).getAttribute('aria-checked') === 'true', sw);
   await page.waitForFunction((v) => document.querySelector('.top [data-action="goto-step"][data-key="result"]').textContent.replace(/\s+/g, ' ') === v, start);
   await page.click('table.ct [data-action="comp-open"][data-i="1"]');
-  assert.ok(await page.evaluate(() => document.querySelector('.comp[data-i="1"]').open), 'the card of the comparable is open');
+  assert.ok(await page.evaluate(() => !!document.querySelector('.comp.open[data-i="1"] .cbody')), 'the card of the comparable is open');
   // A number that cannot be read: the field says why and is marked invalid, until the value is right again.
   await goStep(page, 'features');
   const year = '[data-bind="subject.yearBuilt"]';
@@ -261,6 +261,7 @@ test('changing the estimator changes the value at once', async (t) => {
   const { page, errors } = await session(t);
   await goStep(page, 'result');
   const before = (await topValue(page)).trim();
+  await page.click('details[data-fold="params"] > summary');
   await page.selectOption('[data-bind="settings.estimator"]', 'median');
   await page.waitForFunction((v) => document.querySelector('.top [data-action="goto-step"][data-key="result"]').textContent.trim() !== v, before);
   assert.match(await topValue(page), /€/);
@@ -416,8 +417,8 @@ test('the words of the editor follow the country: the Spanish ones only in Spain
   assert.equal(await page.getAttribute('[data-bind="subject.type"]', 'placeholder'), 'Appartamento in condominio', 'the property type');
   assert.doesNotMatch((await page.getAttribute('[data-bind="subject.floorDoor"]', 'placeholder')) || '', /3º/);
   await goStep(page, 'areas');
-  const cadastre = page.locator('.card', { has: page.locator('[data-bind="subject.cadastralRef"]') });
-  assert.doesNotMatch(await cadastre.locator('h3').textContent(), /Catastro/);
+  const cadastre = page.locator('details[data-fold="cadastre"] > summary');
+  assert.doesNotMatch(await cadastre.textContent(), /Catastro/);
   const chapters = async () => {
     await goStep(page, 'content');
     for (const k of ['planning', 'legal']) await page.click(`[data-action="cs-tpl"][data-key="${k}"]`);
@@ -431,7 +432,7 @@ test('the words of the editor follow the country: the Spanish ones only in Spain
   await goStep(page, 'features');
   assert.match(await page.getAttribute('[data-bind="subject.floorDoor"]', 'placeholder'), /3º/);
   await goStep(page, 'areas');
-  assert.match(await cadastre.locator('h3').textContent(), /Catastro/);
+  assert.match(await cadastre.textContent(), /Catastro/);
   assert.match(await chapters(), /ECO\/805.*[cC][eé]dula|[cC][eé]dula.*ECO\/805/);
   assert.deepEqual(errors, []);
 });

@@ -193,11 +193,9 @@
     root.addEventListener('error', () => { run.lastError = Date.now(); });
     root.addEventListener('unhandledrejection', () => { run.lastError = Date.now(); });
     const dlg = $('#dlg');
-    dlg.addEventListener('click', onBackdrop, true);
     dlg.addEventListener('click', onDialogClick);
     dlg.addEventListener('input', onDialogInput);
     dlg.addEventListener('change', onDialogInput);
-    dlg.addEventListener('cancel', onDialogCancel);
     dlg.addEventListener('close', onDialogClose);
     const slot = $('#support-slot');
     if (slot) slot.addEventListener('click', onCardClick);
@@ -330,7 +328,9 @@
   }
   function openFeedback(opener) {
     act(store(), 'feedback', day());
-    run.draft = { type: '', doing: '', what: '', tech: null, tried: false, handed: false };
+    // What was written and not yet taken away is there again: the form closes without a question and loses nothing.
+    const kept = run.draft && !run.draft.handed ? run.draft : { type: '', doing: '', what: '', tech: null };
+    run.draft = Object.assign({}, kept, { tried: false, handed: false });
     const types = tt('fbTypes') || {};
     const L = links();
     const warn = L.issues ? `<p class="fb-warn" id="fb-gh-warn">${E(tt('fbGhWarn'))}</p>` : '';
@@ -352,6 +352,7 @@
       <p class="hint fb-sec">${E(tt('fbSecurity'))}${security}</p></div>
       <div class="dlg-foot fb-foot">${warn}<div class="fb-acts"><button type="button" class="btn" data-sup="copy">${E(tt('fbCopy'))}</button>${issue}</div>
       <p class="fb-status" id="fb-status" role="status" aria-live="polite"></p></div>`, opener);
+    ['type', 'doing', 'what'].forEach((k) => { doc().getElementById(`fb-${k}`).value = run.draft[k]; });
     paintFeedback();
     const first = doc().getElementById('fb-type');
     if (first) first.focus();
@@ -400,8 +401,9 @@
     try {
       if (root.navigator.clipboard && typeof root.navigator.clipboard.writeText === 'function') { await root.navigator.clipboard.writeText(text); ok = true; }
     } catch (e) { ok = false; }
-    if (!run.draft) return; // the form was closed meanwhile
-    if (ok) { run.draft.handed = true; manual.hidden = true; status(tt('fbCopied')); return; }
+    if (ok) run.draft.handed = true;
+    if (!manual.isConnected) return; // the form was closed meanwhile
+    if (ok) { manual.hidden = true; status(tt('fbCopied')); return; }
     // Not copied: the text stays here, selected, to copy by hand.
     manual.value = text;
     manual.hidden = false;
@@ -427,7 +429,7 @@
     const b = e.target.closest('[data-sup]');
     if (!dlg.dataset.support || !b || !dlg.contains(b)) return;
     const a = b.dataset.sup;
-    if (a === 'x') closeOwn();
+    if (a === 'x') host.closeDialog();
     else if (a === 'gh') act(store(), 'github', day()); // the link itself opens GitHub in a new tab
     else if (a === 'feedback') openFeedback(undefined);
     else if (a === 'copy') copyText();
@@ -446,29 +448,12 @@
     if (run.draft.tried) showErrors(validate(run.draft), false);
     paintFeedback();
   }
-  // Text written and not yet copied or taken to GitHub: closing asks first.
-  const unsent = () => !!(run.draft && !run.draft.handed && (clean(run.draft.doing) || clean(run.draft.what)));
-  function closeOwn() {
-    if ($('#dlg').dataset.support === 'feedback' && unsent() && !root.confirm(tt('fbDiscard'))) return;
-    host.closeDialog();
-  }
-  function onDialogCancel(e) {
-    if ($('#dlg').dataset.support === 'feedback' && unsent() && !root.confirm(tt('fbDiscard'))) e.preventDefault();
-  }
-  // A click on the backdrop closes the editor's dialogs: for the form with text not taken anywhere, it asks first.
-  function onBackdrop(e) {
-    const dlg = $('#dlg');
-    if (e.target !== dlg || dlg.dataset.support !== 'feedback' || !unsent()) return;
-    if (root.confirm(tt('fbDiscard'))) run.draft.handed = true; // confirmed: the editor's handler closes it
-    else e.stopImmediatePropagation();
-  }
   // Closed: the focus goes back where the dialog was opened from (the menu button for the menu), or to the heading
   // of the step when it was opened from the card.
   function onDialogClose() {
     const dlg = $('#dlg');
     if (!dlg.dataset.support) return;
     delete dlg.dataset.support;
-    run.draft = null;
     const o = run.opener;
     run.opener = null;
     if (o === null) focusHeading();

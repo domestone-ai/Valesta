@@ -62,6 +62,10 @@
   let uid = 0;
   const nextId = (p) => `${p}${++uid}`;
 
+  // Where the number of a row stands, w wide: beside its bar or point, or past the line of the reference value if that would cross it.
+  const after = (x, w, line) => (line != null && line > x - 4 && line < x + w + 3 ? line + 5 : x);
+  const before = (x, w, line) => (line != null && line < x + 4 && line > x - w - 3 ? line - 5 : x);
+
   // Horizontal bars with a reference value line and an optional band (e.g. confidence interval)
   function hbars(o) {
     const W = o.width || 640;
@@ -95,6 +99,7 @@
     }
     const bar = Math.min(16, rowH - 10);
     const halo = `stroke="${C.surface}" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke"`;
+    const line = o.ref ? sx(o.ref.value) : null;
     o.items.forEach((d, i) => {
       const y = top + i * rowH + (rowH - bar) / 2;
       const cy = y + bar / 2;
@@ -102,17 +107,20 @@
       const end = sx(d.value);
       const wbar = Math.max(2, end - base);
       const col = d.muted ? C.muted : d.color || C.data;
+      const room = fmt(d.value).length * 5.9;
       s += `<g><title>${esc(d.label)}: ${fmt(d.value)} ${esc(o.unit || '')}</title>`;
       s += `<text x="${x0 - 10}" y="${cy + 1}" text-anchor="end" dominant-baseline="middle" font-size="11" fill="${C.text}" font-weight="600">${esc(d.label)}</text>`;
       if (d.sub) s += `<text x="${x0 - 10}" y="${cy + 12}" text-anchor="end" dominant-baseline="middle" font-size="8.5" fill="${C.text3}">${esc(d.sub)}</text>`;
       if (o.mode === 'dot') {
+        // The number goes to the left of its point when the line of the reference value would cross it.
+        const left = after(end + 11, room, line) !== end + 11 && end - 14 - room > x0;
         s += `<line x1="${x0}" x2="${x1}" y1="${cy}" y2="${cy}" stroke="${C.grid}" stroke-width="1"/>`;
         s += `<circle cx="${end}" cy="${cy}" r="6" fill="${col}" stroke="${C.surface}" stroke-width="2"/>`;
         s += `<circle cx="${end}" cy="${cy}" r="12" fill="transparent"/>`;
-        s += `<text x="${end + 11}" y="${cy + 1}" dominant-baseline="middle" font-size="10.5" fill="${C.text2}" class="tnum" ${halo}>${fmt(d.value)}</text></g>`;
+        s += `<text x="${left ? end - 11 : after(end + 11, room, line)}" y="${cy + 1}"${left ? ' text-anchor="end"' : ''} dominant-baseline="middle" font-size="10.5" fill="${C.text2}" class="tnum" ${halo}>${fmt(d.value)}</text></g>`;
       } else {
         s += `<path d="M${base},${y} H${base + wbar - 4} Q${base + wbar},${y} ${base + wbar},${y + 4} V${y + bar - 4} Q${base + wbar},${y + bar} ${base + wbar - 4},${y + bar} H${base} Z" fill="${col}"/>`;
-        s += `<text x="${end + 6}" y="${cy + 1}" dominant-baseline="middle" font-size="10.5" fill="${C.text2}" class="tnum" ${halo}>${fmt(d.value)}</text></g>`;
+        s += `<text x="${after(end + 6, room, line)}" y="${cy + 1}" dominant-baseline="middle" font-size="10.5" fill="${C.text2}" class="tnum" ${halo}>${fmt(d.value)}</text></g>`;
       }
     });
     return s + '</svg>';
@@ -216,7 +224,7 @@
     const W = o.width || 640;
     const rowH = o.rowH || 24;
     const labelW = o.labelW || 70;
-    const top = 30;
+    const top = o.ref ? 46 : 30;
     const bottom = 26;
     const H = top + o.items.length * rowH + bottom;
     const vals = [];
@@ -239,7 +247,8 @@
     if (o.ref) {
       const x = sx(o.ref.value);
       s += `<line x1="${x}" x2="${x}" y1="${top - 8}" y2="${H - bottom + 4}" stroke="${C.accent}" stroke-width="2"/>`;
-      s += `<text x="${Math.min(x + 6, W - 4)}" y="${top - 12}" text-anchor="${x > W - 150 ? 'end' : 'start'}" font-size="9.5" font-weight="700" fill="${C.text}">${esc(o.ref.label)}</text>`;
+      const half = String(o.ref.label).length * 2.8 + 2;
+      s += `<text x="${Math.max(half, Math.min(W - half, x))}" y="${top - 13}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${C.text}">${esc(o.ref.label)}</text>`;
     }
     o.items.forEach((d, i) => {
       const y = top + i * rowH + rowH / 2;
@@ -251,7 +260,9 @@
       s += `<circle cx="${a}" cy="${y}" r="5" fill="${C.dataLight}" stroke="${C.surface}" stroke-width="2"/>`;
       s += `<circle cx="${b}" cy="${y}" r="5.5" fill="${C.data}" stroke="${C.surface}" stroke-width="2"/>`;
       const right = b >= a;
-      s += `<text x="${right ? b + 10 : b - 10}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="middle" font-size="9.5" fill="${C.text2}" class="tnum">${fmt(d.to)}</text></g>`;
+      const room = fmt(d.to).length * 5.4;
+      const line = o.ref ? sx(o.ref.value) : null;
+      s += `<text x="${right ? after(b + 10, room, line) : before(b - 10, room, line)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="middle" font-size="9.5" fill="${C.text2}" class="tnum">${fmt(d.to)}</text></g>`;
     });
     return s + '</svg>';
   }
@@ -443,7 +454,7 @@
   }
 
   // Distribution of simulated values: one bar per bin (rounded data-end on the baseline), the band
-  // (e.g. P10–P90) in the data colour, the rest in its light tint, vertical markers with labels.
+  // (e.g. P10–P90) in the data colour, the rest in its light tint, vertical markers with their label above everything else.
   function histogram(o) {
     const bins = o.bins || [];
     if (!bins.length) return '';
@@ -451,7 +462,7 @@
     const H = o.height || 200;
     const left = 12;
     const right = 12;
-    const top = 30;
+    const top = (o.markers || []).length ? 48 : 30;
     const bottom = 30;
     const v0 = bins[0].x0;
     const v1 = bins[bins.length - 1].x1;
@@ -485,10 +496,10 @@
     (o.markers || []).forEach((m) => {
       if (m.v == null || !isFinite(m.v)) return;
       const x = Math.max(left, Math.min(W - right, sx(m.v)));
-      const anchor = x > W - 190 ? 'end' : 'start';
       const label = `${m.label ? m.label + ' · ' : ''}${money(Math.round(m.v / 1000) * 1000)}`;
-      s += `<line x1="${x.toFixed(1)}" y1="${top + 2}" x2="${x.toFixed(1)}" y2="${base}" stroke="${C.accent}" stroke-width="2" stroke-dasharray="4 3"/>` +
-        `<text x="${x.toFixed(1)}" y="${top + 14}" dx="${anchor === 'start' ? 6 : -6}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${C.text}" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(label)}</text>`;
+      const half = label.length * 3 + 2;
+      s += `<line x1="${x.toFixed(1)}" y1="16" x2="${x.toFixed(1)}" y2="${base}" stroke="${C.accent}" stroke-width="2"/>` +
+        `<text x="${Math.max(half, Math.min(W - half, x)).toFixed(1)}" y="11" text-anchor="middle" font-size="10.5" font-weight="700" fill="${C.text}">${esc(label)}</text>`;
     });
     return s + '</svg>';
   }

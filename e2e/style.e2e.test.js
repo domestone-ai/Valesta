@@ -118,8 +118,11 @@ test('profiles: the bar shows the profile in use and its state; save as new, sav
   assert.equal(await barState(), 'example');
   assert.equal(await barName(), 'Valesta');
   assert.equal(await page.$(`${BAR} [data-action="prof-save"]`), null, 'an included example is not overwritten');
-  assert.equal(await page.$('#tab-body .prof [data-action="prof-rename"][data-id="valesta"]'), null);
-  assert.ok(await page.$('#tab-body .prof [data-action="prof-dup"][data-id="valesta"]'), 'an example can be duplicated');
+  const menu = () => page.$$eval('#pop .pop-i', (els) => els.map((e) => e.dataset.action));
+  await page.click('#tab-body .prof [data-action="prof-more"][data-id="valesta"]');
+  assert.deepEqual(await menu(), ['prof-dup', 'prof-export'], 'an example can be duplicated and exported, not renamed or deleted');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.action), 'prof-more', 'the focus goes back to the button');
 
   // A change of the brand: the valuation no longer looks like the example; "save as new" becomes the main button.
   await openSec(page, 'brand');
@@ -158,14 +161,18 @@ test('profiles: the bar shows the profile in use and its state; save as new, sav
 
   // Duplicate from the card: "name – copy" is proposed; Escape creates nothing; the profile in use stays.
   const count = (await labels()).length;
-  const dup = '#tab-body .prof.on [data-action="prof-dup"]';
-  await page.click(dup);
+  const dup = async () => {
+    await page.click('#tab-body .prof.on [data-action="prof-more"]');
+    assert.deepEqual(await menu(), ['prof-default', 'prof-rename', 'prof-dup', 'prof-export', 'prof-del'], 'an own profile');
+    await page.click('#pop [data-action="prof-dup"]');
+  };
+  await dup();
   await nameWindow(page);
   assert.equal(await page.inputValue('#dlg-name'), 'Rossi – stile 2027 – copia');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('dlg').open);
   assert.equal((await labels()).length, count, 'Escape creates nothing');
-  await page.click(dup);
+  await dup();
   await nameWindow(page);
   await page.fill('#dlg-name', 'Rossi – banca');
   await page.keyboard.press('Enter');

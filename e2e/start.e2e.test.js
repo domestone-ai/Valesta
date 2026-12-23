@@ -154,7 +154,7 @@ test('the levels of the comparables follow the data, until a person sets one', a
   await soon(page, () => window.__valesta.state.comparables[0].ratings.cond === 0);
   // The person changes a level in the steps: from then on it is theirs.
   await page.evaluate(() => window.__valesta.goStep('adjust'));
-  await page.selectOption('[data-bind="comparables.0.ratings.cond"]', '1');
+  await page.click('.rate[data-f="cond"] input[value="1"]');
   await page.evaluate(() => window.__valesta.goQuick(2));
   await page.selectOption('[data-bind="comparables.0.condition"]', 'a_reformar');
   await page.waitForTimeout(500);
@@ -409,6 +409,71 @@ test('a number written slowly is one step of Undo, and the value does not jump w
   await page.waitForTimeout(900);
   await page.click('#b-undo');
   await soon(page, () => window.__valesta.state.comparables[0].price === 251000);
+});
+
+test('Undo and Redo with the keys inside a field are those of Valesta: the same data as with the buttons', async (t) => {
+  const page = await first(t);
+  await page.click('.hm-hero [data-action="new"]');
+  await is(page, 'quick 1');
+  await property(page);
+  await next(page);
+  await is(page, 'quick 2');
+  for (const [i, [price, area]] of COMPS.entries()) {
+    for (const [k, v] of [['price', price], ['areaBuilt', area]]) {
+      await page.click(`[data-bind="comparables.${i}.${k}"]`);
+      await page.keyboard.type(String(v), { delay: 60 });
+    }
+  }
+  await page.keyboard.press('Tab');
+  const data = () => page.evaluate(() => window.__valesta.state.comparables.map((c) => [c.price, c.areaBuilt]));
+  assert.deepEqual(await data(), COMPS);
+  const total = () => page.evaluate(() => window.__valesta.result.total);
+  const value = await total();
+  for (let i = 0; i < 5; i++) { await page.keyboard.press('Control+z'); await page.waitForTimeout(120); }
+  assert.deepEqual((await data())[0], [COMPS[0][0], null], 'five fields back: only the first price is left');
+  for (let i = 0; i < 5; i++) { await page.keyboard.press(i ? 'Control+y' : 'Control+Shift+z'); await page.waitForTimeout(120); }
+  assert.deepEqual([await data(), await total()], [COMPS, value]);
+  // The menu of the right button and the keyboards of the phones do the same: the browser says it before.
+  await page.click('[data-bind="comparables.0.price"]');
+  await page.keyboard.type('310500');
+  assert.equal((await data())[0][0], 310500);
+  await page.evaluate(() => document.execCommand('undo'));
+  assert.deepEqual(await data(), COMPS);
+  // A long text keeps the Undo of the browser, word by word.
+  await page.evaluate(() => window.__valesta.goStep('features'));
+  await page.click('[data-bind="subject.notes"]');
+  await page.keyboard.type('Infissi nuovi');
+  await page.keyboard.press('Control+z');
+  assert.notEqual(await page.inputValue('[data-bind="subject.notes"]'), 'Infissi nuovi');
+  assert.deepEqual(await data(), COMPS);
+});
+
+test('the same case has the same value with the app in Italian and in English', async (t) => {
+  const totals = [];
+  for (const locale of ['it-IT', 'en-GB']) {
+    const page = await first(t, { locale });
+    await page.click('.hm-hero [data-action="new"]');
+    await is(page, 'quick 1');
+    await page.selectOption('#q-country', 'IT');
+    await property(page);
+    await next(page);
+    await is(page, 'quick 2');
+    await comparables(page);
+    totals.push(await page.evaluate(() => window.__valesta.result.total));
+  }
+  assert.ok(totals[0] > 100000);
+  assert.equal(totals[0], totals[1]);
+});
+
+test('the bar with the value and the next step is at the foot of the window also when the page is short', async (t) => {
+  const atFoot = () => { const [m, b] = ['#main', '.q-bar, .step-nav'].map((s) => document.querySelector(s).getBoundingClientRect()); return !document.querySelector('.entering') && Math.abs(m.bottom - b.bottom) < 1; };
+  for (const o of [{ viewport: { width: 1500, height: 1500 } }, Object.assign({}, PHONE, { viewport: { width: 384, height: 1400 } })]) {
+    const page = await first(t, o);
+    await page.click('.hm-hero [data-action="new"]');
+    await is(page, 'quick 1');
+    for (const n of [1, 2, 3]) { await page.evaluate((x) => window.__valesta.goQuick(x), n); await soon(page, atFoot); }
+    for (const s of ['photos', 'marketdata', 'methods']) { await page.evaluate((x) => window.__valesta.goStep(x), s); await soon(page, atFoot); }
+  }
 });
 
 test('what has just been written is in the paper and in the list at once; a button pressed meanwhile does its work', async (t) => {

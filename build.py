@@ -51,6 +51,7 @@ PARTS["HISTORY_JS"] = "src/js/history.js"  # the Back button: entries of the bro
 PARTS["DATA_IT_JS"] = "src/js/data_it.js"  # the Italian example (data.js: that of the other languages); after the engine and the rooms
 PARTS["ROOMS_JS"] = "src/js/rooms.js"  # the names of rooms and places in every language, measures, names and order of the photos
 PARTS["PHOTOS_JS"] = "src/js/photos.js"  # the photos on the screen: import, small pictures, the window of a photo
+PARTS["PHOTOGRID_JS"] = "src/js/photogrid.js"  # the step of the photos: the cards in the order of the report, moved with mouse, finger or keys
 PARTS["VISIT_JS"] = "src/js/visit.js"  # the screen of the site visit: room by room, photos and measures together
 PARTS["VALUEPLOT_JS"] = "src/js/valueplot.js"  # the comparables, the range and the value on one line
 PARTS["HOME_JS"] = "src/js/home.js"  # the first screen: what Valesta is, then the valuations of this device

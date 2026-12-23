@@ -107,6 +107,14 @@
     const c = m && (state.comparables || [])[+m[1]];
     if (c && c.follow) delete c.follow[m[2]];
   }
+  // A level that a person has set goes back to the data; one with a note stays, because the note explains it.
+  function followAgain(state, compId, f) {
+    const c = (state.comparables || []).find((x) => x.id === compId);
+    if (!c || !FOLLOWING().includes(f) || noted(c, f)) return false;
+    c.follow = Object.assign({}, c.follow, { [f]: true });
+    c.ratings = Object.assign({}, c.ratings, { [f]: suggested(state, c)[f] || 0 });
+    return true;
+  }
   // Is it a level that follows the data? The path is that of a change between two devices (Sync): each works it out by itself.
   function derived(state, path) {
     if (!Array.isArray(path) || path[0] !== 'comparables' || !Array.isArray(path[1])) return false;
@@ -455,6 +463,15 @@
     return settleMarket(state);
   }
 
+  // The settings of the next valuation: those of the valuer go on. The figures of an example are of the example: from there only
+  // what the person has changed goes on, so a case has the same value in every language of the app.
+  function nextSettings(d, cur) {
+    const its = isExample(cur) && examples().find((x) => x.subject.address === cur.subject.address);
+    if (!its) return cur.settings || d.settings;
+    const out = clone(d.settings);
+    Object.entries(cur.settings || {}).forEach(([k, v]) => { if (JSON.stringify(v) !== JSON.stringify(its.settings[k])) out[k] = v; });
+    return out;
+  }
   function blankState(defaults, current) {
     const d = clone(defaults);
     const cur = current ? clone(current) : d;
@@ -472,7 +489,7 @@
         client: { name: '', role: '' }, advisor, office: cur.meta.office, validityMonths: d.meta.validityMonths },
       subject: clone(BLANK_SUBJECT),
       // Market inputs belong to one market: a new valuation starts without a time trend or annex values, to be confirmed.
-      settings: Object.assign({}, cur.settings || d.settings, { timeTrendAnnual: 0, annex: { parking: null, storage: null }, marketConfirmed: false, negotiationReason: '' }),
+      settings: Object.assign({}, nextSettings(d, cur), { timeTrendAnnual: 0, annex: { parking: null, storage: null }, marketConfirmed: false, negotiationReason: '' }),
       factors: cur.factors || d.factors,
       comparables: [],
       market: lentMarket(cur),
@@ -676,6 +693,6 @@
     return !!r.ok && profileLook(light, read) !== profileLook(r.state, read);
   }
 
-  return { parseNum, getPath, setPath, roundingFor, uiLangFor, countryFor, langsByName, applySuggestions, followData, setByHand, derived, validateState, blankState, newValuation, setPropertyType, setCountry, exampleFor, isExampleId, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
+  return { parseNum, getPath, setPath, roundingFor, uiLangFor, countryFor, langsByName, applySuggestions, followData, setByHand, followAgain, derived, validateState, blankState, newValuation, setPropertyType, setCountry, exampleFor, isExampleId, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
     ensureId, newId, makeProfile, applyProfile, isProfile, profileChanged, normalizeTechnical, normalizeAttachments, syncTechnical, ENERGY_CLASSES, SEISMIC_CLASSES, STRUCTURES, SYSTEMS, SYSTEM_STATUS, ATT_KINDS };
 });

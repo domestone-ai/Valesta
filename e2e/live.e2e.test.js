@@ -54,7 +54,7 @@ const soon = async (look, what) => {
   throw new Error(`not seen in time: ${what}`);
 };
 
-// The server with a valuation in Modena that an assistant has just started, and the calls of that assistant.
+// The server with a valuation in Carpi that an assistant has just started, and the calls of that assistant.
 async function served(t) {
   const dir = fs.mkdtempSync(path.join(tmp, 's-'));
   const child = spawn(process.execPath, [path.join(ROOT, 'mcp', 'valesta-mcp.js'), '--project', path.join(dir, 'now.json'), '--projects', dir, '--reports', dir, '--web', WEB, '--http', '--port', String(20100 + Math.floor(Math.random() * 9000)), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });

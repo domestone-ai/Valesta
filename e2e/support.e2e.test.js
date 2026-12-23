@@ -104,7 +104,7 @@ const active = (page) => page.evaluate(() => { const a = document.activeElement;
 // Escape, then the dialog's close event, which comes in a later task and moves the focus out of the dialog.
 async function escape(page) {
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => { const d = document.getElementById('dlg'); return !d.open && !d.contains(document.activeElement); });
+  await page.waitForFunction(() => { const d = document.getElementById('dlg'); return !d.open && !d.dataset.support; });
 }
 async function reloadOn(page, d) {
   await page.clock.setFixedTime(day(d));
@@ -373,8 +373,8 @@ test('a text too long for a link is not cut: the first click asks to copy it, th
   assert.ok(q.get('title').startsWith('Difficoltà d’uso: èèè'));
 });
 
-test('a failed copy keeps the text, selected, and closing with text not taken anywhere asks first', async (t) => {
-  const init = () => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) } }); };
+test('a failed copy keeps the text, selected; the form closes without a question and what is written is there again', async (t) => {
+  const init = () => { window.refused = true; Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => (window.refused ? Promise.reject(new Error('denied')) : Promise.resolve()) } }); };
   const { page } = await session(t, { init });
   await page.click('#menu-btn');
   await page.click('#menu [data-action="feedback"]');
@@ -386,23 +386,25 @@ test('a failed copy keeps the text, selected, and closing with text not taken an
   assert.ok((await page.inputValue('#fb-manual')).includes('Un riepilogo stampabile delle verifiche.'));
   assert.match(await page.textContent('#fb-status'), /Copia non riuscita/);
   assert.equal(await active(page), 'fb-manual');
-  let asked = 0;
-  page.once('dialog', (d) => { asked += 1; d.dismiss(); });
-  await page.mouse.click(4, 4); // the backdrop
-  await page.waitForTimeout(300);
-  assert.equal(asked, 1);
-  assert.equal(await page.$eval('#dlg', (d) => d.open), true, 'a click outside does not lose the text');
-  page.once('dialog', (d) => { asked += 1; d.dismiss(); });
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  assert.equal(asked, 2);
-  assert.equal(await page.$eval('#dlg', (d) => d.open), true, 'kept open');
-  assert.equal(await page.inputValue('#fb-what'), 'Un riepilogo stampabile delle verifiche.', 'and the text with it');
-  page.once('dialog', (d) => { asked += 1; d.accept(); });
-  await page.click('#dlg [data-sup="x"]');
-  await page.waitForTimeout(300);
-  assert.equal(asked, 3);
-  assert.equal(await page.$eval('#dlg', (d) => d.open), false);
+  const asked = [];
+  page.on('dialog', (d) => { asked.push(d.message()); d.accept(); });
+  const form = async () => { await page.click('#menu-btn'); await page.click('#menu [data-action="feedback"]'); await page.waitForSelector('#dlg[open] .dlg-body.fb'); };
+  const written = () => page.evaluate(() => ['fb-type', 'fb-what'].map((id) => document.getElementById(id).value));
+  for (const close of [() => page.mouse.click(4, 4), () => page.keyboard.press('Escape'), () => page.click('#dlg [data-sup="x"]')]) {
+    await close();
+    await page.waitForFunction(() => !document.getElementById('dlg').open);
+    await form();
+    assert.deepEqual(await written(), ['idea', 'Un riepilogo stampabile delle verifiche.']);
+    assert.match(await page.textContent('#fb-text'), /Un riepilogo stampabile/, 'the preview too');
+  }
+  assert.deepEqual(asked, [], 'no question of the browser');
+  // Taken away: the next form is empty.
+  await page.evaluate(() => { window.refused = false; });
+  await page.click('#dlg [data-sup="copy"]');
+  await page.waitForFunction(() => /./.test(document.getElementById('fb-status').textContent));
+  await escape(page);
+  await form();
+  assert.deepEqual(await written(), ['', '']);
 });
 
 test('with reduced motion the card appears without animation; the security channel is separate', async (t) => {

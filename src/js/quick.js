@@ -68,6 +68,11 @@
     const way = (what, icon, label) => `<button type="button" class="btn btn-sm" ${what}>${ed.ic(icon)}${esc(label)}</button>`;
     return `<div class="q-ways"><span>${esc(t(question))}</span>${way('data-action="paste"', 'copy', t('pbT'))}${window.ValestaAI && window.ValestaAI.ready() ? way('data-ctx="ai"', 'sparkle', t('qkTell')) : ''}${phone ? way('data-action="phone"', 'phone', t(phone === 'phLink' ? 'qkPhone' : phone)) : ''}</div>`;
   }
+  // What the site visit has given so far, also from a phone that is working now: here nothing else shows it.
+  function visited() {
+    const [photos, list] = [ed.state().photos.length, S().rooms || []];
+    return photos || list.length ? `<button type="button" class="q-visit" data-action="visit">${ed.ic('camera')}<span><b>${esc(t('svT'))}</b><small>${esc(t('svSum')(photos, list.filter((r) => r.m2 > 0).length, list.length))}</small></span>${ed.ic('chev')}</button>` : '';
+  }
   // Data that make the comparison finer: those that the kind of property has.
   function finer() {
     const cat = ed.category();
@@ -83,7 +88,7 @@
     const s = 'subject';
     const cc = ed.state().meta.country || 'ES';
     const std = (Taxonomy.country(cc) || {}).area;
-    return ways('qkWays') + f.card(t('qkWhere'), `<div class="grid">${f.fText(`${s}.address`, t('address'), { cls: 'span-all' })}${f.fText(`${s}.municipality`, t('town'))}
+    return `${ways('qkWays')}<div data-live="q-visit">${visited()}</div>` + f.card(t('qkWhere'), `<div class="grid">${f.fText(`${s}.address`, t('address'), { cls: 'span-all' })}${f.fText(`${s}.municipality`, t('town'))}
       <label class="fld"><span>${esc(t('tCountry'))}</span><select id="q-country">${Taxonomy.countries(ed.ui()).map((c) => `<option value="${c.code}"${c.code === cc ? ' selected' : ''}>${esc(Taxonomy.countryName(c.code, ed.ui()))}</option>`).join('')}</select></label></div>`)
       + f.card(t('qkWhat'), `${types()}<label class="fld q-m2"><span>${esc(t('qkArea'))}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${s}.areaBuilt" data-kind="num" value="${esc(f.fmtIn(S().areaBuilt))}"><em>m²</em></span>${std ? `<small>${esc(t('qkAreaStd')(std))}</small>` : ''}</label>`)
       + finer();
@@ -192,14 +197,20 @@
     const cell = (label, v) => `<div><dt>${esc(label)}</dt><dd>${esc(v)}</dd></div>`;
     return `<div class="q-pd"><b>${esc([c.id, c.address || c.zone].filter(Boolean).join(' · '))}</b><dl>${cell(t('qkAsk'), `${ed.money(c.price)} · ${ed.N(r.area, r.area % 1 ? 1 : 0)} m²`)}${cell(t('qkAdj'), share(r.unitHomog / r.unitAsk - 1))}${cell(t('qkGives'), ed.money(Math.round(p.v / 100) * 100))}${sum > 0 ? cell(t('qkWeight'), `${ed.N(p.weight / sum * 100)}%`) : ''}</dl></div>`;
   }
+  // The value among the comparables, with what the chosen point says: here and in the step of the result.
+  function plot() {
+    const m = ValuePlot.model(ed.state(), ed.result());
+    if (!m) return '';
+    return `<h4 class="q-pt">${esc(t('qkPlot'))}</h4>${ValuePlot.html(m, { money: ed.short, name: (p) => `${p.id}: ${ed.money(Math.round(p.v / 100) * 100)}`, label: t('qkPlot'), action: 'q-point', on: (m.points.find((x) => x.id === point) || {}).i })}<div class="q-point" aria-live="polite">${detail(m)}</div>`;
+  }
+  const missing = () => `${t('qkNeedT')}: ${needs().map(needText).join(', ')}`;
   function value() {
     const need = needs();
     const res = ed.result();
     if (need.length) return `<h3>${esc(t('qkNeedT'))}</h3><div class="q-need">${need.map((x) => `<button type="button" class="btn btn-lg" data-action="q-need" data-key="${x.key}"><span>${esc(needText(x))}</span>${ed.ic('chev')}</button>`).join('')}</div>`;
-    const m = ValuePlot.model(ed.state(), res);
     const range = res.rangeLow > 0 && res.rangeHigh > res.rangeLow ? t('qkRange')(ed.money(res.rangeLow), ed.money(res.rangeHigh)) : '';
     return `<div class="q-vl">${esc(t('kValue'))}</div><div class="q-value">${esc(ed.money(res.total))}</div><p class="q-rng">${[range, `${ed.N(res.unitValue)} ${ed.cur()}/m²`].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join(' ')}</p>
-      ${m ? `<h4 class="q-pt">${esc(t('qkPlot'))}</h4>${ValuePlot.html(m, { money: ed.short, name: (p) => `${p.id}: ${ed.money(Math.round(p.v / 100) * 100)}`, label: t('qkPlot'), action: 'q-point', on: (m.points.find((x) => x.id === point) || {}).i })}<div class="q-point" aria-live="polite">${detail(m)}</div>` : ''}`;
+      ${plot()}`;
   }
   // Where a check is answered: in one of the three screens, or in a step.
   const HERE = { 'subject.address': 1, 'subject.municipality': 1, 'subject.propertyType.code': 1, 'subject.areaBuilt': 1, 'subject.yearBuilt': 1, 'subject.condition': 1, 'subject.floor': 1, 'meta.client.name': 3, 'meta.advisor.name': 3, 'meta.visitDate': 3, 'meta.valuationDate': 3 };
@@ -231,7 +242,7 @@
   function sum() {
     const need = needs();
     const n = ed.result().comps.filter((c) => c.include && c.valid).length;
-    return need.length ? `<span class="q-left">${esc(`${t('qkNeedT')}: ${need.map(needText).join(', ')}`)}</span>` : `<b>${esc(ed.money(ed.result().total))}</b><span>${esc(t(AIReview.counts(ed.state().aiLog).open ? 'pbDraft' : 'qkNow'))}<span class="q-n"> · ${esc(t('qkN')(n))}</span></span>`;
+    return need.length ? `<span class="q-left">${esc(missing())}</span>` : `<b>${esc(ed.money(ed.result().total))}</b><span>${esc(t(AIReview.counts(ed.state().aiLog).open ? 'pbDraft' : 'qkNow'))}<span class="q-n"> · ${esc(t('qkN')(n))}</span></span>`;
   }
   function bar(n) {
     const pdf = !needs().length;
@@ -244,7 +255,7 @@
     part = n;
     return `<div class="q-head"><nav class="q-nav" aria-label="${esc(t('qkShort'))}">${stepper(n)}</nav><button type="button" class="link" data-action="q-steps">${esc(t('qkAll'))}</button></div>
       <div class="v-head"><h1>${esc(t('qkParts')[n - 1])}</h1><p class="vlead">${esc(t('qkLeads')[n - 1])}</p></div>
-      <div class="q-in">${[property, sample, result][n - 1]()}</div>${bar(n)}`;
+      <div class="q-in">${[property, sample, result][n - 1]()}</div>`;
   }
   // A part of the screen is written again only when it says something else: the focus and the reader stay where they are.
   const last = new WeakMap();
@@ -260,6 +271,7 @@
     const at = (k) => $(`[data-live="${k}"]`);
     put(at('q-sum'), sum());
     put($('.q-nav'), stepper(part));
+    if (part === 1) put(at('q-visit'), visited());
     if (part === 2) cards();
     if (part !== 3) return;
     put(at('q-ai'), waiting());
@@ -326,7 +338,7 @@
       const n = partOf(x);
       if (n) ed.go(n, x.path ? `[data-bind="${x.path}"]` : `[data-bind="comparables.${comps().length}.price"]`); else ed.detour(x.step, x.path);
     },
-    'q-point': (b) => { const c = comps()[+b.dataset.i]; point = c && c.id !== point ? c.id : null; live(); },
+    'q-point': (b) => { const c = comps()[+b.dataset.i]; point = c && c.id !== point ? c.id : null; if (ed.screen() === 'quick') live(); else ed.drawResult(); },
     'q-brand': () => ed.detour('style'),
   };
   window.ValestaQuick = {
@@ -337,7 +349,7 @@
       $('#tab-body').addEventListener('keydown', onKey);
     },
     act(name, b) { if (!actions[name]) return false; actions[name](b); return true; },
-    view, live, place, sweep,
+    view, bar, live, place, sweep, plot, missing,
     // After the screen is written: the key at the bottom right of the keyboard of a phone goes to the next field.
     drawn(root) { $$('.q-in input', root).forEach((x) => { x.enterKeyHint = 'next'; }); },
     search(text) { find = text; const el = $('#q-found'); if (el) el.innerHTML = found(); },

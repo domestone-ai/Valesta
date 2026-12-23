@@ -51,6 +51,29 @@ test('profile library: neutral default plus three fictitious example agencies', 
   assert.equal(Profiles.get('nope'), null);
 });
 
+test('the logos of the example agencies need no font of the device and are not cut', () => {
+  for (const p of Profiles.LIST.filter((x) => x.profile.brand.logoMode === 'custom')) {
+    for (const side of ['logoLight', 'logoDark']) {
+      const svg = Buffer.from(p.profile.brand[side].split(',')[1], 'base64').toString('utf8');
+      assert.ok(!/<text/.test(svg), `${p.id} ${side}: letters are drawn, not written`);
+      const [w, h] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg).slice(1).map(Number);
+      // Letters: paths with absolute commands (M L H V Q C Z).
+      const letters = [...svg.matchAll(/<path d="([^"]{300,})"/g)].map((m) => m[1]);
+      assert.ok(letters.length, p.id);
+      for (const d of letters) {
+        assert.ok(!/[a-y]/.test(d), 'absolute commands');
+        let x = 0; let y = 0;
+        for (const [, c, args] of d.matchAll(/([MLHVQCZ])([^MLHVQCZ]*)/g)) {
+          const n = (args.match(/-?[\d.]+/g) || []).map(Number);
+          if (c === 'H') x = Math.max(x, ...n); else if (c === 'V') y = Math.max(y, ...n);
+          else n.forEach((v, i) => { if (i % 2) y = Math.max(y, v); else x = Math.max(x, v); });
+        }
+        assert.ok(x <= w && y <= h, `${p.id} ${side}: ${x} of ${w}, ${y} of ${h}`);
+      }
+    }
+  }
+});
+
 test('applying a library profile restyles the report and keeps the case data', () => {
   const st = fresh();
   const r = AppCore.applyProfile(st, Profiles.get('example-mirador').profile);
