@@ -343,7 +343,17 @@
           return { ok: true, changed: true, result: { removed: args.id, value_now: MCA().compute(state).total } };
         }
         case 'set_rooms': {
-          const rooms = (Array.isArray(args.rooms) ? args.rooms : []).filter((r) => r && r.name).map((r) => ({ name: { [lang]: String(r.name) }, m2: AppCore().parseNum(r.m2) }));
+          // A room with the name of one that is there is that room: it keeps its id, its names in other languages and, with the same area, its measures.
+          const left = (state.subject.rooms || []).slice();
+          const word = (x) => String((x && typeof x === 'object' ? I18N().loc(x, lang) : x) || '').trim().toLowerCase();
+          const rooms = (Array.isArray(args.rooms) ? args.rooms : []).filter((r) => r && r.name).map((r) => {
+            const at = left.findIndex((x) => x && word(x.name) === word(r.name));
+            const old = at < 0 ? null : left.splice(at, 1)[0];
+            const names = old && old.name && typeof old.name === 'object' ? old.name : {};
+            const room = { id: (old && old.id) || AppCore().newId('r'), name: Object.assign({}, names, { [lang]: String(r.name) }), m2: AppCore().parseNum(r.m2) };
+            if (old && old.l && old.w && old.m2 === room.m2) { room.l = old.l; room.w = old.w; }
+            return room;
+          });
           state.subject.rooms = rooms;
           return { ok: true, changed: true, result: { rooms: rooms.length, useful_area_m2: MCA().usefulArea(state.subject) } };
         }

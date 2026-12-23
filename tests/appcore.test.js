@@ -580,3 +580,23 @@ test('agency profile: profileChanged says when the brand, the agency, the look o
   assert.equal(AppCore.profileChanged(plain, lit), true, 'without the reader the names differ');
   assert.equal(AppCore.profileChanged(plain, lit, read), false);
 });
+
+test('two devices: rooms and photos always have an id of their own, the same on every device', () => {
+  const pic = 'data:image/png;base64,iVBORw0KGgo=';
+  const st = fresh();
+  st.subject.rooms = [{ name: 'Cucina', m2: 9 }, { id: 'r1', name: 'Bagno', m2: 5, l: 2.5, w: 2 }, { id: 'r1', name: 'Camera', m2: 14 }, { id: 'a b', name: 'Studio', m2: 8 }, null];
+  st.photos = [{ dataUrl: pic, caption: 'a', cover: true, room: 'r1' }, { id: 'p9', dataUrl: pic, caption: '', cover: true, room: { x: 1 } }, { id: 'p9', dataUrl: pic, caption: '', room: 'facade' }];
+  const a = AppCore.validateState(fresh2(st)).state;
+  const b = AppCore.validateState(fresh2(st)).state;
+  assert.deepEqual(a.subject.rooms.map((r) => r.id), ['r2', 'r1', 'r3', 'r4']);
+  assert.deepEqual(a.subject.rooms[1], { id: 'r1', name: 'Bagno', m2: 5, l: 2.5, w: 2 });
+  assert.deepEqual(a.photos.map((p) => p.id), ['p1', 'p9', 'p3']);
+  assert.deepEqual(a.photos.map((p) => p.room), ['r1', undefined, 'facade']);
+  assert.deepEqual(a.photos.map((p) => p.cover), [true, false, false], 'one cover');
+  assert.deepEqual(a.subject.rooms, b.subject.rooms);
+  assert.deepEqual(a.photos, b.photos);
+  assert.deepEqual(AppCore.validateState(fresh2(a)).state, a, 'a valuation already in order does not change');
+  assert.notEqual(AppCore.newId('r'), AppCore.newId('r'));
+  assert.match(AppCore.newId('p'), /^p[a-z0-9]{8,}$/);
+});
+function fresh2(st) { return JSON.parse(JSON.stringify(st)); }

@@ -297,3 +297,13 @@ test('review fix M5: update_fields writes the reasoning of the negotiation coeff
   await run('update_fields', { updates: [{ path: 'settings.negotiationReason', value: 'Margine osservato su 12 compravendite locali' }] }, env(s));
   assert.equal(s.settings.negotiationReason.it, 'Margine osservato su 12 compravendite locali');
 });
+
+test('set_rooms: a room that is still there keeps its id and its measures', async () => {
+  const st = fresh();
+  st.subject.rooms = [{ id: 'r1', name: { it: 'Cucina', en: 'Kitchen' }, m2: 10, l: 4, w: 2.5 }, { id: 'r2', name: 'Bagno', m2: 5 }];
+  st.meta.reportLang = 'it';
+  const r = await run('set_rooms', { rooms: [{ name: 'Bagno', m2: 5.5 }, { name: 'cucina', m2: 10 }, { name: 'Studio', m2: 8 }] }, env(st));
+  assert.equal(r.ok, true);
+  assert.deepEqual(st.subject.rooms.slice(0, 2), [{ id: 'r2', name: { it: 'Bagno' }, m2: 5.5 }, { id: 'r1', name: { it: 'cucina', en: 'Kitchen' }, m2: 10, l: 4, w: 2.5 }]);
+  assert.ok(st.subject.rooms[2].id && !['r1', 'r2'].includes(st.subject.rooms[2].id));
+});

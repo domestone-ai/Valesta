@@ -142,6 +142,20 @@
       sha256: /^[0-9a-f]{64}$/.test(String(a.sha256 || '')) ? a.sha256 : '', dataUrl: a.dataUrl,
     }));
   }
+  // The items of a list have an id, so that two devices with the same valuation find the same item (sync.js). An item without one,
+  // or with one already used, gets it from its position: every device gives the same.
+  const isId = (x) => typeof x === 'string' && /^[\w-]{1,40}$/.test(x);
+  const newId = (letter) => letter + Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
+  function withIds(list, letter) {
+    const used = new Set(list.map((x) => x.id).filter(isId));
+    const seen = new Set();
+    return list.map((x, i) => {
+      let id = x.id;
+      if (!isId(id) || seen.has(id)) { let n = i + 1; while (used.has(letter + n)) n += 1; id = letter + n; used.add(id); }
+      seen.add(id);
+      return Object.assign({}, x, { id });
+    });
+  }
   // The detailed class of the certificate (A4…G, A+…H) feeds the energy factor, which works on A…G.
   function syncTechnical(state) {
     const c = state && state.technical && state.technical.energy && state.technical.energy.class;
@@ -263,13 +277,21 @@
     st.subject.propertyType = pt && typeof pt === 'object' && typeof pt.code === 'string'
       ? { code: pt.code.slice(0, 60), description: String(pt.description || '').slice(0, 500) }
       : { code: 'RES.APARTMENT', description: '' };
+    st.subject.rooms = withIds((Array.isArray(st.subject.rooms) ? st.subject.rooms : []).filter((r) => r && typeof r === 'object'), 'r');
     st.settings = Object.assign({}, d.settings || {}, obj.settings || {});
     st.settings.annex = Object.assign({}, (d.settings || {}).annex || {}, (obj.settings || {}).annex || {});
     st.settings.sourceWeights = Object.assign({}, (d.settings || {}).sourceWeights || {}, (obj.settings || {}).sourceWeights || {});
     st.factors = Array.isArray(obj.factors) && obj.factors.length ? obj.factors : d.factors || clone(MCA().FACTORS);
     st.market = obj.market && typeof obj.market === 'object' ? obj.market : d.market || {};
     const caption = (c) => (c && typeof c === 'object' && !Array.isArray(c) ? c : String(c || ''));
-    st.photos = Array.isArray(obj.photos) ? obj.photos.filter((p) => p && isSafeImage(p.dataUrl)).map((p) => ({ id: String(p.id || ''), dataUrl: p.dataUrl, caption: caption(p.caption), cover: !!p.cover })) : [];
+    // room: the room or the place of the photo (site visit): the id of a room, or a word of the app such as "facade".
+    st.photos = withIds((Array.isArray(obj.photos) ? obj.photos : []).filter((p) => p && isSafeImage(p.dataUrl)).map((p) => {
+      const x = { id: String(p.id || ''), dataUrl: p.dataUrl, caption: caption(p.caption), cover: !!p.cover };
+      if (isId(p.room)) x.room = p.room;
+      return x;
+    }), 'p');
+    const first = st.photos.findIndex((p) => p.cover);
+    st.photos.forEach((p, i) => { p.cover = i === first; });
     st.texts = obj.texts && typeof obj.texts === 'object' ? obj.texts : {};
     st.comparables = obj.comparables.map((c) => normalizeComp(c, st));
     // Coordinates must be on the globe; anything else (text, huge numbers) becomes "no position".
@@ -524,5 +546,5 @@
   }
 
   return { parseNum, getPath, setPath, roundingFor, uiLangFor, langsByName, applySuggestions, validateState, blankState, newValuation, setPropertyType, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, clone,
-    ensureId, makeProfile, applyProfile, isProfile, profileChanged, normalizeTechnical, normalizeAttachments, syncTechnical, ENERGY_CLASSES, SEISMIC_CLASSES, STRUCTURES, SYSTEMS, SYSTEM_STATUS, ATT_KINDS };
+    ensureId, newId, makeProfile, applyProfile, isProfile, profileChanged, normalizeTechnical, normalizeAttachments, syncTechnical, ENERGY_CLASSES, SEISMIC_CLASSES, STRUCTURES, SYSTEMS, SYSTEM_STATUS, ATT_KINDS };
 });
