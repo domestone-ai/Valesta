@@ -104,14 +104,17 @@ const reach = (sel) => {
   if (!el) return { why: 'it is not there' };
   if (!el.checkVisibility({ visibilityProperty: true })) return { why: 'it is not visible' };
   if (el.disabled) return { why: 'it is off' };
-  let r = el.getBoundingClientRect();
-  if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) { el.scrollIntoView({ block: 'center', inline: 'center' }); r = el.getBoundingClientRect(); }
-  const x = (Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2;
-  const y = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
-  const top = document.elementFromPoint(x, y);
-  const label = top && top.closest('label');
-  if (!top || !(el.contains(top) || (label && label.control === el))) return { why: `it is under ${top ? `<${top.tagName.toLowerCase()} id="${top.id}" class="${top.className}">` : 'the edge'}` };
-  return { x: Math.round(x), y: Math.round(y) };
+  const look = () => {
+    const r = el.getBoundingClientRect();
+    const [x, y] = [(Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2, (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2];
+    const top = document.elementFromPoint(x, y);
+    const label = top && top.closest('label');
+    return { x: Math.round(x), y: Math.round(y), top, free: !!top && (el.contains(top) || (!!label && label.control === el)) };
+  };
+  let at = look();
+  if (!at.free) { el.scrollIntoView({ block: 'center', inline: 'center' }); at = look(); }
+  if (!at.free) return { why: `it is under ${at.top ? `<${at.top.tagName.toLowerCase()} id="${at.top.id}" class="${at.top.className}">` : 'the edge'}` };
+  return { x: at.x, y: at.y };
 };
 const press = ([sel, x, y]) => {
   const el = document.querySelector(sel);

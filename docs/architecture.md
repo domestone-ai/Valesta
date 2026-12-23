@@ -152,7 +152,7 @@ sequenceDiagram
 | Android 7.0 and later | `native/` | Capacitor 8, Gradle | `dist/android/Valesta-<version>.apk` and `.aab` | `prepare-www.js` copies `dist/Web`; the release key stays outside the repository |
 | Browser | `dist/` | — | `dist/Valesta.html`, `dist/Web/` | `dist/Web` needs a web server with HTTPS |
 | MCP server | `mcp/` | Node.js 20 or later | `dist/mcp/` | stdio, and HTTP on `127.0.0.1:8790` with live sync |
-| iOS | `native/ios/` | Capacitor | — | Source code only. We do not build or test it |
+| iOS and iPadOS 18 and later | `native/ios/` | Capacitor 8, Xcode 26 | an app for the simulator, or an archive for the App Store | `prepare-www.js ios` copies `dist/Web`; `.github/workflows/ios.yml` builds the app on a Mac and tries it in the simulators |
 
 ### Windows app
 

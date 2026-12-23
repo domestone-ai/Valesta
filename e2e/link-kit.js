@@ -115,7 +115,7 @@ const png = (file, seed) => {
 const note = (page, text) => page.evaluate((x) => { const s = window.__valesta; s.goStep('features'); const el = document.querySelector('[data-bind="subject.notes"]'); el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, text);
 // The camera sees a wall and, held a little crooked, the code that the test puts there: window.__code.
 function fakeCamera() {
-  navigator.mediaDevices.getUserMedia = async () => {
+  MediaDevices.prototype.getUserMedia = async () => { // on the prototype: WebKit does not keep what is written on navigator.mediaDevices
     if (window.__noCamera) throw new DOMException('not allowed', 'NotAllowedError');
     const canvas = Object.assign(document.createElement('canvas'), { width: 720, height: 1280 });
     const g = canvas.getContext('2d');

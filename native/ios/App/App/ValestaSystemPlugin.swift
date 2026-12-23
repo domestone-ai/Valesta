@@ -72,6 +72,7 @@ public class ValestaSystemPlugin: CAPPlugin, CAPBridgedPlugin {
     /// What another app asked to open, once: { link } for a valesta:// address, { name, path } for a file (a copy in the cache), or nothing.
     @objc func opened(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            (self.bridge?.viewController as? ValestaViewController)?.uncover()
             let url = self.pending
             self.pending = nil
             guard let url else { call.resolve(); return }

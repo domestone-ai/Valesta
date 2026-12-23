@@ -177,7 +177,11 @@ node .github/scripts/compliance-check.mjs             # licences, headers, secre
 | Android app (release) | `.\native\build-android.ps1 -NewKey` once, then `.\native\build-android.ps1 -Release` | `dist/android/Valesta-1.1.0.apk` and `.aab` |
 
 The release key of the Android app stays outside the repository. The build asks for its password and does not write it
-to disk. The iOS shell (`native/ios`) is source code only. We do not build or test it.
+to disk.
+
+The iPhone and iPad app (`native/ios`, iOS 18 or later) needs a Mac with Xcode 26: `npm --prefix native ci`,
+`npm --prefix native run ios`, then open `native/ios/App/App.xcodeproj`. The workflow `.github/workflows/ios.yml` builds it on a
+Mac of GitHub and tries it in the simulators.
 
 ### Architecture
 
@@ -211,7 +215,7 @@ More detail: [docs/architecture.md](docs/architecture.md).
 | `src/` | The app: HTML template, styles, JavaScript modules, interface and report texts in 17 languages |
 | `tests/`, `e2e/` | Unit tests (Node.js) and end-to-end tests (Chrome or Edge, playwright-core) |
 | `desktop/` | Valesta for Windows (Electron) |
-| `native/` | Valesta for Android (Capacitor), and the iOS shell (source only) |
+| `native/` | Valesta for Android, and for iPhone and iPad (Capacitor) |
 | `mcp/` | The MCP server, for AI apps with a subscription |
 | `docs/` | Methodology, AI guide, design system and other documents |
 | `tools/` | Development tools: fonts, paper, screenshots |

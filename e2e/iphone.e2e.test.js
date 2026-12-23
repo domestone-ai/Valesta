@@ -187,9 +187,13 @@ for (const [name, width, height, edges] of [
 ]) {
   test(`edges: ${name}, no screen and no window goes under the clock or the home bar`, { skip }, async (t) => {
     const p = await app(t, { platform: 'ios', screen: { width, height }, first: true });
-    const chrome = await p.context.newCDPSession(p.page);
     const [top, right, bottom, left] = edges;
-    await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
+    if (process.env.VALESTA_WEBKIT) { // it cannot pretend them: they are given as Capacitor does on Android
+      await p.page.evaluate((all) => all.forEach(([side, x]) => document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${x}px`)), Object.entries({ top, right, bottom, left }));
+    } else {
+      const chrome = await p.context.newCDPSession(p.page);
+      await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
+    }
     const see = process.env.VALESTA_SHOTS && ((id) => p.page.screenshot({ path: `${process.env.VALESTA_SHOTS}/${width}-${id}.png` }));
     await p.page.waitForSelector('#dlg.priv-first');
     if (see) await see('00-first');

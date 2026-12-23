@@ -41,6 +41,26 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 /// The page of Valesta (src/, built by build.py) and what it needs from iOS.
 class ValestaViewController: CAPBridgeViewController {
+    /// The launch picture, over the page until the page has drawn itself: nobody sees an empty screen.
+    private var cover: UIView?
+
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        guard let picture = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()?.view else { return }
+        picture.frame = view.bounds
+        picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(picture)
+        cover = picture
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.uncover() } // also when the page does not ask
+    }
+
+    /// The page is there (ValestaSystem.opened, the first thing that it asks).
+    func uncover() {
+        guard let picture = cover else { return }
+        cover = nil
+        UIView.animate(withDuration: 0.2, delay: 0.05, animations: { picture.alpha = 0 }, completion: { _ in picture.removeFromSuperview() })
+    }
+
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(ValestaLinkPlugin())
         bridge?.registerPluginInstance(ValestaSystemPlugin())

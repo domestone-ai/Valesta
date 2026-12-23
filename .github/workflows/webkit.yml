@@ -1,0 +1,43 @@
+name: Valesta in WebKit
+# By hand only ("Run workflow"): the tests of e2e/ in the engine of Safari, on Linux. What Apple adds to it (the PDF, the windows of the
+# system) is tried on a Mac: ios.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Files of the tests (e2e/), all when empty
+        default: ''
+permissions:
+  contents: read
+jobs:
+  webkit:
+    name: WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: ${{ github.event.repository.private }} # a trial before a release reports, it does not raise an alarm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build
+        run: python3 -I build.py
+      - name: Tools (licences checked by the compliance check) and WebKit
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright-core install --with-deps webkit
+      - name: Tests
+        env:
+          TESTS: ${{ inputs.tests }}
+          VALESTA_SHOTS: ${{ github.workspace }}/shots
+        run: |
+          mkdir -p shots
+          read -ra tests <<< "${TESTS:-$(cd e2e && echo *.e2e.test.js)}"
+          node --require ./e2e/webkit.js --test --test-concurrency=3 "${tests[@]/#/e2e/}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 3
+          if-no-files-found: ignore

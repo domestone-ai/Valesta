@@ -59,8 +59,17 @@ its own licence. The licence texts are in LICENSES/.
    The installer is built with electron-builder (MIT License) and NSIS (zlib/libpng
    License). The build downloads them; they are not in this repository.
 
-5. The iOS shell (native/ios) is source code only, based on the Capacitor project
-   templates (MIT License). No iOS app is published.
+5. Valesta for iPhone and iPad (native/ios), based on the Capacitor project templates.
+   The app includes these libraries. The build downloads them; they are not in this
+   repository.
+   - Capacitor (Ionic) and its Filesystem and Share plugins. Copyright (c) 2017-present
+     Drifty Co.; Capacitor as Swift packages, Copyright (c) 2022-present Drifty Co. MIT
+     License (LICENSES/MIT-Capacitor.txt).
+   - Ionic Filesystem for iOS (IONFilesystemLib). Copyright (c) 2025 Ionic. MIT License
+     (LICENSES/MIT-Ionic-Filesystem.txt).
+   - Apache Cordova, in Capacitor. Copyright 2012 The Apache Software Foundation. This
+     product includes software developed at The Apache Software Foundation
+     (http://www.apache.org/). Apache License 2.0 (LICENSES/Apache-2.0.txt).
 
 6. Services used at runtime, only after the user turns them on. They are not part of
    Valesta.
