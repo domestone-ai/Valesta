@@ -1232,14 +1232,17 @@
       if (mapView) mapView.setMarkers(mapMarkers());
     });
   }
-  function locateMe() {
-    if (!navigator.geolocation) return toast(t('geoMineErr'));
-    navigator.geolocation.getCurrentPosition((p) => {
-      geoUi.view = { key: viewKey(), lat: p.coords.latitude, lon: p.coords.longitude, zoom: 18 };
-      setPos('subject', p.coords.latitude, p.coords.longitude);
-      if (mapView) { mapView.setMarkers(mapMarkers()); mapView.setView(state.subject.lat, state.subject.lon, 18); }
-      toast(t('geoMineOk')(Math.round(p.coords.accuracy || 0)));
-    }, () => toast(t('geoMineErr')), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  // Where the device is: { lat, lon, accuracy }. In the iPhone app iOS says it, with one question (ValestaSystemPlugin.swift).
+  const position = () => (NATIVE && CAP.getPlatform() === 'ios' ? nativePlugin('ValestaSystem').position() : new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }), reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }));
+  async function locateMe() {
+    const p = await position().catch(() => null);
+    if (!p) return toast(t('geoMineErr'));
+    geoUi.view = { key: viewKey(), lat: p.lat, lon: p.lon, zoom: 18 };
+    setPos('subject', p.lat, p.lon);
+    if (mapView) { mapView.setMarkers(mapMarkers()); mapView.setView(state.subject.lat, state.subject.lon, 18); }
+    return toast(t('geoMineOk')(Math.round(p.accuracy || 0)));
   }
   async function geoSearch(target) {
     const S = state.subject;
@@ -1362,8 +1365,8 @@
     const geo = geocoderCfg();
     const geodata = readJson(GEODATA_KEY);
     const geoOn = geocoderOn(geo);
-    // The dictation of the browser is asked at the first use (assistant.js); the Windows app does not have it.
-    const hears = !window.ValestaDesktop && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    // The dictation of the browser is asked at the first use (assistant.js); the installed apps do not have it.
+    const hears = !window.ValestaDesktop && !NATIVE && (window.SpeechRecognition || window.webkitSpeechRecognition);
     const voice = ((v) => (v && v.use === 'browser' ? v : null))(readJson(VOICE_KEY));
     const status = (on, when) => `<b class="priv-st${on ? ' on' : ''}">${esc(on ? t('privOn')(when ? fmtDate(when) : '—') : t('privOff'))}</b>`;
     const row = (title, desc, st, actions) => `<section class="priv-row"><div class="priv-h"><h3>${esc(title)}</h3>${st}</div><p>${esc(desc)}</p>${actions ? `<div class="row-actions">${actions}</div>` : ''}</section>`;
@@ -2879,15 +2882,14 @@
     if (!fs) throw new Error('Filesystem plugin missing');
     return fs.writeFile({ path: name, data: await blobToBase64(blob), directory: 'CACHE' });
   }
-  // Android: the system asks where to save the file (Downloads, Drive, …). iOS has only the share sheet ("Save to Files").
+  // The system asks where to save the file (Downloads, Drive, Files, …).
   async function nativeSaveFile(blob, name) {
-    if (CAP.getPlatform() !== 'android') return nativeShareFile(blob, name);
     const w = await nativeFile(blob, name);
     return !!(await nativePlugin('ValestaSystem').saveAs({ path: w.uri, name, type: String(blob.type || 'application/octet-stream').split(';')[0] })).saved;
   }
   // A file or a link opened with Valesta from another app: at the start, and while the app is running.
   async function nativeOpened() {
-    const sys = CAP.getPlatform() === 'android' ? nativePlugin('ValestaSystem') : null;
+    const sys = nativePlugin('ValestaSystem');
     if (!sys) return;
     const take = async () => {
       try {
@@ -2907,7 +2909,7 @@
     try { await sh.share({ title: title || name, dialogTitle: title || name, files: [w.uri] }); return true; } catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; return false; }
   }
   // Hands the file over. Resolves to true when the browser received the download (it does not tell whether the file
-  // was then saved) or, in the Android and iOS apps, when the share sheet completed; false when cancelled or failed.
+  // was then saved) or, in the Android and iOS apps, when the file is saved; false when cancelled or failed.
   function download(blob, name) {
     if (NATIVE) return nativeSaveFile(blob, name).then((saved) => { if (saved) toast(t('nativeSaved')(name)); return saved; }, (e) => { toast(t('aiError')(e.message || e)); return false; });
     const a = document.createElement('a');

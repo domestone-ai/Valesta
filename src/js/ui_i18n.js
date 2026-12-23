@@ -1320,6 +1320,7 @@
     mtSteps: ['Sul computer apri Valesta per Windows e premi il pulsante con il telefono, in alto.', 'Metti il telefono sulla stessa rete Wi-Fi del computer.', 'Premi «Inquadra il codice» e punta la fotocamera sullo schermo.'],
     mtScan: 'Inquadra il codice', mtScanHint: 'Punta la fotocamera sul codice che vedi sul computer.', mtNotOurs: 'Questo codice non è di Valesta.',
     mtNoCam: 'Da qui Valesta non può usare la fotocamera. Inquadra il codice con la fotocamera del telefono: nella pagina che si apre premi «Apri nell’app Valesta».',
+    mtNoNet: 'Valesta non ha il permesso di usare la rete locale: il telefono non può raggiungere il computer.', mtNoNetHow: ['Premi «Apri le impostazioni» e attiva «Rete locale».', 'Torna in Valesta: il collegamento riprende da solo.'], mtSettings: 'Apri le impostazioni',
     mtTry: (c) => `Cerco ${c}…`, mtLost: (c) => (c ? `${c} non risponde.` : 'Il computer non risponde.'),
     mtHelp: ['Il telefono deve usare lo stesso Wi-Fi del computer, non i dati mobili.', 'Sul computer Valesta deve essere aperta, con il collegamento attivo.', 'Se è la prima volta: sul computer, nella finestra del codice, apri «Il telefono non apre la pagina?». C’è il pulsante che sblocca Windows.'],
     mtVersion: 'Il telefono e il computer hanno versioni diverse di Valesta: aggiorna la più vecchia.', mtNow: 'Aperta sul computer', mtMine: 'Su questo telefono', mtTheirs: 'Sul computer',
@@ -1346,7 +1347,7 @@
     svL: 'Lunghezza', svW: 'Larghezza', svM2: 'Superficie', svName: 'Nome', svDel: 'Elimina ambiente', svDelDone: (v) => `Eliminato: ${v}`, svPlaces: 'Edificio ed esterni', svToday: 'Oggi',
     pwN: (a, b) => `Foto ${a} di ${b}`, pwWhere: 'Dove l’hai scattata?', pwNew: 'Nuovo ambiente', pwDel: 'Elimina foto', pwDelDone: 'Foto eliminata.', pwAll: 'Tutte le foto hanno il loro posto.',
     pwPrev: 'Foto precedente', pwNext: 'Foto successiva',
-    mtAppT: 'Vai dove non c’è rete?', mtAppLead: 'Con l’app Valesta le valutazioni restano sul telefono e si allineano quando torni.', mtAppOpen: 'Apri nell’app Valesta',
+    mtAppT: 'Vai dove non c’è rete?', mtAppLead: 'Con l’app Valesta le valutazioni restano sul telefono e si allineano quando torni.', mtAppOpen: 'Apri nell’app Valesta', mtAppGet: 'Come si installa l’app',
     lkRetry: 'Riprova', lkHere: 'Continua qui', lkReload: 'Ricarica la pagina',
   });
   Object.assign(en, {
@@ -1371,6 +1372,7 @@
     mtSteps: ['On the computer open Valesta for Windows and press the button with the phone, at the top.', 'Put the phone on the same Wi-Fi network as the computer.', 'Press “Scan the code” and point the camera at the screen.'],
     mtScan: 'Scan the code', mtScanHint: 'Point the camera at the code that you see on the computer.', mtNotOurs: 'This code is not from Valesta.',
     mtNoCam: 'Valesta cannot use the camera from here. Scan the code with the camera of the phone: in the page that opens press “Open in the Valesta app”.',
+    mtNoNet: 'Valesta is not allowed to use the local network: the phone cannot reach the computer.', mtNoNetHow: ['Press “Open the settings” and turn on “Local Network”.', 'Come back to Valesta: the connection goes on by itself.'], mtSettings: 'Open the settings',
     mtTry: (c) => `Looking for ${c}…`, mtLost: (c) => (c ? `${c} does not answer.` : 'The computer does not answer.'),
     mtHelp: ['The phone must use the same Wi-Fi as the computer, not its mobile data.', 'On the computer Valesta must be open, with the connection on.', 'If it is the first time: on the computer, in the window with the code, open “Does the phone not open the page?”. There is the button that allows Valesta in Windows.'],
     mtVersion: 'The phone and the computer have different versions of Valesta: update the older one.', mtNow: 'Open on the computer', mtMine: 'On this phone', mtTheirs: 'On the computer',
@@ -1397,7 +1399,7 @@
     svL: 'Length', svW: 'Width', svM2: 'Area', svName: 'Name', svDel: 'Delete room', svDelDone: (v) => `Deleted: ${v}`, svPlaces: 'Building and outdoors', svToday: 'Today',
     pwN: (a, b) => `Photo ${a} of ${b}`, pwWhere: 'Where did you take it?', pwNew: 'New room', pwDel: 'Delete photo', pwDelDone: 'Photo deleted.', pwAll: 'Every photo has its place.',
     pwPrev: 'Previous photo', pwNext: 'Next photo',
-    mtAppT: 'Going where there is no network?', mtAppLead: 'With the Valesta app the valuations stay on the phone and are joined when you come back.', mtAppOpen: 'Open in the Valesta app',
+    mtAppT: 'Going where there is no network?', mtAppLead: 'With the Valesta app the valuations stay on the phone and are joined when you come back.', mtAppOpen: 'Open in the Valesta app', mtAppGet: 'How to install the app',
     lkRetry: 'Try again', lkHere: 'Continue here', lkReload: 'Reload the page',
   });
   Object.assign(es, {
@@ -1422,6 +1424,7 @@
     mtSteps: ['En el ordenador abre Valesta para Windows y pulsa el botón con el teléfono, arriba.', 'Pon el teléfono en la misma red Wi-Fi que el ordenador.', 'Pulsa «Escanear el código» y apunta la cámara a la pantalla.'],
     mtScan: 'Escanear el código', mtScanHint: 'Apunta la cámara al código que ves en el ordenador.', mtNotOurs: 'Este código no es de Valesta.',
     mtNoCam: 'Desde aquí Valesta no puede usar la cámara. Escanea el código con la cámara del teléfono: en la página que se abre pulsa «Abrir en la app Valesta».',
+    mtNoNet: 'Valesta no tiene permiso para usar la red local: el teléfono no puede llegar al ordenador.', mtNoNetHow: ['Pulsa «Abrir los ajustes» y activa «Red local».', 'Vuelve a Valesta: la conexión sigue sola.'], mtSettings: 'Abrir los ajustes',
     mtTry: (c) => `Busco ${c}…`, mtLost: (c) => (c ? `${c} no responde.` : 'El ordenador no responde.'),
     mtHelp: ['El teléfono debe usar el mismo Wi-Fi que el ordenador, no los datos móviles.', 'En el ordenador Valesta debe estar abierta, con la conexión activa.', 'Si es la primera vez: en el ordenador, en la ventana del código, abre «¿El teléfono no abre la página?». Ahí está el botón que permite Valesta en Windows.'],
     mtVersion: 'El teléfono y el ordenador tienen versiones distintas de Valesta: actualiza la más antigua.', mtNow: 'Abierta en el ordenador', mtMine: 'En este teléfono', mtTheirs: 'En el ordenador',
@@ -1448,7 +1451,7 @@
     svL: 'Largo', svW: 'Ancho', svM2: 'Superficie', svName: 'Nombre', svDel: 'Eliminar estancia', svDelDone: (v) => `Eliminado: ${v}`, svPlaces: 'Edificio y exteriores', svToday: 'Hoy',
     pwN: (a, b) => `Foto ${a} de ${b}`, pwWhere: '¿Dónde la hiciste?', pwNew: 'Nueva estancia', pwDel: 'Eliminar foto', pwDelDone: 'Foto eliminada.', pwAll: 'Todas las fotos tienen su sitio.',
     pwPrev: 'Foto anterior', pwNext: 'Foto siguiente',
-    mtAppT: '¿Vas donde no hay red?', mtAppLead: 'Con la app Valesta las valoraciones se quedan en el teléfono y se alinean cuando vuelves.', mtAppOpen: 'Abrir en la app Valesta',
+    mtAppT: '¿Vas donde no hay red?', mtAppLead: 'Con la app Valesta las valoraciones se quedan en el teléfono y se alinean cuando vuelves.', mtAppOpen: 'Abrir en la app Valesta', mtAppGet: 'Cómo se instala la app',
     lkRetry: 'Reintentar', lkHere: 'Continuar aquí', lkReload: 'Recargar la página',
   });
 

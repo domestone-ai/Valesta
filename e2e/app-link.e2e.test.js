@@ -52,7 +52,7 @@ test('app: the code shows what is open on the computer; opened here, each sees t
   assert.match(await text(p, '#dlg h2'), /STUDIO/);
   assert.match(await text(p, '#dlg .mt-now'), /Via Prova 7/);
   assert.equal(await p.page.locator('#dlg [data-row]').count(), 0, 'the example of the app is not a valuation to join');
-  await c.page.waitForFunction(() => /Telefono di prova/.test(document.querySelector('#ph-state').innerText));
+  await c.page.waitForFunction((name) => document.querySelector('#ph-state').innerText.includes(name), p.name);
   await tap(p, 'mt-take');
   await until(p, (s) => s.meta.id === 'vcasa0001' && s.subject.address === 'Via Prova 7', null, 'the valuation of the computer');
   await phase(p.page, 'on');

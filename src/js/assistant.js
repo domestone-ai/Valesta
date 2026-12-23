@@ -330,11 +330,12 @@
   // its maker, so the person chooses first (kept in VKEY, and in the privacy window). Where the browser cannot do it, the
   // app says how the system does it, with the text field ready.
   const VKEY = 'valesta-voice';
-  const recognition = () => (window.ValestaDesktop ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null); // the Windows app gives no page the microphone
+  const native = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  const recognition = () => (window.ValestaDesktop || native ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null); // the installed apps give no page the microphone
   function systemVoice(why) {
     const ua = navigator.userAgent;
     const mac = /Macintosh/.test(ua);
-    const how = /Android|iPhone|iPad/.test(ua) || (mac && navigator.maxTouchPoints > 1) ? 'phone' : /Windows/.test(ua) ? 'win' : mac ? 'mac' : 'other';
+    const how = native || /Android|iPhone|iPad/.test(ua) || (mac && navigator.maxTouchPoints > 1) ? 'phone' : /Windows/.test(ua) ? 'win' : mac ? 'mac' : 'other';
     V().toast([why, t('aiMicHow')[how]].filter(Boolean).join(' '));
     $('#ai-input').focus();
   }

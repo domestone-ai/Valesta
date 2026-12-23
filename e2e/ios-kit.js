@@ -1,0 +1,214 @@
+/*
+ * Copyright (C) 2026 Domestone S.r.l.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+'use strict';
+// The app on a simulated iPhone or iPad, on a Mac, with the calls that the tests use for the app in Chrome (link-kit.js). The Debug
+// build of the app asks here for its next step (native/ios/App/App/TrialDriver.swift). native/ios/try.sh starts it all and gives:
+// VALESTA_IOS, the simulator that runs; VALESTA_IOS_APP, the built app; VALESTA_RESULTS, the folder for the pictures.
+const assert = require('node:assert/strict');
+const { execFile } = require('node:child_process');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { setTimeout: pause } = require('node:timers/promises');
+const { promisify } = require('node:util');
+
+const ID = 'com.domestone.valesta';
+const DEVICE = process.env.VALESTA_IOS;
+const LIMIT = 20000; // for what the app must do before the test ends
+const HOLD = 20000; // a quiet question of the app gets its answer after this time
+const run = promisify(execFile);
+const simctl = async (...args) => (await run('xcrun', ['simctl', ...args], { maxBuffer: 1 << 26 })).stdout;
+const quiet = (p) => p.catch(() => '');
+const results = (name) => { const dir = process.env.VALESTA_RESULTS || path.join(__dirname, '..', 'native', 'ios', 'App', 'output'); fs.mkdirSync(dir, { recursive: true }); return path.join(dir, name); };
+
+// The steps for the app, one after the other: every one waits for what the app gives back.
+async function driver() {
+  const steps = [];
+  const open = new Map(); // id → the promise of the step
+  let free = null; // the app waits for a step
+  let count = 0;
+  let met = null; // called when the app says that it is there
+  const answer = (res, step) => { const body = JSON.stringify(step); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), Connection: 'close' }); res.end(body); };
+  const give = () => { if (!free || !steps.length) return; const { res, timer } = free; free = null; clearTimeout(timer); answer(res, steps.shift()); };
+  const server = http.createServer((req, res) => {
+    const parts = [];
+    req.on('data', (x) => parts.push(x));
+    req.on('end', () => {
+      const got = JSON.parse(Buffer.concat(parts).toString('utf8') || '{}');
+      const o = open.get(got.id);
+      open.delete(got.id);
+      if (o && 'error' in got) o.reject(new Error(got.error)); else if (o) o.resolve(got.value);
+      if (free) { clearTimeout(free.timer); free.res.destroy(); }
+      free = { res, timer: setTimeout(() => { free = null; answer(res, { id: 0, kind: 'none' }); }, HOLD) };
+      if (met) { met(); met = null; }
+      give();
+    });
+  });
+  await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+  const lost = (why) => { steps.length = 0; open.forEach((o) => o.reject(new Error(why))); open.clear(); if (free) { clearTimeout(free.timer); free.res.destroy(); free = null; } };
+  return {
+    port: server.address().port,
+    step: (kind, x) => new Promise((resolve, reject) => {
+      const id = ++count;
+      const timer = setTimeout(() => { open.delete(id); reject(new Error(`the app gives no answer to: ${kind} ${JSON.stringify(x || {}).slice(0, 200)}`)); }, LIMIT * 2);
+      open.set(id, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject: (e) => { clearTimeout(timer); reject(e); } });
+      steps.push(Object.assign({ id, kind }, x));
+      give();
+    }),
+    here: () => new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error('the app does not start')), 60000); met = () => { clearTimeout(timer); resolve(); }; }),
+    lost,
+    stop: () => { lost('the test is over'); server.close(); server.closeAllConnections(); },
+  };
+}
+
+// The way from the app to the computer: the test can cut it, as in a place without a network.
+async function way() {
+  const calls = new Set();
+  const w = { on: true, to: 0 };
+  const server = http.createServer((req, res) => {
+    const out = http.request({ host: '127.0.0.1', port: w.to, path: req.url, method: req.method, headers: Object.assign({}, req.headers, { host: `127.0.0.1:${w.to}` }), agent: false }, (a) => { res.writeHead(a.statusCode, a.headers); a.pipe(res); });
+    out.on('error', () => req.socket.destroy());
+    res.on('close', () => out.destroy());
+    req.pipe(out);
+  });
+  server.on('connection', (s) => { if (!w.on) { s.destroy(); return; } calls.add(s); s.on('close', () => calls.delete(s)); });
+  await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+  w.port = server.address().port;
+  w.cut = () => { w.on = false; calls.forEach((s) => s.destroy()); };
+  w.back = () => { w.on = true; };
+  w.stop = () => { server.close(); server.closeAllConnections(); };
+  return w;
+}
+
+// Where a finger would press an element: it must be on the screen and not under something else.
+const reach = (sel) => {
+  const el = document.querySelector(sel);
+  if (!el) return { why: 'it is not there' };
+  if (!el.checkVisibility({ visibilityProperty: true })) return { why: 'it is not visible' };
+  if (el.disabled) return { why: 'it is off' };
+  let r = el.getBoundingClientRect();
+  if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) { el.scrollIntoView({ block: 'center', inline: 'center' }); r = el.getBoundingClientRect(); }
+  const x = (Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2;
+  const y = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
+  const top = document.elementFromPoint(x, y);
+  const label = top && top.closest('label');
+  if (!top || !(el.contains(top) || (label && label.control === el))) return { why: `it is under ${top ? `<${top.tagName.toLowerCase()} id="${top.id}" class="${top.className}">` : 'the edge'}` };
+  return { x: Math.round(x), y: Math.round(y) };
+};
+const press = ([sel, x, y]) => {
+  const el = document.querySelector(sel);
+  const at = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: 'touch', isPrimary: true };
+  for (const type of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(type, at));
+  if (el.matches('input, textarea, select, button, a[href], [tabindex]')) el.focus();
+  el.click();
+};
+const type = ([sel, value]) => {
+  const el = document.querySelector(sel);
+  el.focus();
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, value);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+};
+const choose = ([sel, files]) => {
+  const all = new DataTransfer();
+  files.forEach((f) => all.items.add(new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: f.type })));
+  const el = document.querySelector(sel);
+  el.files = all.files;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf', '.json': 'application/json' };
+
+// The page in the app, with the calls of Playwright that the tests use.
+function pageOf(d, errors) {
+  const page = {};
+  page.evaluate = async (fn, arg) => {
+    const code = `const f = ${typeof fn === 'string' ? `() => (${fn})` : `(${fn})`};\nconst r = await f(arg);\nreturn JSON.stringify(r === undefined ? null : r);`;
+    return JSON.parse(await d.step('js', { code, args: { arg: arg === undefined ? null : arg } }));
+  };
+  page.waitForFunction = async (fn, arg, o) => {
+    for (const end = Date.now() + ((o && o.timeout) || LIMIT); ;) {
+      const v = await page.evaluate(fn, arg).catch((e) => { if (Date.now() > end) throw e; return null; }); // a page that is starting again
+      if (v) return v;
+      if (Date.now() > end) throw new Error(`not in time: ${String(fn).slice(0, 300)}`);
+      await pause(40);
+    }
+  };
+  page.waitForSelector = (sel) => page.waitForFunction((s) => { const el = document.querySelector(s); return !!el && el.checkVisibility({ visibilityProperty: true }); }, sel);
+  page.click = async (sel) => {
+    let last = {};
+    for (const end = Date.now() + LIMIT; ;) {
+      const at = await page.evaluate(reach, sel);
+      if (at.x !== undefined && at.x === last.x && at.y === last.y) { await page.evaluate(press, [sel, at.x, at.y]); return; } // it has stopped moving
+      if (Date.now() > end) throw new Error(`cannot press ${sel}: ${at.why || 'it moves'}`);
+      last = at;
+      await pause(50);
+    }
+  };
+  page.innerText = async (sel) => { await page.waitForFunction((s) => !!document.querySelector(s), sel); return page.evaluate((s) => document.querySelector(s).innerText, sel); };
+  page.fill = async (sel, value) => { await page.waitForSelector(sel); await page.evaluate(type, [sel, value]); };
+  page.setInputFiles = (sel, files) => page.evaluate(choose, [sel, [].concat(files).map((f) => (typeof f === 'string' ? { name: path.basename(f), type: TYPES[path.extname(f)] || '', data: fs.readFileSync(f).toString('base64') }
+    : { name: f.name, type: f.mimeType, data: f.buffer.toString('base64') }))]);
+  page.locator = (sel) => ({ count: () => page.evaluate((s) => document.querySelectorAll(s).length, sel) });
+  page.reload = async () => {
+    await page.errors();
+    await page.evaluate(() => { window.__before = true; setTimeout(() => location.reload(), 0); });
+    await page.waitForFunction(() => !window.__before && !!window.__valesta);
+  };
+  page.errors = async () => { errors.push(...await page.evaluate(() => (window.__trialErrors || []).splice(0))); };
+  page.close = async () => { await page.errors(); await quiet(simctl('terminate', DEVICE, ID)); d.lost('the app is closed'); };
+  page.screenshot = (name) => simctl('io', DEVICE, 'screenshot', results(`${name}.png`));
+  return page;
+}
+
+// The app with nothing in it, or (o.context) closed and started again with what it had.
+async function app(t, o) {
+  const context = (o && o.context) || { way: await way(), driver: await driver(), errors: [] };
+  const d = context.driver;
+  const page = pageOf(d, context.errors);
+  if (!(o && o.context)) {
+    t.after(async () => {
+      await quiet(page.errors());
+      await quiet(simctl('terminate', DEVICE, ID));
+      context.way.stop();
+      d.stop();
+      assert.deepEqual(context.errors, [], 'no errors in the page of the app');
+    });
+    await quiet(simctl('terminate', DEVICE, ID));
+    await quiet(simctl('uninstall', DEVICE, ID));
+    await simctl('install', DEVICE, process.env.VALESTA_IOS_APP);
+  }
+  const here = d.here();
+  await run('xcrun', ['simctl', 'launch', '--terminate-running-process', `--stdout=${results('app.log')}`, `--stderr=${results('app-errors.log')}`, DEVICE, ID], { env: Object.assign({}, process.env, { SIMCTL_CHILD_VALESTA_TRIAL: `127.0.0.1:${d.port}` }) });
+  await here;
+  await page.waitForFunction(() => !!window.__valesta);
+  if (!(o && o.context) && !(o && o.first)) {
+    await page.evaluate(() => localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })));
+    await page.reload();
+  }
+  const p = { context, page, step: d.step, look: () => d.step('look'), name: await page.evaluate(() => window.Capacitor.Plugins.ValestaLink.device().then((x) => x.name)) };
+  p.state = (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`);
+  p.link = async (url) => {
+    const [, port, key] = /^http:\/\/127\.0\.0\.1:(\d+)\/#(.+)$/.exec(url);
+    context.way.to = Number(port);
+    await d.step('open', { url: `valesta://link/${key}?h=127.0.0.1:${context.way.port}` });
+  };
+  p.cut = async () => { context.way.cut(); await page.evaluate(() => { window.dispatchEvent(new Event('offline')); }); };
+  p.back = async () => { context.way.back(); await page.evaluate(() => { window.dispatchEvent(new Event('online')); }); };
+  return p;
+}
+
+module.exports = { app, simctl, results, pause, DEVICE, ID };

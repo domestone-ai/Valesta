@@ -35,14 +35,14 @@
 
   const mode = () => (choice === 'dark' || (choice === 'auto' && media && media.matches) ? 'dark' : 'light');
 
-  // Around the page: the browser reads <meta name="theme-color">, the Android app its own plug-in (ValestaSystemPlugin.java).
+  // Around the page: the browser reads <meta name="theme-color">, the apps for the phone a plug-in of their own (ValestaSystemPlugin.java and .swift).
   function bars(dark) {
     const color = getComputedStyle(root).getPropertyValue('--ui-panel').trim();
     if (!/^#[0-9a-f]{6}$/i.test(color)) return;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', color);
     const cap = window.Capacitor;
-    if (!cap || typeof cap.getPlatform !== 'function' || cap.getPlatform() !== 'android') return;
+    if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return;
     const sys = (cap.Plugins && cap.Plugins.ValestaSystem) || (cap.registerPlugin && cap.registerPlugin('ValestaSystem'));
     if (sys) sys.theme({ color, dark }).catch(() => {});
   }

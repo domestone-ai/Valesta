@@ -17,7 +17,7 @@
 /* ValestaMobile — the phone's side of the link with the computer, in the page (docs/architecture.md, "Phone and computer").
  * - The page that the computer shows in the browser of a phone: one valuation, the one open on the computer. Nothing stays on
  *   the phone but what has not reached the computer yet.
- * - The Android app: it has an archive of its own. With the code of the computer the valuations of the two are joined; then each
+ * - The app for Android, iPhone and iPad: it has an archive of its own. With the code of the computer the valuations of the two are joined; then each
  *   device goes on alone, also without a network, until they meet again.
  * The messages and the union of the changes are in link.js, the computer's side is phone.js, the valuation belongs to editor.js. */
 (function () {
@@ -25,7 +25,7 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cap = window.Capacitor;
-  const app = !!cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform() && cap.getPlatform() === 'android';
+  const app = !!cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
   const near = location.protocol === 'http:' && Link.isLocal(location.host);
   const page = near ? Link.parse(location.href) : null; // this page comes from the computer, with the key of the code
   const bare = near && !page && +location.port >= Link.PORT && +location.port < Link.PORT + 10; // the same page without the code
@@ -138,7 +138,7 @@
   const toText = (b) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
   const toBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const carrier = (address) => async (bytes, o) => {
-    const r = await ed.plugin('ValestaLink').post({ address, body: toText(bytes), timeout: o.long ? 30000 : 60000 });
+    const r = await ed.plugin('ValestaLink').post({ address, body: toText(bytes), timeout: o.long ? 30000 : 60000 }).catch((e) => { throw e.code === 'noPermission' ? Wire.error(e.code) : e; });
     if (r.status === 403) return null;
     if (r.status !== 200) throw new Error(String(r.status));
     return toBytes(r.body);
@@ -200,7 +200,7 @@
     await meet(mate);
   }
   function pair(o) {
-    mate = Object.assign({ name: '', device: '', current: null, items: [], phase: 'connecting', why: '', caller: null, send: carrier(o.address), me: { id: deviceId(), name: 'Android' } }, o);
+    mate = Object.assign({ name: '', device: '', current: null, items: [], phase: 'connecting', why: '', caller: null, send: carrier(o.address), me: { id: deviceId(), name: deviceName() } }, o);
     work.clear();
   }
   // Who the computer is, and what it has now: true when it answers.
@@ -226,6 +226,7 @@
     mate.phase = ['key', 'ended', 'version', 'busy'].includes(why) ? 'refused' : 'lost';
     if (['key', 'ended'].includes(why)) store(LAST_KEY, null); // only a new code opens it again
   }
+  const shut = (m) => m.phase === 'lost' && m.why === 'noPermission'; // the system keeps the local network closed for Valesta
   // The computer and the phone meet: the valuations that they have already joined are joined again. quiet: nobody asked for it.
   function meet(m, quiet) {
     m.meeting = m.meeting || meetNow(m, quiet).finally(() => { m.meeting = null; });
@@ -310,7 +311,7 @@
       if (!known(l.id)) mate.items.push({ id: l.id, title: s.title, updated: 0 });
       if (mate.phase === 'lost') meet(mate); // and the other valuations
     }
-    if (s.phase === 'lost') { mate.phase = 'lost'; if (!l.lost) { l.lost = Date.now(); setTimeout(paint, HIDE + 100); } }
+    if (s.phase === 'lost') { mate.phase = 'lost'; mate.why = s.why; if (!l.lost) { l.lost = Date.now(); setTimeout(paint, HIDE + 100); } }
     if (s.phase === 'refused' || s.phase === 'ended') {
       live = null;
       l.end();
@@ -402,7 +403,7 @@
     clearInterval(poll);
     // What is open on the computer can change while the list is on the screen.
     poll = setInterval(async () => {
-      if (!mate || !['on', 'lost'].includes(mate.phase) || asking || camera || document.hidden) return;
+      if (!mate || !['on', 'lost'].includes(mate.phase) || shut(mate) || asking || camera || document.hidden) return;
       asking = true;
       if (mate.phase === 'lost') await meet(mate); else { await ask(mate); paint(); }
       asking = false;
@@ -435,6 +436,10 @@
   }
   // Not connected: what to do, and why the last time did not work.
   function start(m) {
+    if (m && shut(m)) {
+      return `<div class="dlg-body ph"><div class="note-warn mt-why" role="status"><b>${esc(t('mtNoNet'))}</b></div><ol class="ph-steps">${t('mtNoNetHow').map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
+      <div class="dlg-foot">${btn('mt-retry', t('lkRetry'))}<span class="grow"></span>${btn('mt-settings', t('mtSettings'), 'btn-primary btn-lg')}</div>`;
+    }
     const why = m ? (m.phase === 'lost' ? t('mtLost')(m.name) : t(m.why === 'version' ? 'mtVersion' : WHY[m.why] || 'lkEnded')) : '';
     return `<div class="dlg-body ph">${why ? `<div class="note-warn mt-why" role="status"><b>${esc(why)}</b>${m.phase === 'lost' ? `<ul>${t('mtHelp').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : `<p class="ph-lead">${esc(t('mtLead'))}</p>`}
       ${noCamera ? `<p class="note-warn" role="status">${esc(t('mtNoCam'))}</p>` : ''}
@@ -522,6 +527,7 @@
     'mt-scan': scan,
     'mt-noscan': () => { stopCamera(); draw(); },
     'mt-retry': () => meet(mate),
+    'mt-settings': () => { ed.plugin('ValestaSystem').settings(); },
     'mt-leave': () => { ed.closeDialog(); leave(true); },
     'mt-take': (b) => take(b.dataset.id),
     'mt-join': (b) => bring(b.dataset.id),
@@ -562,10 +568,13 @@
       const done = !l.open && l.at >= Date.parse(r.updated);
       return `<span class="lk-chip${done ? '' : ' todo'}">${ed.ic(done ? 'check' : 'phone')}${esc(t(done ? 'mtChipDone' : 'mtChipTodo')(l.name))}</span>`;
     },
-    // On the page of the computer, on Android: the same valuation in the app, that works without a network too.
+    // On the page of the computer, on a phone: the same valuation in the app, that works without a network too. Safari cannot tell
+    // whether the app is there: on an iPhone the way to get it is always in sight.
     card() {
-      if (!page || !/Android/.test(navigator.userAgent)) return '';
-      return `<section class="card vs-app">${ed.ic('phone')}<div><h3>${esc(t('mtAppT'))}</h3><p>${esc(t('mtAppLead'))}</p></div><a class="btn" href="${esc(Link.intentUrl(page.host, page.key, INSTALL))}">${esc(t('mtAppOpen'))}</a></section>`;
+      const apple = /^iP/.test(deviceName());
+      if (!page || !(apple || /Android/.test(navigator.userAgent))) return '';
+      const href = apple ? Link.appUrl(page.host, page.key) : Link.intentUrl(page.host, page.key, INSTALL);
+      return `<section class="card vs-app">${ed.ic('phone')}<div><h3>${esc(t('mtAppT'))}</h3><p>${esc(t('mtAppLead'))}</p></div><a class="btn" href="${esc(href)}">${esc(t('mtAppOpen'))}</a>${apple ? `<a class="hint" href="${INSTALL}">${esc(t('mtAppGet'))}</a>` : ''}</section>`;
     },
     open,
     join,

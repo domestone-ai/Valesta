@@ -112,17 +112,20 @@ const png = (file, seed) => {
   return f;
 };
 const note = (page, text) => page.evaluate((x) => { const s = window.__valesta; s.goStep('features'); const el = document.querySelector('[data-bind="subject.notes"]'); el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, text);
-// The Android app: the page at the address of the app, with the native side replaced here. o.context: the app started again, with
-// the archive that it had. p.link(url): a code opened with the app. p.cut() and p.back(): the network goes and comes back.
+// The Android app: the page at the address of the app, with the native side replaced here (o.platform: 'ios' for the iPhone app). o.context:
+// the app started again, with the archive that it had. p.link(url): a code opened with the app. p.cut() and p.back(): the network goes and
+// comes back. p.calls(name): what the page asked to the native side. With VALESTA_IOS it is the real app, in a simulator (ios-kit.js).
 async function app(t, o) {
+  if (process.env.VALESTA_IOS) return require('./ios-kit.js').app(t, o);
   const context = (o && o.context) || await browser.newContext(PHONE);
-  const side = context.side = context.side || { net: true, link: null, calls: new Set(), first: true };
+  const side = context.side = context.side || { net: true, open: null, calls: new Set(), first: true };
   if (side.first) {
     side.first = false;
     t.after(() => context.close());
     await context.route('https://localhost/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: page0 }));
-    await context.exposeFunction('__opened', () => { const link = side.link; side.link = null; return link ? { link } : {}; });
+    await context.exposeFunction('__opened', () => { const x = side.open; side.open = null; return x || {}; });
     await context.exposeFunction('__post', (address, body, timeout) => new Promise((resolve, reject) => {
+      if (side.closed) { reject(new Error('closed')); return; }
       if (!side.net) { reject(new Error('no network')); return; }
       const [host, port] = address.split(':');
       const r = http.request({ host, port, path: '/link', method: 'POST', agent: false, timeout }, (a) => {
@@ -135,15 +138,22 @@ async function app(t, o) {
       r.on('error', reject);
       r.end(Buffer.from(body, 'base64'));
     }));
-    await context.addInitScript(() => {
+    await context.addInitScript((platform) => {
       if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' }));
       const heard = {};
+      const calls = window.__calls = [];
+      const does = (name, fn) => async (x) => { calls.push([name, x]); return fn ? fn(x) : {}; };
       window.__fire = (name) => heard[name] && heard[name]();
       window.Capacitor = {
-        isNativePlatform: () => true, getPlatform: () => 'android', convertFileSrc: (x) => x,
+        isNativePlatform: () => true, getPlatform: () => platform, convertFileSrc: (x) => x,
         Plugins: {
-          ValestaSystem: { theme: async () => ({}), opened: () => window.__opened(), saveAs: async () => ({ saved: true }), addListener: (name, fn) => { heard[name] = fn; } },
-          ValestaLink: { post: (x) => window.__post(x.address, x.body, x.timeout), device: async () => ({ name: 'Telefono di prova' }) },
+          ValestaSystem: {
+            theme: does('theme'), opened: () => window.__opened(), saveAs: does('saveAs', () => ({ saved: true })), settings: does('settings'), position: does('position', () => ({ lat: 45.4642, lon: 9.19, accuracy: 6 })),
+            addListener: (name, fn) => { heard[name] = fn; },
+          },
+          Filesystem: { writeFile: does('writeFile', (x) => ({ uri: `file:///cache/${x.path}` })) },
+          Share: { share: does('share') },
+          ValestaLink: { post: (x) => window.__post(x.address, x.body, x.timeout).catch((e) => { throw /closed/.test(e.message) ? Object.assign(e, { code: 'noPermission' }) : e; }), device: async () => ({ name: 'Telefono di prova' }) },
         },
       };
       // The camera sees a wall and, held a little crooked, the code that the test puts there: window.__code.
@@ -165,12 +175,13 @@ async function app(t, o) {
         }, 60);
         return canvas.captureStream(20);
       };
-    });
+    }, (o && o.platform) || 'android');
   }
   const page = await context.newPage();
   watch(t, page, 'app');
-  const p = { context, page, side, state: (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`) };
-  p.link = async (url) => { side.link = url.replace(/^http:\/\/([^/]+)\/#(.+)$/, 'valesta://link/$2?h=$1'); await page.evaluate(() => window.__fire('opened')); };
+  const p = { context, page, side, name: 'Telefono di prova', calls: (name) => page.evaluate((x) => window.__calls.filter((c) => c[0] === x).map((c) => c[1]), name), state: (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`) };
+  p.open = async (x) => { side.open = x; await page.evaluate(() => window.__fire('opened')); };
+  p.link = (url) => p.open({ link: url.replace(/^http:\/\/([^/]+)\/#(.+)$/, 'valesta://link/$2?h=$1') });
   p.cut = async () => { side.net = false; side.calls.forEach((r) => r.destroy()); await page.evaluate(() => window.dispatchEvent(new Event('offline'))); };
   p.back = async () => { side.net = true; await page.evaluate(() => window.dispatchEvent(new Event('online'))); };
   await page.goto('https://localhost/');
