@@ -28,29 +28,13 @@ const { pathToFileURL } = require('node:url');
 const { app, simctl, results, pause, DEVICE, ID } = require('./ios-kit.js');
 const { wrong, walk } = require('./edges.js');
 const { computer, make, filed, note, phase, soon, until } = require('./link-kit.js');
+const { letters, written, missing } = require('./pdf-kit.js');
 
 const skip = process.env.VALESTA_IOS ? false : 'only in a simulator, on a Mac (native/ios/try.sh)';
 const show = (p, fn, a) => p.page.evaluate(fn, a);
 const act = (p, action) => show(p, (x) => document.querySelector(`[data-action="${x}"]`).click(), action); // also from a menu that is closed
 const over = (p, name) => soon(async () => (await p.look()).window === name, `iOS shows ${name}`);
 // Where the first page of a PDF is drawn: its first rectangle, in points from the corner below.
-// The letters that a PDF can draw: each of its fonts tells the ones it has (ToUnicode).
-const letters = (pdf) => {
-  const has = new Set();
-  const all = pdf.toString('latin1');
-  const code = (hex) => String.fromCharCode(...hex.match(/.{4}/g).map((x) => parseInt(x, 16)));
-  for (let i = all.indexOf('stream'); i >= 0; i = all.indexOf('stream', i + 6)) {
-    if (all.slice(i - 3, i) === 'end') continue;
-    let map = '';
-    try { map = zlib.inflateSync(pdf.subarray(i + /^stream\r?\n/.exec(all.slice(i, i + 8))[0].length), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1'); } catch { /* not packed */ }
-    for (const [, part] of map.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) for (const [, to] of part.matchAll(/<\w+>\s*<(\w+)>/g)) for (const c of code(to)) has.add(c);
-    for (const [, part] of map.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
-      for (const [, a, b, to] of part.matchAll(/<(\w+)>\s*<(\w+)>\s*<(\w{4})>/g)) for (let n = 0; n <= parseInt(b, 16) - parseInt(a, 16); n++) has.add(String.fromCharCode(parseInt(to, 16) + n));
-      for (const [, list] of part.matchAll(/\[([^\]]*)\]/g)) for (const [, to] of list.matchAll(/<(\w+)>/g)) for (const c of code(to)) has.add(c);
-    }
-  }
-  return new Set([...has].flatMap((c) => [...c.normalize('NFKC')]));
-};
 const area = (pdf) => {
   const all = pdf.toString('latin1');
   const stream = /\/Contents (\d+) 0 R/.exec(all);
@@ -213,18 +197,13 @@ test('ios: the PDF has every letter of the report, also in Chinese, in Russian a
     await pause(500);
     await act(p, 'print');
     await over(p, 'UIActivityViewController');
-    // The words that are on the pages: with their capitals, without the names that only a reading voice gets.
-    const words = await show(p, () => {
-      const report = document.getElementById('report');
-      return report.innerText + [...report.querySelectorAll('svg text')].map((x) => x.textContent).join('');
-    });
+    const words = await show(p, written);
     const [file] = fs.readdirSync(folder).map((name) => path.join(folder, name)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
     const pdf = fs.readFileSync(file);
     fs.writeFileSync(results(`report-${lang}.pdf`), pdf);
-    const has = letters(pdf);
-    const missing = [...new Set(words.normalize('NFKC').replace(/[\s\p{Cf}\p{Cc}]/gu, ''))].filter((c) => !has.has(c));
-    t.diagnostic(`${lang}: ${has.size} letters in the PDF, ${missing.length} missing${missing.length ? `: ${missing.join(' ')}` : ''}`);
-    assert.deepEqual(missing, [], lang);
+    const lost = missing(words, pdf);
+    t.diagnostic(`${lang}: ${letters(pdf).size} letters in the PDF, ${lost.length} missing${lost.length ? `: ${lost.join(' ')}` : ''}`);
+    assert.deepEqual(lost, [], lang);
     assert.doesNotMatch(pdf.toString('latin1'), /LastResort/, `${lang}: no empty boxes in the place of a letter`);
     await p.step('close');
     await over(p, '');

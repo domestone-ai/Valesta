@@ -11,24 +11,24 @@ measures how dispersed the adjusted sample is. It does not show how much the val
 2. **the valuer's judgement.** This means the inputs that Valesta does not estimate: the negotiation coefficient, the
    time trend, the annex values, the factor weights δ and the ratings.
 
-`src/js/engine.js:578` (`function robustness`) answers both, with a leave-one-out analysis and a Monte Carlo
+`src/js/engine.js:640` (`function robustness`) answers both, with a leave-one-out analysis and a Monte Carlo
 simulation. For a given seed the result is always the same.
 
 Three places call it:
 
-- the report runs 600 iterations: `src/js/report.js:1450` (`n: 600`);
-- the editor runs 600 iterations: `src/js/editor.js:1882` (`n: 600`);
-- the AI tools run 300 iterations: `src/js/aitools.js:533` (`n: 300`).
+- the report runs 600 iterations: `src/js/report.js:1532` (`n: 600`);
+- the editor runs 600 iterations: `src/js/editor.js:1887` (`n: 600`);
+- the AI tools run 300 iterations: `src/js/aitools.js:539` (`n: 300`).
 
 ## 2.2 Leave-one-out
 
 For each comparable in use, the engine:
 
-1. removes that comparable: `src/js/engine.js:586` (`include = false`);
+1. removes that comparable: `src/js/engine.js:648` (`include = false`);
 2. recomputes the whole valuation with the same settings;
-3. records the rounded value V₋ᵢ and the relative change Δᵢ = (V₋ᵢ − V) ÷ V: `src/js/engine.js:588` (`loo.push`).
+3. records the rounded value V₋ᵢ and the relative change Δᵢ = (V₋ᵢ − V) ÷ V: `src/js/engine.js:650` (`loo.push`).
 
-The result is the list of Δᵢ and the largest |Δᵢ|: `src/js/engine.js:626` (`looMaxAbs`).
+The result is the list of Δᵢ and the largest |Δᵢ|: `src/js/engine.js:688` (`looMaxAbs`).
 
 A large |Δᵢ| means that the value leans on one comparable. Because the values compared are rounded, the changes move in
 steps of one rounding step. With a value of 518,000 rounded to 1,000, a step is about 0.2%.
@@ -37,25 +37,25 @@ steps of one rounding step. With a value of 518,000 rounded to 1,000, a step is 
 
 ### Iterations and random numbers
 
-- **Number of iterations.** `opts.n`, 800 by default, kept between 20 and 5,000: `src/js/engine.js:590`
+- **Number of iterations.** `opts.n`, 800 by default, kept between 20 and 5,000: `src/js/engine.js:652`
   (`Math.min(5000`).
-- **Random numbers.** They come from Mulberry32, a 32-bit generator: `src/js/engine.js:555` (`function mulberry32`).
-- **Seed.** 20261122 by default: `src/js/engine.js:591` (`20261122`). The same inputs always give the same results.
+- **Random numbers.** They come from Mulberry32, a 32-bit generator: `src/js/engine.js:617` (`function mulberry32`).
+- **Seed.** 20261122 by default: `src/js/engine.js:653` (`20261122`). The same inputs always give the same results.
 
 ### What each iteration varies
 
-Each iteration copies the valuation (`src/js/engine.js:566` (`function lite`)) and varies these inputs independently.
+Each iteration copies the valuation (`src/js/engine.js:628` (`function lite`)) and varies these inputs independently.
 U(a, b) is a uniform draw between a and b.
 
 | Input | Variation | Code |
 |---|---|---|
-| Default negotiation coefficient | K₀ + U(−0.02, +0.02), where K₀ is the setting, or 0.94 if it is missing | `src/js/engine.js:594` (`neg0`), `src/js/engine.js:600` (`u(-0.02, 0.02)`) |
-| Annual time trend | g₀ × U(0.5, 1.5) | `src/js/engine.js:595` (`trend0`), `src/js/engine.js:601` (`u(0.5, 1.5)`) |
-| Parking and storage values | each × U(0.85, 1.15) | `src/js/engine.js:602` (`u(0.85, 1.15)`) |
-| Weight δ of each factor | each × U(0.8, 1.2) | `src/js/engine.js:604` (`u(0.8, 1.2)`) |
-| Each rating of each comparable | with probability 0.10, moved one level up or down (even odds), kept in [−2, +2] | `src/js/engine.js:607` (`rnd() < 0.1`) |
+| Default negotiation coefficient | K₀ + U(−0.02, +0.02), where K₀ is the setting, or 0.94 if it is missing | `src/js/engine.js:656` (`neg0`), `src/js/engine.js:662` (`u(-0.02, 0.02)`) |
+| Annual time trend | g₀ × U(0.5, 1.5) | `src/js/engine.js:657` (`trend0`), `src/js/engine.js:663` (`u(0.5, 1.5)`) |
+| Parking and storage values | each × U(0.85, 1.15) | `src/js/engine.js:664` (`u(0.85, 1.15)`) |
+| Weight δ of each factor | each × U(0.8, 1.2) | `src/js/engine.js:666` (`u(0.8, 1.2)`) |
+| Each rating of each comparable | with probability 0.10, moved one level up or down (even odds), kept in [−2, +2] | `src/js/engine.js:669` (`rnd() < 0.1`) |
 
-Each iteration then recomputes the valuation and keeps the unrounded value: `src/js/engine.js:611` (`totalRaw`).
+Each iteration then recomputes the valuation and keeps the unrounded value: `src/js/engine.js:673` (`totalRaw`).
 
 ### What is not varied
 
@@ -85,8 +85,8 @@ Each iteration then recomputes the valuation and keeps the unrounded value: `src
 ### Outputs
 
 - **Statistics of the simulated values.** Mean, standard deviation, CV, and the percentiles P05, P10, P50, P90 and P95.
-  The percentiles use the same interpolation as the quartiles of Part 1: `src/js/engine.js:627` (`p05`).
-- **Histogram.** 14 bins of equal width: `src/js/engine.js:617` (`bins = 14`).
+  The percentiles use the same interpolation as the quartiles of Part 1: `src/js/engine.js:689` (`p05`).
+- **Histogram.** 14 bins of equal width: `src/js/engine.js:679` (`bins = 14`).
 
 ### Basis
 
@@ -97,16 +97,16 @@ Each iteration then recomputes the valuation and keeps the unrounded value: `src
 
 ## 2.4 How the report presents it
 
-`src/js/report.js:1402` (`function pUncertainty`) shows:
+`src/js/report.js:1481` (`function pUncertainty`) shows:
 
 - **P10, P50 and P90**, rounded with the rounding step of the valuation:
-  `src/js/report.js:1226` (`function uncertaintyKpis`). The pre-release code rounded them to 1,000 whatever the currency
+  `src/js/report.js:1304` (`function uncertaintyKpis`). The pre-release code rounded them to 1,000 whatever the currency
   (finding F-08, fixed).
-- **The spread** ±h, where h = (P90 − P10) ÷ 2 ÷ V: `src/js/report.js:1230` (`mc.p90 - mc.p10`).
+- **The spread** ±h, where h = (P90 − P10) ÷ 2 ÷ V: `src/js/report.js:1308` (`mc.p90 - mc.p10`).
 - **A histogram** with the P10–P90 band.
 - **A bar chart** of the leave-one-out changes.
 
-The report then classifies the estimate: `src/js/report.js:1407` (`robust`). The thresholds are conventions of
+The report then classifies the estimate: `src/js/report.js:1486` (`robust`). The thresholds are conventions of
 Valesta, not taken from a standard or estimated from data.
 
 | Class | Condition |

@@ -16,31 +16,44 @@
  */
 'use strict';
 // The report on paper, printed by the browsers that a test cannot ask for a PDF: Firefox with its "Save to PDF" (e2e/firefox.js), Safari on
-// a Mac (native/ios/print-mac.swift). Chrome is in start.e2e.test.js, Safari of an iPhone and of an iPad in ios-touch.e2e.test.js.
+// a Mac (native/ios/print-mac.swift). Safari of an iPhone and of an iPad is in ios-touch.e2e.test.js. And the words that a PDF gives back.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const zlib = require('node:zlib');
 const { firefox } = require('playwright-core');
-const { DIST, address, ready } = require('./page-kit.js');
+const { DIST, address, first, ready } = require('./page-kit.js');
+const { sheets, letters, written, missing } = require('./pdf-kit.js');
 
 const inFirefox = process.env.VALESTA_ENGINE === 'Firefox' ? false : 'only in Firefox (e2e/firefox.js)';
+const inChrome = process.env.VALESTA_ENGINE ? 'only Chrome makes a PDF for a test' : false;
 const onMac = process.platform === 'darwin' ? false : 'only on a Mac';
 const results = (name) => path.join(process.env.VALESTA_RESULTS || process.env.VALESTA_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-')), name);
 
-// What is in a PDF, also in the parts that are packed: how many sheets, and whether each one is an A4.
-function sheets(pdf) {
-  let all = pdf.toString('latin1');
-  for (let i = all.indexOf('stream'), raw = all; i >= 0; i = raw.indexOf('stream', i + 6)) {
-    if (raw.slice(i - 3, i) === 'end' || !/ObjStm/.test(raw.slice(Math.max(0, i - 300), i))) continue;
-    all += zlib.inflateSync(pdf.subarray(i + /^stream\r?\n/.exec(raw.slice(i, i + 8))[0].length), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1');
+// Two signs with one drawing in a font (’ and ʼ in Inter) are one sign in a PDF: a client who looks for a word, or copies it, gets the other.
+test('the words of the PDF are the ones of the report, in every language', { skip: inChrome }, async (t) => {
+  const page = await first(t);
+  await page.click('[data-action="home-demo"]');
+  await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
+  const wrong = {};
+  for (const lang of await page.evaluate(() => window.I18N.LANGS)) {
+    await page.evaluate((l) => {
+      window.__valesta.goStep('identity');
+      document.querySelector('#tab-body [data-action="pop-lang"][data-key="report"]').click();
+      document.querySelector(`#pop [data-rl="${l}"]`).click();
+      window.__valesta.goStep('deliver');
+    }, lang);
+    await page.waitForFunction((l) => document.getElementById('report').lang === l, lang);
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const words = await page.evaluate(written);
+    const lost = missing(words, pdf);
+    const other = [...letters(pdf)].filter((c) => !words.normalize('NFKC').includes(c) && c !== '✓'); // ✓ is of the style
+    if (lost.length + other.length) wrong[lang] = { lost: lost.join(''), other: other.join('') };
   }
-  const sizes = Array.from(all.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g), (m) => [Number(m[1]), Number(m[2])]);
-  return { count: (all.match(/\/Type\s*\/Page\b(?!s)/g) || []).length, a4: sizes.length > 0 && sizes.every(([w, h]) => Math.abs(w - 595.28) < 1 && Math.abs(h - 841.89) < 1), size: String(sizes[0]) };
-}
+  assert.deepEqual(wrong, {});
+});
 
 test('firefox: the report is printed on as many sheets as its pages', { skip: inFirefox }, async (t) => {
   const file = results('firefox.pdf');

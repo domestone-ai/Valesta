@@ -35,6 +35,7 @@
   const AR = () => req('AIReview', './aireview.js');
   const RF = () => req('References', './references.js');
   const MT = () => req('Method', './method.js');
+  const SH = () => req('Sheet', './sheet.js');
   const CUR = () => I().sym();
   // ¤ in the report texts stands for the currency of the valuation (CHF 80, 80 € …).
   const withCurrency = (x) => I().withCurrency(x);
@@ -281,7 +282,7 @@
       KM: (v) => (v == null ? '—' : v < 1 ? `${N(Math.round(v * 100) * 10)} m` : `${N(v, v < 10 ? 2 : 1)} km`),
       s: cleanItem(state.subject), m: state.meta || {}, st: state.settings || {}, mk: state.market || {}, brand: brandOf(state),
       comps, used: comps.filter((x) => x.r && x.r.include), excluded: comps.filter((x) => x.r && !x.r.include),
-      photos: (state.photos || []).filter((p) => p && p.dataUrl), sections: {}, sectionPage: {}, total: 0,
+      photos: (state.photos || []).filter((p) => p && p.dataUrl), sections: {}, sectionPage: {}, onPage: new Set(), total: 0,
       cty: (() => {
         const code = ((state.meta || {}).country) || 'ES';
         const p = (TX() && TX().country(code)) || { docs: [], reserved: {} };
@@ -290,7 +291,8 @@
           planDoc: p.planningDoc || '' };
       })(),
       cat: (TX() && (TX().categoryOf(((state.subject || {}).propertyType || {}).code) || {}).id) || 'residential',
-      checksBlock: CK() ? CK().reportBlock(state, lang, ((TX() && TX().country((state.meta || {}).country)) || {}).checkDocs || [], T.checks) : null,
+      checksBlock: CK() ? CK().reportBlock(state, lang, ((TX() && TX().country((state.meta || {}).country)) || {}).checkDocs || [], T.checks,
+        (v) => { const d = I().dateLong(v, lang); return d === '—' ? v : d; }) : null,
     };
     ctx.noun = nounOf(T, ctx.cat, ((state.subject || {}).propertyType || {}).code);
     // Property type as shown in the report: the words of the valuer in this language, else the name of the code (in a draft
@@ -324,7 +326,7 @@
       .forEach((c) => push('custom-' + String(c.id).replace(/[^\w-]/g, ''), L(c.kicker) || T.customKicker, L(c.title) || T.customKicker, c));
     customs('start');
     SECTION_IDS.forEach((id) => {
-      if (id === 'result' || (ctx.on(id) && (id !== 'photos' || ctx.photos.length > 0) && (id !== 'market' || hasMarket(ctx)))) push(id, T.sections[id][0], T.sections[id][1]);
+      if (id === 'result' || (ctx.on(id) && (id !== 'photos' || ctx.photos.length > 0) && (id !== 'market' || hasMarket(ctx)) && (id !== 'location' || hasLocation(ctx)))) push(id, T.sections[id][0], T.sections[id][1]);
       customs(id);
     });
     customs('end');
@@ -333,7 +335,14 @@
       const tr = T.engine && T.engine.factors && T.engine.factors[f.id];
       return Object.assign({}, base, f, { label: f['label_' + lang] || (tr && tr[0]) || base['label_' + lang] || base.label_en || f.label_es,
         desc: f['desc_' + lang] || (tr && tr[1]) || base['desc_' + lang] || base.desc_en || f.desc_es || '' });
-    });
+    }).filter((f) => !Array.isArray(res.relevant) || res.relevant.includes(f.id));   // a plot has no lift
+    // The factors that no comparable in use lets compare: named under the table of the adjustments, without a row.
+    ctx.lacking = !ctx.used.length ? [] : ctx.factors.filter((f) => !ctx.used.some((x) => x.r.factors.some((y) => y.id === f.id && y.known)));
+    // What the comparables say of themselves, when more than half of them say it: where they are, how they are laid out.
+    const most = (says) => comps.filter((x) => says(x.c)).length * 2 > comps.length;
+    ctx.told = { place: most((c) => !!(c.address || c.zone || hasLL(c))), layout: most((c) => known(c.bedrooms)) };
+    // Is the margin of negotiation still the starting one, which nobody confirmed?
+    ctx.starting = !!MT() && MT().facts(state, res).evidence.negotiation.starting;
     ctx.pois = (ctx.s.pois || []).map((p) => Object.assign({}, p, { nameL: L(p.name), d: MCA().util.distanceKm(ctx.s.lat, ctx.s.lon, p.lat, p.lon) }));
     ctx.floorName = (f) => (f == null || f === '' ? '—' : +f === 0 ? T.floorGround : T.floorOrd(f));
     ctx.cond = (k) => (MCA().CONDITIONS[k] ? (T.engine && T.engine.conditions && T.engine.conditions[k]) || MCA().CONDITIONS[k][lang] || MCA().CONDITIONS[k].en : k ? cap(String(k).replace(/_/g, ' ')) : '—');
@@ -346,6 +355,12 @@
     return ctx;
   }
 
+  // Is anything known of the place (town, zone, position, words)? Without it the report has no chapter on the place.
+  function hasLocation({ s, L, state }) {
+    const own = state.texts || {};
+    return [s.municipality, s.zone].some((v) => String(v || '').trim()) || hasLL(s) ||
+      [s.locationDesc, s.environmentDesc, own.location, own.environment].some((v) => String(L(v) || '').trim());
+  }
   // Is there something to say on the market (figures, districts, references, words)? Without it the report has no such chapter.
   function hasMarket({ mk, L, state }) {
     return mk.cityAvg > 0 || [mk.yoy, mk.qoq, mk.mom].some(known) || [mk.series, mk.districts, mk.references].some((a) => (a || []).length > 0) ||
@@ -381,14 +396,19 @@
     return (cat === 'residential' && code && !FLATS.includes(code) && n.house) || n[cat] || n.residential || { cap: '', the: '', of: '', unit: '', g: '', rooms: '', a: '', b: '' };
   };
   const known = (v) => v != null && v !== '' && isFinite(v);
+  // Inside a sentence a word starts small, but for the nouns of German and for abbreviations.
+  const inText = (lang, x) => (lang === 'de' ? x : (/^\p{Lu}{2}/u.test(x) ? x : low(x)).replace(/([/+]\s*)(\p{Lu})(?=\p{Ll})/gu, (m, sign, letter) => sign + letter.toLowerCase()));
+  const namesOf = (ctx, factors) => factors.map((f) => inText(ctx.lang, f.label)).join(ctx.lang === 'zh' ? '、' : ', ');
+  // Extra words in brackets, only when there are some.
+  const inBrackets = (lang, x) => (!x ? '' : lang === 'zh' ? `（${x}）` : ` (${x})`);
+
   function autoTexts(ctx) {
     const { T, s, m, st, mk, res, N, EUR, PM2, M2, PCT, KM, L, lang, cad } = ctx;
     const A = T.auto;
     const zh = lang === 'zh';
     const day = (iso) => { const d = ctx.DATE(iso); return d === '—' ? '' : d; };
-    // Inside a sentence a word starts small, but for the nouns of German and for abbreviations.
-    const small = (x) => (lang === 'de' ? x : (/^\p{Lu}{2}/u.test(x) ? x : low(x)).replace(/([/+]\s*)(\p{Lu})(?=\p{Ll})/gu, (m, sign, letter) => sign + letter.toLowerCase()));
-    // Known items in a row ("a, b and c"), known sentences one after the other, known paragraphs.
+    const small = (x) => inText(lang, x);
+    // Known items in a row ("a, b and c"; "a, b, c"; the latter in brackets), known sentences one after the other, known paragraphs.
     const and = (...items) => {
       const list = items.flat().filter(Boolean);
       const last = list.pop() || '';
@@ -397,6 +417,8 @@
       const join = lang === 'es' && /^h?[ií](?!e)/i.test(last) ? 'e' : lang === 'it' && /^e/i.test(last) ? 'ed' : T.and;
       return `${list.join(', ')} ${join} ${last}`;
     };
+    const row = (...items) => items.filter(Boolean).join(zh ? '，' : ', ');
+    const br = (...items) => inBrackets(lang, row(...items));
     const say = (...sentences) => sentences.flat().filter(Boolean).join(zh ? '' : ' ');
     const par = (...texts) => texts.filter(Boolean).join('\n\n');
     // A description of the valuer: a few words go on with the sentence (desc), a sentence of its own stands alone (note).
@@ -408,7 +430,7 @@
     const { flat, plain } = ctx;
     const home = ctx.cat === 'residential';
     const n = ctx.noun;
-    const town = s.municipality || '—';
+    const town = String(s.municipality || '').trim();
     const neg = MCA().negotiationDefault(st);
     const outdoor = MCA().outdoorArea(s) || 0;
     const near = ctx.pois.filter((p) => p.d != null).sort((a, b) => a.d - b.d).slice(0, 2);
@@ -435,11 +457,15 @@
     const many = (x, word) => (x ? `${x} ${+x === 1 ? A.one(word) : word}` : '');
     const useful = res.usefulArea > 0 ? M2(res.usefulArea) : '';
     const open = openRooms(s, lang);
+    // How much the asking price is above the value, from the two amounts that the report prints (both are rounded).
+    const over = res.total > 0 && res.listingPrice > 0 ? (res.listingPrice / res.total - 1) * 100 : 0;
+    const client = String((m.client || {}).name || '').trim();
     const c = {
-      and, say, par, noun: n, flat, plain, land: ctx.cat === 'land', sale: ctx.sale,
+      and, row, br, say, par, noun: n, flat, plain, land: ctx.cat === 'land', sale: ctx.sale,
       cc: ctx.cty.cc, docs: ctx.cty.docs, planDoc: ctx.cty.planDoc, law: ctx.cty.law, inName: ctx.cty.inName, reserved: ctx.cty.reserved,
-      addr: [s.address, s.floorDoor].filter(Boolean).join(', ') || '—', zone: s.zone, town, province: s.province, visit: day(m.visitDate), valDate: day(m.valuationDate),
-      nAll: ctx.comps.length, nUsed: ctx.used.length, nExcl: ctx.excluded.length, nFactors: ctx.factors.length,
+      addr: [s.address, s.floorDoor].filter(Boolean).join(', '), zone: s.zone, town, seat: town ? `${town}${br(s.province)}` : '', firm: !client || FIRM.test(client), visit: day(m.visitDate), valDate: day(m.valuationDate),
+      nAll: ctx.comps.length, nUsed: ctx.used.length, nExcl: ctx.excluded.length, all: !ctx.excluded.length, nFactors: ctx.factors.length - ctx.lacking.length || ctx.factors.length,
+      place: ctx.told.place, layout: ctx.told.layout, at: ctx.told.place ? town : '',
       total: EUR(res.total), words: res.total ? I().currencyWords(res.total, lang) : '—', lo: res.rangeLow != null ? EUR(res.rangeLow) : '', hi: res.rangeHigh != null ? EUR(res.rangeHigh) : '',
       cad, parcel: s.cadastralParcel, mkSrc: L(mk.source), refs: (mk.references || []).length > 0, month: L(mk.month), desc: L(s.locationDesc),
       pois: ctx.pois.filter((p) => p.d != null).map((p) => ({ name: p.nameL, d: KM(p.d) })),
@@ -455,20 +481,21 @@
       useful, usefulTotal: useful && outdoor ? M2(res.usefulArea + outdoor) : '',
       cond: s.condition ? small(ctx.cond(s.condition)) : '', good: ['buen_estado', 'muy_bueno', 'reformado', 'nuevo'].includes(s.condition),
       kept: ['buen_estado', 'muy_bueno'].includes(s.condition), ac: !!s.ac, heating: !!s.heating,
-      list: A.annexList(s.parking, s.storage), items: small(A.annexPros(s.parking, s.storage)), values: A.annexValues(pPark, pStor), annexSrc: st.marketConfirmed !== false,
-      avg: mk.cityAvg > 0 ? PM2(mk.cityAvg) : '', isMax: seriesMax != null && mk.cityAvg >= seriesMax, yoy: known(mk.yoy) ? PCT(mk.yoy, 1, true) : '', qoq: known(mk.qoq) ? PCT(mk.qoq, 1, true) : '',
+      list: A.annexList(s.parking, s.storage), items: small(A.annexPros(s.parking, s.storage)), values: A.annexValues(pPark, pStor), annexSrc: !!town && st.marketConfirmed !== false,
+      avg: town && mk.cityAvg > 0 ? PM2(mk.cityAvg) : '', isMax: seriesMax != null && mk.cityAvg >= seriesMax, yoy: known(mk.yoy) ? PCT(mk.yoy, 1, true) : '', qoq: known(mk.qoq) ? PCT(mk.qoq, 1, true) : '',
       zoneNote: L(mk.zoneNote || mk.canBouNote), commentary: L(mk.commentary),
       dRange: dist.length > 1 ? `${PM2(Math.min.apply(null, dist))} ${T.and} ${PM2(Math.max.apply(null, dist))}` : '',
       negPct: N((1 - neg) * 100, 0), neg: N(neg, 2),
+      start: ctx.starting ? inBrackets(lang, `${N(neg, 2)}${zh ? '：' : lang === 'fr' ? ' : ' : ': '}${T.ma.negStart}`) : '', startIn: ctx.starting ? `${zh ? '，' : ', '}${T.ma.negStart}` : '',
       zones: Array.from(new Set(ctx.comps.map((x) => x.c.zone).filter(Boolean))).join(', '),
       areaRange: span(areas, (v) => N(v), (a, b) => `${a}–${b}`),
       est: A.estimator[res.estimator] || A.estimator.weighted, plainEst: res.estimator !== 'weighted',
       mean: PM2(res.stats.mean), median: PM2(res.stats.median), weighted: PM2(res.stats.weighted),
-      unitTotal: PM2(res.unitTotal), listing: EUR(res.listingPrice), margin: N(st.listingMarginPct || 0, 0),
+      unitTotal: PM2(res.unitTotal), listing: EUR(res.listingPrice), margin: over > 0.05 ? N(over, Math.abs(over - Math.round(over)) < 0.05 ? 0 : 1) : '',
       energy: s.energyCert, validity: st.validityMonths || m.validityMonths || 6, office: ctx.agency,
       priceKind: ctx.priceKind, ci: Math.round((res.stats.ciLevel || 0.95) * 100), estSpread: PCT(estSpread, 1), estAgree: estSpread <= 0.05,
     };
-    c.bare = !c.avg && !c.zoneNote && !c.dRange && !c.commentary;   // no figure and no word on the market
+    c.bare = !(mk.cityAvg > 0) && !c.zoneNote && !c.dRange && !c.commentary;   // no figure and no word on the market
     const built = s.yearBuilt ? A.traits.year(s.yearBuilt) : '';
     c.traits = and(home && s.bedrooms >= 3 && A.traits.bed(s.bedrooms), s.floor >= 2 && s.elevator && A.traits.floor(floor), built, c.list && A.traits.annexes);
 
@@ -502,8 +529,11 @@
   }
 
   // ---------- page parts ----------
+  // The heading of a chapter. One that goes on ("cont") has it again on each page, not twice on the same one.
   function secHead(ctx, id, cont) {
     const sec = ctx.sections[id];
+    if (cont && ctx.onPage.has(id)) return '';
+    ctx.onPage.add(id);
     return `<div class="sec-head${cont ? ' sec-head--cont' : ''}"${cont ? '' : ` id="sec-${id}"`}><span class="sec-num">${String(sec.no).padStart(2, '0')}</span>` +
       `<div class="sec-titles"><div class="sec-kicker">${esc(sec.kicker)}</div><h2 class="sec-title">${esc(sec.title)}${cont ? ` <span class="cont">${esc(ctx.T.cont)}</span>` : ''}</h2></div></div>`;
   }
@@ -705,6 +735,9 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
       ${change ? `<div class="mkt-delta">${change}</div>` : ''}
       ${L(mk.source) ? `<div class="mkt-src">${esc(T.source)}: ${esc(L(mk.source))}${L(mk.month) ? ', ' + esc(L(mk.month)) : ''}</div>` : ''}
     </div>`;
+    const inf = known(res.informed) && Array.isArray(res.relevant) ? Math.round(res.informed * 10) / 10 : null;
+    const points = (title, key, cls) => { const list = listItems(txt(ctx, key, false)); return list.length ? `<div>${h3(title)}${ul(list, cls)}</div>` : ''; };
+    const sides = points(T.strengths, 'pros', 'ticks') + points(T.considerations, 'cons', 'flags');
     return `${plainHead(T.summaryKicker, T.summaryTitle, 'summary')}
 <div class="hero">
   <div class="hero-main">
@@ -727,6 +760,7 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
     ${market}
     <div class="panel">${h3(T.quality)}
       <div class="qrow"><span>${esc(T.compsUsed)}</span><strong>${ctx.used.length} ${esc(T.of)} ${ctx.comps.length}</strong></div>
+      ${inf == null ? '' : `<div class="qrow"><span>${esc(T.factorsCompared)}</span><strong>${N(inf, inf % 1 ? 1 : 0)} ${esc(T.of)} ${res.relevant.length}</strong></div>`}
       <div class="qrow"><span>${esc(T.cv)}</span><strong>${PCT(res.stats.cv)}</strong></div>
       <div class="qrow"><span>${esc(T.avgGross)}</span><strong>${PCT(avg(ctx.used.map((x) => x.r.grossAdj)), 0)}</strong></div>
       <div class="qrow"><span>${esc(T.reliability)}</span><strong class="qpill q${qIdx}">${esc(T.q[res.quality] || '—')}</strong></div>
@@ -734,10 +768,7 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
     </div>
   </div>
 </div>
-<div class="pros-cons">
-  <div>${h3(T.strengths)}${ul(listItems(txt(ctx, 'pros', false)), 'ticks')}</div>
-  <div>${h3(T.considerations)}${ul(listItems(txt(ctx, 'cons', false)), 'flags')}</div>
-</div>`;
+${sides ? `<div class="pros-cons">${sides}</div>` : ''}`;
   }
 
   // "Mr John Smith" → "Dear Mr Smith,". The titles are those of the languages of the report; a name without one gets the
@@ -761,8 +792,11 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
     return dear + T.dearEnd;
   }
 
+  // "Modena, 23 December 2026": the town and the date, each when it is known.
+  const placeDate = (ctx) => [ctx.s.municipality, known(Date.parse(ctx.m.reportDate)) ? ctx.DATE(ctx.m.reportDate) : ''].filter(Boolean).join(', ');
+
   function pTocLetter(ctx) {
-    const { m, s, T, L } = ctx;
+    const { m, T, L } = ctx;
     const rows = ctx.sectionPage.summary != null ? [`<div class="toc-row toc-row--plain" data-toc-target="summary"><span class="toc-n">${ctx.sectionPage.summary}</span><span class="toc-no"></span><span class="toc-l">${esc(T.summaryTitle)}</span></div>`] : [];
     ctx.order.forEach((id) => {
       const sec = ctx.sections[id];
@@ -776,7 +810,7 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
     const showLetter = ctx.on('letter');
     const sig = isRaster(m.advisor && m.advisor.signature) ? `<img class="sign-img sign-img--letter" src="${esc(m.advisor.signature)}" alt="">` : '';
     const letter = !showLetter ? '' : `<div class="letter">
-    <div class="letter-meta">${esc(s.municipality || '')}, ${ctx.DATE(m.reportDate)}</div>
+    <div class="letter-meta">${esc(placeDate(ctx))}</div>
     ${name ? `<div class="letter-to"><strong>${esc(name)}</strong>${L(m.client.role) ? `<br>${esc(L(m.client.role))}` : ''}</div>` : ''}
     <div class="letter-ref">${esc(T.subjectLine(m.reportNo || ''))}</div>
     <p>${esc(greeting(T, name, ctx.lang))}</p>
@@ -791,7 +825,7 @@ ${band}`;
   }
 
   function pScope(ctx) {
-    const { m, st, T, L } = ctx;
+    const { m, s, st, T, L } = ctx;
     const office = m.office || {};
     return `${secHead(ctx, 'scope')}
 <div class="cols-2-1">
@@ -799,7 +833,7 @@ ${band}`;
     ${h3(sub(ctx, T.s11, 'scope'))}${paras(txt(ctx, 'purpose', false))}
     ${h3(sub(ctx, T.s12, 'scope'))}
     <blockquote class="def">${esc(T.mvDef)}<cite>${esc(T.mvCite)}</cite></blockquote>
-    <p>${esc(T.mvNote(I().currencyName(ctx.lang)))}</p>
+    <p>${esc(T.mvNote(I().currencyName(ctx.lang), !!(s.parking || s.storage)))}</p>
     ${h3(sub(ctx, T.s13, 'scope'))}${ul(listItems(txt(ctx, 'scope', false)))}
   </div>
   <aside class="side">
@@ -841,8 +875,9 @@ ${h3(sub(ctx, T.s14, 'scope'))}
   </div>
   <figure class="map-fig map-fig--tall">${over}<figcaption><strong>${esc(T.sampleMap)}</strong> <i class="dot dot--subject"></i> ${esc(T.property)} · <i class="dot dot--comp"></i> ${esc(T.compsIn)} · <i class="dot dot--ref"></i> ${esc(T.refsOut)}</figcaption></figure>
 </div>`;
+    const words = txt(ctx, 'location');
     return `${secHead(ctx, 'location')}
-<div class="lead">${txt(ctx, 'location')}</div>
+${words ? `<div class="lead">${words}</div>` : ''}
 ${maps}
 ${around.length ? h3(T.environment) + ul(around, 'bullets bullets--2col').replace('>', ` style="--rows:${Math.ceil(around.length / 2)}">`) : ''}`;
   }
@@ -971,6 +1006,9 @@ ${(mk.references || []).length ? `<table class="tbl tbl--compact refs"><thead><t
 ${L(mk.source) ? `<p class="note">${esc(T.mainSource(L(mk.source), shortUrl(mk.sourceUrl)))}</p>` : ''}`;
   }
 
+  // The correction for the time, in % a year: nothing to say of a trend of zero.
+  const trendOf = ({ st, PCT }) => (st.timeAdjust !== false && +st.timeTrendAnnual ? PCT(st.timeTrendAnnual, 1) : '');
+
   function pMethod(ctx) {
     const { st, T, N, PCT } = ctx;
     const uniform = st.scalePreset === 'uniform10';
@@ -978,7 +1016,7 @@ ${L(mk.source) ? `<p class="note">${esc(T.mainSource(L(mk.source), shortUrl(mk.s
     const formulas = ['', 'P′ = P × K<sub>neg</sub> × K<sub>t</sub> − V<sub>a</sub>', 'p<sub>i</sub> = P′<sub>i</sub> / S<sub>i</sub>',
       'p<sub>h,i</sub> = p<sub>i</sub> × ∏<sub>j</sub> k<sub>ij</sub> ; k<sub>ij</sub> = 1 + n<sub>ij</sub> · δ<sub>j</sub>',
       'w<sub>i</sub> = f<sub>i</sub> × max(0.2, 1 − Σ<sub>j</sub>|k<sub>ij</sub> − 1|)', 'V = p* × S<sub>ref</sub> + V<sub>a</sub> ; p* = Σ w<sub>i</sub> p<sub>h,i</sub> / Σ w<sub>i</sub>'];
-    const stepText = (x, i) => (typeof x[1] === 'function' ? (i === 1 ? x[1](N(neg, 2), st.timeAdjust !== false ? PCT(st.timeTrendAnnual, 1) : '') : i === 2 ? x[1]((T.compArea || {})[st.areaBasis] || (T.compArea || {}).built || '') : x[1](uniform)) : x[1]);
+    const stepText = (x, i) => (typeof x[1] === 'function' ? (i === 1 ? x[1](N(neg, 2), trendOf(ctx)) : i === 2 ? x[1]((T.compArea || {})[st.areaBasis] || (T.compArea || {}).built || '') : x[1](uniform)) : x[1]);
     const deltaOf = (f) => (uniform ? 0.1 : f.delta);
     const ci = Math.round((ctx.res.stats.ciLevel || 0.95) * 100);
     return `${secHead(ctx, 'method')}
@@ -1019,7 +1057,7 @@ ${L(mk.source) ? `<p class="note">${esc(T.mainSource(L(mk.source), shortUrl(mk.s
     if (ev.dateFrom) add(1, X.dates, ev.dateFrom === ev.dateTo ? ctx.DATE(ev.dateFrom) : `${ctx.DATE(ev.dateFrom)} – ${ctx.DATE(ev.dateTo)}`);
     add(1, X.time, ev.time.on ? X.timeVal(PCT(ev.time.trend, 1), N(Math.round(ev.time.monthsMax), 0)) : X.timeNone);
     const ng = ev.negotiation;
-    add(1, X.neg, [ng.onDefault ? X.negVal(N(ng.value, 2), ng.onDefault) : '', ng.own ? X.negOwn(ng.own) : ''].filter(Boolean).join('; ') || X.negClosed);
+    add(1, X.neg, [ng.onDefault ? X.negVal(N(ng.value, 2), ng.onDefault) + inBrackets(ctx.lang, ng.starting && X.negStart) : '', ng.own ? X.negOwn(ng.own) : ''].filter(Boolean).join('; ') || X.negClosed);
     add(1, X.negReason, L(ng.reason));
     const fs = F.adjustment.factors;
     if (fs.length) {
@@ -1075,63 +1113,94 @@ ${methodTable(ctx, methodRows(ctx, F, rob), [0, 1, 4, 5])}
   // Distances need the coordinates of the property and of a comparable.
   const far = (ctx) => ctx.comps.some((x) => x.r.distanceKm != null);
 
-  function compRowCells(ctx, x) {
+  const hasRooms = (c) => known(c.bedrooms) || known(c.bathrooms);
+  // The columns of the sample: heading, class, cell, and whether a comparable has the datum. A column that would be empty
+  // from top to bottom is not printed.
+  function sampleColumns(ctx) {
     const { T, N } = ctx;
-    const c = x.c;
-    const r = x.r;
-    return `<td><span class="badge${r.include ? '' : ' badge--ref'}">${esc(c.id)}</span></td><td><strong>${esc(c.address)}</strong><span class="sub">${esc(c.zone)}</span></td>` +
-      `${far(ctx) ? `<td class="num">${ctx.KM(r.distanceKm)}</td>` : ''}<td class="num">${N(c.price)}</td><td class="num">${N(c.areaBuilt)}</td><td class="num">${N(r.unitAsk)}</td>` +
-      `<td class="c">${known(c.bedrooms) || known(c.bathrooms) ? `${c.bedrooms ?? '—'}/${c.bathrooms ?? '—'}` : '—'}</td><td class="c">${esc(ctx.floorName(c.floor))}${c.elevator ? ' · ' + T.lift : ''}</td><td class="c">${c.newBuild ? esc(T.newBuild) : c.yearBuilt || '—'}</td>` +
-      `<td>${esc(ctx.cond(c.condition) || '—')}</td><td class="c">${[c.parking ? T.annexP : '', c.storage ? T.annexT : ''].filter(Boolean).join('+') || '—'}</td>`;
+    const H = T.th;
+    return [
+      [H.id, '', (c, r) => `<span class="badge${r.include ? '' : ' badge--ref'}">${esc(c.id)}</span>`],
+      [esc(H.loc), '', (c) => `<strong>${esc(c.address)}</strong><span class="sub">${esc(c.zone)}</span>`, (c) => c.address || c.zone],
+      [esc(H.dist), 'num', (c, r) => ctx.KM(r.distanceKm), (c, r) => r.distanceKm != null],
+      [esc(H.price), 'num', (c) => N(c.price)],
+      [H.m2, 'num', (c) => N(c.areaBuilt)],
+      [H.pm2, 'num', (c, r) => N(r.unitAsk)],
+      [esc(H.db), 'c', (c) => (hasRooms(c) ? `${c.bedrooms ?? '—'}/${c.bathrooms ?? '—'}` : ''), hasRooms],
+      [esc(H.floor), 'c', (c) => [known(c.floor) ? esc(ctx.floorName(c.floor)) : '', c.elevator ? T.lift : ''].filter(Boolean).join(' · '), (c) => known(c.floor) || c.elevator],
+      [esc(H.year), 'c', (c) => (c.newBuild ? esc(T.newBuild) : c.yearBuilt), (c) => c.newBuild || c.yearBuilt],
+      [esc(H.state), '', (c) => (c.condition ? esc(ctx.cond(c.condition)) : ''), (c) => c.condition],
+      [esc(H.annex), 'c', (c) => [c.parking ? T.annexP : '', c.storage ? T.annexT : ''].filter(Boolean).join('+'), (c) => c.parking || c.storage],
+    ].filter(([, , , has]) => !has || ctx.comps.some((x) => has(x.c, x.r)));
+  }
+  // The legend of the table: bedrooms and bathrooms, lift, parking space, storage room (each when the table has it), prices.
+  function sampleLegend(ctx) {
+    const parts = ctx.T.sampleNote(ctx.DATE(ctx.m.valuationDate), ctx.comps.some((x) => x.c.approxLocation), ctx.priceKind, far(ctx)).split(' · ');
+    const says = [hasRooms, (c) => c.elevator, (c) => c.parking, (c) => c.storage];
+    return parts.filter((p, i) => !says[i] || ctx.comps.some((x) => says[i](x.c))).join(' · ');
   }
 
   function pSample(ctx) {
     const { T, L } = ctx;
-    const H = T.th;
+    const cols = sampleColumns(ctx);
+    const row = (x, cls) => `<tr${cls ? ` class="${cls}"` : ''}>${cols.map(([, k, cell]) => `<td${k ? ` class="${k}"` : ''}>${cell(x.c, x.r) || '—'}</td>`).join('')}</tr>`;
     return `${secHead(ctx, 'sample')}
 <div class="lead">${txt(ctx, 'sample')}</div>
-<table class="tbl sample"><thead><tr><th>${H.id}</th><th>${esc(H.loc)}</th>${far(ctx) ? `<th class="num">${esc(H.dist)}</th>` : ''}<th class="num">${esc(H.price)}</th><th class="num">${H.m2}</th><th class="num">${H.pm2}</th><th class="c">${esc(H.db)}</th><th class="c">${esc(H.floor)}</th><th class="c">${esc(H.year)}</th><th>${esc(H.state)}</th><th class="c">${esc(H.annex)}</th></tr></thead>
-<tbody>${ctx.used.map((x) => `<tr>${compRowCells(ctx, x)}</tr>`).join('')}
-${ctx.excluded.length ? `<tr class="grp"><td colspan="${far(ctx) ? 11 : 10}">${esc(T.excludedGroup)}</td></tr>${ctx.excluded.map((x) => `<tr class="ref">${compRowCells(ctx, x)}</tr>`).join('')}` : ''}</tbody></table>
-<p class="note">${esc(T.sampleNote(ctx.DATE(ctx.m.valuationDate), ctx.comps.some((x) => x.c.approxLocation), ctx.priceKind, far(ctx)))}</p>
-${ctx.excluded.length ? `<div class="callout callout--muted"><h4>${esc(T.exclusionReasons)}</h4>${ctx.excluded.map((x) => `<p><span class="badge badge--ref">${esc(x.c.id)}</span> <strong>${esc(x.c.address)}.</strong> ${esc(L(x.c.excludeReason) || T.excludedByValuer)}</p>`).join('')}</div>` : ''}
-<div class="callout">${T.selection(esc(ctx.s.zone || ''), ctx.flat)}</div>`;
+<table class="tbl sample"><thead><tr>${cols.map(([head, k]) => `<th${k ? ` class="${k}"` : ''}>${head}</th>`).join('')}</tr></thead>
+<tbody>${ctx.used.map((x) => row(x)).join('')}
+${ctx.excluded.length ? `<tr class="grp"><td colspan="${cols.length}">${esc(T.excludedGroup)}</td></tr>${ctx.excluded.map((x) => row(x, 'ref')).join('')}` : ''}</tbody></table>
+<p class="note">${esc(sampleLegend(ctx))}</p>
+${ctx.excluded.length ? `<div class="callout callout--muted"><h4>${esc(T.exclusionReasons)}</h4>${ctx.excluded.map((x) => `<p><span class="badge badge--ref">${esc(x.c.id)}</span> ${x.c.address ? `<strong>${esc(x.c.address)}.</strong> ` : ''}${esc(L(x.c.excludeReason) || T.excludedByValuer)}</p>`).join('')}</div>` : ''}
+${ctx.told.place && ctx.told.layout ? `<div class="callout">${T.selection(esc(ctx.s.zone || ''), ctx.flat)}</div>` : ''}`;
   }
 
-  function compCard(ctx, x) {
-    const { T, N, EUR, M2, L } = ctx;
-    const c = x.c;
-    const r = x.r;
+  // The data of the cards: name, value, and whether a comparable has it (a datum of no comparable has no row).
+  function cardRows(ctx) {
+    const { T, N, M2 } = ctx;
     const C = T.card;
     // Yes, no or a dash: the listing did not say it.
     const said = (v) => (v == null ? '—' : ctx.yes(v));
-    const pair = (a, b) => (a == null && b == null ? '—' : `${said(a)} / ${said(b)}`);
-    const data = [
-      [C.db, known(c.bedrooms) || known(c.bathrooms) ? `${c.bedrooms ?? '—'} / ${c.bathrooms ?? '—'}` : '—'], [C.floor, ctx.floorName(c.floor)], [C.lift, said(c.elevator)],
-      [C.year, c.newBuild ? T.newBuildLong : c.yearBuilt || '—'], [C.state, ctx.cond(c.condition) || '—'], [C.orient, c.orientation ? cap(ctx.orient(c.orientation)) : '—'],
-      [C.outdoor, (c.terraceM2 || 0) + (c.gardenM2 || 0) ? M2((c.terraceM2 || 0) + (c.gardenM2 || 0), 0) : '—'], [C.ps, pair(c.parking, c.storage)],
-      [C.pg, pair(c.pool, c.garden)], [C.energy, c.energyCert ? T.energyClass(c.energyCert) : c.energyKwh ? T.kwh(N(c.energyKwh)) : '—'],
-    ];
+    const pair = (a, b) => `${said(a)} / ${said(b)}`;
+    const open = (c) => (c.terraceM2 || 0) + (c.gardenM2 || 0);
+    return [
+      [C.db, (c) => `${c.bedrooms ?? '—'} / ${c.bathrooms ?? '—'}`, hasRooms], [C.floor, (c) => ctx.floorName(c.floor), (c) => known(c.floor)], [C.lift, (c) => said(c.elevator), (c) => c.elevator != null],
+      [C.year, (c) => (c.newBuild ? T.newBuildLong : c.yearBuilt), (c) => c.newBuild || c.yearBuilt], [C.state, (c) => ctx.cond(c.condition), (c) => c.condition], [C.orient, (c) => cap(ctx.orient(c.orientation)), (c) => c.orientation],
+      [C.outdoor, (c) => M2(open(c), 0), open], [C.ps, (c) => pair(c.parking, c.storage), (c) => c.parking != null || c.storage != null],
+      [C.pg, (c) => pair(c.pool, c.garden), (c) => c.pool != null || c.garden != null], [C.energy, (c) => (c.energyCert ? T.energyClass(c.energyCert) : T.kwh(N(c.energyKwh))), (c) => c.energyCert || c.energyKwh],
+    ].filter(([, , has]) => ctx.comps.some((x) => has(x.c)));
+  }
+  // Do the cards say more than the table of the sample and the one of the adjustments?
+  const hasCards = (ctx) => cardRows(ctx).length > 0 || ctx.comps.some(({ c }) => ctx.L(c.description) || c.url || c.sourceName);
+
+  function compCard(ctx, x, rows) {
+    const { T, N, EUR, M2, L } = ctx;
+    const c = x.c;
+    const r = x.r;
+    const source = [c.sourceName, shortUrl(c.url)].filter(Boolean).join(' · ');
     return `<article class="comp-card${r.include ? '' : ' comp-card--ref'}">
   <header><span class="badge${r.include ? '' : ' badge--ref'}">${esc(c.id)}</span><div class="cc-t"><strong>${esc(c.address)}</strong><span>${esc([c.zone, r.distanceKm != null ? ctx.KM(r.distanceKm) : ''].filter(Boolean).join(' · '))}</span></div><span class="chip ${r.include ? 'chip--in' : 'chip--out'}">${esc(r.include ? T.inCalc : T.reference)}</span></header>
   <div class="cc-price"><strong>${EUR(c.price)}</strong><span>${ctx.PM2(r.unitAsk)} · ${M2(c.areaBuilt, 0)}${c.areaUseful ? ` (${esc(T.usefulAbbr(M2(c.areaUseful, 0)))})` : ''}</span></div>
-  <dl class="cc-data">${data.map((d) => `<div><dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd></div>`).join('')}</dl>
+  <dl class="cc-data">${rows.map(([name, value, has]) => `<div><dt>${esc(name)}</dt><dd>${esc(has(c) ? value(c) : '—')}</dd></div>`).join('')}</dl>
   <p class="cc-desc">${esc(L(c.description))}</p>
   ${r.include ? `<div class="cc-res"><span>${esc(T.homogenized)}</span><strong>${ctx.PM2(r.unitHomog)}</strong><span>${esc(T.kWeight(N(r.kTotal, 3), N(r.weight, 2)))}</span></div>` : `<div class="cc-res cc-res--ref">${esc(L(c.excludeReason))}</div>`}
-  <footer>${esc([c.sourceName, shortUrl(c.url)].filter(Boolean).join(' · '))}</footer>
+  ${source ? `<footer>${esc(source)}</footer>` : ''}
 </article>`;
   }
 
-  const pCards = (ctx, chunk) => `${secHead(ctx, 'sample', true)}\n<div class="card-grid">${chunk.map((x) => compCard(ctx, x)).join('')}</div><!--grid-->`;
+  const pCards = (ctx, chunk) => `${secHead(ctx, 'sample', true)}\n<div class="card-grid">${chunk.map((x) => compCard(ctx, x, cardRows(ctx))).join('')}</div><!--grid-->`;
 
   const LVL_SYM = { 2: '++', 1: '+', 0: '=', '-1': '−', '-2': '−−' };
   function pHomog(ctx, chunk, idx, pages) {
     const { T, N, PCT } = ctx;
     const cols = chunk;
+    // A comparison that nobody could make: neither equal nor different, no adjustment.
+    const blank = (x, f) => { const y = x.r.factors.find((z) => z.id === f.id); return !!y && !y.known; };
+    const shown = ctx.factors.filter((f) => !ctx.lacking.includes(f));
+    const gaps = shown.some((f) => ctx.used.some((x) => blank(x, f)));
     const row = (label, fn, cls) => `<tr class="${cls || ''}"><td>${esc(label)}</td>${cols.map((x) => `<td class="num">${fn(x)}</td>`).join('')}</tr>`;
-    const factorRows = ctx.factors.map((f) => `<tr><td>${esc(f.label)}</td>${cols.map((x) => {
+    const factorRows = shown.map((f) => `<tr><td>${esc(f.label)}</td>${cols.map((x) => {
       const fr = x.r.factors.find((y) => y.id === f.id) || { level: 0, k: 1 };
-      return `<td class="num"><span class="lvl lvl${fr.level > 0 ? 'p' : fr.level < 0 ? 'n' : 'z'}">${LVL_SYM[fr.level]}</span><span class="k${fr.overridden ? ' ovr' : ''}">${N(fr.k, 3)}${fr.overridden ? '*' : ''}</span></td>`;
+      return `<td class="num"><span class="lvl lvl${fr.level > 0 ? 'p' : fr.level < 0 ? 'n' : 'z'}">${blank(x, f) ? '·' : LVL_SYM[fr.level]}</span><span class="k${fr.overridden ? ' ovr' : ''}">${N(fr.k, 3)}${fr.overridden ? '*' : ''}</span></td>`;
     }).join('')}</tr>`).join('');
     const heavy = ctx.used.filter((x) => x.r.grossAdj > 0.35).map((x) => x.c.id).join(', ');
     const neg = MCA().negotiationDefault(ctx.st);
@@ -1147,12 +1216,14 @@ ${factorRows}
 ${row(T.rKt, (x) => N(x.r.kTotal, 3), 'em')}${row(T.rGross, (x) => PCT(x.r.grossAdj, 0))}${row(T.rHomog, (x) => `<strong>${N(x.r.unitHomog)}</strong>`, 'strong')}${row(T.rWeight, (x) => N(x.r.weight, 3))}
 </tbody></table>
 ${cols.some((x) => MCA().util.num(x.c.annexOverride) != null || x.r.factors.some((f) => f.overridden)) ? `<p class="note">${esc(T.ovrNote)}</p>` : ''}
+${idx === pages - 1 && (gaps || ctx.lacking.length) ? `<p class="note">${gaps ? '· ' : ''}${esc(T.noData(namesOf(ctx, ctx.lacking)))}</p>` : ''}
 ${pages > 1 ? `<p class="note">${esc(T.tableOf(idx + 1, pages))}</p>` : ''}
-${idx === pages - 1 ? `<div class="callout callout--muted">${T.readTable(ctx.factors.length, esc(heavy), N(neg, 2), ctx.st.timeAdjust !== false ? PCT(ctx.st.timeTrendAnnual, 1) : '')}</div>` : ''}`;
+${idx === pages - 1 ? `<div class="callout callout--muted">${T.readTable(ctx.factors.length, esc(heavy), N(neg, 2), trendOf(ctx))}</div>` : ''}`;
   }
 
   function pHomogChart(ctx) {
     const { T, N, L } = ctx;
+    // What the valuer wrote about a level; without a note, the origin of the adjustments (below) says it all.
     const notes = ctx.used.map((x) => {
       const items = Object.entries(x.c.ratingNotes || {}).map(([k, v]) => [k, L(v)]).filter(([, v]) => v).map(([k, v]) => {
         const f = ctx.factors.find((y) => y.id === k);
@@ -1160,13 +1231,20 @@ ${idx === pages - 1 ? `<div class="callout callout--muted">${T.readTable(ctx.fac
       });
       return items.length ? `<div class="jn"><span class="badge">${esc(x.c.id)}</span><ul>${items.join('')}</ul></div>` : '';
     }).filter(Boolean);
+    // Where the adjustments come from. A factor is named once: with the judgement of the valuer as soon as they decided one of
+    // its levels, with the data when every level that is known comes from them. No datum gives the level of the location.
+    const known = (f) => ctx.used.flatMap((x) => x.r.factors.filter((y) => y.id === f.id && y.known));
+    const mine = (f) => known(f).some((y) => y.own);
+    const [data, own] = [ctx.factors.filter((f) => f.id !== 'loc' && known(f).length && !mine(f)), ctx.factors.filter(mine)].map((l) => namesOf(ctx, l));
     const bases = ctx.used.map((x) => x.r.unitBase);
+    const [a, b, c, d] = [Math.min.apply(null, bases), Math.max.apply(null, bases), ctx.res.stats.min, ctx.res.stats.max].map(Math.round);
+    const range = ctx.used.length < 2 || (a === c && b === d) ? '' : (d - c < b - a ? T.rangeShrink : T.rangeMove)(N(a), N(b), N(c), N(d));
     return `${secHead(ctx, 'homog', true)}
 <div class="panel">${h3(T.baseToHomog, CUR() + '/m²')}${CH().dumbbell({ items: ctx.used.map((x) => ({ label: x.c.id, from: x.r.unitBase, to: x.r.unitHomog })), ref: { value: ctx.res.unitValue, label: T.adopted(N(ctx.res.unitValue)) }, fromLabel: T.basePrice, toLabel: T.homogenized, width: 660, rowH: 26, unit: CUR() + '/m²', title: T.baseToHomog })}
-<p class="caption">${esc(T.rangeShrink(N(Math.min.apply(null, bases)), N(Math.max.apply(null, bases)), N(ctx.res.stats.min), N(ctx.res.stats.max)))}</p></div>
-${h3(T.justification)}
-<div class="jnotes">${notes.join('') || `<p>${esc(T.justFallback)}</p>`}</div>
-<div class="callout callout--muted">${T.objective}</div>`;
+${range ? `<p class="caption">${esc(range)}</p>` : ''}</div>
+${notes.length ? `${h3(T.justification)}
+<div class="jnotes">${notes.join('')}</div>` : ''}
+<div class="callout callout--muted">${T.objective(esc(data), esc(own), notes.length > 0)}</div>`;
   }
 
   function pResult(ctx) {
@@ -1347,16 +1425,17 @@ ${b.advice.length ? `<div class="cr-col"><div class="cr-h">${esc(b.adviceTitle)}
     const items = listItems(txt(ctx, 'hypotheses', false));
     const sources = (ctx.cty.cc === 'ES' && ctx.cad ? [[T.catastro, T.catastroUrl, '']] : []).concat([[L(ctx.mk.source), shortUrl(ctx.mk.sourceUrl), '']])
       .concat((ctx.mk.references || []).map((r) => [L(r.label), shortUrl(r.url), '']))
-      .concat(ctx.comps.map((x) => [[x.c.id, x.c.address].filter(Boolean).join(' · ') + (x.c.zone && !String(x.c.address).includes(x.c.zone) ? ` (${x.c.zone})` : ''), shortUrl(x.c.url), x.c.sourceName]));
+      .concat(ctx.comps.filter(({ c }) => c.address || c.zone || c.url || c.sourceName).map((x) => [[x.c.id, x.c.address].filter(Boolean).join(' · ') + (x.c.zone && !String(x.c.address).includes(x.c.zone) ? ` (${x.c.zone})` : ''), shortUrl(x.c.url), x.c.sourceName])).filter((r) => r[0]);
+    const credit = mapCredit(ctx);
     return `${secHead(ctx, 'hypotheses', !!ctx.checksBlock || !!ctx.techBlock)}
 <p class="lead-sm">${esc(T.hypLead)}</p>
 <ol class="hyp">${items.map((t) => {
       const mm = /^([^:]{3,40}):\s*(.*)$/.exec(t);
-      return `<li>${mm ? `<strong>${esc(mm[1])}.</strong> ${inline(cap(mm[2]))}` : inline(t)}</li>`;
+      return `<li>${mm ? `<strong>${esc(mm[1].trim())}.</strong> ${inline(cap(mm[2]))}` : inline(t)}</li>`;
     }).join('')}</ol>
-${ctx.on('sources') ? `${h3(T.sources, T.consulted(ctx.DATE(m.valuationDate)))}
-<table class="tbl tbl--compact sources"><tbody>${sources.filter((r) => r[0]).map((r) => `<tr><td>${esc(r[0])}${r[2] ? ` <span class="sub">${esc(r[2])}</span>` : ''}</td><td class="url">${esc(r[1])}</td></tr>`).join('')}</tbody></table>
-${mapCredit(ctx) ? `<p class="note">${esc(mapCredit(ctx))}</p>` : ''}` : ''}`;
+${ctx.on('sources') && (sources.length || credit) ? `${h3(T.sources, T.consulted(ctx.DATE(m.valuationDate)))}
+<table class="tbl tbl--compact sources"><tbody>${sources.map((r) => `<tr><td>${esc(r[0])}${r[2] ? ` <span class="sub">${esc(r[2])}</span>` : ''}</td><td class="url">${esc(r[1])}</td></tr>`).join('')}</tbody></table>
+${credit ? `<p class="note">${esc(credit)}</p>` : ''}` : ''}`;
   }
   // Methodological references (src/js/references.js): the standards, the rules and guidance of the country and the
   // literature on the method, each with the status of its verification. A page of its own after the sources.
@@ -1369,7 +1448,7 @@ ${mapCredit(ctx) ? `<p class="note">${esc(mapCredit(ctx))}</p>` : ''}` : ''}`;
 ${h3(X.title)}
 <p class="lead-sm">${esc(X.scope(String(ctx.T.natureTitle || '').replace(/[.。]\s*$/, '')))}</p>
 <table class="tbl tbl--compact sources refs"><tbody>${groups.map(([title, list]) => `<tr><th colspan="2">${esc(title)}</th></tr>` +
-      list.map((r) => `<tr><td>${esc(r.text)}<span class="sub">${esc(X.status(r.status, r.date))}</span></td><td class="url">${esc(shortUrl(r.url))}</td></tr>`).join('')).join('')}</tbody></table>
+      list.map((r) => `<tr><td>${esc(r.text)}<span class="sub">${esc(X.status(r.status, ctx.DATE(r.date)))}</span></td><td class="url">${esc(shortUrl(r.url))}</td></tr>`).join('')).join('')}</tbody></table>
 <p class="note">${esc(X.note)}</p>`;
   }
 
@@ -1390,7 +1469,7 @@ ${h3(X.title)}
 <div class="cert">${h3(T.declaration)}<p>${esc(T.declares)}</p>${ul(listItems(txt(ctx, 'declaration', false)), 'ticks')}</div>
 ${(() => { const ai = AR() ? AR().statement(ctx.state.aiLog, ctx.lang, ctx.T.aiUse) : null; return ai ? `<div class="ai-use">${h3(ai.title)}<p>${esc(ai.text)}</p></div>` : ''; })()}
 <div class="sign-grid">
-  <div class="sign"><span class="lbl">${esc(T.signAdvisor)}</span>${isRaster(m.advisor && m.advisor.signature) ? `<img class="sign-img" src="${esc(m.advisor.signature)}" alt="">` : ''}<div class="sign-line"></div><strong>${esc(m.advisor && m.advisor.name)}</strong><span>${esc(L(m.advisor && m.advisor.role))}</span><span>${esc(ctx.s.municipality || '')}, ${ctx.DATE(m.reportDate)}</span></div>
+  <div class="sign"><span class="lbl">${esc(T.signAdvisor)}</span>${isRaster(m.advisor && m.advisor.signature) ? `<img class="sign-img" src="${esc(m.advisor.signature)}" alt="">` : ''}<div class="sign-line"></div><strong>${esc(m.advisor && m.advisor.name)}</strong><span>${esc(L(m.advisor && m.advisor.role))}</span><span>${esc(placeDate(ctx))}</span></div>
   ${!ctx.agency ? '' : `<div class="sign"><span class="lbl">${esc(T.agency)}</span><div class="stamp">${ctx.network || ctx.brand.logoMode === 'custom' ? logoHtml(ctx, false, 'stamp') : ''}<span>${esc(T.stamp)}</span></div><strong>${esc(ctx.agency)}</strong>${[office.company === ctx.agency ? '' : office.company, office.address, office.phone, office.email, office.web, office.license ? `${T.license} ${office.license}` : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`}
 </div>
 ${ctx.on('glossary') ? `${h3(T.glossaryTitle)}
@@ -1441,6 +1520,9 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
     return out;
   }
 
+  // "Valuation report · 4 Lime Street · Modena": the parts that are known.
+  const titleOf = (T, s) => [T.reportTitle, [s.address, s.floorDoor].filter(Boolean).join(', '), s.municipality].filter(Boolean).join(' · ');
+
   function render(state, res, opts) {
     opts = opts || {};
     const ctx = makeCtx(state, res);
@@ -1451,8 +1533,9 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
     const prevLocale = CH().getLocale ? CH().getLocale() : 'es';
     if (CH().setLocale) CH().setLocale(ctx.lang);
     try {
-      const pages = [];
-      const add = (sections, fn, cls) => pages.push({ sections, fn, cls });
+      const sheets = [];
+      // group: the pages that may become one (see below).
+      const add = (sections, fn, cls, group) => sheets.push({ sections, parts: [fn], cls, group });
       ctx.look = coverLook(ctx);
       add(['cover'], pCover, ctx.look.cls);
       if (on('summary')) add(['summary'], pSummary, 'page--summary');
@@ -1462,16 +1545,16 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
         if (sec.custom) { customPages(ctx, sec.custom).forEach((part, i) => add([id], (c) => pCustom(c, id, part, i))); return; }
         switch (id) {
           case 'scope': add(['scope'], pScope); break;
-          case 'location': add(['location'], pLocation); break;
-          case 'description': add(['description'], pDescription); if (on('surfaces')) add(['surfaces'], pSurfaces); break;
+          case 'location': add(['location'], pLocation, '', 'place'); break;
+          case 'description': add(['description'], pDescription, '', 'place'); if (on('surfaces')) add(['surfaces'], pSurfaces, '', 'place'); break;
           case 'market': add(['market'], pMarket); break;
           case 'method': if (on('methodDetail')) { add(['method'], pMethod); add(['method'], pMethodApplied); } else add(['method'], pMethodShort); break;
-          case 'sample': add(['sample'], pSample); if (on('cards')) chunks(ctx.comps, 6).forEach((ch) => add(['cards'], (c) => pCards(c, ch))); break;
+          case 'sample': add(['sample'], pSample, '', 'sample'); if (on('cards') && hasCards(ctx)) chunks(ctx.comps, 6).forEach((ch) => add(['cards'], (c) => pCards(c, ch))); break;
           case 'homog': {
             const mx = chunks(ctx.used, 7);
-            mx.forEach((ch, i) => add(i === 0 ? ['homog'] : ['homog-cont'], (c) => pHomog(c, ch, i, mx.length)));
+            mx.forEach((ch, i) => add(i === 0 ? ['homog'] : ['homog-cont'], (c) => pHomog(c, ch, i, mx.length), '', 'sample'));
             if (!ctx.used.length) add(['homog'], (c) => `${secHead(c, 'homog')}<div class="callout callout--warn">${c.T.noComps}</div>`);
-            else if (on('homogChart')) add(['homog-chart'], pHomogChart);
+            else if (on('homogChart')) add(['homog-chart'], pHomogChart, '', 'sample');
             break;
           }
           case 'result': {
@@ -1495,11 +1578,21 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
           default:
         }
       });
+      const bodyOf = (p) => { ctx.onPage.clear(); return p.parts.map((part) => part(ctx)).join('\n'); };
+      // Short chapters share a page: neighbours of a group, in their order, as long as they fit on one. The height is worked
+      // out from the HTML (sheet.js), so the pages are the same in the app, for the assistants and in the PDF.
+      const { textScale: ts, density } = ctx.D;
+      const fits = (p) => SH().height(bodyOf(p), Object.assign({ ts }, DENSITY[density])) <= SH().PAGE.height * 0.98;
+      const pages = [];
+      sheets.forEach((p) => {
+        const last = pages[pages.length - 1];
+        const both = last && p.group && last.group === p.group ? Object.assign({}, last, { sections: last.sections.concat(p.sections), parts: last.parts.concat(p.parts) }) : null;
+        if (both && fits(both)) pages[pages.length - 1] = both; else pages.push(p);
+      });
       pages.forEach((p, i) => { p.n = i + 1; p.sections.forEach((s) => { if (!(s in ctx.sectionPage)) ctx.sectionPage[s] = p.n; }); });
       ctx.total = pages.length;
-      const s = ctx.s;
       const m = ctx.m;
-      const head = `${ctx.T.reportTitle} · ${s.address || ''}${s.floorDoor ? ', ' + s.floorDoor : ''} · ${s.municipality || ''}`;
+      const head = titleOf(ctx.T, ctx.s);
       const foot = [m.reportNo && `${ctx.T.ref} ${m.reportNo}`, ctx.DATE(m.reportDate)].filter(Boolean).join(' · ');
       const D = ctx.D;
       const wmText = D.watermark === 'draft' ? ctx.T.wmDraft : D.watermark === 'confidential' ? ctx.T.wmConfidential : D.watermark === 'custom' ? ctx.L(D.watermarkText) : '';
@@ -1509,7 +1602,7 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
       // The symbols of the whole report: ¤ is the currency of the valuation, and Russian writes m² in its own letters.
       const symbols = (html) => (ctx.lang === 'ru' ? withCurrency(html).replace(/m²/g, 'м²') : withCurrency(html));
       return symbols(pages.map((p) => {
-        const body = p.fn(ctx);
+        const body = bodyOf(p);
         const attrs = `class="page ${p.cls || ''}" data-page="${p.n}" data-sections="${p.sections.join(' ')}" lang="${ctx.lang}"`;
         if (p.sections[0] === 'cover') return `<section ${attrs} style="${ctx.look.style}">${body}${wm}</section>`;
         const f = Number(fit[p.n]);
@@ -1553,7 +1646,7 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
   function documentTitle(state) {
     const s = (state && state.subject) || {};
     const lang = I().norm((state && state.meta && state.meta.reportLang) || 'en');
-    return `${(RI()[lang] || RI().en).reportTitle} · ${s.address || ''}${s.floorDoor ? ', ' + s.floorDoor : ''} · ${s.municipality || ''}`;
+    return titleOf(RI()[lang] || RI().en, s);
   }
 
   // Standalone, script-free HTML document (A4 pages) for download / archiving / printing.
@@ -1620,11 +1713,11 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
     return `<div class="cover-shade"${strip}></div>`;
   }
 
-  // On the screen: a page as wide as on paper or, on a smaller screen, the same page drawn smaller, with the same lines (app.css does the
-  // same in the preview). tan(atan2(…)) is how a style divides two lengths; the width is registered so that it is one in every browser.
+  // On the screen: a page as wide as on paper or, on a smaller screen, the same page drawn smaller, with the same lines (report.css).
+  // tan(atan2(…)) is how a style divides two lengths; the width is registered so that it is one in every browser.
   const SCREEN_CSS = '@property --w{syntax:"<length>";inherits:true;initial-value:794px}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;background:#E9EDF0}' +
-    '@media screen{body{padding:10mm 0}}@media screen and (max-width:820px){body{padding:3mm 0}.report{--w:calc(100vw - 6mm);--zoom:tan(atan2(var(--w),210mm));width:var(--w);margin:0 auto}' +
-    '.report .page{transform:scale(var(--zoom));transform-origin:0 0;margin:0 calc(210mm*(var(--zoom) - 1)) calc(297mm*(var(--zoom) - 1) + 3mm) 0}}@media print{body{background:#fff;padding:0}}';
+    '@media screen{body{padding:10mm 0}}@media screen and (max-width:820px){body{padding:3mm 0}.report{--w:calc(100vw - 6mm);--zoom:tan(atan2(var(--w),210mm))}}' +
+    '@media print{body{background:#fff;padding:0}}';
   function documentHtml(pagesHtml, cssText, title, lang, opts) {
     return `<!doctype html>\n<html lang="${esc(lang || 'es')}"><head><meta charset="utf-8">` +
       '<meta name="viewport" content="width=device-width, initial-scale=1">' +

@@ -494,7 +494,7 @@
     const el = step === 'style' ? stylePage() : a === 'cover' ? $('#report .page--cover') : a ? $('#sec-' + a) : null;
     const page = el && el.closest('.page');
     if (!page) return;
-    showPage(page);
+    showPage(page, el);
     page.classList.add('hl');
     setTimeout(() => page.classList.remove('hl'), 1200);
   }
@@ -1748,14 +1748,16 @@
   }
 
   // The levels of all the comparables; the head of a column, or a touch on it, chooses the comparable.
+  // The factors of this kind of property, each with its place in the list: a floor and a lift mean nothing for a plot.
+  const factorsHere = () => state.factors.map((f, j) => [f, j]).filter(([f]) => res.relevant.includes(f.id));
   function matrixHtml() {
     const cols = state.comparables.map((c, i) => ({ c, r: res.comps[i], i }));
     const cell = (x, html, tag) => `<${tag || 'td'} class="${x.c.id === selComp ? 'sel' : ''}" data-action="omog-sel" data-id="${esc(x.c.id)}">${html}</${tag || 'td'}>`;
     const head = cols.map((x) => cell(x, `<button type="button" data-action="omog-sel" data-key="head" data-id="${esc(x.c.id)}" aria-pressed="${x.c.id === selComp}">${esc(x.c.id)}</button>${x.r.include ? '' : '*'}`, 'th')).join('');
-    const rows = state.factors.map((f) => `<tr><th scope="row">${esc(factorLabel(f))}</th>${cols.map((x) => {
+    const rows = factorsHere().map(([f]) => `<tr><th scope="row">${esc(factorLabel(f))}</th>${cols.map((x) => {
       const fr = x.r.factors.find((y) => y.id === f.id) || { level: 0 };
       const l = MCA.LEVELS.find((y) => y.v === fr.level) || {};
-      return cell(x, `<span class="lv lv${fr.level}" title="${esc(L3(l))}">${l.short || ''}</span>`);
+      return cell(x, `<span class="lv lv${fr.level}" title="${esc(fr.known ? L3(l) : t('lvNone'))}">${fr.known ? l.short || '' : '·'}</span>`);
     }).join('')}</tr>`).join('');
     const foot = (label, fn) => `<tr><th scope="row">${esc(label)}</th>${cols.map((x) => cell(x, fn(x))).join('')}</tr>`;
     return `<table class="mx"><thead><tr><th scope="col">${esc(t('factor'))}</th>${head}</tr></thead><tbody>${rows}</tbody><tfoot>
@@ -1777,17 +1779,20 @@
   }
   // The levels as they are now: a person, the data or the other device may have moved them.
   function levelsLive() {
-    const c = state.comparables.find((x) => x.id === selComp);
+    const i = state.comparables.findIndex((x) => x.id === selComp);
+    const c = state.comparables[i];
     if (c) $$('.rate').forEach((row) => {
       const f = row.dataset.f;
+      const none = !((res.comps[i] || { factors: [] }).factors.find((x) => x.id === f) || {}).known;
       const lv = (c.ratings || {})[f] || 0;
       const auto = !!(c.follow && c.follow[f]);
       const n = (c.ratingNotes || {})[f];
       const noted = !!String(n && typeof n === 'object' ? Object.values(n).join('') : n || '').trim();
       const on = $(`input[value="${lv}"]`, row);
       if (on && !on.checked) on.checked = true;
-      $('.rate-w b', row).textContent = L3(MCA.LEVELS.find((l) => l.v === lv));
-      $('.rate-w small', row).textContent = f === 'loc' ? t('lvYours') : !c.follow ? '' : t(auto ? 'lvData' : 'lvMine');
+      row.classList.toggle('none', none);
+      $('.rate-w b', row).textContent = none ? t('lvNone') : L3(MCA.LEVELS.find((l) => l.v === lv));
+      $('.rate-w small', row).textContent = none ? t('lvNoneHow') : f === 'loc' ? t('lvYours') : !c.follow ? '' : t(auto ? 'lvData' : 'lvMine');
       $('[data-action="level-auto"]', row).hidden = f === 'loc' || auto || noted;
       const note = $('.rnote', row);
       note.hidden = !lv && !noted && document.activeElement !== note;
@@ -1807,13 +1812,13 @@
     const c = state.comparables[i];
     const uniform = uniformScale();
     const pills = state.comparables.map((x, j) => `<button type="button" class="${x.id === selComp ? 'active' : ''}${res.comps[j].include ? '' : ' ref'}" data-action="omog-sel" data-key="pill" data-id="${esc(x.id)}" aria-pressed="${x.id === selComp}">${esc(x.id)}</button>`).join('');
-    const deltas = state.factors.map((f, j) => `<li class="dl"><div class="fl">${esc(factorLabel(f))}<small data-live="dl" data-i="${j}"></small></div>
+    const deltas = factorsHere().map(([f, j]) => `<li class="dl"><div class="fl">${esc(factorLabel(f))}<small data-live="dl" data-i="${j}"></small></div>
       <div class="fld bare"><span class="unit"><input data-bind="factors.${j}.delta" aria-label="${esc(`${factorLabel(f)} · ${t('deltaLevel')}`)}" data-kind="pct" inputmode="decimal" value="${esc(fmtIn(Math.round(f.delta * 10000) / 100))}"${uniform ? ' disabled' : ''}><em>%</em></span></div>
       <div class="fld bare"><input data-bind="factors.${j}.source" aria-label="${esc(`${factorLabel(f)} · ${t('deltaSource')}`)}" data-kind="text" value="${esc(f.source || '')}" placeholder="${esc(t('deltaSource'))}"></div></li>`).join('');
-    return card(t('matrixT'), `<div id="mx-wrap" class="tscroll">${matrixHtml()}</div><p class="hint mt">${esc(t('matrixNote'))}</p>
+    return card(t('matrixT'), `<div id="mx-wrap" class="tscroll">${matrixHtml()}</div><p class="hint mt">${esc(t('matrixNote'))}${res.informed != null && res.informed < res.relevant.length ? `. ${esc(t('lvDot'))}` : ''}</p>
         <div class="row-actions">${btn('suggest-all', `${ic('again')}${esc(t('suggestAll'))}`)}</div><p class="hint">${esc(t('suggestHint'))}</p>`) +
       `<section class="card rates"><h3>${esc(t('compT')(c.id))}<span class="grow"></span><span class="sub" data-live="omog-res"></span></h3>
-        <div class="comp-pills" role="group" aria-label="${esc(t('sampleT'))}">${pills}</div><p class="hint"><b>${esc([c.address, c.zone].filter(Boolean).join(' · ') || '—')}</b> — ${t('rateHint')}</p>${state.factors.map((f) => levelRow(f, i)).join('')}</section>` +
+        <div class="comp-pills" role="group" aria-label="${esc(t('sampleT'))}">${pills}</div><p class="hint"><b>${esc([c.address, c.zone].filter(Boolean).join(' · ') || '—')}</b> — ${t('rateHint')}</p>${factorsHere().map(([f]) => levelRow(f, i)).join('')}</section>` +
       fold('weights', t('deltasT'), uniform ? t('scaleU') : t('scaleW'), `${fSel('settings.scalePreset', t('scale'), [['weighted', t('scaleW')], ['uniform10', t('scaleU')]])}
         <p class="hint mt">${esc(t('deltaLevel'))}${uniform ? ` · ${esc(t('deltasOff'))}` : ''}</p><ul class="dls">${deltas}</ul>`);
   }
@@ -2481,17 +2486,20 @@
     freshPages();
     requestAnimationFrame(() => { applyZoom(true); if (pvStep !== step) syncPreview(); });
   }
-  // A page of the report at the top of the panel.
-  function showPage(page) {
+  // A page of the report at the top of the panel; or a title of it, when its chapter begins further down than the panel shows.
+  function showPage(page, title) {
     if (!page) return;
     const sc = $('#pv-scroll');
-    sc.scrollTop += page.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
+    const from = page.getBoundingClientRect().top;
+    const low = title && title !== page.querySelector('.sec-head') && title.getBoundingClientRect().bottom - from > sc.clientHeight / 2;
+    sc.scrollTop += (low ? title.getBoundingClientRect().top : from) - sc.getBoundingClientRect().top - 12;
   }
   // The chapter that a page belongs to: its own title, or the last one before it.
   function chapterOf(n) {
     const all = $$('#report .page');
-    for (let i = all.findIndex((p) => p.dataset.page === String(n)); i >= 0; i--) {
-      const h = all[i].querySelector('.sec-title');
+    const own = all.findIndex((p) => p.dataset.page === String(n));
+    for (let i = own; i >= 0; i--) {
+      const h = [...all[i].querySelectorAll('.sec-title')].at(i === own ? 0 : -1);
       if (h) return h.firstChild.textContent.trim();
     }
     return '';
@@ -2502,11 +2510,13 @@
     pvStale = false;
     const sc = $('#pv-scroll');
     const top = sc.scrollTop;
+    const place = placeOfPages();
     $('#css-brand').textContent = Report.brandCss(state);
     $('#report').innerHTML = Report.render(state, res);
     $('#report').setAttribute('lang', RL());
     applyZoom();
     sc.scrollTop = top;
+    backTo(place);
     const pages = $$('#report .page').length;
     $('#pv-info').innerHTML = `<b>${esc(t('pages')(pages))}</b> <span>· ${esc(state.photos.length ? t('photosN')(state.photos.length) : t('noPhotos'))}</span>`;
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fitAndCheck);
@@ -2533,11 +2543,12 @@
   // height: while nobody sees them (panel closed, another tab, another screen) the pages are laid out off the screen (app.css).
   function atFullSize(fn) {
     freshPages();
+    const place = placeOfPages();
     const rep = $('#report');
     rep.classList.remove('spread');
     rep.style.setProperty('--zoom', 1);
     document.body.classList.toggle('measuring', !pvSeen());
-    try { return fn(); } finally { document.body.classList.remove('measuring'); applyZoom(); }
+    try { return fn(); } finally { document.body.classList.remove('measuring'); applyZoom(); backTo(place); }
   }
   // The pages as they are now, with their fonts: before they are exported or printed.
   async function pagesReady() {
@@ -2736,18 +2747,27 @@
     pop.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 240)) + 'px';
     pop.style.maxHeight = `max(200px, ${window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16}px - var(--safe-b))`;
   }
-  // The page at the top of the panel, and which part of it is above the edge.
+  // The page at the top of the panel, and which part of it is above the edge: the place where a person is reading.
   function placeOfPages() {
+    if (!pvSeen()) return null;
     const at = $('#pv-scroll').getBoundingClientRect().top + 12;
     const page = $$('#report .page').find((p) => p.getBoundingClientRect().bottom > at);
     const r = page && page.getBoundingClientRect();
-    return r && r.height ? { page, part: (at - r.top) / r.height } : null;
+    return r && r.height ? { n: page.dataset.page, part: (at - r.top) / r.height } : null;
+  }
+  // The same place, after the pages have been drawn again or have another size.
+  function backTo(place) {
+    const page = place && $(`#report .page[data-page="${place.n}"]`);
+    if (!page) return;
+    const sc = $('#pv-scroll');
+    const r = page.getBoundingClientRect();
+    sc.scrollTop += r.top + place.part * r.height - sc.getBoundingClientRect().top - 12;
   }
   // keep: the panel or the zoom has changed, the page that is being read stays where it is.
   function applyZoom(keep) {
     const sc = $('#pv-scroll');
     const rep = $('#report');
-    const place = keep && pvSeen() ? placeOfPages() : null;
+    const place = keep ? placeOfPages() : null;
     const avail = sc.clientWidth - (window.innerWidth < 700 ? 16 : 44);
     const spread = zoom === 'fit' && avail >= 2 * 794 * 0.78 + 28;
     rep.classList.toggle('spread', spread);
@@ -2756,7 +2776,7 @@
     // Whole page: an A4 page (794 × 1123 px at 100 %) fits both the width and the height of the panel.
     else if (zoom === 'page') z = Math.max(0.25, Math.min(1.25, avail / 794, (sc.clientHeight - 36) / 1123));
     rep.style.setProperty('--zoom', z);
-    if (place) { const r = place.page.getBoundingClientRect(); sc.scrollTop += r.top + place.part * r.height - sc.getBoundingClientRect().top - 12; }
+    backTo(place);
     const pct = `${Math.round(z * 100)}%`;
     $('#zoom-label').textContent = pct;
     $('#zoom-label').setAttribute('aria-label', `${pct} · ${t('pvFitW')}`);
@@ -3019,7 +3039,7 @@
       case 'zoom-page': zoom = 'page'; savePv(); return applyZoom(true);
       case 'pv-follow': pvFollow = !pvFollow; savePv(); paintPvTools(); if (pvFollow) syncPreview(); return;
       case 'pv-chapters': return openPop('chapters', b);
-      case 'pv-goto': { const sec = document.getElementById(b.dataset.key); return showPage(sec && sec.closest('.page')); }
+      case 'pv-goto': { const sec = document.getElementById(b.dataset.key); return showPage(sec && sec.closest('.page'), sec); }
       case 'pv-fit': return openPop('fit', b);
       case 'pv-ovf': case 'pv-page': return showPage($(`#report .page[data-page="${b.dataset.key}"]`));
       case 'map-size': {

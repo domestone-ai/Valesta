@@ -171,7 +171,7 @@
         parameters: { type: 'object', properties: { rooms: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, m2: { type: 'number' } }, required: ['name', 'm2'] } } }, required: ['rooms'] } },
       { name: 'set_report_text', description: 'Override one report text in the report language. Keys: ' + TEXT_KEYS.join(', ') + '. Lists (pros, cons, scope, environment, hypotheses, declaration) take one item per line. An empty text restores the automatic text.',
         parameters: { type: 'object', properties: { key: { type: 'string', enum: TEXT_KEYS }, text: { type: 'string' } }, required: ['key', 'text'] } },
-      { name: 'compute_valuation', description: 'Recalculate and return the market value, range, unit value, statistics, warnings and a quick robustness check.',
+      { name: 'compute_valuation', description: 'Recalculate and return the market value, range, unit value, statistics, warnings and a quick robustness check. quality (alta, media, baja) depends on the number of comparables, on their dispersion and on factors_compared: look for the missing data of the comparables in their listings (floor, lift, year built, condition, rooms, annexes…), never invent them.',
         parameters: { type: 'object', properties: {} } },
       { name: 'review_valuation', description: 'Run the deterministic quality review (score 0–100 and the issues to fix, with the editor tab where each is fixed).',
         parameters: { type: 'object', properties: {} } },
@@ -187,12 +187,18 @@
   }
 
   // ---------- summaries ----------
+  function missingFactors(res) {
+    const used = res.comps.filter((c) => c.include);
+    return res.relevant.filter((id) => used.filter((c) => c.factors.some((f) => f.id === id && f.known)).length * 2 < used.length);
+  }
   function resultSummary(state, res) {
     const st = res.stats;
     return {
       value: res.total, value_raw: round(res.totalRaw, 0), unit_value_eur_m2: round(res.unitValue, 0), reference_area_m2: res.refArea,
       range: { low: res.rangeLow, high: res.rangeHigh, confidence: st.ciLevel }, listing_price: res.listingPrice, annex_value: res.annexValue,
       estimator: res.estimator, quality: res.quality,
+      // The factors for which the property and the comparables give the data; missing: the ones that most comparables do not tell.
+      factors_compared: res.informed == null ? null : { on_average: round(res.informed, 1), of: res.relevant.length, missing: missingFactors(res) },
       stats: { n: st.n, mean: round(st.mean, 0), median: round(st.median, 0), weighted: round(st.weighted, 0), std: round(st.std, 0), cv: round(st.cv, 4), min: round(st.min, 0), max: round(st.max, 0) },
       warnings: res.warnings.map((w) => w.en || w.it),
     };

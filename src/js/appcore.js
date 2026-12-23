@@ -71,7 +71,7 @@
   // or writes the reason for it: from then on it is theirs. A comparable names in "follow" the factors whose level follows.
   // The location ('loc') is always of the valuer. A comparable without "follow" (earlier versions) keeps the levels it has.
   const FOLLOWING = () => MCA().FACTORS.map((f) => f.id).filter((id) => id !== 'loc');
-  const noted = (c, f) => { const n = (c.ratingNotes || {})[f]; return !!(n && (typeof n === 'object' ? Object.values(n).join('') : String(n)).trim()); };
+  const noted = (c, f) => MCA().noted(c, f);
   const suggested = (state, c) => MCA().suggestRatings(state.subject || {}, c, state.settings || {});
   // Works out the levels of the comparables (all, or one id), which follow the data from now on. Those with a note stay.
   function applySuggestions(state, compId) {

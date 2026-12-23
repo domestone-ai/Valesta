@@ -101,7 +101,7 @@ test('phone: the bar of the browser has the colour of the header, light and dark
   const [light, header] = await colours();
   assert.equal(light, header);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await settled(page);
+  for (let i = 0; i < 60 && (await colours())[0] === light; i++) await page.waitForTimeout(50); // the browser tells the page a little later
   const [dark, header2] = await colours();
   assert.equal(dark, header2);
   assert.notEqual(dark, light);

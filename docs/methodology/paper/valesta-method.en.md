@@ -206,8 +206,11 @@ tail as the TRIMMEAN spreadsheet function does [MS-TRIMMEAN]. The technical repo
 ### 3.7 Dispersion and the confidence interval of the estimate
 
 The dispersion of the homogenised prices is measured by the sample standard deviation s and the coefficient of
-variation CV = s / x̄. The reliability class is high when CV ≤ 10% and n ≥ 6, medium when CV ≤ 15%, and low otherwise;
-these thresholds are conventions, the sample of six being the minimum of the Spanish order (art. 21.1.c) [ES-ECO805].
+variation CV = s / x̄. The reliability class is high when CV ≤ 10%, n ≥ 6 and at least half of the factors were compared
+on average, medium when CV ≤ 15%, and low otherwise; these thresholds are conventions, the sample of six being the
+minimum of the Spanish order (art. 21.1.c) [ES-ECO805]. The third condition exists because a sample also looks
+consistent when nobody stated the differences between the units. A factor is compared when both units state what it
+looks at, or when the valuer rated it. The number of compared factors changes the class only, never the value.
 
 For the weighted estimator, unequal weights reduce the information of the sample. Valesta uses the effective sample
 size of Kish [KISH-1965] (content to be verified) and the weighted variance with the correction for reliability

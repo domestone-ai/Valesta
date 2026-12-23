@@ -65,6 +65,7 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 | | `report_i18n.js`, `lang/report.<code>.js` | Report texts: English, Spanish and Italian, and one pack for each other language |
 | | `ui_i18n.js`, `lang-ui/ui.<code>.js` | Interface texts, in the same structure |
 | Report | `report.js`, `charts.js` | The A4 pages and the static SVG charts |
+| | `sheet.js` | The height of a piece of the report without a browser: short chapters share a page |
 | Maps and places | `maps.js`, `mapview.js`, `geo.js`, `geocode.js` | Base map services, the interactive map, coordinate systems and address search |
 | Interface | `editor.js` | Screens, steps, forms, live preview, export and the `window.Valesta` API |
 | | `layout.js`, `theme.js`, `motion.js` | Workspace modes, light and dark theme, sliding indicators |
@@ -89,6 +90,7 @@ flowchart TB
   report --> engine
   report --> method[method.js]
   report --> charts[charts.js]
+  report --> sheet[sheet.js]
   report --> texts[report_i18n.js<br/>+ lang packs]
   method --> engine
   review --> engine

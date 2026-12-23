@@ -133,7 +133,8 @@
   const label = (topic, lang) => pick((CATALOG.find((c) => c.topic === topic) || {}).label, lang);
   // Text block for the report; null when no check has a status yet (the report then stays as before).
   // X: texts of a report language pack ({ title, verifiedTitle, adviceTitle, deep, labels, advice, docJoin }), when present.
-  function reportBlock(state, lang, docs, X) {
+  // day: writes a date in words.
+  function reportBlock(state, lang, docs, X, day) {
     const list = applicable(categoryOfCode(state && state.subject && state.subject.propertyType && state.subject.propertyType.code));
     if (!list.some((c) => STATUSES.includes(statusOf(state, c.topic)))) return null;
     const verified = [];
@@ -143,7 +144,7 @@
       const st = r.status || 'not_verified';
       if (st === 'not_applicable') return;
       if (st === 'verified') {
-        verified.push({ topic: c.topic, text: [(X && X.labels && X.labels[c.topic]) || pick(c.label, lang), [r.source, r.date].filter(Boolean).join(', ')].filter(Boolean).join(' — ') });
+        verified.push({ topic: c.topic, text: [(X && X.labels && X.labels[c.topic]) || pick(c.label, lang), [r.source, r.date && day ? day(r.date) : r.date].filter(Boolean).join(', ')].filter(Boolean).join(' — ') });
         return;
       }
       const join = (X && X.docJoin && X.docJoin[c.join || 'paren']) || pick(DOC_JOIN[c.join || 'paren'], lang);

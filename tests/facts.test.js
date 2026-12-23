@@ -79,7 +79,7 @@ test('with all the data: the building, the property, its condition and the marke
   const st = make('it', FULL, VISIT);
   st.market = { source: 'Osservatorio', sourceUrl: '', month: 'novembre 2026', cityAvg: 2150, yoy: 0.031, qoq: null, series: [], districts: [], references: [], zoneNote: '', commentary: '' };
   const it = texts(st);
-  assert.equal(it.building, 'Edificio residenziale plurifamiliare costruito nel 1978, facciata intonacata. È dotato di ascensore e citofono. Il condominio conta 12 unità. Spese condominiali: 75 €/mese.');
+  assert.equal(it.building, 'Edificio condominiale costruito nel 1978, facciata intonacata. È dotato di ascensore e citofono. Il condominio conta 12 unità. Spese condominiali: 75 €/mese.');
   assert.equal(it.dwelling, 'Abitazione situata al 2º piano, con orientamento sud-ovest. Dispone di 2 camere e 1 bagno. È distribuita in: soggiorno (28,00 m²), cucina (12,50 m²) e bagno (6,00 m²). Spazi esterni: 8,00 m² di balconi e terrazze.\n\nLa superficie utile interna misurata durante il sopralluogo è di **46,50 m²**, che sale a 54,50 m² includendo gli spazi esterni.');
   assert.equal(it.condition, 'Riscontrato durante il sopralluogo: **ottimo stato**, senza patologie apparenti. Impianti: aria condizionata e riscaldamento. Le finiture sono quelle tipiche dell’epoca di costruzione dell’edificio (1978), correttamente mantenute.');
   assert.match(it.market, /^Il prezzo medio di offerta a Modena si attesta su \*\*2\.150 €\/m²\*\* a novembre 2026, con una variazione del \+3,1% su base annua\.\n\n/);
@@ -89,13 +89,13 @@ test('with all the data: the building, the property, its condition and the marke
 
 test('with few data: only what is known', () => {
   const it = texts(make('it', { yearBuilt: 1978 }, {}));
-  assert.equal(it.building, 'Edificio residenziale plurifamiliare costruito nel 1978.');
+  assert.equal(it.building, 'Edificio condominiale costruito nel 1978.');
   assert.equal(it.dwelling, '');
   assert.equal(it.condition, '');
   assert.equal(texts(make('it', { condition: 'buen_estado' }, {})).condition, 'Conservazione: **buono stato**.');
   assert.ok(!it.market.includes('prezzo medio'));
-  assert.equal(texts(make('it', { communityFee: 75 }, {})).building, 'Edificio residenziale plurifamiliare. Spese condominiali: 75 €/mese.');
-  assert.equal(texts(make('it', { elevator: false }, {})).building, 'Edificio residenziale plurifamiliare. Non è dotato di ascensore.', 'no lift, when somebody said it');
+  assert.equal(texts(make('it', { communityFee: 75 }, {})).building, 'Edificio condominiale. Spese condominiali: 75 €/mese.');
+  assert.equal(texts(make('it', { elevator: false }, {})).building, 'Edificio condominiale. Non è dotato di ascensore.', 'no lift, when somebody said it');
   assert.equal(texts(make('it', { condition: 'a_reformar' }, VISIT)).condition, 'Riscontrato durante il sopralluogo: **da ristrutturare**.', 'to refurbish: no praise of the finishes');
   assert.equal(texts(make('it', { yearBuilt: 1990, elevator: false }, {}, 'RES.VILLA')).building, 'Edificio costruito nel 1990.', 'a villa is not a block of flats');
   assert.equal(texts(make('it', {}, {}, 'OFF.OFFICE_UNIT')).building, '');
@@ -197,9 +197,9 @@ test('the lift of a comparable is unknown until somebody says it', () => {
   const st = make('it', { floor: 2, elevator: true }, {});
   assert.deepEqual(st.comparables.map((c) => c.elevator), [null, null, null]);
   const lift = (s) => [...report(s).matchAll(new RegExp(`<dt>${RI.it.card.lift}</dt><dd>([^<]*)</dd>`, 'g'))].map((x) => x[1]);
-  assert.deepEqual(lift(st), ['—', '—', '—']);
+  assert.deepEqual(lift(st), [], 'a card has no row for what no listing says');
   st.comparables[0].elevator = false;
-  assert.equal(lift(st)[0], RI.it.no);
+  assert.deepEqual(lift(st), [RI.it.no, '—', '—']);
 });
 
 test('a new valuation claims no visit, no lift and no view of the street', () => {
@@ -360,7 +360,7 @@ test('one bedroom is one bedroom', () => {
   assert.deepEqual(mini('ru', { bedrooms: 1, bathrooms: 1 }), ['1 спальня', '1 санузел']);
 });
 
-test('what a listing does not say is unknown: a dash in the report, no difference in the value', () => {
+test('what a listing does not say is unknown: a dash in the report beside what another one says, no difference in the value', () => {
   const st = make('it', Object.assign({}, FULL, { terraceM2: 20 }), VISIT);
   AppCore.applySuggestions(st);
   for (const c of st.comparables) {
@@ -369,12 +369,12 @@ test('what a listing does not say is unknown: a dash in the report, no differenc
   }
   const T = RI.it.card;
   const of = (label) => [...report(st).matchAll(new RegExp(`<dt>${label.replace(/[/]/g, '\\/')}</dt><dd>([^<]*)</dd>`, 'g'))].map((x) => x[1]);
-  assert.deepEqual([of(T.ps)[0], of(T.pg)[0], of(T.outdoor)[0], of(T.state)[0]], ['—', '—', '—', '—']);
+  assert.deepEqual([T.ps, T.pg, T.outdoor, T.state].map(of), [[], [], [], []], 'no listing says it: no row');
   Object.assign(st.comparables[0], { ac: true, heating: true, parking: true, storage: false, terraceM2: 6 });
   AppCore.applySuggestions(st);
   assert.equal(st.comparables[0].ratings.clim, 0, 'both have them');
   assert.equal(st.comparables[0].ratings.terr, 1, 'the comparable states its balcony');
-  assert.equal(of(T.ps)[0], `${RI.it.yes} / ${RI.it.no}`);
+  assert.deepEqual(of(T.ps), [`${RI.it.yes} / ${RI.it.no}`, '—', '—']);
 });
 
 test('the card of a comparable: no loose dots and no dash for a distance nobody knows', () => {
@@ -382,8 +382,8 @@ test('the card of a comparable: no loose dots and no dash for a distance nobody 
   Object.assign(st.comparables[0], { url: 'https://example.com/annuncio/1', sourceName: '', zone: '' });
   Object.assign(st.comparables[1], { url: 'https://example.com/annuncio/2', sourceName: 'Agenzia Blu', zone: 'Centro' });
   const cards = report(st).split('<article class="comp-card').slice(1);
-  const foot = cards.map((c) => /<footer>([^<]*)<\/footer>/.exec(c)[1]);
-  assert.deepEqual(foot.slice(0, 2), ['example.com/annuncio/1', 'Agenzia Blu · example.com/annuncio/2']);
+  const foot = cards.map((c) => (/<footer>([^<]*)<\/footer>/.exec(c) || [])[1]);
+  assert.deepEqual(foot, ['example.com/annuncio/1', 'Agenzia Blu · example.com/annuncio/2', undefined], 'no foot without a source');
   const under = cards.map((c) => /<div class="cc-t"><strong>[^<]*<\/strong><span>([^<]*)<\/span>/.exec(c)[1]);
   assert.deepEqual(under.slice(0, 2), ['', 'Centro']);
 });
@@ -460,13 +460,13 @@ test('without coordinates the comparables have no column of distances and no wor
     const note = (html) => /<\/table>\s*<p class="note">([^<]*)<\/p>/.exec(html)[1];
     const none = page(st);
     assert.ok(!none.includes(`>${T.th.dist}<`), lang);
-    assert.deepEqual([...new Set(cells(none))], [10], lang);
+    assert.deepEqual([...new Set(cells(none))], [5], lang);
     assert.match(note(none), /[^;；\s][.。]$/, lang);
     Object.assign(st.subject, { lat: 44.647, lon: 10.925 });
     st.comparables.forEach((c, i) => Object.assign(c, { lat: 44.65 + i / 1000, lon: 10.93 }));
     const far = page(st);
     assert.ok(far.includes(`>${T.th.dist}<`), lang);
-    assert.deepEqual([...new Set(cells(far))], [11], lang);
+    assert.deepEqual([...new Set(cells(far))], [6], lang);
     assert.ok(note(far).length > note(none).length + 15 && note(far).startsWith(note(none).slice(0, -1)), `${lang}: ${note(none)} | ${note(far)}`);
   }
 });

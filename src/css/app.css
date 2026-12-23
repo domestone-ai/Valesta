@@ -413,7 +413,7 @@ table.contrib th { white-space: normal; vertical-align: bottom; } table.contrib 
 .hm-b .link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .hm-b .link svg.i { width: 16px; height: 16px; }
 .hm-pic { position: relative; height: 476px; }
-.hm-rep { position: absolute; inset: 0; animation: ui-fade .5s var(--ui-ease-out); }
+.hm-rep { position: absolute; inset: 0; width: auto; margin: 0; animation: ui-fade .5s var(--ui-ease-out); }
 /* transform, not zoom: with zoom Safari draws the small texts larger than the page has them. */
 .hm-pg { position: absolute; transform: scale(.36); }
 .hm-pg .page { margin: 0; box-shadow: 0 2px 8px rgba(52, 38, 24, .16), 0 30px 90px rgba(52, 38, 24, .26); }
@@ -716,6 +716,7 @@ details.q-ok { margin-top: 8px; }
 .rate-w b, .rate-w small { display: block; }
 .rate-w b { font-size: 13px; font-weight: 600; }
 .rate-w small { font-size: 12px; color: var(--ui-muted); }
+.rate.none .rate-w b { font-weight: 500; color: var(--ui-muted); }
 .rate-w .btn-icon { flex: none; border-color: transparent; background: none; color: var(--ui-accent); }
 .rate-w .btn-icon:hover { background: var(--ui-accent-50); }
 .rate-w svg.i { width: 16px; height: 16px; }
@@ -943,13 +944,10 @@ details.q-ok { margin-top: 8px; }
 #pv-fit { flex: none; gap: 5px; color: var(--ui-green); font-variant-numeric: tabular-nums; }
 #pv-fit svg.i { width: 16px; height: 16px; }
 .pv-scroll { flex: 1; overflow: auto; padding: 18px 0 calc(40px + var(--safe-b)); -webkit-overflow-scrolling: touch; }
-.pv-scroll .report { margin: 0 auto; width: max-content; }
 .report { font-size: 13px; line-height: normal; }
-/* Only the drawing of a page gets smaller, so that it has the lines of the paper at every size (with zoom they break in other places,
-   and WebKit draws no text smaller than 9 px). The margins take back the room that the drawing leaves. */
-.report.zoomed .page { transform: scale(var(--zoom, 1)); transform-origin: 0 0; margin: 0 calc(210mm * (var(--zoom, 1) - 1)) calc(297mm * (var(--zoom, 1) - 1) + 22px * var(--zoom, 1)) 0; box-shadow: var(--ui-page-shadow); transition: box-shadow var(--ui-dur-3) var(--ui-ease-out); }
-.report.spread { display: grid; grid-template-columns: repeat(2, calc(210mm * var(--zoom, 1))); gap: calc(26px * var(--zoom, 1)); align-items: start; }
-.report.spread .page { margin-bottom: calc(297mm * (var(--zoom, 1) - 1)); }
+.report.zoomed { --gap: 22px; }
+.report.zoomed .page { box-shadow: var(--ui-page-shadow); transition: box-shadow var(--ui-dur-3) var(--ui-ease-out); }
+.report.spread { --gap: 26px; display: grid; grid-template-columns: repeat(2, calc(210mm * var(--zoom, 1))); column-gap: calc(26px * var(--zoom, 1)); align-items: start; }
 .report.spread .page--cover { grid-column: 2; }
 .page.overflow { box-shadow: 0 0 0 3px var(--ui-danger) !important; }
 .page.hl { box-shadow: 0 0 0 3px var(--ui-focus), var(--ui-page-shadow) !important; }
@@ -1874,7 +1872,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
   .pane-preview, .pv-scroll { display: block !important; visibility: visible !important; position: static !important; overflow: visible !important; padding: 0 !important; background: #fff !important; height: auto !important; }
   .pane-ai, .pane-issues { display: none !important; }
   .report, .report.zoomed, .report.spread { width: auto !important; margin: 0 !important; display: block !important; }
-  .report.zoomed .page { transform: none !important; margin: 0 !important; box-shadow: none !important; }
+  .report.zoomed .page { margin: 0 !important; transform: none !important; box-shadow: none !important; }
   .page.overflow, .page.hl { box-shadow: none !important; }
 }
 

@@ -67,7 +67,7 @@ const hide = async (p) => { if (await tablet(p)) await show(p, () => document.ac
 test('touch: one writes with the keyboard of iOS, also with the device on its side', { skip }, async (t) => {
   const p = await app(t);
   await step(p, 'features');
-  const whole = await show(p, () => innerHeight);
+  const [wide, whole] = await show(p, () => [innerWidth, innerHeight]);
   await touch.tap(p.page, '[data-bind="subject.notes"]');
   await inSight(p, 'above the keyboard');
   await touch.type('Vista mare');
@@ -84,7 +84,7 @@ test('touch: one writes with the keyboard of iOS, also with the device on its si
   await inSight(p, 'on its side');
   await p.page.screenshot('62-side-keyboard');
   await touch.turn('');
-  await soon(() => show(p, () => innerHeight > innerWidth), 'upright again');
+  await soon(() => show(p, (w) => innerWidth === w, wide), 'upright again'); // on an iPad what the keyboard leaves is wider than high
 });
 
 test('touch: a touch in an amount chooses it whole, and what is written takes its place', { skip }, async (t) => {
@@ -332,7 +332,8 @@ test('touch: the key that hides the keyboard of an iPad gives the page its room 
   await touch.press(HIDE, { type: 'button' });
   await pause(1500);
   await p.page.screenshot('77-key');
-  const now = await show(p, () => ({ height: innerHeight, on: document.activeElement.tagName }));
-  t.diagnostic(JSON.stringify([whole, now, (await p.look()).keyboard]));
-  assert.deepEqual(now, { height: whole, on: 'BODY' });
+  // iPadOS may leave the field chosen: what counts is that nothing of the page is under the keyboard or stays empty.
+  const now = await show(p, () => ({ height: innerHeight, below: Math.round(innerHeight - document.querySelector('.step-nav').getBoundingClientRect().bottom) }));
+  t.diagnostic(JSON.stringify([whole, now, await show(p, () => document.activeElement.tagName), (await p.look()).keyboard]));
+  assert.deepEqual(now, { height: whole, below: 0 });
 });

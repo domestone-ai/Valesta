@@ -19,7 +19,7 @@
 // rare is closed, and the next step is at hand. Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { PHONE, first, is, state, soon, put, overflow } = require('./page-kit.js');
+const { PHONE, first, is, state, soon, put, next, overflow, property, comparables } = require('./page-kit.js');
 
 const STEPS = ['identity', 'features', 'areas', 'photos', 'comps', 'marketdata', 'sources', 'adjust', 'methods', 'result', 'checks', 'content', 'style', 'deliver'];
 // The example (an invented flat in Modena), open at one step.
@@ -360,6 +360,39 @@ test('steps: a level is a touch on one of five signs; it says whether it follows
   await soon(page, () => window.__valesta.state.comparables[0].ratings.loc === 1);
   assert.ok(await loc.locator('input:checked').evaluate((x) => x === document.activeElement), 'the focus stays');
 });
+test('steps: a factor that nobody gave data for says so and is not called equal; a plot has only the factors of a plot', async (t) => {
+  const page = await example(t, 'adjust');
+  // In the example no listing tells the orientation.
+  const orient = level(page, 'orient');
+  const cell = () => page.locator('.mx tbody tr', { hasText: 'Orientamento' }).locator('td').first().innerText();
+  assert.match(await orient.innerText(), /Senza dati\s+nessun aggiustamento/);
+  assert.equal((await cell()).trim(), '·');
+  assert.match(await page.locator('#mx-wrap + .hint').innerText(), /Punto: senza dati/);
+  // A person who has seen both can say it: from then on it is a level like the others.
+  await orient.locator('input[value="1"]').check({ force: true });
+  await soon(page, () => window.__valesta.state.comparables[0].ratings.orient === 1);
+  await soon(page, () => /Migliore/.test(document.querySelector('.rate[data-f="orient"]').innerText));
+  assert.match(await orient.innerText(), /scelto da te/);
+  assert.equal((await cell()).trim(), '+');
+  // The factors of a building make no sense for a plot: neither in the table, nor in the levels, nor among the weights.
+  const shown = () => page.evaluate(() => [[...document.querySelectorAll('.rate')].map((r) => r.dataset.f), document.querySelectorAll('.mx tbody tr').length]);
+  assert.deepEqual([(await shown())[0].length, (await shown())[1]], [12, 12]);
+  await page.evaluate(() => {
+    const st = window.__valesta.state;
+    const plot = (x) => { for (const [k, v] of Object.entries(x)) if (typeof v === 'boolean' || (typeof v === 'number' && !/^(areaBuilt|price|lat|lon)$/.test(k)) || /^(condition|energyCert|orientation)$/.test(k)) x[k] = k === 'include' ? v : typeof v === 'string' ? '' : null; };
+    plot(st.subject);
+    st.subject.propertyType = { code: 'LND.AGRICULTURAL' };
+    st.comparables.forEach((c) => { plot(c); c.ratings = {}; c.ratingNotes = {}; delete c.kOverride; });
+    window.AppCore.applySuggestions(st);
+  });
+  await go(page, 'areas');
+  await put(page, 'subject.areaBuilt', 120);
+  await soon(page, () => window.__valesta.result.relevant.length === 3);
+  await go(page, 'adjust');
+  assert.deepEqual(await shown(), [['loc', 'size', 'orient'], 3]);
+  await page.locator('details[data-fold="weights"] summary').click();
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.dl input[data-kind="pct"]')].map((x) => x.dataset.bind)), ['factors.0.delta', 'factors.1.delta', 'factors.7.delta'], 'each with its own place in the list');
+});
 test('steps: the heads of the table of the levels choose the comparable; what is rare waits in a closed part', async (t) => {
   const page = await example(t, 'adjust', PHONE);
   await page.click('.mx thead button >> nth=2');
@@ -596,6 +629,65 @@ test('steps: the preview opens on the page of the step and stays there when the 
   await page.setViewportSize({ width: 1700, height: 900 });
   await page.waitForTimeout(600);
   assert.ok(Math.abs(await at()) < 30, String(await at()));
+});
+
+test('steps: the preview shows the chapter of the step also when it begins half-way down a page', async (t) => {
+  const page = await first(t, { viewport: { width: 1440, height: 900 } });
+  await page.click('.hm-hero [data-action="new"]');
+  await is(page, 'quick 1');
+  await property(page);
+  await next(page);
+  await is(page, 'quick 2');
+  await comparables(page);
+  const at = (sel) => page.evaluate((x) => Math.round(document.querySelector(x).getBoundingClientRect().top - document.querySelector('#pv-scroll').getBoundingClientRect().top), sel);
+  const near = (n) => n >= 0 && n < 60;
+  const seen = async (sel) => { const y = await at(sel); return y >= 0 && y < await page.evaluate(() => document.querySelector('#pv-scroll').clientHeight / 2); };
+  await go(page, 'adjust');
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => document.querySelector('#sec-homog').closest('.page') === document.querySelector('#sec-sample').closest('.page')), true, 'with few data the two chapters share a page');
+  assert.ok(await seen('#sec-homog'), `the title of the adjustments at ${await at('#sec-homog')}`);
+  // The same from the list of the chapters; the first chapter of a page shows the page from its top.
+  await page.click('#pv-chap');
+  await page.click('#pop [data-key="sec-sample"]');
+  assert.ok(near(await at('.page:has(#sec-sample)')), `the page of the sample at ${await at('.page:has(#sec-sample)')}`);
+  await page.click('#pv-chap');
+  await page.click('#pop [data-key="sec-homog"]');
+  assert.ok(await seen('#sec-homog'));
+  // In a low panel the title comes to the top, and it is still there when the page is drawn again.
+  await page.setViewportSize({ width: 1700, height: 560 });
+  await page.waitForTimeout(600);
+  await page.click('#pv-chap');
+  await page.click('#pop [data-key="sec-homog"]');
+  assert.ok(near(await at('#sec-homog')), `the title of the adjustments at ${await at('#sec-homog')}`);
+  const drawn = await page.evaluateHandle(() => document.querySelector('#sec-homog'));
+  await page.locator('.rate[data-f="loc"] label', { hasText: '++' }).click();
+  await soon(page, (old) => document.querySelector('#sec-homog') !== old, drawn);
+  assert.ok(near(await at('#sec-homog')), `after a change the title is at ${await at('#sec-homog')}`);
+});
+
+test('steps: the preview breaks the lines as the paper does, however small it is', async (t) => {
+  const page = await example(t, 'sources', { viewport: { width: 1440, height: 900 }, locale: 'en-GB' });
+  await soon(page, () => document.querySelectorAll('#report .page').length > 10);
+  await page.waitForTimeout(600);
+  // The sizes of the texts and of the pages, as the layout has them, when the pages are drawn at a quarter, a half and full size.
+  const at = (z) => page.evaluate((zoom) => {
+    document.querySelector('#report').style.setProperty('--zoom', zoom);
+    const pages = [...document.querySelectorAll('#report .page')];
+    return { texts: pages.map((p) => [...p.querySelectorAll('p, li, td')].reduce((n, x) => n + x.offsetHeight, 0)), cut: pages.filter((p) => { const b = p.querySelector('.pg-body'); return b && b.scrollHeight > b.clientHeight + 1; }).map((p) => p.dataset.page),
+      page: Math.round(pages[1].getBoundingClientRect().width), step: Math.round(pages[3].getBoundingClientRect().top - pages[2].getBoundingClientRect().top), wide: Math.round(document.querySelector('#report').getBoundingClientRect().width),
+      after: Math.round(document.querySelector('#pv-scroll').scrollHeight - document.querySelector('#pv-scroll').scrollTop - (pages.at(-1).getBoundingClientRect().bottom - document.querySelector('#pv-scroll').getBoundingClientRect().top)) };
+  }, z);
+  const full = await at(1);
+  assert.deepEqual(full.cut, []);
+  assert.ok(full.after >= 0 && full.after < 90, `nothing under the last page: ${full.after}`);
+  for (const z of [0.5, 0.25]) {
+    const small = await at(z);
+    assert.deepEqual(small.texts, full.texts, `the same lines at ${z}`);
+    assert.deepEqual(small.cut, [], `no page cut at ${z}`);
+    assert.ok(small.after >= 0 && small.after < 90, `nothing under the last page at ${z}: ${small.after}`);
+    // The pages take the room that they show.
+    for (const k of ['page', 'step', 'wide']) assert.ok(Math.abs(small[k] - full[k] * z) <= 2, `${k} at ${z}: ${small[k]} for ${full[k]}`);
+  }
 });
 
 // ---------- position ----------
