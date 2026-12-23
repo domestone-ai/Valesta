@@ -36,9 +36,10 @@ async function service(page, url, answer) {
   });
   return got;
 }
-// The assistant on the example, as somebody finds it. saved: what a browser already has.
+// The assistant on the example, as somebody finds it. saved: what a browser already has. Without the service worker of the web app: in
+// WebKit and in Firefox a request that passes through it goes to the true address, and not to the service played here.
 async function assistant(t, o, saved) {
-  const page = await first(t, o);
+  const page = await first(t, Object.assign({ serviceWorkers: 'block' }, o));
   if (saved) {
     await page.evaluate((x) => Object.keys(x).forEach((k) => localStorage.setItem(k, JSON.stringify(x[k]))), saved);
     await page.reload();
