@@ -357,6 +357,27 @@ for (const [name, width, height, edges] of [
 }
 
 // The languages with long words, on a small phone. VALESTA_LANGS=1: every screen in every language, before a release (some minutes).
+test('iphone: on a small screen the consent for the AI keeps its buttons in sight, and all its words can be read', { skip }, async (t) => {
+  for (const [width, height] of [[375, 667], [320, 568]]) {
+    const p = await app(t, { platform: 'ios', screen: { width, height } });
+    await room(p, [20, 0, 0, 0]);
+    await p.page.evaluate(() => {
+      localStorage.setItem('valesta-ai', JSON.stringify({ v: 2, provider: 'other', urls: { other: 'https://ai.example.org/v1' }, models: { 'ai.example.org': 'a-model' }, remember: true }));
+      localStorage.setItem('valesta-ai-keys', JSON.stringify({ 'ai.example.org': 'k' }));
+    });
+    await p.page.reload();
+    await p.page.waitForFunction(() => !!window.ValestaAI && !!window.__valesta);
+    await p.page.evaluate(() => window.ValestaAI.ask('Controlla la descrizione della casa'));
+    await p.page.waitForSelector('#ai-ask [data-ai="agree"]', { state: 'attached' });
+    await p.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+    const seen = () => p.page.evaluate(() => ['agree', 'agree-no'].map((k) => { const b = document.querySelector(`#ai-ask [data-ai="${k}"]`); const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) && b.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 2)); }));
+    assert.deepEqual(await seen(), [true, true], `${width}: at once`);
+    const end = await p.page.evaluate(() => { const box = document.querySelector('#ai-ask'); box.scrollTop = box.scrollHeight; return Math.round(box.querySelector('.row-actions').getBoundingClientRect().top - box.querySelector('p:last-of-type').getBoundingClientRect().bottom); });
+    assert.ok(end >= 0, `${width}: the last words are above the buttons (${end})`);
+    assert.deepEqual(await seen(), [true, true], `${width}: at the end of the words`);
+  }
+});
+
 test('edges: the texts of the other languages stay in their buttons on a small phone', { skip }, async (t) => {
   const p = await app(t, { platform: 'ios', screen: { width: 375, height: 667 } });
   const edges = [20, 0, 0, 0];
