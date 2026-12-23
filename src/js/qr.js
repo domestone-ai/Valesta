@@ -14,19 +14,21 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-/* QR — QR codes (ISO/IEC 18004) for the link between the computer and the phone: bytes (UTF-8), versions 1 to 10, levels L and M.
+/* QR — QR codes (ISO/IEC 18004) for the link between the computer and the phone: bytes (UTF-8), versions 1 to 10.
  * encode(text, { level }) gives { size, version, level, get(x, y) }; svg(text, { title, level }) gives the drawing, always dark on
- * white with its quiet zone. No DOM. */
+ * white with its quiet zone. standard: the tables and the fixed drawings, for the reader (qrread.js). No DOM. */
 (function (root, factory) {
   const mod = factory();
   if (typeof module === 'object' && module.exports) module.exports = mod;
   else root.QR = mod;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const LEVELS = { L: 1, M: 0 }; // bits of the format information
+  const LEVELS = { L: 1, M: 0, Q: 3, H: 2 }; // bits of the format information
   // Error-correction codewords of each block, and number of blocks, for the versions 1 to 10.
-  const EC_WORDS = { L: [7, 10, 15, 20, 26, 18, 20, 24, 30, 18], M: [10, 16, 26, 18, 24, 16, 18, 22, 22, 26] };
-  const EC_BLOCKS = { L: [1, 1, 1, 1, 1, 2, 2, 2, 2, 4], M: [1, 1, 1, 2, 2, 4, 4, 4, 5, 5] };
+  const EC_WORDS = { L: [7, 10, 15, 20, 26, 18, 20, 24, 30, 18], M: [10, 16, 26, 18, 24, 16, 18, 22, 22, 26],
+    Q: [13, 22, 18, 26, 18, 24, 18, 22, 20, 24], H: [17, 28, 22, 16, 22, 28, 26, 26, 24, 28] };
+  const EC_BLOCKS = { L: [1, 1, 1, 1, 1, 2, 2, 2, 2, 4], M: [1, 1, 1, 2, 2, 4, 4, 4, 5, 5],
+    Q: [1, 1, 2, 2, 4, 4, 6, 6, 8, 8], H: [1, 1, 2, 4, 4, 4, 5, 6, 8, 8] };
   const ALIGNMENT = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
   const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
     (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => ((x * y) % 2) + ((x * y) % 3) === 0,
@@ -69,38 +71,37 @@
   const dataWords = (version, level) => totalWords(version) - EC_WORDS[level][version - 1] * EC_BLOCKS[level][version - 1];
   const headBits = (version) => 4 + (version < 10 ? 8 : 16);
 
-  function codewords(bytes, version, level) {
+  // How the blocks of a version share its codewords: [data, …] and the error correction of each one.
+  function blockSizes(version, level) {
     const size = dataWords(version, level);
-    const bits = [];
-    const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
-    put(4, 4); // byte mode
-    put(bytes.length, headBits(version) - 4);
-    bytes.forEach((b) => put(b, 8));
-    put(0, Math.min(4, size * 8 - bits.length));
-    put(0, (8 - (bits.length % 8)) % 8);
+    const count = EC_BLOCKS[level][version - 1];
+    return { data: Array.from({ length: count }, (_, i) => Math.floor(size / count) + (i >= count - (size % count) ? 1 : 0)), ec: EC_WORDS[level][version - 1] };
+  }
+
+  const inBits = (v, n) => Array.from({ length: n }, (_, i) => (v >>> (n - 1 - i)) & 1);
+  const byteMode = (bytes, version) => inBits(4, 4).concat(inBits(bytes.length, headBits(version) - 4), ...bytes.map((b) => inBits(b, 8)));
+  // The codewords of the drawing: the bits of the text, the filling, the error correction.
+  function words(text, version, level) {
+    const size = dataWords(version, level);
+    const bits = text.concat(Array(Math.min(4, size * 8 - text.length)).fill(0));
+    while (bits.length % 8) bits.push(0);
     const data = [];
     for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((v, b) => v * 2 + b, 0));
     for (let pad = 0xEC; data.length < size; pad ^= 0xEC ^ 0x11) data.push(pad);
     // Blocks: the first ones can have one codeword less; the words of all the blocks alternate.
-    const count = EC_BLOCKS[level][version - 1];
-    const ec = EC_WORDS[level][version - 1];
-    const short = Math.floor(size / count);
-    const longer = size % count;
-    const div = divisor(ec);
-    const blocks = [];
-    for (let i = 0, at = 0; i < count; i++) {
-      const len = short + (i >= count - longer ? 1 : 0);
-      const part = data.slice(at, at + len);
-      at += len;
-      blocks.push({ part, check: remainder(part, div) });
-    }
+    const sizes = blockSizes(version, level);
+    const div = divisor(sizes.ec);
+    let at = 0;
+    const blocks = sizes.data.map((len) => { const part = data.slice(at, at + len); at += len; return { part, check: remainder(part, div) }; });
     const out = [];
-    for (let i = 0; i <= short; i++) blocks.forEach((b) => { if (i < b.part.length) out.push(b.part[i]); });
-    for (let i = 0; i < ec; i++) blocks.forEach((b) => out.push(b.check[i]));
+    for (let i = 0; i < sizes.data[sizes.data.length - 1]; i++) blocks.forEach((b) => { if (i < b.part.length) out.push(b.part[i]); });
+    for (let i = 0; i < sizes.ec; i++) blocks.forEach((b) => out.push(b.check[i]));
     return out;
   }
 
-  function draw(words, version, level) {
+  // What is the same in every code of a version: finders, timing, alignment, number of the version. The places of the format are
+  // fixed too: set() writes there later.
+  function frame(version) {
     const n = 17 + 4 * version;
     const dark = Array.from({ length: n }, () => new Uint8Array(n)); // [y][x]
     const fixed = Array.from({ length: n }, () => new Uint8Array(n));
@@ -120,27 +121,35 @@
       const v = (version << 12) | rem;
       for (let i = 0; i < 18; i++) { const a = n - 11 + (i % 3); const b = Math.floor(i / 3); set(a, b, bit(v, i)); set(b, a, bit(v, i)); }
     }
-    const format = (mask) => {
-      const data = (LEVELS[level] << 3) | mask;
-      let rem = data;
-      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
-      const f = ((data << 10) | rem) ^ 0x5412;
-      for (let i = 0; i <= 5; i++) set(8, i, bit(f, i));
-      set(8, 7, bit(f, 6)); set(8, 8, bit(f, 7)); set(7, 8, bit(f, 8));
-      for (let i = 9; i < 15; i++) set(14 - i, 8, bit(f, i));
-      for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(f, i));
-      for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(f, i));
-      set(8, n - 8, true);
-    };
-    format(0); // reserves the places; the right one comes after the choice of the mask
-    let k = 0;
+    formatPlaces(n).forEach((two) => two.forEach(([x, y]) => set(x, y, false)));
+    set(8, n - 8, true);
+    return { n, dark, fixed, set };
+  }
+  // Level and mask, 15 bits with their own error correction. Each bit is in two places.
+  function formatBits(level, mask) {
+    const data = (LEVELS[level] << 3) | mask;
+    let rem = data;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    return ((data << 10) | rem) ^ 0x5412;
+  }
+  const formatPlaces = (n) => Array.from({ length: 15 }, (_, i) => [i < 6 ? [8, i] : i < 8 ? [8, i + 1] : i === 8 ? [7, 8] : [14 - i, 8], i < 8 ? [n - 1 - i, 8] : [8, n - 15 + i]]);
+  // The modules of the text in their order: two columns at a time from the right, up and down.
+  function way(n, fixed) {
+    const list = [];
     for (let right = n - 1; right >= 1; right -= 2) {
       if (right === 6) right = 5;
       for (let v = 0; v < n; v++) {
         const y = ((right + 1) & 2) === 0 ? n - 1 - v : v;
-        for (const x of [right, right - 1]) if (!fixed[y][x] && k < words.length * 8) { dark[y][x] = (words[k >>> 3] >>> (7 - (k & 7))) & 1; k++; }
+        for (const x of [right, right - 1]) if (!fixed[y][x]) list.push([x, y]);
       }
     }
+    return list;
+  }
+
+  function draw(codewords, version, level) {
+    const { n, dark, fixed, set } = frame(version);
+    const format = (mask) => { const f = formatBits(level, mask); formatPlaces(n).forEach((two, i) => two.forEach(([x, y]) => set(x, y, bit(f, i)))); };
+    way(n, fixed).forEach(([x, y], k) => { if (k < codewords.length * 8) dark[y][x] = (codewords[k >>> 3] >>> (7 - (k & 7))) & 1; });
     const flip = (mask) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fixed[y][x] && MASKS[mask](x, y)) dark[y][x] ^= 1; };
     let best = 0;
     let least = Infinity;
@@ -174,12 +183,12 @@
   }
 
   function encode(text, o) {
-    const level = o && o.level === 'L' ? 'L' : 'M';
+    const level = o && LEVELS[o.level] !== undefined ? o.level : 'M';
     const bytes = Array.from(new TextEncoder().encode(String(text)));
     let version = 1;
     while (version <= 10 && headBits(version) + bytes.length * 8 > dataWords(version, level) * 8) version++;
     if (version > 10) throw new Error('QR: the text is too long');
-    const { size, dark } = draw(codewords(bytes, version, level), version, level);
+    const { size, dark } = draw(words(byteMode(bytes, version), version, level), version, level);
     return { size, version, level, get: (x, y) => x >= 0 && y >= 0 && x < size && y < size && dark[y][x] === 1 };
   }
 
@@ -200,5 +209,5 @@
     }
     return `<svg class="qr" viewBox="0 0 ${n} ${n}" role="img" aria-label="${label}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#FFFFFF"/><path fill="#1A1613" d="${path}"/></svg>`;
   }
-  return { encode, svg };
+  return { encode, svg, standard: { LEVELS, MASKS, blockSizes, frame, formatBits, formatPlaces, way, words, draw } };
 });

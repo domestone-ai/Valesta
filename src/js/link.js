@@ -56,6 +56,9 @@
   }
   const url = (address, key) => `http://${address}/#v1.${Sealed.toText(key)}`;
   const appUrl = (address, key) => `valesta://link/v1.${Sealed.toText(key)}?h=${address}`;
+  // On the page of the computer, in Chrome for Android: opens the app, or `otherwise` when it is not there. The name of the package
+  // keeps the key away from the other apps.
+  const intentUrl = (address, key, otherwise) => `intent://link/v1.${Sealed.toText(key)}?h=${address}#Intent;scheme=valesta;package=com.domestone.valesta;S.browser_fallback_url=${encodeURIComponent(otherwise)};end`;
   function parse(s) {
     const t = String(s === null || s === undefined ? '' : s).trim();
     const m = /^http:\/\/([\d.:]+)\/#v1\.([\w-]+)$/.exec(t);
@@ -276,9 +279,10 @@
   // o: key, app (version), me { id, name }, send(bytes, options), read() → state, write(state, info), onStatus(status),
   // ready() (a promise: the changes of the computer wait for it), store { load(id, device), save(id, record), done(id, record) },
   // want (id of the valuation; else the one open on the computer), give (true: a valuation that the computer does not have goes
-  // there), pace { settle, retry }. A record { base, sent, note, state, assets, updated, device } is what the two sides agreed on
-  // and what the phone has; without `state` the valuation is on the screen already and read() gives it. write() gets the first
-  // part of it in info.link: who keeps both writes them together, so that a phone that stops never has one without the other.
+  // there), pace { settle, retry }. A record { base, sent, note, theirs, device, state, assets, updated } is what the two sides
+  // agreed on (theirs: when the computer had changed its version) and what the phone has; without `state` the valuation is on the
+  // screen already and read() gives it. write() gets the first part of it in info.link: who keeps both writes them together, so
+  // that a phone that stops never has one without the other.
   // status: phase (connecting, loading, on, lost, ended, refused), sending (pictures not on the computer yet), changes (true when
   // something is not there yet), done and total (loading), computer, title, why (refused: key, version, none, busy).
   function guest(o) {
@@ -297,6 +301,7 @@
     let flight = null; // the changes sent, until their answer is in place
     let note = null; // the collisions to tell to the computer
     let updated = 0;
+    let theirs = 0;
     let life = 0; // every start and every stop begin a new life: the work of an old one does nothing
     let forgot = false;
     let fails = 0;
@@ -321,7 +326,7 @@
     // The computer can have the changes of the last message already, when only its answer got lost.
     const sent = () => (flight ? { n, x: flight.x, state: flight.cur } : null);
     const untold = () => (flight && flight.note) || note;
-    const link = () => ({ base: shadow, sent: sent(), note: untold(), device });
+    const link = () => ({ base: shadow, sent: sent(), note: untold(), theirs, device });
     async function save() {
       clearTimeout(saver);
       if (!isOpen()) return;
@@ -407,6 +412,7 @@
       there = new Set(Sync.assetsOf(r.state));
       n = r.n;
       x = 0;
+      theirs = r.updated;
       flight = null;
       forgot = false;
       if (own) updated = own.updated;
@@ -451,6 +457,7 @@
       if (o.ready && r.ops.length) { await o.ready(); alive(mine); }
       const agreed = Sync.patch(f.cur, r.ops);
       shadow = agreed;
+      theirs = r.updated;
       x = f.x;
       flight = null;
       note = null;
@@ -484,7 +491,18 @@
         fails = 0;
         say('on');
         listen(mine);
+        if (info.changes) push(); // changed while the start was at its end
       } catch (e) { failed(e, mine); }
+    }
+    // What the person changes goes after a short pause.
+    function push() {
+      if (soon || info.phase !== 'on') return;
+      soon = setTimeout(() => {
+        soon = null;
+        const mine = life;
+        if (info.phase !== 'on') return;
+        exchange(mine).then(() => { if (mine === life) say('on'); }, (e) => failed(e, mine));
+      }, pace.settle);
     }
     function failed(e, mine) {
       if (mine !== life) return;
@@ -514,13 +532,7 @@
         clearTimeout(saver);
         // A new picture is kept at once: it cannot be taken again.
         saver = setTimeout(save, Sync.assetsOf(local()).every((a) => there.has(a)) ? pace.settle : 0);
-        if (soon || info.phase !== 'on') { if (info.phase !== 'on') say(info.phase); return; }
-        soon = setTimeout(() => {
-          soon = null;
-          const mine = life;
-          if (info.phase !== 'on') return;
-          exchange(mine).then(() => { if (mine === life) say('on'); }, (e) => failed(e, mine));
-        }, pace.settle);
+        if (info.phase === 'on') push(); else say(info.phase);
       },
       stop() {
         const open = info.phase === 'on' && n;
@@ -532,5 +544,5 @@
       },
     };
   }
-  return { PORT, isLocal, url, appUrl, parse, host, caller, guest };
+  return { PORT, isLocal, url, appUrl, intentUrl, parse, host, caller, guest };
 });

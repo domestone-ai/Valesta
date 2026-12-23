@@ -17,7 +17,7 @@ simulation. For a given seed the result is always the same.
 Three places call it:
 
 - the report runs 600 iterations: `src/js/report.js:1298` (`n: 600`);
-- the editor runs 600 iterations: `src/js/editor.js:1564` (`n: 600`);
+- the editor runs 600 iterations: `src/js/editor.js:1572` (`n: 600`);
 - the AI tools run 300 iterations: `src/js/aitools.js:373` (`n: 300`).
 
 ## 2.2 Leave-one-out

@@ -15,7 +15,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /* ValestaStore — local archive (IndexedDB) of the valuations (with photos) and agency profiles. Browser and app only.
- * Valuations: { id, updated, title, municipality, value, reportLang, brand, ref, state }
+ * Valuations: { id, updated, title, municipality, value, reportLang, brand, ref, state, link }; link, in the Android app: what the
+ *   valuation agreed with every computer, { [computer]: { base, sent, note, theirs, name, at } } (mobile.js)
  * Profiles:   { id, label, updated, profile }
  * At the first start it imports once the data of version 1.1 (database and "valorem" keys), and does not delete them.
  */
@@ -103,7 +104,13 @@
     }));
   }
   const byUpdated = (a, b) => String(b.updated || '').localeCompare(String(a.updated || ''));
-  const meta = (rec) => { const m = Object.assign({}, rec); delete m.state; return m; };
+  // A record for a list: without the valuation, and with the link in short (open: the computer still has to hear something).
+  function meta(rec) {
+    const m = Object.assign({}, rec);
+    delete m.state;
+    if (m.link) m.link = Object.fromEntries(Object.entries(m.link).map(([k, l]) => [k, { name: l.name, at: l.at, theirs: l.theirs, open: !!(l.sent || l.note) }]));
+    return m;
+  }
   try { if (root.localStorage) migrateLegacyKeys(root.localStorage); } catch (e) { /* storage blocked */ }
   root.ValestaStore = {
     migrateLegacyKeys,
@@ -111,6 +118,8 @@
     put: (rec) => tx('projects', 'readwrite', (st) => st.put(rec)),
     get: (id) => tx('projects', 'readonly', (st) => st.get(id)),
     del: (id) => tx('projects', 'readwrite', (st) => st.delete(id)),
+    // Reads and writes one record with nothing in between: fn(record or undefined) gives the new one, or null to leave it as it is.
+    change: (id, fn) => tx('projects', 'readwrite', (st) => { const g = st.get(id); g.onsuccess = () => { const rec = fn(g.result); if (rec) st.put(rec); }; return g; }),
     list: () => tx('projects', 'readonly', (st) => st.getAll()).then((all) => (all || []).map(meta).sort(byUpdated)),
     profiles: {
       list: () => tx('profiles', 'readonly', (st) => st.getAll()).then((all) => (all || []).sort((a, b) => String(a.label || '').localeCompare(String(b.label || '')))),

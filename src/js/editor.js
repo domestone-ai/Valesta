@@ -70,8 +70,10 @@
   // Native shell (Capacitor, Android / iOS): files go through the share sheet, printing through the native print service.
   const CAP = window.Capacitor;
   const NATIVE = !!(CAP && typeof CAP.isNativePlatform === 'function' && CAP.isNativePlatform());
-  // The page that the computer gives to a phone (phone.js): one valuation, nothing kept on the phone.
-  const GUEST = window.ValestaPhone.guest();
+  // The link between the phone and the computer: the phone's side (mobile.js) or the computer's (phone.js).
+  const LINK = window.ValestaMobile.on ? window.ValestaMobile : window.ValestaPhone;
+  // The page that the computer gives to a phone: one valuation, nothing kept on the phone.
+  const GUEST = LINK.guest();
   const nativePlugin = (name) => { if (!CAP) return null; try { return (CAP.Plugins && CAP.Plugins[name]) || (CAP.registerPlugin ? CAP.registerPlugin(name) : null); } catch (e) { return null; } };
 
   // ---------- i18n ----------
@@ -102,13 +104,17 @@
   function storage() { if (GUEST) return null; try { return window.localStorage; } catch (e) { return null; } }
   let editedAt = Date.now(); // the last change of the open valuation
   const titleOf = (st) => [st.subject.address, st.subject.floorDoor].filter(Boolean).join(' · ') || t('newDoc');
-  const recordOf = (st, value, at) => ({
+  let held = null; // what the open valuation agreed with every computer (mobile.js): its record of the archive keeps it
+  const recordOf = (st, value, at, link) => ({
     id: AppCore.ensureId(st), updated: new Date(at).toISOString(), title: titleOf(st), municipality: st.subject.municipality || '', value, reportLang: st.meta.reportLang || 'es',
-    brand: st.brand && st.brand.name, ref: st.meta.reportNo || '', country: st.meta.country || '', copy: st.meta.copy || '', state: st,
+    brand: st.brand && st.brand.name, ref: st.meta.reportNo || '', country: st.meta.country || '', copy: st.meta.copy || '', state: st, link: link || undefined,
   });
-  const record = () => recordOf(state, res ? res.total : null, editedAt);
+  const record = () => recordOf(state, res ? res.total : null, editedAt, held);
+  let unsaved = true;
+  const saveRest = () => (unsaved ? saveNow() : Promise.resolve(true));
   function saveNow() {
-    if (GUEST) return Promise.resolve(true); // the link keeps what the computer does not have yet (phone.js)
+    unsaved = false;
+    if (GUEST) return Promise.resolve(true); // the link keeps what the computer does not have yet (mobile.js)
     AppCore.ensureId(state);
     try { localStorage.setItem(CURRENT_KEY, state.meta.id); } catch (e) { /* ignore */ }
     const archived = storeOk ? ValestaStore.put(record()).then(() => true, () => false) : Promise.resolve(false);
@@ -262,7 +268,7 @@
     const labels = { new: ['bNew', 'tNew'], open: ['bOpen', 'tOpen'], save: ['bSave', 'tSave'], 'export-html': ['bHtml', 'tHtml'], print: ['bPdf', 'tPdf'],
       undo: ['bUndo', 'tUndo'], redo: ['bRedo', 'tRedo'], archive: ['bArchive', 'tArchive'], share: ['bShare', 'tShare'],
       privacy: ['bPrivacy', 'tPrivacy'], 'profile-export': ['profileExport', 'profileHint'], 'profile-import': ['profileImport', 'profileHint'], 'zoom-in': ['zoomIn', 'zoomIn'], 'zoom-out': ['zoomOut', 'zoomOut'],
-      'layout-reset': ['layoutReset', 'layoutReset'], phone: ['phLink', 'phLead'] };
+      'layout-reset': ['layoutReset', 'layoutReset'], phone: LINK === window.ValestaMobile ? ['mtLink', 'mtLead'] : ['phLink', 'phLead'] };
     $$('#menu [data-action], .top [data-action], .pv-toolbar [data-action]').forEach((b) => {
       const l = labels[b.dataset.action];
       if (!l) return;
@@ -334,7 +340,7 @@
     updateUndoButtons();
     renderCtxTabs();
     $('#tb-phone').innerHTML = ic('phone');
-    window.ValestaPhone.relabel();
+    LINK.relabel();
   }
 
   // ---------- context panel (preview, AI, checks) ----------
@@ -461,7 +467,7 @@
       if (key === 'undo') return undo();
       if (key === 'redo') return redo();
       if (key === 'preview') return setFullPreview(true);
-      if (key === 'phone') return window.ValestaPhone.open();
+      if (key === 'phone') return LINK.open();
       if (key === 'export-pdf') return printPdf();
       if (key === 'export-html') return exportHtml();
       if (key.startsWith('lang-')) return setLangBoth(key.slice(5));
@@ -642,7 +648,7 @@
   function viewHtml() {
     if (screen === 'home') return homeView();
     if (screen === 'start') return startView();
-    if (screen === 'link') return window.ValestaPhone.view();
+    if (screen === 'link') return LINK.view();
     return stepHeader(step) + (STEP_RENDER[step] || STEP_RENDER.identity)() + stepFooter(step);
   }
   function renderTab() {
@@ -654,6 +660,7 @@
     // makes a click go to a step.
     body.dataset.view = screen === 'step' ? step : screen;
     trail.went();
+    LINK.screen();
     if (screen !== 'step') {
       body.innerHTML = viewHtml();
       if (screen !== 'home') main.scrollTop = top;
@@ -773,10 +780,11 @@
   }
   async function loadHome() {
     if (!storeOk) { const el = $('#home-list'); if (el) el.innerHTML = `<li class="empty">${esc(t('archUnavailable'))}</li>`; return; }
-    await saveNow();
+    await saveRest();
     try { archiveList = await ValestaStore.list(); } catch (e) { archiveList = []; }
     paintHome();
   }
+  const homeAgain = debounce(() => { if (screen === 'home') loadHome(); }, 400); // the link wrote in the archive
   function paintHome() {
     const el = $('#home-list');
     if (!el) return;
@@ -784,7 +792,7 @@
     const q = homeQ.trim().toLowerCase();
     const items = archiveList.filter((r) => !q || [r.title, r.municipality, r.ref, r.brand].join(' ').toLowerCase().includes(q));
     el.innerHTML = items.length ? items.map((r) => `<li class="${r.id === cur ? 'cur' : ''}"><div><div class="pt">${esc(r.title)}</div>
-      <div class="pm">${r.country ? `<span class="cc">${esc(r.country)}</span>` : ''}<span>${esc([r.municipality, r.ref, (r.reportLang || '').toUpperCase(), t('archUpdated')(fmtDate(r.updated))].filter(Boolean).join(' · '))}${r.id === cur ? ` · <b>${esc(t('archCurrent'))}</b>` : ''}</span>${r.copy ? `<span class="copy-chip">${esc(r.copy)}</span>` : ''}</div></div>
+      <div class="pm">${r.country ? `<span class="cc">${esc(r.country)}</span>` : ''}<span>${esc([r.municipality, r.ref, (r.reportLang || '').toUpperCase(), t('archUpdated')(fmtDate(r.updated))].filter(Boolean).join(' · '))}${r.id === cur ? ` · <b>${esc(t('archCurrent'))}</b>` : ''}</span>${r.copy ? `<span class="copy-chip">${esc(r.copy)}</span>` : ''}${LINK.chip(r)}</div></div>
       <div class="pv">${esc(EUR(r.value))}</div><div class="pa">${r.id === cur ? btn('home-resume', esc(t('homeResume')), { cls: 'btn-primary' }) : btn('arch-open', esc(t('archOpen')), { id: r.id, cls: 'btn-primary' })}${btn('arch-dup', esc(t('archDup')), { id: r.id })}${r.id !== cur ? btn('arch-del', esc(t('archDel')), { id: r.id, cls: 'btn-danger' }) : ''}</div></li>`).join('')
       : `<li class="empty">${esc(t('archEmpty'))}</li>`;
   }
@@ -2184,9 +2192,10 @@
   // The valuation changed here: it is saved, and the other places that have it open are told.
   function touched() {
     editedAt = Date.now();
+    unsaved = true;
     scheduleSave();
     liveSchedulePush();
-    window.ValestaPhone.changed();
+    LINK.changed();
   }
 
   // ---------- undo / redo (snapshots; photos are shared, not copied) ----------
@@ -2244,10 +2253,12 @@
     afterRestore();
     toast(t('toastRedo'));
   }
-  // Replaces the whole case (archive, file, MCP): history starts again. at: when it was changed the last time.
-  function loadState(st, msg, at) {
+  // Replaces the whole case (archive, file, MCP): history starts again. at: when it was changed the last time. link: what it
+  // agreed with the computers.
+  function loadState(st, msg, at, link) {
     settleHistory();
     state = st;
+    held = link || null;
     AppCore.ensureId(state);
     hist.undo = [];
     hist.redo = [];
@@ -2258,7 +2269,7 @@
     if (msg) toast(msg);
   }
 
-  // ---------- the other device (phone.js) ----------
+  // ---------- the other device (phone.js, mobile.js) ----------
   // The changes of the other device wait for a pause in the typing, at most 8 seconds.
   let typedAt = 0;
   const quiet = () => new Promise((resolve) => {
@@ -2268,11 +2279,12 @@
   });
   const validated = (st) => { const v = AppCore.validateState(st, DEFAULT_STATE); if (!v.ok) throw new Error('not a valuation'); return v.state; };
   // The open valuation as the other device left it. Only what is different is drawn: a field in use stays as it is when its
-  // step did not change. Resolves when the valuation is saved.
-  function applyRemote(st) {
+  // step did not change. link: what is agreed now, saved together. Resolves when the valuation is saved.
+  function applyRemote(st, link) {
     const next = validated(st);
     const ops = Sync.diff(state, next);
-    if (!ops.length) return Promise.resolve(true);
+    if (link) held = Object.assign({}, held, link);
+    if (!ops.length) return link ? saveNow() : Promise.resolve(true);
     const shown = viewHtml();
     settleHistory();
     remote.push(ops);
@@ -2426,10 +2438,10 @@
     const S = state.subject;
     const M = state.market;
     if (a !== 'menu') closeMenu();
-    if (window.ValestaPhone.act(a, b)) return;
+    if (LINK.act(a, b)) return;
     switch (a) {
       case 'menu': return toggleMenu();
-      case 'phone': return window.ValestaPhone.open();
+      case 'phone': return LINK.open();
       case 'dlg-pick': { const w = nameWait; nameWait = null; closeDialog(); if (w) w(b.dataset.v); return; }
       case 'new': return goStart();
       case 'open': return $('#file-open').click();
@@ -2788,7 +2800,8 @@
     const take = async () => {
       try {
         const x = await sys.opened();
-        if (x && x.path) { const r = await fetch(CAP.convertFileSrc(x.path)); openProject(new File([await r.blob()], x.name || 'valesta.json')); }
+        if (x && x.link) LINK.join(x.link);
+        else if (x && x.path) { const r = await fetch(CAP.convertFileSrc(x.path)); openProject(new File([await r.blob()], x.name || 'valesta.json')); }
       } catch (e) { toast(t('invalidProject')); }
     };
     sys.addListener('opened', take);
@@ -2938,14 +2951,14 @@
   async function openFile(st, name) {
     await replaced;
     const id = AppCore.ensureId(st);
-    const rec = id === state.meta.id ? recordOf(AppCore.clone(state), null, editedAt) : storeOk ? await ValestaStore.get(id).catch(() => null) : null;
+    const rec = id === state.meta.id ? recordOf(AppCore.clone(state), null, editedAt, held) : storeOk ? await ValestaStore.get(id).catch(() => null) : null;
     const old = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
     if (old && old.ok && !Sync.same(old.state, st)) {
       const answer = await askChoice(t('fileT'), t('fileLead')(rec.title, fmtDate(rec.updated)), [['replace', t('fileReplace')], ['copy', t('fileCopy'), true]]);
       if (!answer) return;
       if (answer === 'copy') delete st.meta.id;
     }
-    await replaceOpen(() => { screen = 'step'; loadState(st, t('toastOpened')(st.subject.address || name)); $('#main').scrollTop = 0; });
+    await replaceOpen(() => { screen = 'step'; loadState(st, t('toastOpened')(st.subject.address || name), 0, rec && st.meta.id === id ? rec.link : null); $('#main').scrollTop = 0; });
   }
   function resetExample() {
     if (confirm(t('confirmExample'))) replaceOpen(loadExample);
@@ -3031,15 +3044,16 @@
     if (!v || !v.ok) return null;
     screen = 'step';
     step = 'identity';
-    loadState(v.state, '', Date.parse(rec.updated));
+    loadState(v.state, '', Date.parse(rec.updated), rec.link);
     return rec;
   });
   async function archiveOpen(id) {
     const rec = await archiveLoad(id);
-    if (!rec) return toast(t('archUnavailable'));
+    if (!rec) { toast(t('archUnavailable')); return false; }
     closeDialog();
     toast(t('toastOpened')(rec.title));
     $('#main').scrollTop = 0;
+    return true;
   }
   const archiveDuplicate = (id) => replaceOpen(async () => {
     const rec = id === state.meta.id ? { state: AppCore.clone(state) } : await ValestaStore.get(id).catch(() => null);
@@ -3054,6 +3068,29 @@
     $('#main').scrollTop = 0;
     await saveNow();
   });
+  // The archive for the link: the valuations that are not on the screen. link: what is agreed with a computer (mobile.js).
+  const linkArchive = {
+    list: () => (storeOk ? saveRest().then(() => ValestaStore.list()) : Promise.resolve([])),
+    async get(id) {
+      const rec = storeOk ? await ValestaStore.get(id) : null;
+      const v = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
+      return v && v.ok ? { state: v.state, updated: Date.parse(rec.updated) || 0, link: rec.link } : null;
+    },
+    // In one step: a valuation that is opened in the meantime is read before or after, whole.
+    put(st, link) {
+      const x = validated(st);
+      const rec = recordOf(x, MCA.compute(x).total, Date.now());
+      return ValestaStore.change(rec.id, (old) => Object.assign(rec, { link: Object.assign({}, old && old.link, link) })).then(homeAgain);
+    },
+    mark: (id, link) => ValestaStore.change(id, (rec) => rec && Object.assign(rec, { link: Object.assign({}, rec.link, link) })).then(homeAgain),
+    // A copy of a valuation before two versions of it are joined.
+    copy(st) {
+      const x = Sync.copy(st);
+      delete x.meta.id;
+      x.meta.copy = t('cfCopy')(fmtDate(new Date().toISOString()));
+      return ValestaStore.put(recordOf(x, MCA.compute(x).total, Date.now()));
+    },
+  };
   async function archiveDelete(id) {
     const rec = archiveList.find((r) => r.id === id);
     if (!rec || id === state.meta.id || !confirm(t('confirmArchDel')(rec.title))) return;
@@ -3278,7 +3315,7 @@
     let cur;
     try { cur = localStorage.getItem(CURRENT_KEY); } catch (e) { cur = null; }
     let saved = null;
-    if (storeOk && cur) { try { const rec = await ValestaStore.get(cur); saved = rec && rec.state; if (saved) editedAt = Date.parse(rec.updated) || editedAt; } catch (e) { saved = null; } }
+    if (storeOk && cur) { try { const rec = await ValestaStore.get(cur); saved = rec && rec.state; if (saved) { editedAt = Date.parse(rec.updated) || editedAt; held = rec.link || null; } } catch (e) { saved = null; } }
     if (!saved) saved = AppCore.loadLocal(storage(), STORE_KEY);
     // The language of the app: the one chosen, else the browser's. The browser's is not stored, so the app keeps
     // following the browser until the user chooses.
@@ -3305,16 +3342,13 @@
       hideAI: () => { if (ctxTab === 'ai') setCtx('preview'); if (drawerMode()) $('#ctx').classList.remove('open'); },
       aiVisible: () => ctxTab === 'ai' && (!drawerMode() || $('#ctx').classList.contains('open')),
     };
-    window.ValestaPhone.mount({
-      t, ic, toast, closeDialog, native: NATIVE, version: VERSION, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
-      pathName, valueText, put: putChange,
+    LINK.mount({
+      t, ic, toast, closeDialog, version: VERSION, example: EXAMPLE_ID, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
+      pathName, valueText, put: putChange, inStep: () => screen === 'step', openArchived: archiveOpen,
       open: (st) => { screen = 'step'; step = 'photos'; loadState(validated(st)); },
-      archive: {
-        get: (id) => (storeOk ? ValestaStore.get(id) : Promise.resolve(null)),
-        put: (st) => { const x = validated(st); return ValestaStore.put(recordOf(x, MCA.compute(x).total, Date.now())); },
-        // A copy of a valuation before two versions of it are joined.
-        copy: (st) => { const x = Sync.copy(st); delete x.meta.id; x.meta.copy = t('cfCopy')(fmtDate(new Date().toISOString())); return ValestaStore.put(recordOf(x, MCA.compute(x).total, Date.now())); },
-      },
+      links: () => held || {},
+      keep: (link) => { held = Object.assign({}, held, link); return saveNow().then(homeAgain); },
+      archive: linkArchive,
     });
     renderChrome();
     setCtx('preview');
@@ -3332,7 +3366,7 @@
     trail.start();
     window.ValestaBack = trail.back; // the Back button of the Android app (MainActivity.java)
     if (NATIVE) nativeOpened();
-    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goHome, goStart, openPalette, phone: window.ValestaPhone };
+    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goHome, goStart, openPalette, phone: LINK };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

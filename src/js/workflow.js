@@ -143,7 +143,7 @@
     ['act:open', 'action', L('Open a project file', 'Abrir un archivo de proyecto', 'Apri un file di pratica')],
     ['act:undo', 'action', L('Undo', 'Deshacer', 'Annulla')],
     ['act:redo', 'action', L('Redo', 'Rehacer', 'Ripeti')],
-    ['act:phone', 'action', L('Connect the phone', 'Conectar el teléfono', 'Collega il telefono')],
+    ['act:phone', 'action', L('Connect phone and computer', 'Conectar teléfono y ordenador', 'Collega telefono e computer')],
     ['act:preview', 'action', L('Full-screen preview', 'Vista previa a pantalla completa', 'Anteprima a schermo intero')],
     ['act:lang-en', 'action', L('Language: English', 'Idioma: English', 'Lingua: English')],
     ['act:lang-es', 'action', L('Language: Español', 'Idioma: Español', 'Lingua: Español')],

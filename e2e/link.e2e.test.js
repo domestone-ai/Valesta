@@ -18,92 +18,9 @@
 // The phone and the computer on one valuation: the window with the QR code and the page that the phone opens, both in Chrome,
 // with the real server of the Windows app (desktop/hub.js) between them.
 // Run: node --test e2e/   (after a build: python -I build.py)
-const { test, before, after } = require('node:test');
+const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const zlib = require('node:zlib');
-const { pathToFileURL } = require('node:url');
-const { chromium } = require('playwright-core');
-const { createHub } = require('../desktop/hub.js');
-
-const APP = path.join(__dirname, '..', 'dist', 'Valesta.html');
-const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-let browser = null;
-let page0 = null;
-
-before(async () => {
-  assert.ok(fs.existsSync(APP), 'build first: python -I build.py');
-  page0 = fs.readFileSync(APP);
-  for (const channel of ['chrome', 'msedge']) {
-    try { browser = await chromium.launch({ channel, headless: true }); break; } catch (e) { /* try the next browser */ }
-  }
-  assert.ok(browser, 'Chrome or Edge not found');
-});
-after(async () => { if (browser) await browser.close(); });
-
-const watch = (t, page, who) => {
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  t.after(() => assert.deepEqual(errors, [], `no errors in the page of the ${who}`));
-};
-const ready = (page) => page.waitForFunction(() => !!window.__valesta);
-// The computer: the app as the Windows app opens it, with a bridge to the real server.
-async function computer(t) {
-  const context = await browser.newContext({ locale: 'it-IT', viewport: { width: 1440, height: 900 } });
-  const c = { hub: null, port: 0, starts: 0, firewall: 0 };
-  t.after(async () => { if (c.hub) await c.hub.stop(); await context.close(); });
-  const page = c.page = await context.newPage();
-  watch(t, page, 'computer');
-  await context.exposeFunction('__start', async () => {
-    c.starts += 1;
-    c.hub = await createHub({ page: page0, port: c.port || 0, ask: async (bytes) => { const out = await page.evaluate((s) => window.__answer(s), Buffer.from(bytes).toString('base64')).catch(() => null); return out === null ? null : Buffer.from(out, 'base64'); } });
-    c.port = c.hub.port; // the next start takes the same one, as on the computer
-    return { port: c.hub.port, addresses: [{ name: 'Wi-Fi', address: '127.0.0.1', kind: 'real' }, { name: 'NordLynx', address: '10.5.0.2', kind: 'vpn' }], name: 'STUDIO', firewall: true };
-  });
-  await context.exposeFunction('__stop', async () => { const h = c.hub; c.hub = null; if (h) await h.stop(); });
-  await context.exposeFunction('__firewall', async () => { c.firewall += 1; return true; });
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' }));
-    let fn = null;
-    const bytes = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
-    const text = (b) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
-    window.__answer = async (s) => { const r = fn ? await fn(bytes(s)) : null; return r ? text(r) : null; };
-    window.ValestaDesktop = { link: { start: (f) => { fn = f; return window.__start(); }, stop: () => { fn = null; return window.__stop(); }, firewall: () => window.__firewall() } };
-  });
-  await page.goto(pathToFileURL(APP).href);
-  await ready(page);
-  c.state = (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`);
-  c.url = async () => { if (!await page.locator('#dlg .ph-qr svg.qr').count()) await page.click('#tb-phone'); await page.waitForSelector('#dlg .ph-qr svg.qr'); return page.evaluate(() => window.__valesta.phone.url); };
-  return c;
-}
-async function phone(t, url, o) {
-  const context = (o && o.context) || await browser.newContext(PHONE);
-  if (!(o && o.context)) t.after(() => context.close());
-  const page = await context.newPage();
-  watch(t, page, 'phone');
-  await page.goto(url);
-  await ready(page);
-  if (!(o && o.quick)) await phase(page, 'on');
-  return { context, page, state: (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`) };
-}
-const phase = (page, p) => page.waitForFunction((x) => { const b = document.querySelector('#link-bar'); return b && b.dataset.phase === x; }, p, { timeout: 8000 });
-// Waits until a condition is true: on the valuation of a device, or any other.
-const soon = async (fn, what) => { for (const end = Date.now() + 8000; !await fn();) { if (Date.now() > end) assert.fail(`not in time: ${what}`); await new Promise((r) => setTimeout(r, 40)); } };
-const until = (d, fn, a, what) => soon(() => d.state(fn, a), what || String(fn));
-// A picture as large as a photo is for the link: noise, so it does not become small.
-const png = (file, seed) => {
-  const w = 200; const h = 150;
-  const raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let i = 0, x = seed; i < raw.length; i++) { x = (x * 1103515245 + 12345) % 2147483648; raw[i] = i % (w * 3 + 1) ? (x >> 8) & 255 : 0; }
-  const part = (type, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(type, 4, 'latin1'); data.copy(b, 8); b.writeUInt32BE(zlib.crc32(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
-  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-link-')), file);
-  fs.writeFileSync(f, Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), part('IHDR', head), part('IDAT', zlib.deflateSync(raw)), part('IEND', Buffer.alloc(0))]));
-  return f;
-};
-const note = (page, text) => page.evaluate((x) => { const s = window.__valesta; s.goStep('features'); const el = document.querySelector('[data-bind="subject.notes"]'); el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, text);
+const { computer, phone, ready, phase, soon, until, png, note } = require('./link-kit.js');
 
 test('link: the phone opens the valuation of the computer with the code, and each sees the work of the other', async (t) => {
   const c = await computer(t);

@@ -14,20 +14,19 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-/* ValestaPhone — the phone and the computer on one valuation, in the page (docs/architecture.md, "Phone and computer").
- * On the computer: the window with the QR code, the mark in the header, the valuation given to the phone. On the phone: the bar
- * with the state of the link, and the store of what has not reached the computer yet. The messages and the union of the changes
- * are in link.js, the server is desktop/hub.js, the valuation belongs to editor.js. */
+/* ValestaPhone — the computer's side of the link with the phone, in the page (docs/architecture.md, "Phone and computer"): the
+ * window with the QR code, the mark in the header, the valuations given to the phones and the changes that come from them. The
+ * messages and the union of the changes are in link.js, the server is desktop/hub.js, the phone's side is mobile.js, the
+ * valuation belongs to editor.js. */
 (function () {
   'use strict';
-  const $ = (s, r) => (r || document).querySelector(s);
+  const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const bridge = (window.ValestaDesktop && window.ValestaDesktop.link) || null;
-  const near = location.protocol === 'http:' && Link.isLocal(location.host);
-  const page = near ? Link.parse(location.href) : null; // this page comes from the computer, with the key of the code
-  const bare = near && !page && +location.port >= Link.PORT && +location.port < Link.PORT + 10; // the same page without the code
   const NET_KEY = 'valesta-link-net'; // the network chosen on this computer
-  const DEVICE_KEY = 'valesta-guest'; // the name of this phone for the computer: a random text
+  const DEVICE_KEY = 'valesta-link-device'; // this computer, for the phones that have the app: a random text
+  const SEEN_KEY = 'valesta-link-seen'; // the last exchange with every phone (link.js), kept when the link closes
+  const KEEP_KEY = 'valesta-link-keep'; // the key of the code, while the computer remembers its phones
   const HELP_AFTER = 25000;
   const FAREWELL = 900; // the phones read that the link is closed before the server goes
   const DOWNLOADS = 'https://github.com/domestone-ai/Valesta/releases/latest';
@@ -35,9 +34,9 @@
   let ed = null; // the functions of the editor (mount)
   let t = (k) => k;
   const stored = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
-  const store = (key, v) => { try { localStorage.setItem(key, v); } catch (e) { /* this visit only */ } };
+  const store = (key, v) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, v); } catch (e) { /* this visit only */ } };
 
-  // ---------- the computer: the server, the phones, the valuations ----------
+  // ---------- the server, the phones, the valuations ----------
   let host = null; // { link, key, port, addresses, firewall }
   let peers = [];
   let came = false; // a phone came since the server started
@@ -46,22 +45,58 @@
   let turn = Promise.resolve();
   const inTurn = (job) => { const p = turn.then(job); turn = p.catch(() => {}); return p; };
   const isOpen = (id) => id === ed.state().meta.id;
+  const keptKey = () => Sealed.fromText(stored(KEEP_KEY) || '');
+  function deviceId() {
+    let id = stored(DEVICE_KEY);
+    if (!id) { id = Sealed.toText(Sealed.newKey()).slice(0, 16); store(DEVICE_KEY, id); }
+    return id;
+  }
+  const seen = {
+    all: null,
+    get(k) {
+      if (!seen.all) { try { seen.all = new Map(JSON.parse(stored(SEEN_KEY)) || []); } catch (e) { seen.all = new Map(); } }
+      return seen.all.get(k);
+    },
+    set(k, v) {
+      seen.get(k);
+      seen.all.delete(k);
+      seen.all.set(k, v);
+      if (seen.all.size > 300) seen.all.delete(seen.all.keys().next().value);
+      store(SEEN_KEY, JSON.stringify([...seen.all]));
+    },
+  };
 
   async function read(id) {
     await ed.settled();
-    if (isOpen(id)) return { state: ed.state(), updated: ed.edited() };
-    const rec = await ed.archive.get(id);
-    return rec ? { state: rec.state, updated: Date.parse(rec.updated) || 0 } : null;
+    return isOpen(id) ? { state: ed.state(), updated: ed.edited() } : ed.archive.get(id);
+  }
+  // The valuations of this computer, for the app of the phone. The example and the copies made before a union are not work.
+  async function list() {
+    await ed.settled();
+    const now = { id: ed.state().meta.id, title: ed.title(ed.state()), updated: ed.edited() };
+    const all = (await ed.archive.list()).filter((r) => r.id !== now.id && r.id !== ed.example && !r.copy);
+    return [now].concat(all.map((r) => ({ id: r.id, title: r.title, updated: Date.parse(r.updated) || 0 })));
   }
   async function write(id, state, info) {
     await ed.settled();
+    // Nothing waits between this look and the write: the valuation can be opened or closed at any time.
     const open = isOpen(id);
-    const old = new Set(((open ? ed.state() : ((await ed.archive.get(id)) || { state: {} }).state).photos || []).map((p) => p.id));
-    const added = (state.photos || []).filter((p) => !old.has(p.id)).length;
-    if (open) await ed.apply(state); else await ed.archive.put(state);
-    if (added) arrived(added);
+    const old = new Set(open ? ed.state().photos.map((p) => p.id) : []);
+    const added = state.photos.filter((p) => !old.has(p.id)).length;
+    await (open ? ed.apply(state) : ed.archive.put(state));
+    if (!open) passed(id, ed.title(state), info.made); else if (added) arrived(added);
     if (info.conflicts.length) collisions(id, state, info.conflicts);
   }
+  // A valuation that is not on the screen: a message opens it, or the window with the code when it is there.
+  let fresh = []; // { id, title, made }
+  function passed(id, title, made) {
+    const old = fresh.find((x) => x.id === id);
+    const x = { id, title, made: made || (!!old && old.made) };
+    fresh = [x].concat(fresh.filter((y) => y !== old)).slice(0, 4);
+    if (shown()) draw(); else ed.toast(freshText(x), [[t('archOpen'), () => openFresh(id)]]);
+  }
+  const freshText = (x) => t(x.made ? 'phNew' : 'phWork')(x.title);
+  function openFresh(id) { fresh = fresh.filter((x) => x.id !== id); ed.openArchived(id); }
   // Photos often come one after the other: one message for all of them.
   let count = 0;
   let countTimer = null;
@@ -71,18 +106,19 @@
     ed.toast(t('phPhotos')(count));
     countTimer = setTimeout(() => { count = 0; }, 6000);
   }
-  function onPeers(list) {
+  function onPeers(now) {
     const had = peers.some((p) => p.on);
-    if (list.some((p) => !peers.some((q) => q.id === p.id))) again = false;
-    peers = list;
-    if (list.length) came = true;
-    if (!had && list.some((p) => p.on) && !shown()) ed.toast(t('phOn')(names()));
+    if (now.some((p) => !peers.some((q) => q.id === p.id))) again = false;
+    peers = now;
+    if (now.length) came = true;
+    if (!had && now.some((p) => p.on) && !shown()) ed.toast(t('phOn')(names()));
     paint();
   }
   const begin = () => inTurn(async () => {
     if (host) return;
-    const key = Sealed.newKey();
-    const o = { key, app: ed.version, name: '', current: () => ed.state().meta.id, title: ed.title, read, write, keep: (id, state) => ed.archive.copy(state), onPeers, ready: (id) => (isOpen(id) ? ed.quiet() : null) };
+    const key = keptKey() || Sealed.newKey();
+    const o = { key, app: ed.version, name: '', device: deviceId(), current: () => ed.state().meta.id, title: ed.title, list, read, write, seen,
+      keep: (id, state) => ed.archive.copy(state), onPeers, ready: (id) => (isOpen(id) ? ed.quiet() : null) };
     const link = Link.host(o);
     try {
       const r = await bridge.start((bytes) => link.answer(bytes));
@@ -109,7 +145,7 @@
   const url = () => (host && address ? Link.url(`${address}:${host.port}`, host.key) : '');
   const names = () => (peers.filter((p) => p.on).length ? peers.filter((p) => p.on) : peers).map((p) => p.name).join(', ');
 
-  // ---------- the computer: the window ----------
+  // ---------- the window ----------
   let again = false; // the code is shown for one more phone
   let help = false;
   let helpTimer = null;
@@ -132,13 +168,13 @@
   }
   function closed() {
     const d = dlg();
-    if (d.dataset.phone !== '1') return;
+    if (d.dataset.phone !== '1' || d.open) return;
     delete d.dataset.phone;
     d.classList.remove('dlg-phone');
     clearTimeout(helpTimer);
-    if (!came) finish();
+    if (!came && !keptKey()) finish();
   }
-  const btn = (action, label, cls) => `<button type="button" class="btn${cls ? ` ${cls}` : ''}" data-action="${action}">${esc(label)}</button>`;
+  const btn = (action, label, cls, id) => `<button type="button" class="btn${cls ? ` ${cls}` : ''}" data-action="${action}"${id ? ` data-id="${esc(id)}"` : ''}>${esc(label)}</button>`;
   function draw() {
     const on = peers.length > 0 && !again;
     const body = !bridge ? noServer() : failed ? broken() : on ? linked() : waiting();
@@ -149,6 +185,8 @@
     if (d) d.addEventListener('toggle', () => { help = d.open; });
     const net = $('#ph-net');
     if (net) net.addEventListener('change', () => { address = net.value; const a = host.addresses.find((x) => x.address === address); if (a) store(NET_KEY, a.name); draw(); });
+    const keep = $('#ph-keep');
+    if (keep) keep.addEventListener('change', () => store(KEEP_KEY, keep.checked && host ? Sealed.toText(host.key) : null));
   }
   function waiting() {
     const code = url();
@@ -158,14 +196,17 @@
       <div class="ph-main"><div class="ph-qr">${code ? QR.svg(code, { title: t('phQr') }) : '<span class="ph-qr-wait"></span>'}</div>
       <div class="ph-side"><ol class="ph-steps">${t('phSteps').map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
       <p class="ph-state" id="ph-state" role="status"><i class="lk-dot wait"></i>${esc(!host ? t('phStarting') : code ? t('phWait') : t('phNoNet'))}</p></div></div>
+      <p class="ph-app">${ed.ic('phone')}<span>${esc(t('phApp'))}</span></p>
       ${nets.length > 1 ? `<label class="fld ph-net"><span>${esc(t('phNet'))}</span><select id="ph-net">${nets.map((a) => `<option value="${esc(a.address)}"${a.address === address ? ' selected' : ''}>${esc(`${a.name} · ${a.address}${kind(a)}`)}</option>`).join('')}</select></label>` : ''}
       <details class="ph-help" id="ph-help"${help ? ' open' : ''}><summary>${esc(t('phHelpT'))}</summary><ul>${t('phHelp').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       ${host && host.firewall ? `<div class="row-actions">${btn('ph-firewall', t('phFw'), 'btn-sm')}<span id="ph-fw" role="status">${esc(fire)}</span></div>` : ''}</details>
       <p class="hint ph-safe">${esc(t('phSafe'))}</p></div>`;
   }
   function linked() {
-    const list = peers.map((p) => `<li><i class="lk-dot${p.on ? '' : ' wait'}"></i><span>${esc(p.on ? t('phOn')(p.name) : t('phAway')(p.name))}</span></li>`).join('');
-    return `<div class="dlg-body ph"><div class="ph-ok">${ed.ic('check')}</div><ul class="ph-peers" id="ph-state" role="status">${list}</ul><p class="ph-lead">${esc(t('phOnText'))}</p></div>
+    const all = peers.map((p) => `<li><i class="lk-dot${p.on ? '' : ' wait'}"></i><span>${esc(p.on ? t('phOn')(p.name) : t('phAway')(p.name))}</span></li>`).join('');
+    return `<div class="dlg-body ph"><div class="ph-ok">${ed.ic('check')}</div><ul class="ph-peers" id="ph-state" role="status">${all}</ul><p class="ph-lead">${esc(t('phOnText'))}</p>
+      ${fresh.length ? `<ul class="mt-rows ph-fresh">${fresh.map((x) => `<li><span>${esc(freshText(x))}</span>${btn('ph-open', t('archOpen'), 'btn-sm', x.id)}</li>`).join('')}</ul>` : ''}
+      <label class="chk ph-keep"><input type="checkbox" id="ph-keep"${keptKey() ? ' checked' : ''}><span><b>${esc(t('phKeep'))}</b><small>${esc(t('phKeepText'))}</small></span></label></div>
       <div class="dlg-foot">${btn('ph-stop', t('phStop'), 'btn-danger')}<span class="grow"></span>${btn('ph-again', t('phAnother'))}${btn('dlg-close', t('phDone'), 'btn-primary')}</div>`;
   }
   const broken = () => `<div class="dlg-body ph"><p class="ph-lead" id="ph-state" role="status">${esc(t('phFail'))}</p><div class="row-actions">${btn('ph-retry', t('lkRetry'), 'btn-primary')}</div></div>`;
@@ -187,8 +228,8 @@
 
   // ---------- values changed on both sides while the phone was away ----------
   let clash = null; // { id, list }
-  function collisions(id, state, list) {
-    const next = { id, list: list.map((c) => ({ path: c.path, name: ed.pathName(c.path, state), kept: c.kept === 'mine' ? c.mine : c.theirs, other: c.kept === 'mine' ? c.theirs : c.mine, used: false })) };
+  function collisions(id, state, all) {
+    const next = { id, list: all.map((c) => ({ path: c.path, name: ed.pathName(c.path, state), kept: c.kept === 'mine' ? c.mine : c.theirs, other: c.kept === 'mine' ? c.theirs : c.mine, used: false })) };
     const d = dlg();
     const show = () => {
       clash = next;
@@ -198,7 +239,7 @@
       if (!d.open) d.showModal();
     };
     // Another window or another valuation in use is not interrupted.
-    if (isOpen(id) && (!d.open || shown())) show(); else ed.toast(t('cfT')(list.length), [[t('cfSee'), show]], 20000);
+    if (isOpen(id) && (!d.open || shown())) show(); else ed.toast(t('cfT')(all.length), [[t('cfSee'), show]], 20000);
   }
   // The other value in the place of the one that stayed, or back.
   async function put(id, path, value) {
@@ -218,133 +259,11 @@
       <div class="dlg-body"><p class="hint">${esc(t('cfLead'))}</p><ul class="cf">${rows}</ul></div><div class="dlg-foot"><span class="grow"></span>${btn('dlg-close', t('phDone'), 'btn-primary')}</div>`;
   }
 
-  // ---------- the phone: what has not reached the computer yet ----------
-  // The page of the computer has an archive of its own on the phone (another address, another store): only the valuation in work,
-  // and only until the computer has everything.
-  let opened = null;
-  function db() {
-    opened = opened || new Promise((resolve, reject) => {
-      const r = indexedDB.open('valesta-link', 1);
-      r.onupgradeneeded = () => { ['pending', 'links'].forEach((s) => r.result.createObjectStore(s, { keyPath: 'id' })); };
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-    });
-    return opened;
-  }
-  const tx = (name, mode, fn) => db().then((d) => new Promise((resolve, reject) => {
-    const x = d.transaction(name, mode);
-    const r = fn(x.objectStore(name));
-    x.oncomplete = () => resolve(r.result);
-    x.onabort = () => reject(x.error);
-    x.onerror = () => reject(x.error);
-  }));
-  const pending = {
-    load: (id) => tx('pending', 'readonly', (s) => s.get(id)).then((r) => r || null, () => null),
-    save: (id, rec) => tx('pending', 'readwrite', (s) => s.put(Object.assign({ id }, rec))),
-    done: (id) => tx('pending', 'readwrite', (s) => s.delete(id)),
-    all: () => tx('pending', 'readonly', (s) => s.getAll()).catch(() => []),
-  };
-
-  // ---------- the phone: the link ----------
-  let guest = null;
-  let status = null;
-  let started = false; // the valuation is on the screen
-  const TAB = Math.random().toString(36).slice(2);
-  function deviceId() {
-    let id = stored(DEVICE_KEY);
-    if (!id) { id = Sealed.toText(Sealed.newKey()).slice(0, 16); store(DEVICE_KEY, id); }
-    return id;
-  }
-  function deviceName() {
-    const ua = navigator.userAgent;
-    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
-    if (/iPhone/.test(ua)) return 'iPhone';
-    const m = /Android [\d.]+; ([^;)]+?)(?: Build\/[^;)]*)?[;)]/.exec(ua);
-    return m && m[1] !== 'K' ? m[1] : /Android/.test(ua) ? 'Android' : t('phThis');
-  }
-  async function post(bytes, o) {
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), o.long ? 30000 : 60000);
-    try {
-      const r = await fetch('/link', { method: 'POST', body: bytes, signal: stop.signal, cache: 'no-store' });
-      if (r.status === 403) return null;
-      if (!r.ok) throw new Error(String(r.status));
-      return new Uint8Array(await r.arrayBuffer());
-    } finally { clearTimeout(timer); }
-  }
-  const session = (v) => { try { if (v === undefined) return sessionStorage.getItem('valesta-link-id'); sessionStorage.setItem('valesta-link-id', v); } catch (e) { /* this page only */ } return null; };
-  function connect() {
-    status = { phase: 'connecting' };
-    const me = { id: deviceId(), name: deviceName() };
-    guest = Link.guest({
-      key: page.key, app: ed.version, me, send: post, store: pending, want: session() || undefined, ready: ed.quiet, read: () => ed.state(),
-      write: (state, info) => {
-        if (started) ed.apply(state); else { started = true; session(state.meta.id); ed.open(state); others(state.meta.id, me); }
-        if (info.conflicts.length) ed.toast(t('cfPhone')(info.conflicts.length));
-      },
-      onStatus: (s) => { status = s; bar(); },
-    });
-    guest.start();
-    // Back from the camera or from another app, network gone or back: a new start tells at once how things are.
-    const look = () => { if (!document.hidden && guest && ['on', 'lost'].includes(status.phase)) guest.start(); };
-    document.addEventListener('visibilitychange', look);
-    window.addEventListener('offline', look);
-    window.addEventListener('online', look);
-    window.addEventListener('hashchange', () => location.reload()); // a new code in the same tab
-    // The same phone in two tabs: the last one opened goes on.
-    if (typeof BroadcastChannel === 'function') {
-      const all = new BroadcastChannel('valesta-link');
-      all.onmessage = (e) => { if (e.data !== TAB && guest) { guest.stop(); guest = null; status = Object.assign({}, status, { phase: 'refused', why: 'tab' }); bar(); } };
-      all.postMessage(TAB);
-    }
-  }
-  // Work on other valuations that did not reach the computer the last time: it goes now, out of sight.
-  async function others(current, me) {
-    const left = (await pending.all()).filter((r) => r.id !== current);
-    for (const [i, r] of left.entries()) {
-      let state = null;
-      await new Promise((resolve) => {
-        const g = Link.guest({ key: page.key, app: ed.version, me: { id: `${me.id}-${i}`, name: me.name }, send: post, store: pending, want: r.id, read: () => state, write: (s) => { state = s; },
-          onStatus: (s) => { if ((s.phase === 'on' && !s.changes && !s.sending) || ['lost', 'refused', 'ended'].includes(s.phase)) setTimeout(() => { g.stop(); resolve(); }, 0); } });
-        g.start();
-      });
-    }
-  }
-  const WHY = { key: 'lkKey', version: 'lkVersion', none: 'lkNone', busy: 'lkBusy', tab: 'lkTab', bare: 'lkBare' };
-  function words(s) {
-    if (s.phase === 'connecting') return [t('lkConnecting'), ''];
-    if (s.phase === 'loading') return [s.total ? t('lkLoading')(s.done, s.total) : t('lkConnecting'), ''];
-    if (s.phase === 'on') return [s.sending ? t('lkSending')(s.sending) : t('lkOn')(s.computer), ''];
-    if (s.phase === 'lost') return [t('lkLost'), s.sending ? t('lkStay')(s.sending) : s.changes ? t('lkStay')(0) : ''];
-    if (s.phase === 'ended') return [t('lkEnded'), t('lkAgain')];
-    return [t(WHY[s.why] || 'lkKey'), ['key', 'bare', 'none'].includes(s.why) ? t('lkAgain') : ''];
-  }
-  const action = (s) => (s.phase === 'lost' ? ['lk-retry', t('lkRetry')] : s.phase === 'refused' && s.why === 'tab' ? ['lk-here', t('lkHere')] : s.phase === 'refused' && s.why === 'version' ? ['lk-here', t('lkReload')] : null);
-  function bar() {
-    const el = $('#link-bar');
-    if (!el || !status) return;
-    const [text, hint] = words(status);
-    const a = action(status);
-    el.dataset.phase = status.phase;
-    el.hidden = !started;
-    el.innerHTML = `<i class="lk-dot${status.phase === 'on' ? '' : ' wait'}${status.changes || status.sending ? ' busy' : ''}"></i><span class="lk-t"><b>${esc(text)}</b>${hint ? ` <small>${esc(hint)}</small>` : ''}</span>${a ? btn(a[0], a[1], 'btn-sm') : ''}`;
-    const v = $('#link-view');
-    if (v) v.outerHTML = view();
-  }
-  // The whole screen of the phone, until the valuation is there.
-  function view() {
-    const s = status || { phase: 'refused', why: 'bare' };
-    const [text, hint] = words(s);
-    const a = action(s);
-    const work = ['connecting', 'loading'].includes(s.phase);
-    return `<div class="lk-view" id="link-view" role="status"><span class="lk-ic${work ? ' work' : ''}">${ed.ic(work || s.phase === 'lost' ? 'phone' : 'qr')}</span><h1>${esc(text)}</h1>${hint ? `<p>${esc(hint)}</p>` : ''}
-      ${s.total ? `<div class="prog-bar"><i style="width:${Math.round((s.done / s.total) * 100)}%"></i></div>` : ''}${a ? btn(a[0], a[1], 'btn-primary') : ''}</div>`;
-  }
-
   // ---------- for the editor ----------
   const actions = {
-    'ph-stop': () => { ed.closeDialog(); finish(); ed.toast(t('phStopped')); },
+    'ph-stop': () => { store(KEEP_KEY, null); ed.closeDialog(); finish(); ed.toast(t('phStopped')); },
     'ph-again': () => { again = true; draw(); },
+    'ph-open': (b) => openFresh(b.dataset.id),
     'ph-retry': () => { failed = false; draw(); begin(); },
     'ph-firewall': async () => { fire = '…'; draw(); fire = (await bridge.firewall().catch(() => false)) ? t('phFwOk') : t('phFwNo'); if (shown()) draw(); },
     'ph-use': async (b) => {
@@ -353,30 +272,28 @@
       c.used = !c.used;
       drawClash();
     },
-    'lk-retry': () => guest && guest.retry(),
-    'lk-here': () => location.reload(),
   };
   let soon = null;
   window.ValestaPhone = {
-    guest: () => !!page || bare,
+    guest: () => false,
     mount(functions) {
       ed = functions;
       t = ed.t;
       dlg().addEventListener('close', closed);
       paint();
-      if (page) connect();
+      if (bridge && keptKey()) begin(); // the phones that this computer remembers find it again
     },
-    relabel() { if (ed) { paint(); bar(); } },
+    relabel() { if (ed) paint(); },
+    screen() {},
+    chip: () => '',
     open,
-    view,
     act(name, b) { if (!actions[name]) return false; actions[name](b); return true; },
-    // The open valuation changed on this device.
+    // The open valuation changed on this computer, or another one is open.
     changed() {
-      if (guest) guest.changed();
       if (!host || soon) return;
       soon = setTimeout(() => { soon = null; if (host) host.link.changed(ed.state().meta.id); }, 250);
     },
     get url() { return url(); },
-    get status() { return status; },
+    get status() { return null; },
   };
 })();

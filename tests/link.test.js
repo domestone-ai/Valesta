@@ -326,6 +326,24 @@ test('link: the address in the QR code, for the browser and for the app', () => 
   for (const near of ['10.0.2.2:47800', '172.20.10.3:47800', '100.127.242.123:47800', '169.254.3.4:47800']) assert.ok(Link.parse(Link.url(near, key)), near);
 });
 
+test('link: the address that opens the app names its package, so that no other app gets the key', () => {
+  const key = Sealed.newKey();
+  assert.equal(Link.intentUrl('192.168.1.5:47800', key, 'https://example.com/install/?a=1'),
+    `intent://link/v1.${Sealed.toText(key)}?h=192.168.1.5:47800#Intent;scheme=valesta;package=com.domestone.valesta;S.browser_fallback_url=https%3A%2F%2Fexample.com%2Finstall%2F%3Fa%3D1;end`);
+});
+
+test('link: the phone knows of when the version of the computer is that both agree on', async (t) => {
+  const c = computer({ device: 'pc-1' }); t.after(() => c.host.stop());
+  const links = [];
+  const p = phone(c, { store: { load: async () => null, save: async () => {}, done: async (id, rec) => { links.push(rec); } } }); t.after(() => p.guest.stop());
+  p.guest.start(); await on(p);
+  assert.equal(links.at(-1).theirs, c.updated.get('v1'));
+  p.edit((s) => { s.subject.notes = 'nuova'; });
+  await until(() => c.state().subject.notes === 'nuova' && links.at(-1).theirs === c.updated.get('v1'), 'the time of the version with the change of the phone');
+  c.edit((s) => { s.subject.notes = 'altra'; });
+  await until(() => p.state.subject.notes === 'altra' && links.at(-1).theirs === c.updated.get('v1'), 'the time of the change of the computer');
+});
+
 test('link: starting again while a message travels (the phone comes back from the camera) is not a lost connection', async (t) => {
   const c = computer(); const p = phone(c, { pace: { settle: 5, retry: [3000] } }); t.after(() => { p.guest.stop(); c.host.stop(); });
   p.guest.start(); await on(p);
@@ -398,6 +416,18 @@ test('link: a change made and taken back without a connection leaves nothing to 
   const q = phone(c, { memory: p.memory }); t.after(() => q.guest.stop());
   q.guest.start(); await on(q); await equal(c, q);
   assert.equal(c.state().photos.length, 2, 'the photo does not come back');
+});
+
+test('link: a change made while the phone writes what was agreed goes to the computer too', async (t) => {
+  let writing = null;
+  const c = computer();
+  const p = phone(c, { store: { load: async () => null, save: async () => {}, done: () => (writing ? Promise.resolve() : new Promise((r) => { writing = r; })) } });
+  t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.guest.start();
+  await until(() => writing, 'the first agreement is being written');
+  p.edit((s) => { s.subject.notes = 'nel frattempo'; });
+  writing();
+  await until(() => c.state().subject.notes === 'nel frattempo', 'the change is on the computer', 1500);
 });
 
 test('link: a message of a page that is gone does not count for the page after it', async (t) => {
