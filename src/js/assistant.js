@@ -115,6 +115,9 @@
     return /Android|iPhone|iPad/.test(ua) || (mac && navigator.maxTouchPoints > 1) ? 'phone' : /Windows/.test(ua) ? 'win' : mac ? 'mac' : 'other';
   }
 
+  // WebKit (Safari on a Mac) lets no https page use a program of the same computer: its bug 171934. Chrome, Edge and Firefox do.
+  const shut = () => location.protocol === 'https:' && /AppleWebKit\/(?!537\.36)/.test(navigator.userAgent);
+
   // ---------- markdown-lite ----------
   function inline(s) {
     return s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<i>$2</i>')
@@ -237,7 +240,7 @@
   function noAnswer(c, on) {
     const own = c.provider === 'ollama' || c.provider === 'lmstudio' ? c.provider : 'local';
     const web = location.protocol === 'https:';
-    if (!on) return [t('aiOff')[own], web ? t('aiOffWeb') : ''].filter(Boolean).join(' ');
+    if (!on) return shut() ? t('aiLocalSafari') : [t('aiOff')[own], web ? t('aiOffWeb') : ''].filter(Boolean).join(' ');
     // A page opened from a file has no address that Ollama can accept, and to accept every site is no advice to give.
     const page = /^https?:/.test(location.origin) ? location.origin : '';
     if (!page && own !== 'lmstudio') return t('aiRefusesFile')(nameOf(c));
@@ -289,9 +292,9 @@
   // The two groups together, with the same weight, and nobody chosen for the person.
   function choiceView() {
     const group = (g, other) => {
-      const away = g === 'local' && device() === 'phone'; // no program of this kind runs on a phone
+      const away = g === 'cloud' ? '' : device() === 'phone' ? 'aiLocalPhone' : shut() ? 'aiLocalSafari' : ''; // no program of this kind runs on a phone
       const names = Object.keys(S).filter((k) => S[k].group === g).map((k) => `<button type="button" class="btn" data-ai="use" data-key="${k}"${k === settings.provider ? ' aria-current="true"' : ''}>${esc(S[k].label || other)}</button>`);
-      return `<section class="ai-group"><h3>${esc(t(g === 'cloud' ? 'aiCloudT' : 'aiLocalT'))}</h3><p>${esc(t(g === 'cloud' ? 'aiCloudL' : away ? 'aiLocalPhone' : 'aiLocalL'))}</p>${away ? '' : `<div class="ai-pick">${names.join('')}</div>`}</section>`;
+      return `<section class="ai-group"><h3>${esc(t(g === 'cloud' ? 'aiCloudT' : 'aiLocalT'))}</h3><p>${esc(t(away || (g === 'cloud' ? 'aiCloudL' : 'aiLocalL')))}</p>${away ? '' : `<div class="ai-pick">${names.join('')}</div>`}</section>`;
     };
     return `<h2 class="ai-h">${esc(t('aiWhich'))}</h2>${group('cloud', t('aiOther'))}${group('local', t('aiOtherLocal'))}${ownApp()}`;
   }
