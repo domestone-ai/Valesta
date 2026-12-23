@@ -36,7 +36,6 @@
   const G = typeof self !== 'undefined' ? self : typeof global !== 'undefined' ? global : {};
   const I18 = () => G.I18N || (typeof require === 'function' ? (G.I18N = require('./i18n.js')) : null);
   const OWN = ['es', 'it', 'en'];
-  const BEFORE = ['en', 'nl', 'zh']; // currency symbol before the amount, as in I18N.money
   let LOCALE = 'es';
   const setLocale = (l) => { LOCALE = OWN.includes(l) || (I18() && I18().LANGS.includes(l)) ? l : 'es'; };
   const getLocale = () => LOCALE;
@@ -52,7 +51,11 @@
   };
   let CURSYM = '€';
   const setCurrency = (s) => { CURSYM = s || '€'; };
-  const money = (v) => (v == null || !isFinite(v) ? '—' : BEFORE.includes(LOCALE) ? (CURSYM.length > 1 ? CURSYM + ' ' : CURSYM) + fmt(v) : fmt(v) + ' ' + CURSYM);
+  const NB = '\u00a0'; // a sign stays on the line of its number
+  const money = (v) => (v == null || !isFinite(v) ? '—' : LOCALE === 'nl' ? `${CURSYM}${NB}${fmt(v)}` : LOCALE === 'en' || LOCALE === 'zh' ? CURSYM + (CURSYM.length > 1 ? NB : '') + fmt(v) : fmt(v) + NB + CURSYM);
+  // A value with its unit: "€/m²" is written as a price (4.572 €/m², €4,572/m²).
+  const withUnit = (v, unit) => (!unit ? fmt(v) : unit.startsWith(CURSYM) ? money(v) + unit.slice(CURSYM.length) : `${fmt(v)}${NB}${unit}`);
+  const pct = (v, d = 0) => (I18() ? I18().pct(v, d, LOCALE) : fmt(v * 100, d) + '%');
   const niceStep = (span, target) => {
     const raw = span / Math.max(1, target);
     const p = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -108,7 +111,7 @@
       const wbar = Math.max(2, end - base);
       const col = d.muted ? C.muted : d.color || C.data;
       const room = fmt(d.value).length * 5.9;
-      s += `<g><title>${esc(d.label)}: ${fmt(d.value)} ${esc(o.unit || '')}</title>`;
+      s += `<g><title>${esc(d.label)}: ${esc(withUnit(d.value, o.unit))}</title>`;
       s += `<text x="${x0 - 10}" y="${cy + 1}" text-anchor="end" dominant-baseline="middle" font-size="11" fill="${C.text}" font-weight="600">${esc(d.label)}</text>`;
       if (d.sub) s += `<text x="${x0 - 10}" y="${cy + 12}" text-anchor="end" dominant-baseline="middle" font-size="8.5" fill="${C.text3}">${esc(d.sub)}</text>`;
       if (o.mode === 'dot') {
@@ -208,7 +211,7 @@
     s += `<path d="${path} L${sx(o.points.length - 1)},${sy(lo)} L${sx(0)},${sy(lo)} Z" fill="${C.data}" opacity="0.10"/>`;
     s += `<path d="${path}" fill="none" stroke="${C.data}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     o.points.forEach((p, i) => {
-      s += `<circle cx="${sx(i)}" cy="${sy(p.v)}" r="10" fill="transparent"><title>${esc(p.label)}: ${fmt(p.v)} ${esc(o.unit || '')}</title></circle>`;
+      s += `<circle cx="${sx(i)}" cy="${sy(p.v)}" r="10" fill="transparent"><title>${esc(p.label)}: ${esc(withUnit(p.v, o.unit))}</title></circle>`;
     });
     const last = o.points[o.points.length - 1];
     const lx = sx(o.points.length - 1);
@@ -254,7 +257,7 @@
       const y = top + i * rowH + rowH / 2;
       const a = sx(d.from);
       const b = sx(d.to);
-      s += `<g><title>${esc(d.label)}: ${fmt(d.from)} → ${fmt(d.to)} ${esc(o.unit || '')}</title>`;
+      s += `<g><title>${esc(d.label)}: ${fmt(d.from)} → ${esc(withUnit(d.to, o.unit))}</title>`;
       s += `<text x="${x0 - 10}" y="${y}" text-anchor="end" dominant-baseline="middle" font-size="11" font-weight="600" fill="${C.text}">${esc(d.label)}</text>`;
       s += `<line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="${C.axis}" stroke-width="2"/>`;
       s += `<circle cx="${a}" cy="${y}" r="5" fill="${C.dataLight}" stroke="${C.surface}" stroke-width="2"/>`;
@@ -316,7 +319,7 @@
     parts.forEach((p, i) => {
       const col = p.color || SEG[i % SEG.length];
       const w = Math.max(0, (p.value / total) * (W - gap * (parts.length - 1)));
-      const share = Math.round((p.value / total) * 100) + '%';
+      const share = pct(p.value / total);
       s += `<g><title>${esc(p.label)}: ${fmt(p.value, 2)} m² (${share})</title><rect x="${x}" y="0" width="${w}" height="${H}" rx="4" fill="${col}"/>`;
       if (w >= share.length * 7 + 14) s += `<text x="${x + 8}" y="${H / 2 + 1}" dominant-baseline="middle" font-size="11" font-weight="700" fill="${inkFor(col)}" class="tnum">${share}</text>`;
       s += `</g>`;
@@ -529,12 +532,12 @@
       const x = d.value < 0 ? xm - w : xm;
       const cy = y + rowH / 2;
       s += `<text x="${labelW - 8}" y="${cy + 3.5}" text-anchor="end" font-size="10.5" fill="${C.text2}">${esc(d.label)}</text>`;
-      if (w > 0.5) s += `<rect x="${x.toFixed(1)}" y="${(cy - 5).toFixed(1)}" width="${w.toFixed(1)}" height="10" rx="2" fill="${d.value < 0 ? neg : pos}"><title>${esc(d.label)}: ${esc(fmt(d.value * 100, 1))}%</title></rect>`;
-      s += `<text x="${W - 4}" y="${cy + 3.5}" text-anchor="end" font-size="10.5" font-weight="600" fill="${C.text}">${d.value > 0 ? '+' : ''}${esc(fmt(d.value * 100, 1))}%</text>`;
+      if (w > 0.5) s += `<rect x="${x.toFixed(1)}" y="${(cy - 5).toFixed(1)}" width="${w.toFixed(1)}" height="10" rx="2" fill="${d.value < 0 ? neg : pos}"><title>${esc(d.label)}: ${esc(pct(d.value, 1))}</title></rect>`;
+      s += `<text x="${W - 4}" y="${cy + 3.5}" text-anchor="end" font-size="10.5" font-weight="600" fill="${C.text}">${d.value > 0 ? '+' : ''}${esc(pct(d.value, 1))}</text>`;
     });
     s += `<line x1="${xm}" y1="${top - 2}" x2="${xm}" y2="${H - bottom + 2}" stroke="${C.axis}" stroke-width="1"/>`;
     [-1, 1].forEach((sg) => {
-      s += `<text x="${(xm + sg * half).toFixed(1)}" y="${H - 5}" text-anchor="${sg < 0 ? 'start' : 'end'}" font-size="9.5" fill="${C.text3}">${sg < 0 ? '−' : '+'}${esc(fmt(max * 100, 1))}%</text>`;
+      s += `<text x="${(xm + sg * half).toFixed(1)}" y="${H - 5}" text-anchor="${sg < 0 ? 'start' : 'end'}" font-size="9.5" fill="${C.text3}">${sg < 0 ? '−' : '+'}${esc(pct(max, 1))}</text>`;
     });
     return s + `<text x="${xm}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="${C.text3}">0</text></svg>`;
   }

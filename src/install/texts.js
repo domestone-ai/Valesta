@@ -16,7 +16,7 @@
  */
 /* InstallTexts — the words of the installation page in the 17 languages of Valesta.
  * TEXTS: the sentences. A name in braces is a button of the system, written as the system writes it (WORDS); {dots}, {phone} and
- * {bar} are small drawings. WORDS: the names of those buttons, read in Android 16 and Chrome 133, on the support pages of Apple and
+ * {bar} are small drawings, with their name for a screen reader. WORDS: the names of those buttons, read in Android 16 and Chrome 133, on the support pages of Apple and
  * Samsung and, for the notice of Windows, in guides of other programs; "save" is the button of Valesta itself (bSave).
  * The languages without a review by a native speaker are drafts, like those of the interface (docs/languages). */
 (function (root, make) {
@@ -895,42 +895,42 @@
   };
 
   const NAMES = ['open', 'downloads', 'installer', 'settings', 'allow', 'install', 'question', 'security', 'blocker', 'installApp', 'addHome',
-    'share', 'iosHome', 'iosWeb', 'iosAdd', 'file', 'dock', 'protect', 'more', 'run', 'save'];
+    'share', 'iosHome', 'iosWeb', 'iosAdd', 'file', 'dock', 'protect', 'more', 'run', 'save', 'phone'];
   const BUTTONS = {
     en: ['Open', 'Downloads', 'Package installer', 'Settings', 'Allow from this source', 'Install', 'Do you want to install this app?', 'Security and privacy', 'Auto Blocker', 'Install app', 'Add to Home screen',
-      'Share', 'Add to Home Screen', 'Open as Web App', 'Add', 'File', 'Add to Dock', 'Windows protected your PC', 'More info', 'Run anyway', 'Save'],
+      'Share', 'Add to Home Screen', 'Open as Web App', 'Add', 'File', 'Add to Dock', 'Windows protected your PC', 'More info', 'Run anyway', 'Save', 'Connect the phone'],
     es: ['Abrir', 'Descargas', 'Instalador de paquetes', 'Ajustes', 'Autorizar de esta fuente', 'Instalar', '¿Quieres instalar esta aplicación?', 'Seguridad y privacidad', 'Bloqueador automático', 'Instalar aplicación', 'Añadir a pantalla de inicio',
-      'Compartir', 'Añadir a pantalla de inicio', 'Abrir como app web', 'Añadir', 'Archivo', 'Añadir al Dock', 'Windows protegió su PC', 'Más información', 'Ejecutar de todas formas', 'Guardar'],
+      'Compartir', 'Añadir a pantalla de inicio', 'Abrir como app web', 'Añadir', 'Archivo', 'Añadir al Dock', 'Windows protegió su PC', 'Más información', 'Ejecutar de todas formas', 'Guardar', 'Conectar el teléfono'],
     it: ['Apri', 'Download', 'Installazione pacchetti', 'Impostazioni', 'Consenti da questa origine', 'Installa', 'Vuoi installare questa app?', 'Sicurezza e privacy', 'Blocco automatico', 'Installa app', 'Aggiungi a schermata Home',
-      'Condividi', 'Aggiungi alla schermata Home', 'Apri come app web', 'Aggiungi', 'File', 'Aggiungi al Dock', 'Windows ha protetto il PC', 'Ulteriori informazioni', 'Esegui comunque', 'Salva'],
+      'Condividi', 'Aggiungi alla schermata Home', 'Apri come app web', 'Aggiungi', 'File', 'Aggiungi al Dock', 'Windows ha protetto il PC', 'Ulteriori informazioni', 'Esegui comunque', 'Salva', 'Collega il telefono'],
     fr: ['Ouvrir', 'Téléchargements', 'Programme installation kit', 'Paramètres', 'Autoriser depuis cette source', 'Installer', 'Voulez-vous installer cette appli ?', 'Sécurité et confidentialité', 'Bloqueur automatique', 'Installer l’application', 'Ajouter à l’écran d’accueil',
-      'Partager', 'Sur l’écran d’accueil', 'Ouvrir comme app web', 'Ajouter', 'Fichier', 'Ajouter au Dock', 'Windows a protégé votre ordinateur', 'Informations complémentaires', 'Exécuter quand même', 'Enregistrer'],
+      'Partager', 'Sur l’écran d’accueil', 'Ouvrir comme app web', 'Ajouter', 'Fichier', 'Ajouter au Dock', 'Windows a protégé votre ordinateur', 'Informations complémentaires', 'Exécuter quand même', 'Enregistrer', 'Connecter le téléphone'],
     de: ['Öffnen', 'Downloads', 'Paketinstallation', 'Einstellungen', 'Dieser Quelle vertrauen', 'Installieren', 'Möchtest du diese App installieren?', 'Sicherheit und Datenschutz', 'Automatische Sperre', 'App installieren', 'Zum Startbildschirm hinzufügen',
-      'Teilen', 'Zu Home-Bildschirm hinzufügen', 'Als Web-App öffnen', 'Hinzufügen', 'Ablage', 'Zum Dock hinzufügen', 'Der Computer wurde durch Windows geschützt', 'Weitere Informationen', 'Trotzdem ausführen', 'Speichern'],
+      'Teilen', 'Zu Home-Bildschirm hinzufügen', 'Als Web-App öffnen', 'Hinzufügen', 'Ablage', 'Zum Dock hinzufügen', 'Der Computer wurde durch Windows geschützt', 'Weitere Informationen', 'Trotzdem ausführen', 'Speichern', 'Telefon verbinden'],
     pt: ['Abrir', 'Transferências', 'Instalador do pacote', 'Definições', 'Permitir desta fonte', 'Instalar', 'Instalar esta app?', 'Segurança e privacidade', 'Bloqueador Automático', 'Instalar aplicação', 'Adicionar ao ecrã principal',
-      'Partilhar', 'Adicionar ao ecrã principal', 'Abrir como aplicação web', 'Adicionar', 'Ficheiro', 'Adicionar à Dock', 'O Windows protegeu o seu PC', 'Mais informações', 'Executar mesmo assim', 'Guardar'],
+      'Partilhar', 'Adicionar ao ecrã principal', 'Abrir como aplicação web', 'Adicionar', 'Ficheiro', 'Adicionar à Dock', 'O Windows protegeu o seu PC', 'Mais informações', 'Executar mesmo assim', 'Guardar', 'Ligar o telefone'],
     nl: ['Openen', 'Downloads', 'Pakket-installatie', 'Instellingen', 'Toestaan van deze bron', 'Installeren', 'Wil je deze app installeren?', 'Beveiliging en privacy', 'Automatisch blokkeren', 'App installeren', 'Toevoegen aan startscherm',
-      'Deel', 'Zet op beginscherm', 'Open als webapp', 'Voeg toe', 'Archief', 'Voeg toe aan Dock', 'Windows heeft uw pc beschermd', 'Meer informatie', 'Toch uitvoeren', 'Opslaan'],
+      'Deel', 'Zet op beginscherm', 'Open als webapp', 'Voeg toe', 'Archief', 'Voeg toe aan Dock', 'Windows heeft uw pc beschermd', 'Meer informatie', 'Toch uitvoeren', 'Opslaan', 'Telefoon verbinden'],
     pl: ['Otwórz', 'Pobrane pliki', 'Instalator pakietu', 'Ustawienia', 'Zezwalaj z tego źródła', 'Zainstaluj', 'Zainstalować tę aplikację?', 'Bezpieczeństwo i prywatność', 'Automatyczna blokada', 'Zainstaluj aplikację', 'Dodaj do ekranu głównego',
-      'Udostępnij', 'Do ekranu głównego', 'Otwórz jako aplikację www', 'Dodaj', 'Plik', 'Dodaj do Docka', 'System Windows ochronił ten komputer', 'Więcej informacji', 'Uruchom mimo to', 'Zapisz'],
+      'Udostępnij', 'Do ekranu głównego', 'Otwórz jako aplikację www', 'Dodaj', 'Plik', 'Dodaj do Docka', 'System Windows ochronił ten komputer', 'Więcej informacji', 'Uruchom mimo to', 'Zapisz', 'Połącz telefon'],
     cs: ['Otevřít', 'Stažené soubory', 'Instalátor balíčků', 'Nastavení', 'Povolit z tohoto zdroje', 'Instalovat', 'Chcete tuto aplikaci nainstalovat?', 'Zabezpečení a soukromí', 'Automatické blokování', 'Instalovat aplikaci', 'Přidat na plochu',
-      'Sdílet', 'Přidat na plochu', 'Otevřít jako webovou aplikaci', 'Přidat', 'Soubor', 'Přidat do Docku', 'Windows ochránil váš počítač', 'Další informace', 'Přesto spustit', 'Uložit'],
+      'Sdílet', 'Přidat na plochu', 'Otevřít jako webovou aplikaci', 'Přidat', 'Soubor', 'Přidat do Docku', 'Windows ochránil váš počítač', 'Další informace', 'Přesto spustit', 'Uložit', 'Připojit telefon'],
     hu: ['Megnyitás', 'Letöltések', 'Csomagtelepítő', 'Beállítások', 'Engedélyezés ebből a forrásból', 'Telepítés', 'Telepíti ezt az alkalmazást?', 'Biztonság és adatvédelem', 'Autoblokkoló', 'Alkalmazás telepítése', 'Kezdőképernyőre',
-      'Megosztás', 'Hozzáadás a Főképernyőhöz', 'Megnyitás webappként', 'Hozzáadás', 'Fájl', 'Hozzáadás a Dockhoz', 'A Windows megvédte a számítógépét', 'További információ', 'Futtatás mindenképpen', 'Mentés'],
+      'Megosztás', 'Hozzáadás a Főképernyőhöz', 'Megnyitás webappként', 'Hozzáadás', 'Fájl', 'Hozzáadás a Dockhoz', 'A Windows megvédte a számítógépét', 'További információ', 'Futtatás mindenképpen', 'Mentés', 'Telefon csatlakoztatása'],
     ro: ['Deschide', 'Descărcări', 'Program de instalare a pachetelor', 'Setări', 'Permite din această sursă', 'Instalează', 'Vrei să instalezi această aplicație?', 'Securitate și confidențialitate', 'Auto Blocker', 'Instalați aplicația', 'Adaugă pe ecran pornire',
-      'Partajați', 'Adăugați la ecranul principal', 'Deschideți ca aplicație web', 'Adăugați', 'Fișier', 'Adăugați în Dock', 'Windows v-a protejat PC-ul', 'Mai multe informații', 'Executare oricum', 'Salvează'],
+      'Partajați', 'Adăugați la ecranul principal', 'Deschideți ca aplicație web', 'Adăugați', 'Fișier', 'Adăugați în Dock', 'Windows v-a protejat PC-ul', 'Mai multe informații', 'Executare oricum', 'Salvează', 'Conectează telefonul'],
     hr: ['Otvori', 'Preuzimanje', 'Alat za inst. paketa', 'Postavke', 'Dopusti iz ovog izvora', 'Instaliraj', 'Želite li instalirati ovu aplikaciju?', 'Sigurnost i privatnost', 'Automatsko blokiranje', 'Instaliranje aplikacije', 'Dodaj na početni zaslon',
-      'Dijeli', 'Dodaj na početni zaslon', 'Otvaranje kao web aplikacije', 'Dodaj', 'Datoteka', 'Dodaj u Dock', 'Windows je zaštitio vaše računalo', 'Više informacija', 'Svejedno pokreni', 'Spremi'],
+      'Dijeli', 'Dodaj na početni zaslon', 'Otvaranje kao web aplikacije', 'Dodaj', 'Datoteka', 'Dodaj u Dock', 'Windows je zaštitio vaše računalo', 'Više informacija', 'Svejedno pokreni', 'Spremi', 'Poveži telefon'],
     da: ['Åbn', 'Downloads', 'Pakkeinstallationsprogram', 'Indstillinger', 'Tillad fra denne kilde', 'Installer', 'Vil du installere denne app?', 'Sikkerhed og fortrolighed', 'Automatisk blokering', 'Installer app', 'Føj til startskærm',
-      'Del', 'Føj til hjemmeskærm', 'Åbn som webapp', 'Tilføj', 'Arkiv', 'Føj til Dock', 'Windows beskyttede din pc', 'Flere oplysninger', 'Kør alligevel', 'Gem'],
+      'Del', 'Føj til hjemmeskærm', 'Åbn som webapp', 'Tilføj', 'Arkiv', 'Føj til Dock', 'Windows beskyttede din pc', 'Flere oplysninger', 'Kør alligevel', 'Gem', 'Forbind telefonen'],
     sv: ['Öppna', 'Nedladdningar', 'Paketinstallationsprogram', 'Inställningar', 'Tillåt från den här källan', 'Installera', 'Vill du installera den här appen?', 'Säkerhet och sekretess', 'Automatisk blockerare', 'Installera appen', 'Lägg till på startskärmen',
-      'Dela', 'Lägg till på hemskärmen', 'Öppna som webbapp', 'Lägg till', 'Arkiv', 'Lägg till i Dock', 'Windows skyddade din dator', 'Mer information', 'Kör ändå', 'Spara'],
+      'Dela', 'Lägg till på hemskärmen', 'Öppna som webbapp', 'Lägg till', 'Arkiv', 'Lägg till i Dock', 'Windows skyddade din dator', 'Mer information', 'Kör ändå', 'Spara', 'Anslut telefonen'],
     nb: ['Åpne', 'Nedlastinger', 'Pakkeinstallasjon', 'Innstillinger', 'Tillat fra denne kilden', 'Installer', 'Vil du installere denne appen?', 'Sikkerhet og personvern', 'Automatisk blokkering', 'Installér appen', 'Legg til på startsiden',
-      'Del', 'Legg til på Hjem-skjermen', 'Åpne som nettapp', 'Legg til', 'Fil', 'Legg til i Dock', 'Windows beskyttet PC-en din', 'Mer informasjon', 'Kjør likevel', 'Lagre'],
+      'Del', 'Legg til på Hjem-skjermen', 'Åpne som nettapp', 'Legg til', 'Fil', 'Legg til i Dock', 'Windows beskyttet PC-en din', 'Mer informasjon', 'Kjør likevel', 'Lagre', 'Koble til telefonen'],
     zh: ['打开', '下载内容', '软件包安装程序', '设置', '允许从此来源安装应用', '安装', '要安装此应用吗？', '安全与隐私', '自动拦截程序', '安装应用', '添加到主屏幕',
-      '共享', '添加到主屏幕', '作为网页 App 打开', '添加', '文件', '添加到程序坞', 'Windows 已保护你的电脑', '更多信息', '仍要运行', '保存'],
+      '共享', '添加到主屏幕', '作为网页 App 打开', '添加', '文件', '添加到程序坞', 'Windows 已保护你的电脑', '更多信息', '仍要运行', '保存', '连接手机'],
     ru: ['Открыть', 'Скачанные файлы', 'Установщик пакетов', 'Настройки', 'Разрешить установку из этого источника', 'Установить', 'Установить приложение?', 'Безопасность и конфиденциальность', 'Автоблокировка', 'Установить приложение', 'Добавить на гл. экран',
-      'Поделиться', 'На экран «Домой»', 'Открыть как веб-приложение', 'Добавить', 'Файл', 'Добавить в Dock', 'Windows защитила ваш компьютер', 'Подробнее', 'Выполнить в любом случае', 'Сохранить'],
+      'Поделиться', 'На экран «Домой»', 'Открыть как веб-приложение', 'Добавить', 'Файл', 'Добавить в Dock', 'Windows защитила ваш компьютер', 'Подробнее', 'Выполнить в любом случае', 'Сохранить', 'Подключить телефон'],
   };
   const WORDS = Object.fromEntries(Object.entries(BUTTONS).map(([lang, words]) => [lang, Object.fromEntries(NAMES.map((k, i) => [k, words[i]]))]));
 

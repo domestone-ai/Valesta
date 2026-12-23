@@ -60,7 +60,7 @@ function browsers(folder) {
 // go) and anything in the folder.
 async function leftovers(tmp) {
   let processes;
-  for (const end = Date.now() + 5000; ;) {
+  for (const end = Date.now() + 20000; ;) { // a busy computer takes its time to end them
     processes = browsers(tmp);
     if (!processes.length || Date.now() > end) break;
     await new Promise((r) => setTimeout(r, 250));

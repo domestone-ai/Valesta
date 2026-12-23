@@ -242,7 +242,7 @@
       ],
       references: [
         { label: T('Garage nel quartiere (dati di esempio)', 'Garages in the district (example data)', 'Garajes en el barrio (datos de ejemplo)'),
-          value: T('mediana ≈ 18.000 €', 'median ≈ €18,000', 'mediana ≈ 18.000 €'), url: '' },
+          value: T('mediana ≈ 18.000\u00a0€', 'median ≈ €18,000', 'mediana ≈ 18.000\u00a0€'), url: '' },
       ],
       zoneNote: T('Dati di mercato illustrativi, preparati per la dimostrazione.', 'Illustrative market data prepared for the demonstration.', 'Datos de mercado ilustrativos, preparados para la demostración.'),
       commentary: T('Nel quartiere la domanda riguarda soprattutto i trilocali con ascensore e garage; le abitazioni già ristrutturate si vendono in tempi più brevi (dati di esempio).',

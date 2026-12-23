@@ -96,6 +96,8 @@
   const RL = () => (state && state.meta && state.meta.reportLang) || 'es';
   const N = (v, d) => I18N.fmt(v, d || 0, uiLang);
   const EUR = (v) => I18N.money(v, uiLang);
+  const PM2 = (v) => I18N.perM2(v, uiLang);
+  const PC = (v, d, signed) => I18N.pct(v, d || 0, uiLang, signed); // of a share: 0.081 → 8,1%
   const shortMoney = (v) => (v < 1e6 ? EUR(v) : new Intl.NumberFormat(I18N.LOCALE[uiLang], { style: 'currency', currency: I18N.currency(), notation: 'compact', maximumFractionDigits: 2 }).format(v));
   // An amount of a valuation that is not the open one, in the currency of its country.
   function moneyOf(v, country) {
@@ -198,7 +200,8 @@
 
   // ---------- field builders ----------
   const get = (p) => AppCore.getPath(state, p);
-  const fmtIn = (v) => (v == null || v === '' ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v));
+  const fmtIn = (v, d) => (v == null || v === '' ? '' : typeof v === 'number' ? I18N.plain(v, uiLang, d) : String(v));
+  const eg = (s) => I18N.plain(s, uiLang); // the example in an empty field
   // An amount shows its thousands; while somebody writes in its field it is a plain number (bindGlobal).
   const fmtAmount = (v) => (typeof v === 'number' ? N(v, v % 1 ? 2 : 0) : fmtIn(v));
   const cls = (o) => (o && o.cls ? ' ' + o.cls : '');
@@ -208,7 +211,7 @@
   const langTag = () => `<i class="lt" title="${esc(t('langBadge')(RL().toUpperCase()))}">${RL().toUpperCase()}</i>`;
   function fText(p, label, o) {
     o = o || {};
-    return `<label class="fld${cls(o)}"><span>${esc(label)}</span><input type="text" data-bind="${p}" data-kind="text" value="${esc(get(p) == null ? '' : get(p))}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.type ? ` inputmode="${o.type}"` : ''}></label>`;
+    return `<label class="fld${cls(o)}"><span>${esc(I18N.soft(label))}</span><input type="text" data-bind="${p}" data-kind="text" value="${esc(get(p) == null ? '' : get(p))}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.type ? ` inputmode="${o.type}"` : ''}></label>`;
   }
   function fLText(p, label, o) {
     o = o || {};
@@ -216,27 +219,27 @@
     const raw = get(p);
     const v = o.exact ? (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw[RL()] || raw._ || '' : raw || '') : I18N.loc(raw, RL());
     const kind = o.exact ? 'ltextx' : 'ltext';
-    if (o.area) return `<label class="fld${cls(o)}"><span>${esc(label)} ${langTag()}</span><textarea data-bind="${p}" data-kind="${kind}" rows="${o.rows || 3}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${esc(v)}</textarea></label>`;
-    return `<label class="fld${cls(o)}"><span>${esc(label)} ${langTag()}</span><input type="text" data-bind="${p}" data-kind="${kind}" value="${esc(v)}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}></label>`;
+    if (o.area) return `<label class="fld${cls(o)}"><span>${esc(I18N.soft(label))} ${langTag()}</span><textarea data-bind="${p}" data-kind="${kind}" rows="${o.rows || 3}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${esc(v)}</textarea></label>`;
+    return `<label class="fld${cls(o)}"><span>${esc(I18N.soft(label))} ${langTag()}</span><input type="text" data-bind="${p}" data-kind="${kind}" value="${esc(v)}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}></label>`;
   }
   // o.money: an amount, shown with its thousands and read with them ("1.500" and "1,500" are one thousand five hundred).
   function fNum(p, label, o) {
     o = o || {};
-    return `<label class="fld${short(o)}"><span>${esc(label)}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${p}" data-kind="${o.int ? 'int' : o.money ? 'amount' : 'num'}" value="${esc((o.money ? fmtAmount : fmtIn)(get(p)))}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${o.unit ? `<em>${esc(o.unit)}</em>` : ''}</span></label>`;
+    return `<label class="fld${short(o)}"><span>${esc(I18N.soft(label))}</span><span class="unit"${o.unit ? ` style="--u:${String(o.unit).length}"` : ''}><input type="text" inputmode="decimal" data-bind="${p}" data-kind="${o.int ? 'int' : o.money ? 'amount' : 'num'}" value="${esc((o.money ? fmtAmount : fmtIn)(get(p)))}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${o.unit ? `<em>${esc(o.unit)}</em>` : ''}</span></label>`;
   }
   function fPct(p, label, o) {
     o = o || {};
     const v = get(p);
-    return `<label class="fld${short(o)}"><span>${esc(label)}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${p}" data-kind="pct" value="${esc(v == null ? '' : fmtIn(Math.round(v * 10000) / 100))}"><em>%</em></span></label>`;
+    return `<label class="fld${short(o)}"><span>${esc(I18N.soft(label))}</span><span class="unit" style="--u:1"><input type="text" inputmode="decimal" data-bind="${p}" data-kind="pct" value="${esc(v == null ? '' : fmtIn(Math.round(v * 10000) / 100))}"><em>%</em></span></label>`;
   }
   function fDate(p, label, o) {
-    return `<label class="fld${short(o)}"><span>${esc(label)}</span><input type="date" data-bind="${p}" data-kind="text" value="${esc(get(p) || '')}"></label>`;
+    return `<label class="fld${short(o)}"><span>${esc(I18N.soft(label))}</span><input type="date" data-bind="${p}" data-kind="text" value="${esc(get(p) || '')}"></label>`;
   }
   function fSel(p, label, opts, o) {
     o = o || {};
     const v = get(p);
     const numeric = opts.some((x) => typeof x[0] === 'number');
-    return `<label class="fld${cls(o)}"><span>${esc(label)}</span><select data-bind="${p}" data-kind="${numeric ? 'seln' : 'text'}">` +
+    return `<label class="fld${cls(o)}"><span>${esc(I18N.soft(label))}</span><select data-bind="${p}" data-kind="${numeric ? 'seln' : 'text'}">` +
       opts.map((x) => `<option value="${esc(x[0])}"${String(x[0]) === String(v == null ? '' : v) ? ' selected' : ''}>${esc(x[1])}</option>`).join('') + '</select></label>';
   }
   // def: value shown when the field was never set (e.g. cover blocks shown by default)
@@ -257,11 +260,11 @@
   }
   function fArea(p, label, o) {
     o = o || {};
-    return `<label class="fld${cls(o)}"><span>${esc(label)}</span><textarea data-bind="${p}" data-kind="text" rows="${o.rows || 3}">${esc(get(p) || '')}</textarea></label>`;
+    return `<label class="fld${cls(o)}"><span>${esc(I18N.soft(label))}</span><textarea data-bind="${p}" data-kind="text" rows="${o.rows || 3}">${esc(get(p) || '')}</textarea></label>`;
   }
   function fColor(p, label, fallback) {
     const v = get(p) || fallback || '#365C76';
-    return `<label class="fld"><span>${esc(label)}</span><span class="color"><input type="color" data-bind="${p}" data-kind="color" value="${esc(v)}"><input type="text" data-bind="${p}" data-kind="hex" value="${esc(v)}" maxlength="7"></span></label>`;
+    return `<label class="fld"><span>${esc(I18N.soft(label))}</span><span class="color"><input type="color" data-bind="${p}" data-kind="color" value="${esc(v)}"><input type="text" data-bind="${p}" data-kind="hex" value="${esc(v)}" maxlength="7"></span></label>`;
   }
   // ---------- parts that stay closed ----------
   // What is rare is closed, and its line says what it holds. Open or closed is remembered while the valuation is open: the page is
@@ -536,7 +539,7 @@
     }
     if (kind === 'fit') {
       // The pages whose text was made smaller, with the chapter they belong to.
-      html = `<div class="pop-h">${esc(t('fitInfo')(Object.keys(lastFit).length))}</div>` + Object.keys(lastFit).map((n) => `<button type="button" class="pop-i" role="menuitem" data-action="pv-page" data-key="${esc(n)}"><span class="cc">${esc(n)}</span><span>${esc(chapterOf(n))}</span><span class="r">${Math.round(lastFit[n] * 100)} %</span></button>`).join('');
+      html = `<div class="pop-h">${esc(t('fitInfo')(Object.keys(lastFit).length))}</div>` + Object.keys(lastFit).map((n) => `<button type="button" class="pop-i" role="menuitem" data-action="pv-page" data-key="${esc(n)}"><span class="cc">${esc(n)}</span><span>${esc(chapterOf(n))}</span><span class="r">${PC(lastFit[n])}</span></button>`).join('');
     }
     pop.innerHTML = html;
     pop.setAttribute('role', kind === 'profile' || kind === 'fit' ? 'menu' : 'listbox');
@@ -667,7 +670,7 @@
         }).join('') + '</div>';
       }).join('') +
       // Completeness counts the essentials filled in; the checks count the problems found: two measures, both always visible.
-      `<div class="side-foot"><div class="prog-h${comp >= 100 ? ' full' : ''}"><span>${esc(comp >= 100 ? t('compFull') : t('compLabel'))}</span>${comp >= 100 ? ic('check') : `<b>${comp}%</b>`}</div>` +
+      `<div class="side-foot"><div class="prog-h${comp >= 100 ? ' full' : ''}"><span>${esc(comp >= 100 ? t('compFull') : t('compLabel'))}</span>${comp >= 100 ? ic('check') : `<b>${PC(comp / 100)}</b>`}</div>` +
       `<div class="prog-bar${comp >= 100 ? ' full' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${comp}" aria-label="${esc(t('compLabel'))}"><i style="width:${comp}%"></i></div>` +
       `<button type="button" class="side-checks${nIss ? ' has' : ''}" data-ctx="issues">${ic(nIss ? 'alert' : 'check')}<span>${esc(nIss ? t('vsOpen')(nIss) : t('vsClear'))}</span>${ic('chev')}</button></div>`;
     restoreFocus(keep, $('#side'));
@@ -889,6 +892,7 @@
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);
+    if (getComputedStyle(el).animationName === 'none') el.classList.remove(cls); // less movement: there is no end to wait for
   }
   // The content moves only when the user moves: forward from the right, back from the left, other screens rise a
   // little. A redraw of the same step (typing, a check) never moves.
@@ -1148,7 +1152,7 @@
     const c = state.meta.country || 'ES';
     const tile = (action, label, html, key) => `<button type="button" class="sum-item" data-action="${action}"${key ? ` data-key="${key}"` : ''} aria-haspopup="listbox"><span>${esc(label)}</span><b>${html}</b>${ic('chev')}</button>`;
     return `<section class="card"><div class="sum-row">
-      ${tile('pop-type', t('idType'), `${cat ? ic(cat.icon) : ''}${esc(type ? L3(type.label) : '—')}`)}
+      ${tile('pop-type', t('idType'), `${cat ? ic(cat.icon) : ''}${esc(type ? I18N.soft(L3(type.label)) : '—')}`)}
       ${tile('pop-country', t('idCountry'), `<span class="cc">${esc(c)}</span>${esc(T.countryName(c, uiLang))}`)}
       ${tile('pop-lang', t('reportLang'), esc(langName(RL())), 'report')}
       ${tile('pop-purpose', t('idPurpose'), esc(T.purposeLabel(state.meta.purposeCode || 'sale', uiLang)))}
@@ -1260,7 +1264,7 @@
     if (!a || !a.reconciled) return `<p class="hint">${esc(t('apReconNone'))}</p>`;
     const names = { market: t('apMarket'), income: t('apIncomeT'), cost: t('apCostT'), residual: t('apResT') };
     const vals = { market: res.marketGross, income: a.income && a.income.value, cost: a.cost && a.cost.value, residual: a.residual && a.residual.value };
-    return `<table class="edt"><tbody>${a.reconciled.used.map((k) => `<tr><td>${esc(names[k])}</td><td class="num">${EUR(Math.round(vals[k]))}</td><td class="num">${N(a.reconciled.weights[k] * 100)}%</td></tr>`).join('')}
+    return `<table class="edt"><tbody>${a.reconciled.used.map((k) => `<tr><td>${esc(names[k])}</td><td class="num">${EUR(Math.round(vals[k]))}</td><td class="num">${PC(a.reconciled.weights[k])}</td></tr>`).join('')}
       <tr class="tot"><td><b>${esc(t('apReconciled'))}</b></td><td class="num"><b>${EUR(Math.round(a.reconciled.value))}</b></td><td></td></tr></tbody></table>`;
   }
   // A method that is not used is a line and a switch; its fields, and the weights of all the methods, come with it.
@@ -1614,13 +1618,13 @@
       <div class="loc-tools">${btn('geo-place', esc(hasPos(S) ? t('geoMove') : t('geoPlace')))}<button type="button" class="btn btn-sm" data-action="map-size" aria-pressed="${mapBig}">${esc(t(mapBig ? 'mapSmaller' : 'mapBigger'))}</button><span class="grow"></span>${Maps.isAllowed() ? mapBaseSelect() : `<span class="loc-base"><span>${esc(t('mapsOffLbl'))}</span>${btn('maps-consent', esc(t('mapsTurnOn')))}</span>`}</div>
       <p class="hint">${esc(t('geoDragHint'))}</p>
       <details class="loc-adv"${foldAttr('coords')}><summary>${esc(t('locCoordT'))}</summary>${coordRow()}
-      <div class="grid">${fNum(s + '.lat', t('lat'), { ph: '45,29750' })}${fNum(s + '.lon', t('lon'), { ph: '12,03670' })}</div></details>`) +
+      <div class="grid">${fNum(s + '.lat', t('lat'), { ph: eg('45.29750') })}${fNum(s + '.lon', t('lon'), { ph: eg('12.03670') })}</div></details>`) +
       card(t('cFeatures'), `<div class="grid grid-3">
-      ${fLText(s + '.type', t('type'), { ph: Taxonomy.typeLabel((state.subject.propertyType || {}).code, RL()) })}${fSel(s + '.floor', t('floor'), floorOpts(), { cls: 's' })}${fNum(s + '.yearBuilt', t('year'), { int: true })}
+      ${fLText(s + '.type', t('type'), { ph: Taxonomy.typeLabel((state.subject.propertyType || {}).code, RL()) })}${fSel(s + '.floor', t('floor'), floorOpts(), { cls: 's flr' })}${fNum(s + '.yearBuilt', t('year'), { int: true })}
       ${fSel(s + '.condition', t('condition'), conditionOpts())}${fNum(s + '.bedrooms', resi ? t('bedrooms') : t('roomsN'), { int: true })}${fNum(s + '.bathrooms', resi ? t('bathrooms') : t('wcN'), { int: true })}
-      ${fSel(s + '.orientation', t('orientation'), orientOpts(), { cls: 's' })}${fSel(s + '.energyCert', t('energy'), ENERGY, { cls: 's' })}${fNum(s + '.energyKwh', t('consumption'), { unit: 'kWh' })}
+      ${fSel(s + '.orientation', t('orientation'), orientOpts(), { cls: 's long' })}${fSel(s + '.energyCert', t('energy'), ENERGY, { cls: 's' })}${fNum(s + '.energyKwh', t('consumption'), { unit: 'kWh' })}
       ${fNum(s + '.terraceM2', t('terrace'), { unit: 'm²' })}${fNum(s + '.galleryM2', t('gallery'), { unit: 'm²' })}${fNum(s + '.communityFee', t('fees'), { money: true, unit: t('feesUnit') })}
-      ${fNum(s + '.neighbours', t('neighbours'), { int: true })}${fText(s + '.electricity', t('electricity'), { cls: 's', ph: '230 V' })}${fText(s + '.gas', t('gas'))}
+      ${fNum(s + '.neighbours', t('neighbours'), { int: true })}${fText(s + '.electricity', t('electricity'), { ph: '230 V' })}${fText(s + '.gas', t('gas'))}
       ${fLText(s + '.buildingDesc', t('buildingDesc'), { cls: 'span-all', area: true, rows: 2 })}</div>`) +
       card(t('cEquip'), `${triRow(Object.keys(t('eq')).map((k) => [`${s}.${k}`, t('eq')[k]]))}
       ${fLText(s + '.annexDesc', t('annexDesc'), { area: true, rows: 2, cls: 'mt' })}`, t('equipNote')) +
@@ -1669,7 +1673,7 @@
   }
 
   function compSummary(c, r) {
-    return `<b>${r && r.valid ? N(r.unitHomog) + ' ' + CURS() + '/m²' : '—'}</b><span>${esc(EUR(c.price))}${r && r.unitAsk ? `<i> · ${N(r.unitAsk)} ${CURS()}/m²</i>` : ''}</span>`;
+    return `<b>${r && r.valid ? PM2(r.unitHomog) : '—'}</b><span>${esc(EUR(c.price))}${r && r.unitAsk ? `<i> · ${PM2(r.unitAsk)}</i>` : ''}</span>`;
   }
 
   // Comparison view: the whole sample in one table, and below it the form of the one that is open. On a phone the cards are the
@@ -1690,10 +1694,10 @@
         <td class="ct-use">${useSwitch(c, i)}</td>
         <th scope="row"><button type="button" class="ct-id" data-action="comp-open" data-i="${i}" aria-label="${esc(t('ctOpen')(c.id || '?'))}">${esc(c.id || '?')}</button></th>
         <td class="ct-2"><span>${esc(c.address || '—')}</span><small>${esc([c.zone, km].filter(Boolean).join(' · '))}</small><small class="ct-narrow">${esc(c.sourceName || src)}</small></td>
-        <td class="num ct-2n"><span>${r.price ? EUR(r.price) : '—'}</span>${r.unitAsk ? `<small>${N(r.unitAsk)} ${CURS()}/m²</small>` : ''}</td>
+        <td class="num ct-2n"><span>${r.price ? EUR(r.price) : '—'}</span>${r.unitAsk ? `<small>${PM2(r.unitAsk)}</small>` : ''}</td>
         <td class="num">${r.area ? `${N(r.area, r.area % 1 ? 1 : 0)} m²` : '—'}</td>
         <td class="num">${r.unitBase ? N(r.unitBase) : '—'}</td>
-        <td class="num${high ? ' warn' : ''}"${gross != null ? ` title="${esc(t('ctGross')(gross))}"` : ''}>${net != null ? `${sign(net)}${N(Math.abs(net), 1)} %` : '—'}${high ? `<span class="sr-only"> (${esc(t('ctGross')(gross))})</span>` : ''}</td>
+        <td class="num${high ? ' warn' : ''}"${gross != null ? ` title="${esc(t('ctGross')(gross))}"` : ''}>${net != null ? `${sign(net)}${PC(Math.abs(net) / 100, 1)}` : '—'}${high ? `<span class="sr-only"> (${esc(t('ctGross')(gross))})</span>` : ''}</td>
         <td class="num ct-key">${r.valid ? N(r.unitHomog) : '—'}</td>
         <td class="ct-2 ct-src ct-wide"><span>${esc(c.sourceName || src || '—')}</span>${c.sourceName && src ? `<small>${esc(src)}</small>` : ''}</td>
         <td class="ct-wide">${esc(cond || '—')}</td></tr>`;
@@ -1735,8 +1739,8 @@
         <div class="row-actions">${fChk(p + '.approxLocation', t('approx'))}</div>
         <div class="sec-t">${esc(t('secChar'))}</div>
         <div class="grid grid-3">
-          ${fSel(p + '.floor', t('floor'), floorOpts(), { cls: 's' })}${fNum(p + '.yearBuilt', t('year'), { int: true })}${fSel(p + '.condition', t('condition'), conditionOpts())}
-          ${fNum(p + '.bedrooms', t('bedrooms'), { int: true })}${fNum(p + '.bathrooms', t('bathrooms'), { int: true })}${fSel(p + '.orientation', t('orientation'), orientOpts(), { cls: 's' })}
+          ${fSel(p + '.floor', t('floor'), floorOpts(), { cls: 's flr' })}${fNum(p + '.yearBuilt', t('year'), { int: true })}${fSel(p + '.condition', t('condition'), conditionOpts())}
+          ${fNum(p + '.bedrooms', t('bedrooms'), { int: true })}${fNum(p + '.bathrooms', t('bathrooms'), { int: true })}${fSel(p + '.orientation', t('orientation'), orientOpts(), { cls: 's long' })}
           ${fSel(p + '.energyCert', t('energy'), ENERGY, { cls: 's' })}${fNum(p + '.energyKwh', t('consumption'), { unit: 'kWh' })}${fNum(p + '.communityFee', t('feesShort'), { money: true, unit: CURS() })}
           ${fNum(p + '.terraceM2', t('terraces'), { unit: 'm²' })}${fNum(p + '.gardenM2', t('privGarden'), { unit: 'm²' })}
         </div>
@@ -1806,7 +1810,7 @@
   function weightLive() {
     $$('[data-live="dl"]').forEach((el) => {
       const f = state.factors[+el.dataset.i];
-      el.textContent = `${t('max')} ±${N((uniformScale() ? 0.1 : f.delta) * 200, 1)}% · ${MCA.factorOrigin(f) === 'default' ? t('originDefault') : t('originValuer')}`;
+      el.textContent = `${t('max')} ±${PC((uniformScale() ? 0.1 : f.delta) * 2, 1)} · ${MCA.factorOrigin(f) === 'default' ? t('originDefault') : t('originValuer')}`;
     });
   }
 
@@ -1818,7 +1822,7 @@
     const uniform = uniformScale();
     const pills = state.comparables.map((x, j) => `<button type="button" class="${x.id === selComp ? 'active' : ''}${res.comps[j].include ? '' : ' ref'}" data-action="omog-sel" data-key="pill" data-id="${esc(x.id)}" aria-pressed="${x.id === selComp}">${esc(x.id)}</button>`).join('');
     const deltas = factorsHere().map(([f, j]) => `<li class="dl"><div class="fl">${esc(factorLabel(f))}<small data-live="dl" data-i="${j}"></small></div>
-      <div class="fld bare"><span class="unit"><input data-bind="factors.${j}.delta" aria-label="${esc(`${factorLabel(f)} · ${t('deltaLevel')}`)}" data-kind="pct" inputmode="decimal" value="${esc(fmtIn(Math.round(f.delta * 10000) / 100))}"${uniform ? ' disabled' : ''}><em>%</em></span></div>
+      <div class="fld bare"><span class="unit" style="--u:1"><input data-bind="factors.${j}.delta" aria-label="${esc(`${factorLabel(f)} · ${t('deltaLevel')}`)}" data-kind="pct" inputmode="decimal" value="${esc(fmtIn(Math.round(f.delta * 10000) / 100))}"${uniform ? ' disabled' : ''}><em>%</em></span></div>
       <div class="fld bare"><input data-bind="factors.${j}.source" aria-label="${esc(`${factorLabel(f)} · ${t('deltaSource')}`)}" data-kind="text" value="${esc(f.source || '')}" placeholder="${esc(t('deltaSource'))}"></div></li>`).join('');
     return card(t('matrixT'), `<div id="mx-wrap" class="tscroll">${matrixHtml()}</div><p class="hint mt">${esc(t('matrixNote'))}${res.informed != null && res.informed < res.relevant.length ? `. ${esc(t('lvDot'))}` : ''}</p>
         <div class="row-actions">${btn('suggest-all', `${ic('again')}${esc(t('suggestAll'))}`)}</div><p class="hint">${esc(t('suggestHint'))}</p>`) +
@@ -1849,23 +1853,22 @@
   function resultLive() {
     const st = res.stats;
     const S = t('st');
-    const unit = (v) => (v == null ? '—' : `${N(v)} ${CURS()}/m²`);
     const area = res.refArea != null ? `${N(res.refArea, res.refArea % 1 ? 2 : 0)} m²` : '—';
-    const cv = st.cv != null ? `${N(st.cv * 100, 1)}%` : '—';
+    const cv = PC(st.cv, 1);
     const used = state.comparables.map((c, i) => ({ c, i, r: res.comps[i] })).filter((x) => x.r.include);
     const sum = used.reduce((a, x) => a + x.r.weight, 0) || 1;
     const most = Math.max(0, ...used.map((x) => x.r.weight)) || 1;
-    const figs = [[t('resUnit'), unit(res.unitValue)], [t('resListing'), EUR(res.listingPrice)], [S.refArea, area], [S.n, st.n], [S.cv, cv], [S.median, unit(st.median)]];
+    const figs = [[t('resUnit'), PM2(res.unitValue)], [t('resListing'), EUR(res.listingPrice)], [S.refArea, area], [S.n, st.n], [S.cv, cv], [S.median, PM2(st.median)]];
     const range = res.rangeLow != null ? `${t('resRange')(Math.round((st.ciLevel || 0.95) * 100))}: ${EUR(res.rangeLow)} – ${EUR(res.rangeHigh)}` : '';
     return `<section class="card res-top"><div class="q-vl">${esc(t('resValue'))}</div><div class="q-value">${EUR(res.total)}</div>
       ${res.total ? `<p class="res-words">${esc(I18N.currencyWords(res.total, uiLang))}</p>` : ''}<p class="q-rng"><span>${esc(res.total ? range : QUICK.missing())}</span></p>
       ${QUICK.plot()}<dl class="figs">${figs.map(([l, v]) => `<div class="fig"><dt>${esc(l)}</dt><dd><b>${esc(v)}</b></dd></div>`).join('')}</dl></section>
       ${res.warnings.length ? `<section class="card"><h3>${esc(t('warnings'))}</h3><ul class="warn-list">${res.warnings.map((x) => `<li>${esc(L3(x))}</li>`).join('')}</ul></section>` : ''}
       ${used.length ? `<section class="card"><h3>${esc(t('contribT'))}</h3><table class="edt contrib"><thead><tr><th>${esc(t('ctPlace'))}</th><th class="num">${esc(t('base'))}</th><th class="num">K</th><th class="num">${esc(t('homog'))}</th><th class="num">${esc(t('weight'))}</th></tr></thead><tbody>
-        ${used.map((x) => `<tr><td><button type="button" class="ct-id" data-action="comp-levels" data-i="${x.i}" title="${esc(`${t('compT')(x.c.id)} · ${t('matrixT')}`)}">${esc(x.c.id)}</button> <span class="muted">${esc(x.c.address || x.c.zone || '')}</span></td><td class="num">${N(x.r.unitBase)}</td><td class="num">${N(x.r.kTotal, 3)}</td><td class="num"><b>${N(x.r.unitHomog)}</b></td><td class="num"><span class="share" style="--w:${Math.round(x.r.weight / most * 100)}%">${N(x.r.weight / sum * 100, 1)}%</span></td></tr>`).join('')}
+        ${used.map((x) => `<tr><td><button type="button" class="ct-id" data-action="comp-levels" data-i="${x.i}" title="${esc(`${t('compT')(x.c.id)} · ${t('matrixT')}`)}">${esc(x.c.id)}</button> <span class="muted">${esc(x.c.address || x.c.zone || '')}</span></td><td class="num">${N(x.r.unitBase)}</td><td class="num">${N(x.r.kTotal, 3)}</td><td class="num"><b>${N(x.r.unitHomog)}</b></td><td class="num"><span class="share" style="--w:${Math.round(x.r.weight / most * 100)}%">${PC(x.r.weight / sum, 1)}</span></td></tr>`).join('')}
       </tbody></table></section>` : ''}` +
-      fold('stats', t('statsT'), `${S.mean} ${unit(st.mean)} · ${S.std} ${unit(st.std)}`, `<div class="kv-live">${[[S.n, st.n], [S.mean, unit(st.mean)], [S.median, unit(st.median)], [S.trimmed, unit(st.trimmed)], [S.weighted, unit(st.weighted)], [S.std, unit(st.std)], [S.cv, cv],
-        [S.minmax, `${N(st.min)} – ${unit(st.max)}`], [S.refArea, area], [S.split, `${EUR(res.dwellingValue == null ? null : Math.round(res.dwellingValue))} + ${EUR(res.annexValue)}`]].map(([l, v]) => `<span>${esc(l)}</span><b>${esc(v)}</b>`).join('')}</div>`);
+      fold('stats', t('statsT'), `${S.mean} ${PM2(st.mean)} · ${S.std} ${PM2(st.std)}`, `<div class="kv-live">${[[S.n, st.n], [S.mean, PM2(st.mean)], [S.median, PM2(st.median)], [S.trimmed, PM2(st.trimmed)], [S.weighted, PM2(st.weighted)], [S.std, PM2(st.std)], [S.cv, cv],
+        [S.minmax, I18N.rangeM2(st.min, st.max, uiLang)], [S.refArea, area], [S.split, `${EUR(res.dwellingValue == null ? null : Math.round(res.dwellingValue))} + ${EUR(res.annexValue)}`]].map(([l, v]) => `<span>${esc(l)}</span><b>${esc(v)}</b>`).join('')}</div>`);
   }
   // The parameters that count most, for the line of their closed part.
   function paramLine() {
@@ -1896,11 +1899,11 @@
     const half = res.total ? (mc.p90 - mc.p10) / 2 / res.total : 0;
     const level = rob.looMaxAbs <= 0.03 && half <= 0.05 ? 'robust' : rob.looMaxAbs <= 0.06 && half <= 0.1 ? 'moderate' : 'sensitive';
     const k = (v) => EUR(Math.round(v / 1000) * 1000);
-    const pc = (v) => `${v > 0 ? '+' : ''}${N(v * 100, 1)}%`;
+    const pc = (v) => PC(v, 1, true);
     const label = `${t('rbT1')}: ${t('rbMid')} ${k(mc.p50)}, ${k(mc.p10)} – ${k(mc.p90)}`;
     return `<section class="card"><h3>${esc(t('robT'))}<span class="rob-badge rob-${level}">${esc(t('robLevel')[level])}</span></h3><div class="rob">
       <h4>${esc(t('rbT1'))}</h4><p class="hint">${esc(t('rbH1')(mc.n))}</p>${ValuePlot.spreadHtml(ValuePlot.spread(mc, res.total), { money: k, label })}
-      <dl class="figs">${[['rbLow', k(mc.p10)], ['rbMid', k(mc.p50)], ['rbHigh', k(mc.p90)], ['robSpread', `±${N(half * 100, 1)}%`]].map(([n, v]) => `<div class="fig"><dt>${esc(t(n))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <dl class="figs">${[['rbLow', k(mc.p10)], ['rbMid', k(mc.p50)], ['rbHigh', k(mc.p90)], ['robSpread', `±${PC(half, 1)}`]].map(([n, v]) => `<div class="fig"><dt>${esc(t(n))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       <h4>${esc(t('rbT2'))}</h4><p class="hint">${esc(t('rbH2')(N(rob.looMaxAbs * 100, 1)))}</p>${ValuePlot.withoutHtml(rob.loo, { percent: pc, name: (l) => `${l.id} · ${EUR(l.total)}` })}</div></section>`;
   }
 
@@ -1914,8 +1917,8 @@
       fold('params', t('paramsT'), paramLine(), `<div class="grid">
       ${fSel(st + '.estimator', t('estimator'), [['weighted', E.weighted], ['mean', E.mean], ['median', E.median], ['trimmed', E.trimmed]])}
       ${fSel(st + '.areaBasis', t('areaBasis'), [['built', B.built], ['builtCommon', B.builtCommon], ['useful', B.useful]])}
-      ${fNum(st + '.negotiationDefault', t('negotiation'), { ph: '0,94' })}${fSel(st + '.rounding', t('rounding'), [100, 500, 1000, 5000, 10000, 50000, 100000].map((v) => [v, EUR(v)]), { cls: 's' })}
-      ${fSel(st + '.ciLevel', t('ciLevel'), [[0.8, '80%'], [0.9, '90%'], [0.95, '95%']], { cls: 's' })}${fNum(st + '.builtToUseful', t('ratio'), { ph: '1,18' })}
+      ${fNum(st + '.negotiationDefault', t('negotiation'), { ph: eg('0.94') })}${fSel(st + '.rounding', t('rounding'), [100, 500, 1000, 5000, 10000, 50000, 100000].map((v) => [v, EUR(v)]), { cls: 's' })}
+      ${fSel(st + '.ciLevel', t('ciLevel'), [0.8, 0.9, 0.95].map((v) => [v, PC(v)]), { cls: 's' })}${fNum(st + '.builtToUseful', t('ratio'), { ph: eg('1.18') })}
       ${fNum(st + '.annex.parking', t('parkingValue'), { money: true, unit: CURS() })}${fNum(st + '.annex.storage', t('storageValue'), { money: true, unit: CURS() })}
       ${fPct(st + '.trimPct', t('trim'))}${fPct(st + '.timeTrendAnnual', t('trend'))}${fNum(st + '.listingMarginPct', t('margin'), { unit: '%', cls: 'w' })}
       <div class="fld span-all"><span>${esc(t('options'))}</span>${fChk(st + '.timeAdjust', t('timeAdjust'))}${fChk(st + '.showListingPrice', t('showListing'))}${fChk(st + '.marketConfirmed', t('marketConfirm'))}</div>
@@ -2152,7 +2155,7 @@
     return `<div class="seg-field">${head}<div class="seg-row" role="group" ${bare ? `aria-label="${esc(label)}"` : `aria-labelledby="${id}"`}>${b}</div>${hint ? `<p class="hint">${esc(hint)}</p>` : ''}</div>`;
   }
   // A slider and its value, which follows the slider while it moves (onField).
-  const fmtOut = (v, fmt) => (fmt === 'mm' ? `${N(v)} mm` : fmt === 'scale' ? `${Math.round(v * 100)}%` : fmt === 'pct' ? `${Math.round(v)}%` : fmt === 'deg' ? `${Math.round(v)}°` : N(v));
+  const fmtOut = (v, fmt) => (fmt === 'mm' ? `${N(v)} mm` : fmt === 'scale' ? PC(v) : fmt === 'pct' ? PC(v / 100) : fmt === 'deg' ? `${Math.round(v)}°` : N(v));
   function rangeField(id, path, label, [min, max, step], value, fmt, hint) {
     return `<div class="fld range-fld"><label for="${id}">${esc(label)}</label><div class="range-row"><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" data-bind="${path}" data-kind="num" data-fmt="${fmt}" value="${esc(value)}"><output for="${id}">${esc(fmtOut(value, fmt))}</output></div>${hint ? `<p class="hint">${esc(hint)}</p>` : ''}</div>`;
   }
@@ -2324,7 +2327,7 @@
       <b>${esc(state.subject.address || 'Valesta')}</b>
       <p>${esc(t('tySampleText'))}</p>
       <p>${esc(t('kValue'))}: <strong>${esc(EUR(res.total))}</strong></p>
-      <table><tbody><tr><td>${esc(t('resUnit'))}</td><td>${res.unitValue != null ? esc(`${N(res.unitValue)} ${CURS()}/m²`) : '—'}</td></tr>
+      <table><tbody><tr><td>${esc(t('resUnit'))}</td><td>${res.unitValue != null ? esc(PM2(res.unitValue)) : '—'}</td></tr>
       <tr><td>${esc(t('ctArea'))}</td><td>${res.refArea != null ? esc(`${N(res.refArea, res.refArea % 1 ? 2 : 0)} m²`) : '—'}</td></tr></tbody></table>
       <small>${esc(t('fsNote'))}</small></div>`;
   }
@@ -2422,7 +2425,7 @@
       $$('[data-live="k"]').forEach((el) => { const fr = r && r.factors.find((y) => y.id === el.dataset.f); el.textContent = fr ? N(fr.k, 3) : ''; });
       levelsLive();
       weightLive();
-      $$('[data-live="omog-res"]').forEach((el) => { el.textContent = r && r.valid ? `K ${N(r.kTotal, 3)} · ${N(r.unitHomog)} ${CURS()}/m² · ${N(r.grossAdj * 100)}%` : ''; });
+      $$('[data-live="omog-res"]').forEach((el) => { el.textContent = r && r.valid ? `K ${N(r.kTotal, 3)} · ${PM2(r.unitHomog)} · ${PC(r.grossAdj)}` : ''; });
     }
     drawResult();
     $$('[data-live="ap"]').forEach((el) => { el.innerHTML = apValueHtml(el.dataset.k); });
@@ -2523,7 +2526,7 @@
     sc.scrollTop = top;
     backTo(place);
     const pages = $$('#report .page').length;
-    $('#pv-info').innerHTML = `<b>${esc(t('pages')(pages))}</b> · ${esc(state.photos.length ? t('photosN')(state.photos.length) : t('noPhotos'))}`;
+    $('#pv-info').innerHTML = `<b>${esc(t('pages')(pages))}</b><span>· ${esc(state.photos.length ? t('photosN')(state.photos.length) : t('noPhotos'))}</span>`;
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fitAndCheck);
     // First drawing: the page of the step, or, with "follow the step" off, the place where the preview was left last time.
     if (!freshPages.done) {
@@ -2773,7 +2776,7 @@
     else if (zoom === 'page') z = Math.max(0.25, Math.min(1.25, avail / 794, (sc.clientHeight - 36) / 1123));
     rep.style.setProperty('--zoom', z);
     backTo(place);
-    const pct = `${Math.round(z * 100)}%`;
+    const pct = PC(z);
     $('#zoom-label').textContent = pct;
     $('#zoom-label').setAttribute('aria-label', `${pct} · ${t('pvFitW')}`);
     paintPvTools();
@@ -2835,7 +2838,7 @@
     const kind = el.dataset.kind;
     let v;
     if (['num', 'int', 'pct', 'amount'].includes(kind)) {
-      v = AppCore.parseNum(el.value, kind === 'amount');
+      v = AppCore.parseNum(el.value, kind === 'amount', uiLang);
       const bad = el.value.trim() !== '' && v == null;
       const fld = el.closest('.fld') || el.closest('td');
       if (fld) fld.classList.toggle('invalid', bad);
@@ -3766,7 +3769,7 @@
       el.value = v;
       return true;
     };
-    document.addEventListener('focusin', (e) => { if (amount(e, fmtIn)) e.target.select(); });
+    document.addEventListener('focusin', (e) => { if (amount(e, (v) => fmtIn(v, 2))) e.target.select(); });
     document.addEventListener('focusout', (e) => { amount(e, fmtAmount); fieldLeft(e.target); });
     document.addEventListener('pointerdown', (e) => { pressed = !!e.target.closest('button, a, summary, [data-action]'); }, true);
     ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { pressed = false; }); }, true));
@@ -3853,7 +3856,7 @@
       saveRest, draw: renderTab, outside: servicesOn, toolNote,
     });
     QUICK.mount({
-      t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, short: shortMoney, loanNote, langName, toolNote,
+      t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, perM2: PM2, pct: PC, soft: I18N.soft, short: shortMoney, loanNote, langName, toolNote,
       screen: () => screen, drawResult, go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
       fields: { card, fText, fNum, fSel, fDate, triRow, fmtIn, fmtAmount, conditionOpts, floorOpts, orientOpts, sourceOpts, energyOpts: ENERGY },
     });

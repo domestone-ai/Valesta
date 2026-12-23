@@ -78,7 +78,9 @@ test('every interface pack has all the texts of English, in the same form, and e
           assert.equal(typeof x, 'function', at);
           assert.equal(x.length, v.length, `${at}: arguments`);
           const out = x(...Array.from({ length: v.length }, (_, i) => (i ? 'X' : 2)));
-          assert.ok(typeof out === 'string' && out.trim(), `${at}: text`);
+          const like = v(...Array.from({ length: v.length }, (_, i) => (i ? 'X' : 2)));
+          if (Array.isArray(like)) assert.ok(Array.isArray(out) && out.length === like.length && out.every((s) => typeof s === 'string' && s.trim()), `${at}: the same number of sentences`);
+          else assert.ok(typeof out === 'string' && out.trim(), `${at}: text`);
         } else if (v && typeof v === 'object') walk(v, x, `${p}${k}.`);
         else {
           assert.equal(typeof x, typeof v, at);
@@ -106,6 +108,23 @@ test('every interface pack has all the texts of English, in the same form, and e
 test('every language of the report has its interface: one pack per draft language, so the app speaks all 17', () => {
   assert.deepEqual(PACKS, [...I18N.DRAFT].sort(), 'one pack per draft language in src/js/lang-ui');
   for (const code of I18N.LANGS) assert.ok(UI[code] && typeof UI[code].newValuation === 'string', `${code}: interface texts loaded`);
+});
+
+test('a sign stays with its word: no percent sign and no French sign alone at the start of a line', () => {
+  for (const code of I18N.LANGS) {
+    const wrong = [];
+    const see = (at, s) => { if (/\d %/.test(s) || (code === 'fr' && / [:;?!»]|« /.test(s))) wrong.push(`${at}: ${s}`); };
+    const walk = (o, p) => {
+      for (const [k, v] of Object.entries(o)) {
+        if (typeof v === 'string') see(p + k, v);
+        else if (typeof v === 'function') for (const n of [1, 2, 5]) { const out = v(...Array.from({ length: v.length }, (_, i) => (i ? 'X' : n))); for (const s of [].concat(out)) if (typeof s === 'string') see(p + k, s); }
+        else if (v && typeof v === 'object') walk(v, `${p}${k}.`);
+      }
+    };
+    walk(UI[code], '');
+    if (UI.packs[code]) for (const [k, v] of Object.entries(UI.packs[code].labels)) if (typeof v === 'string') see(`label “${k}”`, v.replace(/\{\d\}/g, '5'));
+    assert.deepEqual(wrong, [], code);
+  }
 });
 
 test('one is said as one', () => {

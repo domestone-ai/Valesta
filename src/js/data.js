@@ -153,7 +153,7 @@
       annexDesc: T('situados en la planta sótano del mismo edificio, que constan en el Catastro como fincas independientes',
         'situati al piano interrato dello stesso edificio e registrati in Catasto come unità indipendenti',
         'located in the basement of the same building and registered in the Catastro as separate units'),
-      notes: 'Plaza de aparcamiento y trastero incluidos en la operación. Gastos de comunidad: 80 €/mes.',
+      notes: 'Plaza de aparcamiento y trastero incluidos en la operación. Gastos de comunidad: 80\u00a0€/mes.',
     },
 
     settings: {
@@ -362,7 +362,7 @@
       ],
       references: [
         { label: T('Plazas de garaje en la zona (datos de ejemplo)', 'Posti auto nella zona (dati di esempio)', 'Parking spaces in the area (example data)'),
-          value: T('mediana ≈ 19.000 €', 'mediana ≈ 19.000 €', 'median ≈ €19,000'), url: '' },
+          value: T('mediana ≈ 19.000\u00a0€', 'mediana ≈ 19.000\u00a0€', 'median ≈ €19,000'), url: '' },
       ],
       zoneNote: T('Datos de mercado ilustrativos, preparados para la demostración.', 'Dati di mercato illustrativi, preparati per la dimostrazione.', 'Illustrative market data prepared for the demonstration.'),
       commentary: T('En obra nueva los precios de la zona son claramente superiores a los de la vivienda de segunda mano (datos de ejemplo).',

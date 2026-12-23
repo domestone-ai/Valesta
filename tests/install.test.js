@@ -45,7 +45,7 @@ test('the page speaks the 17 languages of the app, in the same order, and every 
 });
 
 test('every button that a text names has its name in that language', () => {
-  const drawn = ['dots', 'phone', 'bar', 'v']; // drawings and the number of the version, the same everywhere
+  const drawn = ['dots', 'bar', 'v']; // signs and the number of the version, the same everywhere
   const named = new Set(Object.values(TEXTS.en).flatMap((s) => s.match(/\{(\w+)\}/g) || []).map((x) => x.slice(1, -1)).filter((x) => !drawn.includes(x)));
   for (const lang of I18N.LANGS) {
     assert.deepEqual(Object.keys(WORDS[lang]), Object.keys(WORDS.en), `${lang}: the same words as English`);
@@ -62,7 +62,7 @@ test('the texts are plain and have the marks of typography', () => {
   }
 });
 
-test('the save button has the name that it has in Valesta, and the notice is the one of the report', () => {
+test('the buttons of Valesta have the names that they have in it, and the notice is the one of the report', () => {
   const UI = require('../src/js/ui_i18n.js');
   for (const f of fs.readdirSync(path.join(ROOT, 'src', 'js', 'lang-ui'))) require(`../src/js/lang-ui/${f}`)(UI);
   global.I18N = I18N;
@@ -71,6 +71,7 @@ test('the save button has the name that it has in Valesta, and the notice is the
   const Report = require('../src/js/report.js');
   for (const lang of I18N.LANGS) {
     assert.equal(WORDS[lang].save, UI[lang].bSave, `${lang}: the button of the ⋯ menu`);
+    assert.equal(WORDS[lang].phone, UI[lang].phLink, `${lang}: the button with the drawing of a phone`);
     assert.equal(TEXTS[lang].support, Report.supportNote(lang), `${lang}: the notice of a support tool`);
   }
 });

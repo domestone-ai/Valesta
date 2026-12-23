@@ -940,7 +940,7 @@ ${part(T.s35, txt(ctx, 'annexes'))}`;
   <div><span>${esc(T.catAddress)}</span><strong>${esc(s.cadastralAddress || '—')}</strong></div>
   <div><span>${esc(T.catUseYear)}</span><strong>${esc(L(s.cadastralUse) || '—')} · ${esc(s.cadastralYear || '—')}</strong></div>
   <div><span>${esc(T.catBuilt)}</span><strong>${M2(s.areaBuiltCommon, 0)}</strong>${s.cadastralPrivate ? `<em>${esc(T.catSplit(M2(s.cadastralPrivate, 0), M2(s.cadastralCommon, 0)))}</em>` : ''}</div>
-  <div><span>${esc(T.catShare)}</span><strong>${s.cadastralShare != null ? N(s.cadastralShare, 4) + '%' : '—'}</strong></div>
+  <div><span>${esc(T.catShare)}</span><strong>${s.cadastralShare != null ? ctx.PCT(s.cadastralShare / 100, 4) : '—'}</strong></div>
 </div>
 ${s.cadastralAddress && s.cadastralRef ? `<p class="note">${esc(T.catNote(s.cadastralAddress.split(',')[0], [s.cadastralRef, s.cadastralRefAlt].filter(Boolean).join(' · ')))}</p>` : ''}` : '');
     // Rooms and outdoor spaces, each with its area; without a visit nobody measured them.
@@ -1248,12 +1248,12 @@ ${notes.length ? `${h3(T.justification)}
   }
 
   function pResult(ctx) {
-    const { res, st, s, T, N, EUR, PM2, PCT, M2 } = ctx;
+    const { res, st, s, T, EUR, PM2, PCT, M2 } = ctx;
     const ci = Math.round((res.stats.ciLevel || 0.95) * 100);
     const S = T.st;
     const statRows = [[S.n, String(res.stats.n)], [S.mean, PM2(res.stats.mean)], [S.median, PM2(res.stats.median)], [S.trimmed, PM2(res.stats.trimmed)],
-      [S.weighted, PM2(res.stats.weighted)], [S.std, PM2(res.stats.std)], [S.cv, PCT(res.stats.cv)], [S.minmax, `${N(res.stats.min)} – ${N(res.stats.max)} ${CUR()}/m²`],
-      [S.ci(ci), res.stats.ciLow != null ? `${N(res.stats.ciLow)} – ${N(res.stats.ciHigh)} ${CUR()}/m²` : '—']];
+      [S.weighted, PM2(res.stats.weighted)], [S.std, PM2(res.stats.std)], [S.cv, PCT(res.stats.cv)], [S.minmax, I().rangeM2(res.stats.min, res.stats.max, ctx.lang)],
+      [S.ci(ci), I().rangeM2(res.stats.ciLow, res.stats.ciHigh, ctx.lang)]];
     return `${secHead(ctx, 'result')}
 <div class="res-grid">
   <div>${h3(sub(ctx, T.s81))}<table class="tbl stats"><tbody>${statRows.map((r) => `<tr><td>${esc(r[0])}</td><td class="num">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
@@ -1338,7 +1338,7 @@ ${ctx.on('sensitivity') ? sensitivity(ctx) : ''}`;
     const X = ctx.T.ap;
     const A = ctx.state.approaches || {};
     const E = (v) => ctx.EUR(Math.round(v));
-    const P = (v) => `${ctx.N(+v || 0, 1)}%`;
+    const P = (v) => ctx.PCT((+v || 0) / 100, 1);
     const tbl = (rows, total) => `<table class="tbl tbl--compact ap-t"><tbody>${rows.filter(Boolean).map((r) => `<tr><td>${esc(r[0])}</td><td class="num">${r[1]}</td></tr>`).join('')}
 <tr class="tot"><td>${esc(X.value)}</td><td class="num">${E(total)}</td></tr></tbody></table>`;
     const parts = [];
@@ -1360,8 +1360,8 @@ ${ctx.on('sensitivity') ? sensitivity(ctx) : ''}`;
     const rec = a.reconciled;
     const vals = { market: ctx.res.marketGross, income: a.income && a.income.value, cost: a.cost && a.cost.value, residual: a.residual && a.residual.value };
     const recon = `${h3(X.recon)}<table class="tbl tbl--compact ap-r"><thead><tr><th>${esc(X.method)}</th><th class="num">${esc(X.value)}</th><th class="num">${esc(X.weight)}</th></tr></thead><tbody>
-${rec.used.map((k) => `<tr><td>${esc(X.names[k])}</td><td class="num">${E(vals[k])}</td><td class="num">${Math.round(rec.weights[k] * 100)}%</td></tr>`).join('')}
-<tr class="tot"><td>${esc(X.result)}</td><td class="num">${E(rec.value)}</td><td class="num">100%</td></tr></tbody></table><p class="note">${esc(X.note)}</p>${String(ctx.L(A.reason) || '').trim() ? `<h4>${esc(X.reasonTitle)}</h4><p>${esc(ctx.L(A.reason))}</p>` : ''}`;
+${rec.used.map((k) => `<tr><td>${esc(X.names[k])}</td><td class="num">${E(vals[k])}</td><td class="num">${ctx.PCT(rec.weights[k], 0)}</td></tr>`).join('')}
+<tr class="tot"><td>${esc(X.result)}</td><td class="num">${E(rec.value)}</td><td class="num">${ctx.PCT(1, 0)}</td></tr></tbody></table><p class="note">${esc(X.note)}</p>${String(ctx.L(A.reason) || '').trim() ? `<h4>${esc(X.reasonTitle)}</h4><p>${esc(ctx.L(A.reason))}</p>` : ''}`;
     return `${secHead(ctx, 'result', true)}<div class="ap-page"><h2 class="h2">${esc(X.title)}</h2><p class="lead-sm">${esc(X.lead)}</p><div class="ap-grid">${parts.join('')}</div>${recon}</div>`;
   }
 

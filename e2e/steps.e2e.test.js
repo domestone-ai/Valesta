@@ -72,9 +72,9 @@ test('steps: on a phone the short fields stand two by two, the long ones take th
   const page = await example(t, 'identity', PHONE);
   const pairs = { identity: [['meta.reportNo', 'meta.internalRef'], ['meta.visitDate', 'meta.valuationDate']], features: [['subject.floorDoor', 'subject.postalCode'], ['subject.floor', 'subject.yearBuilt'], ['subject.bedrooms', 'subject.bathrooms']],
     areas: [['subject.areaBuilt', 'subject.areaBuiltCommon']],
-    comps: [['areaBuilt', 'areaUseful'], ['id', 'date'], ['lat', 'lon'], ['floor', 'yearBuilt'], ['bedrooms', 'bathrooms'], ['orientation', 'energyCert'], ['energyKwh', 'communityFee'], ['terraceM2', 'gardenM2']].map((p) => p.map((k) => `comparables.0.${k}`)),
+    comps: [['areaBuilt', 'areaUseful'], ['id', 'date'], ['lat', 'lon'], ['floor', 'yearBuilt'], ['bedrooms', 'bathrooms'], ['energyCert', 'energyKwh'], ['communityFee', 'terraceM2']].map((p) => p.map((k) => `comparables.0.${k}`)),
     result: [['settings.negotiationDefault', 'settings.rounding']] };
-  const lines = { identity: ['meta.client.name'], features: ['subject.address', 'subject.municipality', 'subject.condition'], result: ['settings.estimator'] };
+  const lines = { identity: ['meta.client.name'], features: ['subject.address', 'subject.municipality', 'subject.condition'], comps: ['comparables.0.condition', 'comparables.0.orientation'], result: ['settings.estimator'] };
   for (const step of Object.keys(pairs)) {
     await go(page, step);
     if (step === 'comps') await page.click('.comp [data-action="comp-open"]');
@@ -461,7 +461,7 @@ test('steps: the result draws the value among the comparables; a point says what
   for (const o of [PHONE, { viewport: { width: 1440, height: 900 } }]) {
     const page = await example(t, 'result', o);
     const used = (await state(page)).comparables.filter((c) => c.include !== false).length;
-    assert.match(await page.innerText('.res-top'), /227\.000 €/);
+    assert.match(await page.innerText('.res-top'), /227\.000\u00a0€/);
     assert.equal(await page.locator('.res-top .vp-dot').count(), used);
     await page.click('.res-top .vp-dot >> nth=0');
     await soon(page, () => /Peso|peso/.test(document.querySelector('.res-top .q-point').textContent));

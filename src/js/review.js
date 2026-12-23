@@ -155,7 +155,7 @@
       const hi = res.stats.q3 + 1.5 * iqr;
       const out = used.filter((x) => x.r.unitHomog < lo || x.r.unitHomog > hi);
       add('sample-outliers', 'sample', out.length ? 'warn' : 'ok', L3('Valori anomali', 'Outliers', 'Valores atípicos'),
-        out.length ? L3f('Fuori dall’intervallo interquartile: {0}.', 'Outside the interquartile fences: {0}.', 'Fuera del rango intercuartílico: {0}.', ids(out, (x) => `${Math.round(x.r.unitHomog)} ${G.I18N && G.I18N.sym ? G.I18N.sym() : '€'}/m²`)) : null,
+        out.length ? L3f('Fuori dall’intervallo interquartile: {0}.', 'Outside the interquartile fences: {0}.', 'Fuera del rango intercuartílico: {0}.', ids(out, (x) => `${Math.round(x.r.unitHomog)}\u00a0${G.I18N && G.I18N.sym ? G.I18N.sym() : '€'}/m²`)) : null,
         { tab: 'omog' });
     }
     if (res.refArea > 0) {

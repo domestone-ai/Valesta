@@ -324,7 +324,7 @@ test('the asking price: the percentage is the one of the two amounts printed', (
   const st = few('it');
   const r = MCA.compute(st);
   assert.deepEqual([r.total, r.listingPrice], [203000, 215000]);
-  assert.match(texts(st).listing, /di \*\*215\.000 €\*\*, il 5,9% sopra il valore di mercato, /);
+  assert.match(texts(st).listing, /di \*\*215\.000\u00a0€\*\*, il 5,9% sopra il valore di mercato, /);
   const same = few('it', { settings: { listingMarginPct: 0 } });
   const q = MCA.compute(same);
   if (q.listingPrice <= q.total) assert.match(texts(same).listing, /\*\*\.$/);
