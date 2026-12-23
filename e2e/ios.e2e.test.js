@@ -92,8 +92,10 @@ test('ios: a field under the finger does not enlarge the page, and the keyboard 
   await p.page.click('[data-bind="subject.address"]');
   await pause(900);
   assert.deepEqual(await show(p, () => window.__heights.filter((x) => x > 700)), [], 'the keyboard stays');
-  await show(p, () => document.activeElement.blur());
+  await show(p, () => { window.__heights = []; document.activeElement.blur(); });
   await soon(async () => (await look()).height === height, 'the page has its room back');
+  await pause(900);
+  assert.deepEqual(await show(p, () => window.__heights.filter((x, i, all) => x !== all[i - 1])), [height], 'in one step');
 });
 
 test('ios: what is around the page has the colour of the theme, also of the one of iOS', { skip }, async (t) => {
@@ -160,10 +162,10 @@ test('ios: the report becomes a PDF of A4 pages, and iOS asks what to do with it
   const p = await app(t);
   await show(p, () => window.__valesta.goStep('deliver'));
   await pause(500);
-  const pages = await show(p, () => document.querySelectorAll('#report .page').length);
-  assert.ok(pages > 5);
   await act(p, 'print');
   await over(p, 'UIActivityViewController');
+  const pages = await show(p, () => document.querySelectorAll('#report .page').length); // on a phone they are drawn for the print
+  assert.ok(pages > 5);
   await pause(1500);
   await p.page.screenshot('45-share');
   const folder = path.join((await p.look()).home, 'Library', 'Caches', 'report');
@@ -190,6 +192,20 @@ test('ios: the position of the device goes on the map', { skip }, async (t) => {
   await p.page.click('[data-mv="locate"]');
   await until(p, (s) => Math.abs(s.subject.lat - 45.4642) < 0.001 && Math.abs(s.subject.lon - 9.19) < 0.001, null, 'the position');
   await p.page.screenshot('47-position');
+});
+
+test('ios: when iOS stops the page to have its memory back, the app starts it again with the work', { skip }, async (t) => {
+  const p = await app(t);
+  await make(p, 'vmemoria01', 'Via Memoria 1');
+  await note(p.page, 'Scritto un attimo prima');
+  await soon(async () => /attimo prima/.test(JSON.stringify(((await filed(p, 'vmemoria01')) || {}).state)), 'in the archive');
+  await show(p, () => { window.__before = true; });
+  const all = (await simctl('spawn', DEVICE, 'launchctl', 'list')).split('\n').filter((x) => /com\.apple\.WebKit\.WebContent/.test(x)).map((x) => Number(x.split(/\s+/)[0])).filter(Boolean);
+  assert.ok(all.length, 'the process of the page');
+  all.forEach((pid) => process.kill(pid, 'SIGKILL'));
+  await p.page.waitForFunction(() => !window.__before && !!window.__valesta);
+  await until(p, (s) => s.subject.address === 'Via Memoria 1' && /attimo prima/.test(JSON.stringify(s.subject.notes)), null, 'the work is there again');
+  await p.page.screenshot('48-again');
 });
 
 test('ios: an archive that iOS has thrown away comes back from its copy, that no backup of the device has', { skip }, async (t) => {

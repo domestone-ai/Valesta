@@ -504,10 +504,10 @@
     }
     pop.innerHTML = html;
     pop.setAttribute('role', 'listbox');
-    const r = anchor.getBoundingClientRect();
-    pop.style.left = `max(8px + var(--safe-l), min(${r.left}px, 100vw - 308px - var(--safe-r)))`;
-    pop.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 240)) + 'px';
-    pop.style.maxHeight = `max(200px, ${window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16}px - var(--safe-b))`;
+    // Under what opens it, inside the edges of the screen. The keyboard of a phone that comes or goes changes the height of the page:
+    // the list stays, in its new place (placePop, with what follows the size of the window).
+    placePop.at = anchor;
+    placePop();
     pop.hidden = false;
     const f = $('.pop-i.on', pop) || $('.pop-i', pop);
     if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); }
@@ -1334,7 +1334,7 @@
   // Where the device is: { lat, lon, accuracy }. In the iPhone app iOS says it, with one question only (ValestaSystemPlugin.swift).
   const position = () => (NATIVE && CAP.getPlatform() === 'ios' ? nativePlugin('ValestaSystem').position() : new Promise((resolve, reject) => { navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }), reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); }));
   async function locateMe() {
-    let p; try { p = await position(); } catch (e) { return toast(t('geoMineErr')); }
+    let p; try { p = await position(); } catch (e) { return toast(t('geoMineErr'), e.code === 'noPermission' ? [[t('mtSettings'), () => nativePlugin('ValestaSystem').settings()]] : []); }
     geoUi.view = { key: viewKey(), lat: p.lat, lon: p.lon, zoom: 18 };
     setPos('subject', p.lat, p.lon);
     if (mapView) { mapView.setMarkers(mapMarkers()); mapView.setView(state.subject.lat, state.subject.lon, 18); }
@@ -2523,6 +2523,13 @@
     changed(true);
   }
 
+  function placePop() {
+    const pop = $('#pop');
+    const r = placePop.at.getBoundingClientRect();
+    pop.style.left = `max(8px + var(--safe-l), min(${r.left}px, 100vw - 308px - var(--safe-r)))`;
+    pop.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 240)) + 'px';
+    pop.style.maxHeight = `max(200px, ${window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16}px - var(--safe-b))`;
+  }
   function applyZoom() {
     const sc = $('#pv-scroll');
     const rep = $('#report');
@@ -3500,7 +3507,13 @@
     });
     window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('afterprint', afterPrint);
-    window.addEventListener('resize', debounce(() => { closePop(); applyZoom(); }, 120));
+    // The keyboard of a phone that comes or goes changes only the height: a list stays, in its new place. In a page of another width it closes.
+    let wide = window.innerWidth;
+    window.addEventListener('resize', debounce(() => {
+      if (window.innerWidth === wide && !$('#pop').hidden && placePop.at.isConnected) placePop(); else closePop();
+      wide = window.innerWidth;
+      applyZoom();
+    }, 120));
     window.addEventListener('resize', () => { if (pvStale) showPages(); }); // the panel is back beside the steps
     // The page goes behind another one, or is closed: what has just been typed is saved now.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveRest(); });

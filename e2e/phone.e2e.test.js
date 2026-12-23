@@ -112,7 +112,6 @@ test('phone: the closed panel is not there for the keyboard, for a reading voice
   await page.evaluate(() => window.__valesta.goStep('photos'));
   const enters = () => page.evaluate(() => { const b = document.querySelector('#ctx .ctx-close'); b.focus(); return document.activeElement === b; });
   assert.equal(await enters(), false, 'closed');
-  assert.ok(await page.evaluate(() => document.querySelector('#report .page').offsetHeight) > 1000, 'the pages are measured all the same');
   await page.tap('#ctx-toggle');
   assert.equal(await enters(), true, 'open');
   const closed = async (how) => {
@@ -126,7 +125,8 @@ test('phone: the closed panel is not there for the keyboard, for a reading voice
   await page.tap('#ctx .ctx-close');
   await closed('closed with its button');
   await page.emulateMedia({ media: 'print' });
-  assert.ok(await page.evaluate(() => [...document.querySelectorAll('#report .page')].every((x) => x.checkVisibility({ visibilityProperty: true }))), 'the report is printed all the same');
+  const sheets = await page.evaluate(() => [...document.querySelectorAll('#report .page')].map((x) => x.checkVisibility({ visibilityProperty: true }) && x.offsetHeight > 1000));
+  assert.ok(sheets.length > 5 && sheets.every(Boolean), 'the report is printed all the same');
 });
 
 test('on a phone the web version says how it reaches the computer: no code to point at, nothing to download', async (t) => {

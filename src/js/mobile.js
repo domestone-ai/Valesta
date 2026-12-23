@@ -26,6 +26,7 @@
   const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cap = window.Capacitor;
   const app = !!cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
+  const ios = app && cap.getPlatform() === 'ios'; // it asks for a permission only once: after a refusal there are the settings
   const near = location.protocol === 'http:' && Link.isLocal(location.host);
   const page = near ? Link.parse(location.href) : null; // this page comes from the computer, with the key of the code
   const bare = near && !page && +location.port >= Link.PORT && +location.port < Link.PORT + 10; // the same page without the code
@@ -444,7 +445,7 @@
     return `<div class="dlg-body ph">${why ? `<div class="note-warn mt-why" role="status"><b>${esc(why)}</b>${m.phase === 'lost' ? `<ul>${t('mtHelp').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : `<p class="ph-lead">${esc(t('mtLead'))}</p>`}
       ${noCamera ? `<p class="note-warn" role="status">${esc(t('mtNoCam'))}</p>` : ''}
       <ol class="ph-steps">${t('mtSteps').map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
-      <div class="dlg-foot">${m && m.phase === 'lost' ? btn('mt-retry', t('lkRetry')) : ''}<span class="grow"></span><button type="button" class="btn btn-primary btn-lg" data-action="mt-scan">${ed.ic('qr')}${esc(t('mtScan'))}</button></div>`;
+      <div class="dlg-foot">${m && m.phase === 'lost' ? btn('mt-retry', t('lkRetry')) : ''}${ios && noCamera ? btn('mt-settings', t('mtSettings')) : ''}<span class="grow"></span><button type="button" class="btn btn-primary btn-lg" data-action="mt-scan">${ed.ic('qr')}${esc(t('mtScan'))}</button></div>`;
   }
   const looking = (m) => `<div class="dlg-body ph mt-look"><span class="lk-ic work">${ed.ic('phone')}</span><p class="ph-lead" role="status">${esc(m.name ? t('mtTry')(m.name) : t('lkConnecting'))}</p></div>`;
   const scanning = () => `<div class="dlg-body ph"><div class="mt-scan"><video id="mt-video" playsinline muted poster="${NOTHING}"></video><i></i></div><p class="ph-lead" id="mt-hint" role="status">${esc(t('mtScanHint'))}</p></div>
@@ -539,7 +540,8 @@
     if (live && ['on', 'lost'].includes(live.status.phase)) live.guest.start();
     if (mate && ['on', 'lost'].includes(mate.phase)) meet(mate, true);
   }
-  // The keyboard takes its part of the screen, at once or little by little: the field where one writes stays in sight.
+  // The keyboard takes its part of the screen, at once or little by little: the field where one writes stays in sight. On iOS the event of
+  // the window comes before the page has its new shape: so it is the page that is watched.
   function shorter() {
     const el = document.activeElement;
     if (el && el.matches('input, textarea, [contenteditable]')) el.scrollIntoView({ block: 'nearest' });
@@ -558,7 +560,7 @@
       if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', look); // from the mobile network to the Wi-Fi
       if (page) connect();
       if (!app) return;
-      window.addEventListener('resize', shorter);
+      new ResizeObserver(shorter).observe($('.app'));
       last = ed.state().meta.id;
       let was = null;
       try { was = JSON.parse(stored(LAST_KEY)); } catch (e) { /* none */ }

@@ -1,0 +1,197 @@
+/*
+ * Copyright (C) 2026 Domestone S.r.l.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+'use strict';
+// What only a real finger shows, on a simulated iPhone or iPad (native/ios/Touch): the keyboard and the clipboard of iOS, the photos and
+// the files of the device, the question for the position and the settings, the printing from Safari. The rest is in ios.e2e.test.js.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { app, safari, finger, simctl, results, pause, DEVICE, ID, SAFARI } = require('./ios-kit.js');
+const { make, soon, until } = require('./link-kit.js');
+
+const skip = process.env.VALESTA_IOS ? false : 'only in a simulator, on a Mac (native/ios/try.sh)';
+const BOARD = 'com.apple.springboard'; // it shows the questions of iOS
+const SETTINGS = 'com.apple.Preferences';
+let touch;
+before(async () => { if (!skip) touch = await finger(); }, { timeout: 240000 });
+after(async () => { if (touch) await touch.stop(); });
+const show = (p, fn, a) => p.page.evaluate(fn, a);
+const step = (p, name) => show(p, (x) => window.__valesta.goStep(x), name);
+// What the screen has, for the pictures of the results: all the names, with their places.
+const see = async (p, name, id) => {
+  const all = await touch.see(id);
+  fs.writeFileSync(results(`${name}.json`), all.map((x) => JSON.stringify(x)).join('\n'));
+  await p.page.screenshot(name);
+  return all;
+};
+
+// ---------- the keyboard and the clipboard ----------
+const field = () => { const r = document.activeElement.getBoundingClientRect(); return { name: document.activeElement.dataset.bind, top: r.top, bottom: r.bottom, from: document.querySelector('.top').getBoundingClientRect().bottom, to: innerHeight }; };
+const inSight = async (p, what) => {
+  await soon(async () => (await p.look()).keyboard > 100, 'the keyboard');
+  await soon(async () => { const f = await show(p, field); return f.name === 'subject.notes' && f.bottom <= f.to && f.top >= f.from; }, `the field is in sight ${what}: ${JSON.stringify(await show(p, field))}`);
+};
+
+test('touch: one writes with the keyboard of iOS, also with the device on its side', { skip }, async (t) => {
+  const p = await app(t);
+  await step(p, 'features');
+  const whole = await show(p, () => innerHeight);
+  await touch.tap(p.page, '[data-bind="subject.notes"]');
+  await inSight(p, 'above the keyboard');
+  await touch.type('Vista mare');
+  await until(p, (s) => /Vista mare$/.test(typeof s.subject.notes === 'string' ? s.subject.notes : JSON.stringify(s.subject.notes).replace(/"}?$/, '')), null, 'what was written');
+  await p.page.screenshot('60-keyboard');
+  await touch.press(['Fine', 'Done', 'Nascondi tastiera', 'Hide keyboard'], { type: 'button' });
+  await soon(() => show(p, (h) => innerHeight === h && document.activeElement === document.body, whole), 'the whole screen is there again');
+  await touch.turn('left');
+  await soon(() => show(p, () => innerWidth > innerHeight), 'on its side');
+  await soon(async () => JSON.stringify(await show(p, () => ['t', 'r', 'b', 'l'].map((x) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${x}`))))) === JSON.stringify((await p.look()).edges), 'the room of the system');
+  await p.page.screenshot('61-side');
+  await touch.tap(p.page, '[data-bind="subject.notes"]');
+  await inSight(p, 'on its side');
+  await p.page.screenshot('62-side-keyboard');
+  await touch.turn('');
+  await soon(() => show(p, () => innerHeight > innerWidth), 'upright again');
+});
+
+test('touch: the instruction for the chat goes in the clipboard, and the answer comes back from it', { skip }, async (t) => {
+  const p = await app(t);
+  await show(p, () => { window.__valesta.goQuick(1); document.querySelector('#tab-body [data-action="paste"]').click(); });
+  await touch.tap(p.page, '#dlg [data-action="pb-copy"]');
+  await soon(async () => /Valesta/.test(await simctl('pbpaste', DEVICE)), 'the clipboard has the instruction');
+  execFileSync('xcrun', ['simctl', 'pbcopy', DEVICE], { input: JSON.stringify({ comune: 'Modena' }) });
+  await touch.tap(p.page, '#pb-in');
+  await pause(1500);
+  await touch.tap(p.page, '#pb-in', 'hold');
+  await touch.press(['Incolla', 'Paste']);
+  await soon(() => show(p, () => /Modena/.test(document.querySelector('#pb-in').value)), 'the answer is in the window');
+  await p.page.screenshot('63-pasted');
+});
+
+// ---------- the photos and the files of the device ----------
+// The place where a photo was taken: the GPS part of its EXIF.
+const placed = (jpeg) => {
+  const at = jpeg.indexOf('Exif\0\0', 0, 'latin1');
+  if (at < 0) return false;
+  const tiff = jpeg.subarray(at + 6);
+  const little = tiff.toString('latin1', 0, 2) === 'II';
+  const n = (o, size) => (little ? tiff.readUIntLE(o, size) : tiff.readUIntBE(o, size));
+  const from = n(4, 4);
+  return Array.from({ length: n(from, 2) }, (_, i) => n(from + 2 + i * 12, 2)).includes(0x8825);
+};
+
+test('touch: the photos of the device go in the valuation, without the place where they were taken', { skip }, async (t) => {
+  const p = await app(t);
+  await step(p, 'photos');
+  await show(p, () => { // the photos as iOS gives them: how they begin
+    window.__got = [];
+    document.querySelector('#file-photos').addEventListener('change', (e) => { for (const f of e.target.files) f.slice(0, 200000).arrayBuffer().then((b) => window.__got.push(btoa(Array.from(new Uint8Array(b), (x) => String.fromCharCode(x)).join('')))); }, true);
+  });
+  const had = await p.state((s) => s.photos.length);
+  await touch.tap(p.page, '[data-action="photo-add"]');
+  await touch.press(['Libreria foto', 'Photo Library']);
+  const pictures = async () => (await touch.see(ID)).filter((x) => x.type === 43 && x.at[2] > 80 && x.at[2] < 300 && x.at[1] > 150);
+  await soon(async () => (await pictures()).length > 2, 'the photos of the device');
+  await see(p, '64-library', ID);
+  for (const { at } of (await pictures()).slice(0, 2)) await touch.at(at[0] + at[2] / 2, at[1] + at[3] / 2);
+  await touch.press(['Add', 'Aggiungi', 'Fine'], { type: 'button' });
+  await until(p, (s, n) => s.photos.length === n + 2 && s.photos.slice(n).every((x) => /^data:image\/jpeg/.test(x.dataUrl)), had, 'two photos');
+  await soon(() => show(p, () => window.__got.length === 2), 'how they begin');
+  const given = (await show(p, () => window.__got)).map((x) => Buffer.from(x, 'base64'));
+  const kept = (await p.state((s, n) => s.photos.slice(n).map((x) => x.dataUrl), had)).map((x) => Buffer.from(x.split(',')[1], 'base64'));
+  t.diagnostic(`with their place: ${given.map(placed)}, in the valuation: ${kept.map(placed)}; ${kept.map((x) => x.length)} bytes`);
+  assert.ok(given.some(placed), 'iOS gives the place too: the check has something to find');
+  assert.ok(!kept.some(placed), 'the valuation does not have it');
+  await p.page.screenshot('65-photos');
+});
+
+const saved = async (p, end) => { // what is in Files: «iPhone» or «iPad»
+  const data = (await p.look()).home.replace(/\/data\/Containers\/.*$/, '/data/Containers/Shared/AppGroup');
+  return fs.readdirSync(data).map((x) => path.join(data, x, 'File Provider Storage')).filter((x) => fs.existsSync(x)).flatMap((x) => fs.readdirSync(x).filter((f) => f.endsWith(end)).map((f) => path.join(x, f)));
+};
+const empty = async (p) => { for (const end of ['.pdf', '.json']) for (const x of await saved(p, end)) fs.unlinkSync(x); };
+
+test('touch: the PDF goes in Files with its name', { skip }, async (t) => {
+  const p = await app(t);
+  await empty(p);
+  await step(p, 'deliver');
+  await touch.tap(p.page, '#main [data-action="print"]');
+  await touch.press(['Salva su File', 'Save to Files'], { time: 25 });
+  await touch.press(['Salva', 'Save'], { type: 'button', time: 20 });
+  await soon(async () => (await saved(p, '.pdf')).length === 1, 'the PDF is in Files');
+  const [pdf] = await saved(p, '.pdf');
+  t.diagnostic(path.basename(pdf));
+  assert.match(path.basename(pdf), /Valesta.*Magnolie.*\.pdf$/);
+  assert.equal(fs.readFileSync(pdf).toString('latin1', 0, 5), '%PDF-');
+  await p.page.screenshot('66-pdf-saved');
+});
+
+test('touch: a valuation saved in Files opens again', { skip }, async (t) => {
+  const p = await app(t);
+  await empty(p);
+  await make(p, 'vfile0001', 'Via Dei File 5');
+  await show(p, () => document.querySelector('[data-action="save"]').click());
+  await touch.press(['Salva', 'Save', 'Sposta', 'Move'], { type: 'button', time: 20 });
+  await soon(async () => (await saved(p, '.json')).length === 1, 'the valuation is in Files');
+  const name = path.basename((await saved(p, '.json'))[0]);
+  await p.page.waitForFunction((x) => document.querySelector('#toast').innerText.includes(x), name);
+  await show(p, () => { window.__valesta.state.subject.address = 'Un’altra via'; window.__valesta.goHome(); });
+  await touch.tap(p.page, '[data-action="open"]');
+  await pause(3000);
+  await see(p, '67-open', ID);
+  await touch.press([name, name.replace(/\.json$/, '')], { time: 20 });
+  await pause(1500);
+  await see(p, '68-chosen', ID);
+  await touch.press(['Apri', 'Open'], { type: 'button', time: 3 }).catch(() => {}); // where one choice is not enough
+  await until(p, (s) => s.meta.id === 'vfile0001' && s.subject.address === 'Via Dei File 5', null, 'the valuation of the file');
+});
+
+// ---------- the questions of iOS ----------
+test('touch: who refuses the position finds the settings of Valesta, and there gives it', { skip }, async (t) => {
+  const p = await app(t, { prepare: async () => { await simctl('privacy', DEVICE, 'reset', 'location', ID); await simctl('location', DEVICE, 'set', '45.4642,9.19'); } });
+  await step(p, 'features');
+  await touch.tap(p.page, '[data-mv="locate"]');
+  await touch.press(['Non consentire', 'Don’t Allow'], { app: BOARD, type: 'button' });
+  await p.page.waitForSelector('#toast.show button');
+  await p.page.screenshot('69-refused');
+  await touch.tap(p.page, '#toast button');
+  await touch.press(['Posizione', 'Location'], { app: SETTINGS, time: 20 });
+  await pause(1500);
+  await see(p, '70-settings', SETTINGS);
+  await touch.press(['Mentre usi l’app', 'Mentre usi l\'app', 'Quando utilizzi l’app', 'While Using the App'], { app: SETTINGS });
+  await touch.front(ID);
+  await touch.tap(p.page, '[data-mv="locate"]');
+  await until(p, (s) => Math.abs(s.subject.lat - 45.4642) < 0.001 && Math.abs(s.subject.lon - 9.19) < 0.001, null, 'the position');
+});
+
+// ---------- Safari, for a person without the app ----------
+test('touch: Safari prints the report', { skip }, async (t) => {
+  const { page } = await safari(t, path.join(__dirname, '..', 'dist', 'Web'));
+  const p = { page };
+  await step(p, 'deliver');
+  await touch.press(['Chiudi', 'Close', 'xmark.circle.fill'], { app: SAFARI, type: 'button', time: 4 }).catch(() => {}); // the advice of a new Safari
+  await pause(1500);
+  const all = await see(p, '71-safari', SAFARI);
+  t.diagnostic(JSON.stringify(all.filter((x) => /PDF/.test(x.label || ''))));
+  const pdf = all.find((x) => /^PDF/.test(x.label || '') && x.at[2] > 100);
+  await touch.at(pdf.at[0] + pdf.at[2] / 2, pdf.at[1] + pdf.at[3] / 2, { app: SAFARI });
+  await pause(8000);
+  await see(p, '72-safari-print', SAFARI);
+  await see(p, '73-safari-print-board', BOARD);
+});

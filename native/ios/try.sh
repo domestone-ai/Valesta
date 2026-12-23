@@ -55,6 +55,13 @@ if [ -z "${VALESTA_IOS_APP:-}" ]; then
 fi
 export VALESTA_IOS_APP
 echo "built after $SECONDS s"
+case " $* " in *" ios-touch."*) # a finger for the tests that ask for it
+  if xcodebuild build-for-testing -project native/ios/Touch/Touch.xcodeproj -scheme Touch -sdk iphonesimulator \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "$out/build/touch" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet; then
+    VALESTA_TOUCH=$(ls "$out"/build/touch/Build/Products/*.xctestrun)
+    export VALESTA_TOUCH
+  fi ;;
+esac
 xcrun simctl bootstatus "$VALESTA_IOS" > /dev/null
 echo "device ready after $SECONDS s"
 node --test --test-concurrency=1 --test-reporter=spec "${@/#/e2e/}"

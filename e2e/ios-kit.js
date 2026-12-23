@@ -19,7 +19,7 @@
 // build of the app asks here for its next step (native/ios/App/App/TrialDriver.swift). native/ios/try.sh starts it all and gives:
 // VALESTA_IOS, the simulator that runs; VALESTA_IOS_APP, the built app; VALESTA_RESULTS, the folder for the pictures.
 const assert = require('node:assert/strict');
-const { execFile } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
@@ -114,7 +114,7 @@ const reach = (sel) => {
     return { x: Math.round(x), y: Math.round(y), top, free: !!top && (el.contains(top) || (!!label && label.control === el)) };
   };
   let at = look();
-  if (!at.free) { el.scrollIntoView({ block: 'center', inline: 'center' }); at = look(); }
+  if (!at.free) { el.scrollIntoView({ block: 'center', inline: 'nearest' }); at = look(); }
   if (!at.free) return { why: `it is under ${at.top ? `<${at.top.tagName.toLowerCase()} id="${at.top.id}" class="${at.top.className}">` : 'the edge'}` };
   return { x: at.x, y: at.y };
 };
@@ -146,7 +146,7 @@ const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/
 
 // The page in the app, or in Safari, with the calls of Playwright that the tests use.
 function pageOf(d, errors, id = ID) {
-  const page = {};
+  const page = { app: id };
   page.evaluate = async (fn, arg) => {
     const code = `const f = ${typeof fn === 'string' ? `() => (${fn})` : `(${fn})`};\nconst r = await f(arg);\nreturn JSON.stringify(r === undefined ? null : r);`;
     return JSON.parse(await d.step('js', { code, args: { arg: arg === undefined ? null : arg } }));
@@ -299,4 +299,47 @@ async function safari(t, from) {
   return { page, state: (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`) };
 }
 
-module.exports = { app, safari, simctl, results, pause, DEVICE, ID };
+// ---------- a real finger ----------
+// Presses the screen as a person does, in any app, also in the windows of iOS (native/ios/Touch): for the whole file of tests, because
+// it takes long to start. The places are the ones of the screen; what has no page has names.
+async function finger() {
+  const d = await driver();
+  const log = fs.openSync(results('touch.log'), 'w');
+  const tool = spawn('xcodebuild', ['test-without-building', '-xctestrun', process.env.VALESTA_TOUCH, '-destination', `platform=iOS Simulator,id=${DEVICE}`, '-parallel-testing-enabled', 'NO'],
+    { env: Object.assign({}, process.env, { TEST_RUNNER_VALESTA_TOUCH: `127.0.0.1:${d.port}` }), stdio: ['ignore', log, log] });
+  const over = new Promise((resolve) => { tool.on('exit', resolve); });
+  await Promise.race([d.here(), over.then((code) => { throw new Error(`the finger does not start (${code}): see touch.log`); })]);
+  const names = (x) => ({ names: [].concat(x) });
+  return {
+    // An element of a page that fills the screen, once it has stopped moving.
+    async tap(page, sel, kind = 'tap') {
+      let last = {};
+      for (const end = Date.now() + LIMIT; ;) {
+        const at = await page.evaluate(reach, sel);
+        if (at.x !== undefined && at.x === last.x && at.y === last.y) { await d.step(kind, { app: page.app, at: [at.x, at.y] }); return; }
+        if (Date.now() > end) throw new Error(`cannot press ${sel}: ${at.why || 'it moves'}`);
+        last = at;
+        await pause(100);
+      }
+    },
+    press: (name, o) => d.step('tap', Object.assign(names(name), o)), // o: app, type, number (another one of the same name), time (to wait)
+    at: (x, y, o) => d.step('tap', Object.assign({ at: [x, y] }, o)),
+    hold: (name, o) => d.step('hold', Object.assign(names(name), o)),
+    drag: (from, to, o) => d.step('drag', Object.assign({ from, to }, o)),
+    wait: (name, o) => d.step('wait', Object.assign(names(name), o)),
+    type: (text, o) => d.step('type', Object.assign({ text }, o)),
+    see: (app) => d.step('see', { app }),
+    turn: (to) => d.step('turn', { to }),
+    home: () => d.step('home'),
+    front: (app) => d.step('front', { app }),
+    async stop() {
+      d.step('end').catch(() => {});
+      await Promise.race([over, pause(20000)]);
+      tool.kill();
+      d.stop();
+      fs.closeSync(log);
+    },
+  };
+}
+
+module.exports = { app, safari, finger, simctl, results, pause, DEVICE, ID, SAFARI };

@@ -110,18 +110,18 @@ public class ValestaSystemPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// Where the device is, once, when the person asks for it: { lat, lon, accuracy } (metres). WebKit would ask twice, and the second
-    /// time in the name of «localhost».
+    /// time in the name of «localhost». The code «noPermission» says that the person has refused: iOS does not ask again.
     @objc func position(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             guard self.finder == nil else { call.reject("Already looking"); return }
-            self.finder = PlaceFinder { place in
+            self.finder = PlaceFinder { place, refused in
                 self.finder = nil
-                if let place { call.resolve(["lat": place.coordinate.latitude, "lon": place.coordinate.longitude, "accuracy": place.horizontalAccuracy]) } else { call.reject("No position") }
+                if let place { call.resolve(["lat": place.coordinate.latitude, "lon": place.coordinate.longitude, "accuracy": place.horizontalAccuracy]) } else { call.reject("No position", refused ? "noPermission" : nil) }
             }
         }
     }
 
-    /// The page of Valesta in the settings of iOS: there the person opens what they had refused (local network, camera).
+    /// The page of Valesta in the settings of iOS: there the person opens what they had refused (local network, position, camera).
     @objc func settings(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             guard let url = URL(string: UIApplication.openSettingsURLString) else { call.reject("No settings"); return }
@@ -139,17 +139,17 @@ extension ValestaSystemPlugin: UIDocumentPickerDelegate, UIAdaptivePresentationC
 /// One reading of the position, after the permission.
 private final class PlaceFinder: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
-    private var done: ((CLLocation?) -> Void)?
+    private var done: ((CLLocation?, Bool) -> Void)?
 
-    init(done: @escaping (CLLocation?) -> Void) {
+    init(done: @escaping (_ place: CLLocation?, _ refused: Bool) -> Void) {
         self.done = done
         super.init()
         manager.desiredAccuracy = kCLLocationAccuracyBest
         manager.delegate = self // iOS says at once how the permission is
     }
 
-    private func end(_ place: CLLocation?) {
-        done?(place)
+    private func end(_ place: CLLocation?, refused: Bool = false) {
+        done?(place, refused)
         done = nil
     }
 
@@ -157,10 +157,10 @@ private final class PlaceFinder: NSObject, CLLocationManagerDelegate {
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways: manager.requestLocation()
-        default: end(nil)
+        default: end(nil, refused: true)
         }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) { end(locations.last) }
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { end(nil) }
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { end(nil, refused: (error as? CLError)?.code == .denied) }
 }

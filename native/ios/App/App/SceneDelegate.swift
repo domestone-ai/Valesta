@@ -45,6 +45,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 class RoomViewController: UIViewController {
     private let page = ValestaViewController()
     private var still: NSKeyValueObservation?
+    private lazy var whole = page.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+    private lazy var above = page.view.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+    private var isWriting = false { didSet { fit() } }
+    private var hasKeyboard = false { didSet { fit() } }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -52,8 +56,6 @@ class RoomViewController: UIViewController {
         view.addSubview(page.view)
         page.view.translatesAutoresizingMaskIntoConstraints = false
         view.keyboardLayoutGuide.usesBottomSafeArea = false
-        let whole = page.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        let above = page.view.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         NSLayoutConstraint.activate([
             page.view.topAnchor.constraint(equalTo: view.topAnchor),
             page.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -61,15 +63,30 @@ class RoomViewController: UIViewController {
             whole
         ])
         page.didMove(toParent: self)
-        // The keyboard counts while a person writes. After that iOS can still keep the room of the bar that was above it, with nothing there.
-        page.writes = { on in
-            (on ? whole : above).isActive = false
-            (on ? above : whole).isActive = true
-        }
+        page.writes = { [weak self] on in self?.isWriting = on }
+        let news = NotificationCenter.default
+        news.addObserver(self, selector: #selector(keyboardComes), name: UIResponder.keyboardWillShowNotification, object: nil)
+        news.addObserver(self, selector: #selector(keyboardGoes), name: UIResponder.keyboardWillHideNotification, object: nil)
         // The parts of the page scroll, never the page: WebKit would move it by the room that the keyboard has already taken.
         still = page.webView?.scrollView.observe(\.contentOffset) { scroll, _ in
             MainActor.assumeIsolated { if scroll.contentOffset != .zero { scroll.contentOffset = .zero } }
         }
+    }
+
+    @objc private func keyboardComes() { hasKeyboard = true }
+
+    /// The page has the whole screen again at once, behind the keyboard that goes: in one step, and not one for every movement of it.
+    @objc private func keyboardGoes() {
+        hasKeyboard = false
+        UIView.performWithoutAnimation { view.layoutIfNeeded() }
+    }
+
+    /// The keyboard counts while a person writes. After that iOS can still keep the room of the bar that was above it, with nothing there.
+    private func fit() {
+        let isShort = isWriting && hasKeyboard
+        guard above.isActive != isShort else { return }
+        (isShort ? whole : above).isActive = false
+        (isShort ? above : whole).isActive = true
     }
 
     override var childForStatusBarStyle: UIViewController? { page }

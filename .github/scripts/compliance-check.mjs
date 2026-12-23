@@ -52,7 +52,7 @@ const squash = (s) => s.replace(/\s+/g, ' ').trim();
 
 const TEXT_EXT = new Set(['.js', '.mjs', '.cjs', '.ts', '.css', '.html', '.htm', '.md', '.json', '.yaml', '.yml', '.py', '.ps1', '.sh',
   '.java', '.swift', '.kt', '.xml', '.gradle', '.properties', '.plist', '.txt', '.csv', '.svg', '.webmanifest', '.toml', '.cfg', '.ini',
-  '.pro', '.bat', '.storyboard', '.pbxproj', '.podspec', '.xcconfig', '.entitlements', '.resolved', '.gitignore', '.gitattributes', '.xcstrings', '.xcprivacy']);
+  '.pro', '.bat', '.storyboard', '.pbxproj', '.podspec', '.xcconfig', '.entitlements', '.resolved', '.gitignore', '.gitattributes', '.xcstrings', '.xcprivacy', '.xcscheme']);
 const BINARY_OK = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.otf', '.jar']);
 const IGNORE_DIRS = new Set(['.git', 'node_modules', 'dist', ...(cfg.ignoreDirs || [])]);
 // Folders with a compliance check of their own (ignoreDirs at the top level), also skipped in the list from git.

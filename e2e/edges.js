@@ -16,7 +16,7 @@
  */
 'use strict';
 // The screens and the windows of the app one after the other, and what is wrong at their edges: under the clock, over the home bar,
-// out of the sides. For the page in Chrome (iphone.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
+// out of the sides, a text out of its button, a control too small for a finger. For the page in Chrome (iphone.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
 
 // In the page. edges: the room of the system on the four sides, as in CSS: top, right, bottom, left.
 const wrong = ([top, right, bottom, left]) => {
@@ -48,8 +48,55 @@ const wrong = ([top, right, bottom, left]) => {
     if (r.bottom - by.up > innerHeight - bottom + 1) out.push(`${name}: on the home bar (${Math.round(r.bottom - by.up)} > ${innerHeight - bottom})`);
     if (r.left + by.right < left - 1 || r.right - by.left > innerWidth - right + 1) out.push(`${name}: out of the side (${Math.round(r.left + by.right)} to ${Math.round(r.right - by.left)})`);
   }
+  // The text of a button is in it, and whole: what is shortened on purpose ends with dots.
+  for (const el of on.querySelectorAll('button, a.btn, summary')) {
+    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('#report')) continue;
+    const box = el.getBoundingClientRect();
+    const all = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (all.nextNode()) {
+      const text = all.currentNode;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      let { left: l, right: r, top: u, bottom: d } = range.getBoundingClientRect();
+      if (r - l < 2) continue;
+      let cut = 0;
+      for (let e = text.parentElement; e && el.contains(e); e = e.parentElement) {
+        const s = getComputedStyle(e);
+        if (s.overflowX === 'visible') continue;
+        const c = e.getBoundingClientRect();
+        if (s.textOverflow !== 'ellipsis' && !(s.webkitLineClamp > 0) && c.width > 2) cut = Math.max(cut, c.left - l, r - c.right);
+        [l, r, u, d] = [Math.max(l, c.left), Math.min(r, c.right), Math.max(u, c.top), Math.min(d, c.bottom)];
+      }
+      const over = Math.max(cut, r - l < 2 ? 0 : Math.max(box.left - l, r - box.right, box.top - u, d - box.bottom));
+      if (over > 1) out.push(`${el.localName} ${el.dataset.action || el.id || el.className}: «${text.data.trim().slice(0, 30)}» goes out of it by ${Math.round(over)}`);
+    }
+  }
+  // A finger finds every control: what answers, with the room that the style adds around it, is at least 32 dots high and wide.
+  const FINGER = 32;
+  if (matchMedia('(pointer: coarse)').matches) for (const el of on.querySelectorAll('button:enabled, summary, a[href], input[type="checkbox"], input[type="radio"]')) {
+    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('#report') || (el.localName === 'a' && getComputedStyle(el).display === 'inline')) continue;
+    const r = (el.localName === 'input' && el.closest('label') || el).getBoundingClientRect();
+    let [l, u, w, h] = [r.left, r.top, r.right, r.bottom];
+    for (const x of ['::before', '::after']) {
+      const s = getComputedStyle(el, x);
+      if (s.content === 'none' || s.position !== 'absolute' || s.pointerEvents === 'none') continue;
+      const [left, top, width, height] = [s.left, s.top, s.width, s.height].map(parseFloat);
+      if (![left, top, width, height].every(Number.isFinite)) continue;
+      [l, u] = [Math.min(l, r.left + left), Math.min(u, r.top + top)];
+      [w, h] = [Math.max(w, r.left + left + width), Math.max(h, r.top + top + height)];
+    }
+    for (let e = el.parentElement; e; e = e.parentElement) { // what hides its own overflow hides the area too
+      const { overflowY } = getComputedStyle(e);
+      if (/auto|scroll/.test(overflowY)) break;
+      if (overflowY !== 'hidden') continue;
+      const c = e.getBoundingClientRect();
+      if (c.height) [u, h] = [Math.max(u, c.top), Math.min(h, c.bottom)];
+    }
+    if (r.width && r.height && (w - l < FINGER - 0.5 || h - u < FINGER - 0.5)) out.push(`${el.localName} ${el.dataset.action || el.id || el.className || el.innerText.trim().slice(0, 30)}: ${Math.round(w - l)} x ${Math.round(h - u)}, too small for a finger`);
+  }
   for (const el of on.querySelectorAll('.card > *, .card .tscroll')) {
     const [r, card] = [el, el.parentElement.closest('.card')].map((x) => x.getBoundingClientRect());
+    if (el.matches('.tscroll') && el.scrollHeight - el.clientHeight > 0 && el.scrollHeight - el.clientHeight < 40) out.push(`${el.localName}.${el.className}: a table that moves up and down by ${el.scrollHeight - el.clientHeight}`);
     if (r.width && (r.left < card.left - 1 || r.right > card.right + 1)) out.push(`${el.localName}.${el.className}: ${Math.round(r.left)} to ${Math.round(r.right)}, its card ${Math.round(card.left)} to ${Math.round(card.right)}`);
   }
   return out;

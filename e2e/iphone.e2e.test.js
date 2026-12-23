@@ -51,6 +51,20 @@ test('iphone: when iOS keeps the local network closed the window says it and ope
   await p.page.waitForSelector('#dlg .mt-now, #dlg #mt-list');
 });
 
+test('iphone: a camera that was refused has its way to the settings, and another way to the computer', { skip }, async (t) => {
+  const p = await iphone(t);
+  await p.page.evaluate(() => { window.__noCamera = true; window.__valesta.phone.open(); });
+  assert.equal(await p.page.locator('#dlg [data-action="mt-settings"]').count(), 0);
+  await p.page.click('#dlg [data-action="mt-scan"]');
+  await p.page.waitForFunction(() => /con la fotocamera del telefono/.test(document.querySelector('#dlg').innerText));
+  await p.page.click('#dlg [data-action="mt-settings"]');
+  assert.equal((await p.calls('settings')).length, 1);
+  // The person allows it and comes back.
+  await p.page.evaluate(() => { window.__noCamera = false; });
+  await p.page.click('#dlg [data-action="mt-scan"]');
+  await p.page.waitForSelector('#mt-video');
+});
+
 test('iphone: a file from another app opens, a file is saved where the person chooses', { skip }, async (t) => {
   const p = await iphone(t);
   const x = await p.state((s) => s);
@@ -84,6 +98,20 @@ test('iphone: the position comes from iOS, that asks only once', { skip }, async
   assert.match(await p.page.innerText('#toast'), /6 m/);
 });
 
+test('iphone: iOS does not ask twice for the position: who has refused it finds the way to the settings', { skip }, async (t) => {
+  const p = await iphone(t);
+  const locate = async (code) => {
+    await p.page.evaluate((x) => { window.Capacitor.Plugins.ValestaSystem.position = async () => { throw Object.assign(new Error('No position'), x ? { code: x } : {}); }; window.__valesta.goStep('features'); }, code);
+    await p.page.click('[data-mv="locate"]');
+    await p.page.waitForFunction(() => /non disponibile/.test((document.querySelector('#toast.show') || {}).innerText));
+  };
+  await locate(null);
+  assert.equal(await p.page.locator('#toast button').count(), 0, 'no signal: the settings would not help');
+  await locate('noPermission');
+  await p.page.click('#toast button');
+  assert.equal((await p.calls('settings')).length, 1);
+});
+
 test('iphone: the text is dictated with the keyboard of iOS', { skip }, async (t) => {
   const p = await iphone(t);
   await p.page.evaluate(() => localStorage.setItem('valesta-ai', JSON.stringify({ provider: 'compatible', baseUrl: 'http://localhost:11434/v1' })));
@@ -96,23 +124,42 @@ test('iphone: the text is dictated with the keyboard of iOS', { skip }, async (t
 
 test('iphone: with the keyboard open the header stays, the field is in sight and the bar below leaves its room', { skip }, async (t) => {
   const p = await app(t, { platform: 'ios', screen: { width: 440, height: 956 } });
+  await p.page.addInitScript(() => addEventListener('resize', (e) => { if (e.isTrusted && window.__early) e.stopImmediatePropagation(); }));
+  await p.page.reload();
+  await p.page.waitForFunction(() => !!window.__valesta);
   await p.page.evaluate(() => window.__valesta.goStep('features'));
   const look = () => p.page.evaluate(() => {
     const [top, main, field] = ['.top', '#main', '[data-bind="subject.notes"]'].map((s) => document.querySelector(s).getBoundingClientRect());
     const bar = document.querySelector('#bottomnav');
     return { header: top.top === 0 && top.height > 40, field: field.top >= main.top && field.bottom <= main.bottom, bar: bar.checkVisibility() ? Math.round(main.bottom - bar.getBoundingClientRect().top) : null, room: Math.round(innerHeight - main.bottom) };
   });
-  // What the keyboard leaves: at once, and little by little, as when iOS moves it.
-  for (const heights of [[580], [900, 840, 780, 720, 660, 600, 580]]) {
+  // What the keyboard leaves: at once, and little by little, as when iOS moves it. With "early" the event of the window comes before the
+  // page has its new shape, as in the app on iOS.
+  for (const [heights, early] of [[[580]], [[900, 840, 780, 720, 660, 600, 580]], [[580], true]]) {
     await p.page.evaluate(() => { const f = document.querySelector('[data-bind="subject.notes"]'); f.scrollIntoView({ block: 'end' }); f.focus({ preventScroll: true }); });
     assert.equal((await look()).bar, 0, 'without the keyboard the bar is there');
+    await p.page.evaluate((x) => { window.__early = x; if (x) window.dispatchEvent(new Event('resize')); }, !!early);
     for (const height of heights) await p.page.setViewportSize({ width: 440, height });
-    await soon(async () => (await look()).field, `the field is above the keyboard, ${heights.length} steps`);
+    await soon(async () => (await look()).field, `the field is above the keyboard, ${heights.length} steps${early ? ', the event before the shape' : ''}`);
     assert.deepEqual(await look(), { header: true, field: true, bar: null, room: 0 });
     await p.page.evaluate(() => document.activeElement.blur());
     await p.page.setViewportSize({ width: 440, height: 956 });
     assert.equal((await look()).bar, 0, 'the bar is back');
   }
+});
+
+test('iphone: a list that opens while one writes stays there when the keyboard goes', { skip }, async (t) => {
+  const p = await app(t, { platform: 'ios', screen: { width: 440, height: 956 } });
+  await p.page.evaluate(() => { window.__valesta.goStep('identity'); document.querySelector('#main input[type="text"]').focus({ preventScroll: true }); });
+  await p.page.setViewportSize({ width: 440, height: 543 });
+  await p.page.tap('#main [data-action="pop-country"]');
+  await p.page.waitForSelector('#pop:not([hidden])');
+  await p.page.setViewportSize({ width: 440, height: 956 }); // the list has the focus, and nobody writes any more
+  await p.page.waitForTimeout(400);
+  const list = await p.page.evaluate(() => { const r = document.querySelector('#pop').getBoundingClientRect(); return { open: r.height > 0, inside: r.top >= 0 && r.bottom <= innerHeight, room: r.height > 240 }; });
+  assert.deepEqual(list, { open: true, inside: true, room: true });
+  await p.page.setViewportSize({ width: 956, height: 440 }); // on its side the page is another one
+  await p.page.waitForSelector('#pop', { state: 'hidden' });
 });
 
 test('iphone: the feedback window waits for the finger before it opens a list', { skip }, async (t) => {
@@ -223,7 +270,8 @@ test('iphone: iOS tells the page the room of the clock, and the printed report d
 });
 
 for (const [name, width, height, edges] of [
-  ['iphone 17 pro max', 440, 956, [62, 0, 34, 0]], ['iphone se', 375, 667, [20, 0, 0, 0]], ['iphone 17 on its side', 874, 402, [0, 62, 20, 62]], ['ipad pro', 1032, 1376, [32, 0, 25, 0]], ['ipad on its side', 1376, 1032, [32, 0, 25, 0]],
+  ['iphone 17 pro max', 440, 956, [62, 0, 34, 0]], ['iphone se', 375, 667, [20, 0, 0, 0]], ['iphone 17 on its side', 874, 402, [0, 62, 20, 62]],
+  ['iphone 17 pro max on its side', 956, 440, [0, 62, 20, 62]], ['ipad pro', 1032, 1376, [32, 0, 25, 0]], ['ipad on its side', 1376, 1032, [32, 0, 25, 0]],
 ]) {
   test(`edges: ${name}, no screen and no window goes under the clock or the home bar`, { skip }, async (t) => {
     const p = await app(t, { platform: 'ios', screen: { width, height } });

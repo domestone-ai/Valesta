@@ -40,8 +40,10 @@ async function open(t, o) {
   t.after(() => context.close());
   const page = await context.newPage();
   await page.goto(pathToFileURL(APP).href);
-  await page.waitForFunction(() => !!window.__valesta && document.querySelectorAll('#report .page').length > 5);
-  await page.evaluate(() => { window.__valesta.goStep('identity'); return document.fonts.ready; });
+  await page.waitForFunction(() => !!window.__valesta);
+  await page.evaluate(() => window.__valesta.goStep('identity')); // the pages are drawn beside the steps
+  await page.waitForFunction(() => document.querySelectorAll('#report .page').length > 5);
+  await page.evaluate(() => document.fonts.ready);
   return page;
 }
 // Every page as a list of its lines: where each piece of text begins, in dots of a page of 794.

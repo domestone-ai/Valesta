@@ -60,7 +60,7 @@
   --color-selection: var(--ui-accent-50); --color-focus: var(--ui-focus); --color-success: var(--ui-green); --color-warning: var(--ui-warn);
   --color-danger: var(--ui-danger); --color-info: var(--ui-info); --color-ai: var(--ui-ai);
   /* workspace geometry: steps column, preview, header; forms 800 px wide, comparison and analysis 1120 px */
-  --side: 216px; --side-col: var(--side); --ctx: 480px; --top: 58px;
+  --side: 216px; --side-col: calc(var(--side) + var(--safe-l)); --ctx: 480px; --top: 58px;
   --form-w: 800px; --form-w-wide: 1120px; --ws-pad: 32px;
   /* safe areas: Capacitor injects --safe-area-inset-* on older Android WebViews; browsers and iOS use env() */
   --safe-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --safe-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -368,10 +368,11 @@ table.edt .x { width: 40px; text-align: center; }
 .hm-b .link svg.i { width: 16px; height: 16px; }
 .hm-pic { position: relative; height: 476px; }
 .hm-rep { position: absolute; inset: 0; animation: ui-fade .5s var(--ui-ease-out); }
-.hm-pg { position: absolute; zoom: .36; transform-origin: 50% 50%; }
+/* transform, not zoom: with zoom Safari draws the small texts larger than the page has them. */
+.hm-pg { position: absolute; transform: scale(.36); }
 .hm-pg .page { margin: 0; box-shadow: 0 2px 8px rgba(52, 38, 24, .16), 0 30px 90px rgba(52, 38, 24, .26); }
-.hm-pg:first-child { right: 0; top: 0; transform: rotate(2.2deg); }
-.hm-pg:last-child { left: 0; bottom: 0; transform: rotate(-1.6deg); }
+.hm-pg:first-child { right: 0; top: 0; transform-origin: 100% 0; } .hm-pg:first-child .page { transform: rotate(2.2deg); }
+.hm-pg:last-child { left: 0; bottom: 0; transform-origin: 0 100%; } .hm-pg:last-child .page { transform: rotate(-1.6deg); }
 .hm-how { margin: 28px 0 14px; font-family: var(--ui-font-editorial); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }
 .hm-s { list-style: none; counter-reset: s; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .hm-s li { counter-increment: s; position: relative; padding: 16px 18px 16px 58px; background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 12px; font-size: 14px; line-height: 1.5; color: var(--ui-ink-2); }
@@ -530,7 +531,7 @@ table.edt .x { width: 40px; text-align: center; }
 .q-ai { margin: 0 0 14px; }
 .q-brand { margin-top: 16px; text-align: left; }
 /* The bar at the foot: the value as it is now and the next thing to do, from edge to edge of the page. */
-.q-bar { --out: calc(50cqw - 50% + var(--ws-pad)); position: sticky; bottom: 0; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 18px calc(-1 * var(--out)) 0; padding: 12px var(--out); background: var(--ui-panel); border-top: 1px solid var(--ui-border); }
+.q-bar { --out: calc(50cqw - 50% + var(--ws-pad)); position: sticky; bottom: 0; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 18px calc(-1 * var(--out)) 0; padding: 12px var(--out) calc(12px + var(--safe-b)); background: var(--ui-panel); border-top: 1px solid var(--ui-border); }
 .q-sum { min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; color: var(--ui-muted); }
 .q-sum b { font-size: 20px; line-height: 26px; color: var(--ui-text); font-variant-numeric: tabular-nums; }
 .q-left { color: var(--ui-ink-2); }
@@ -898,6 +899,8 @@ body.pv-full .ctx-tabs { display: none; }
 .toast > span { min-width: 0; } .toast > button { flex: none; }
 /* Above the bar with the value and the next step. */
 body:has(.q-bar) > .toast { bottom: calc(82px + var(--safe-b)); }
+/* On a telephone on its side the page is low: the bar is at its end. */
+@media (max-height: 520px) { .main .q-bar { position: static; } }
 .toast.show { opacity: 1; transform: none; pointer-events: auto; transition: opacity var(--ui-dur-3) var(--ui-ease-out), transform var(--ui-dur-4) var(--ui-ease-out); }
 .toast button { background: color-mix(in srgb, currentColor 16%, transparent); border: 0; color: inherit; border-radius: 7px; padding: 5px 10px; font-weight: 600; }
 .bottomnav { display: none; }
@@ -935,6 +938,7 @@ table.ct tr.sel > * { background: var(--color-selection); }
 .ct-legend { margin: 8px 0 0; font-size: 12px; line-height: 16px; }
 /* Switch (role=switch): the knob moves and the track fills; off, the knob is dark on a light track. */
 .tgl { position: relative; display: inline-block; width: 36px; height: 20px; border-radius: 10px; border: 1px solid var(--ui-line-2); background: var(--ui-surface-3); padding: 0; flex: none; vertical-align: middle; transition: background-color var(--ui-dur-1) var(--ui-ease), border-color var(--ui-dur-1) var(--ui-ease); }
+.tgl::after { content: ''; position: absolute; inset: -12px -10px; } /* the area of a finger */
 .tgl i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ui-faint); transition: transform var(--ui-dur-1) var(--ui-ease); }
 .tgl.on { background: var(--ui-accent); border-color: var(--ui-accent); }
 .tgl.on i { transform: translateX(16px); background: var(--ui-on-accent); }
@@ -1137,7 +1141,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 /* On laptops the search keeps its icon, its name in the tooltip and Ctrl K: the title of the valuation needs the width. */
 .cmd.tb-tip::after { display: none; }
 @media (max-width: 1366px) {
-  .cmd { width: 38px; padding: 0; justify-content: center; } .cmd .cph, .cmd kbd { display: none; }
+  .cmd { flex: none; width: 38px; padding: 0; justify-content: center; } .cmd .cph, .cmd kbd { display: none; }
   .cmd.tb-tip::after { display: block; }
 }
 @media (max-width: 1320px) { .crumbs a, .crumbs > span { display: none; } }
@@ -1158,7 +1162,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .tb-ai { min-width: 38px; padding: 0; }
 }
 @media (max-width: 900px) {
-  .tchip.c-type .lbl { display: none; }
+  .tchip.c-type, .tchip.c-type + .sep { display: none; }
   .sum-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root { --ws-pad: 22px; }
   .main { padding-top: 22px; }
@@ -1192,7 +1196,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .hm-a { display: grid; } .hm-a .btn-lg { width: 100%; }
   .hm-b { margin-top: 12px; justify-content: space-between; }
   .hm-pic { height: 330px; width: min(330px, 100%); margin: 0 auto; }
-  .hm-pg { zoom: .26; }
+  .hm-pg { transform: scale(.26); }
   .hm-how { margin-top: 24px; }
   .hm-s { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .home-acts { width: 100%; } .home-acts .btn { flex: 1 1 auto; padding: 0 14px; }
@@ -1269,6 +1273,14 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .pal-in { display: flex; align-items: center; } .pal-in input { flex: 1; min-width: 0; } .pal-x { display: inline-flex; margin-right: 7px; border: 0; }
   .chk input { width: 20px; height: 20px; }
   .step { padding: 10px 10px 10px 14px; }
+  .seg button, .lang-pick { min-height: 36px; }
+  .tchip { height: 34px; } .chips { margin-block: -6px; }
+  .pv-fitg button { width: 38px; }
+  /* Small words and names keep their look, and answer also around them. */
+  :is(.link, .ct-id, .qc-out, .brand, .tkpi, .crumbs a), summary:not(:has(button, a, input)) { position: relative; }
+  :is(.link, .ct-id, .qc-out, .brand, .tkpi)::after { content: ''; position: absolute; inset: calc(50% - 20px) min(-4px, calc(50% - 20px)); }
+  .crumbs a::after { content: ''; position: absolute; inset: -12px -6px -2px; }
+  summary:not(:has(button, a, input))::after { content: ''; position: absolute; inset: min(0px, calc(50% - 20px)) 0; }
 }
 @media (hover: none) and (pointer: coarse) { .pal-foot { display: none; } } /* it speaks of keys */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; } .ctx, .toast, .mv-back, .app[data-nav="drawer"] .vside { transition: opacity var(--ui-dur-2) linear !important; } .tgl i, .m-ind, .report.zoomed .page, .guide > summary::before { transition: none !important; } }

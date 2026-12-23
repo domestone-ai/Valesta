@@ -1,0 +1,171 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A1E57A000000000000000211 /* Touch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000201 /* Touch.swift */; };
+		A1E57A000000000000000212 /* LinkCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000204 /* LinkCall.swift */; };
+		A1E57A000000000000000213 /* LinkMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000205 /* LinkMessage.swift */; };
+		A1E57A000000000000000214 /* LinkPatience.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000206 /* LinkPatience.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A1E57A000000000000000201 /* Touch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Touch.swift; sourceTree = SOURCE_ROOT; };
+		A1E57A000000000000000202 /* Touch.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Touch.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1E57A000000000000000204 /* LinkCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LinkCall.swift; path = ../App/App/LinkCall.swift; sourceTree = SOURCE_ROOT; };
+		A1E57A000000000000000205 /* LinkMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LinkMessage.swift; path = ../ValestaCore/Sources/ValestaCore/LinkMessage.swift; sourceTree = SOURCE_ROOT; };
+		A1E57A000000000000000206 /* LinkPatience.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LinkPatience.swift; path = ../ValestaCore/Sources/ValestaCore/LinkPatience.swift; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A1E57A000000000000000222 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A1E57A000000000000000230 = {
+			isa = PBXGroup;
+			children = (
+				A1E57A000000000000000201 /* Touch.swift */,
+				A1E57A000000000000000204 /* LinkCall.swift */,
+				A1E57A000000000000000205 /* LinkMessage.swift */,
+				A1E57A000000000000000206 /* LinkPatience.swift */,
+				A1E57A000000000000000231 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A1E57A000000000000000231 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A1E57A000000000000000202 /* Touch.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A1E57A000000000000000203 /* Touch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1E57A000000000000000241 /* Build configuration list for PBXNativeTarget "Touch" */;
+			buildPhases = (
+				A1E57A000000000000000221 /* Sources */,
+				A1E57A000000000000000222 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Touch;
+			productName = Touch;
+			productReference = A1E57A000000000000000202 /* Touch.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A1E57A000000000000000200 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2630;
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+					A1E57A000000000000000203 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+				};
+			};
+			buildConfigurationList = A1E57A000000000000000240 /* Build configuration list for PBXProject "Touch" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A1E57A000000000000000230;
+			productRefGroup = A1E57A000000000000000231 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A1E57A000000000000000203 /* Touch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A1E57A000000000000000221 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1E57A000000000000000211 /* Touch.swift in Sources */,
+				A1E57A000000000000000212 /* LinkCall.swift in Sources */,
+				A1E57A000000000000000213 /* LinkMessage.swift in Sources */,
+				A1E57A000000000000000214 /* LinkPatience.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A1E57A000000000000000250 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1E57A000000000000000251 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.domestone.valesta.touch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1E57A000000000000000240 /* Build configuration list for PBXProject "Touch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1E57A000000000000000250 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A1E57A000000000000000241 /* Build configuration list for PBXNativeTarget "Touch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1E57A000000000000000251 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A1E57A000000000000000200 /* Project object */;
+}
