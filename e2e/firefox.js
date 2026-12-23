@@ -30,7 +30,8 @@ const SETTINGS = {
   'media.navigator.streams.fake': true,
 };
 const chrome = chromium.launch.bind(chromium);
-chromium.chrome = () => chrome({ channel: 'chrome', headless: true });
+// The computer of the tests of the link stays Chrome, or the Chromium of the image of Playwright, that has no Chrome.
+chromium.chrome = () => chrome({ channel: 'chrome', headless: true }).catch(() => chrome({ headless: true }));
 chromium.launch = async () => {
   const browser = await firefox.launch({ firefoxUserPrefs: SETTINGS });
   const create = browser.newContext.bind(browser);

@@ -100,7 +100,8 @@ test('the exported file breaks its lines on a phone as on paper, with no empty r
         wide: document.documentElement.scrollWidth - innerWidth, after: Math.round(document.documentElement.scrollHeight - scrollY - pages.at(-1).getBoundingClientRect().bottom), page: Math.round(pages[0].getBoundingClientRect().width) };
     });
   };
-  const [paper, phone] = [await look({ viewport: { width: 1200, height: 900 } }), await look({ viewport: { width: 384, height: 752 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })];
+  // The same density of the screen for both: WebKit on Linux gives the letters another width on a screen with double density.
+  const [paper, phone] = [await look({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 }), await look({ viewport: { width: 384, height: 752 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })];
   assert.equal(paper.page, 794);
   assert.ok(phone.page > 340 && phone.page <= 384, `a page is as wide as the phone: ${phone.page}`);
   assert.deepEqual(phone.texts, paper.texts);

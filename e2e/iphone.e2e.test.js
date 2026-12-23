@@ -192,6 +192,8 @@ test('iphone: the types that are found are above the keyboard, also when it open
   await soon(seen, 'what is found');
   await p.page.evaluate(() => document.activeElement.blur());
   await p.page.setViewportSize({ width: 375, height: 667 });
+  // A keyboard takes a quarter of a second to go: the page is drawn without it. WebKit does not tell a size that is back before that.
+  await p.page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }));
   await p.page.evaluate(() => { document.querySelector('#main').scrollTop = 0; });
   await p.page.evaluate(() => document.querySelector('#q-find').focus({ preventScroll: true }));
   await p.page.setViewportSize({ width: 375, height: 365 });

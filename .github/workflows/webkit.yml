@@ -32,12 +32,15 @@ jobs:
           node-version: 22
       - name: Build
         run: python3 -I build.py
-      - name: Tools (licences checked by the compliance check) and the browser
-        timeout-minutes: 6 # a server that does not answer must not use the minutes of the trial
+      # The browsers are in the image of Playwright, with the libraries that they need: to install them here, the server of the packages
+      # of Ubuntu stopped half way three times in a day.
+      - name: Tools (licences checked by the compliance check) and the browsers
+        timeout-minutes: 5 # a server that does not answer must not use the minutes of the trial
         run: |
-          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\n' | sudo tee /etc/apt/apt.conf.d/80-impatient > /dev/null
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright-core install --with-deps "$ENGINE"
+          image="mcr.microsoft.com/playwright:v$(node -p "require('playwright-core/package.json').version")-noble"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          docker pull --quiet "$image"
       - name: Tests
         env:
           TESTS: ${{ inputs.tests }}
@@ -46,7 +49,8 @@ jobs:
         run: |
           mkdir -p shots
           read -ra tests <<< "${TESTS:-$(cd e2e && echo *.e2e.test.js)}"
-          node --require "./e2e/$ENGINE.js" --test --test-concurrency=3 ${ONLY:+--test-name-pattern="$ONLY"} "${tests[@]/#/e2e/}"
+          docker run --rm --init --ipc=host --volume "$PWD:$PWD" --workdir "$PWD" --env HOME=/root --env VALESTA_SHOTS "$IMAGE" \
+            node --require "./e2e/$ENGINE.js" --test --test-concurrency=3 ${ONLY:+--test-name-pattern="$ONLY"} "${tests[@]/#/e2e/}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
