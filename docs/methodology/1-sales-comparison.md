@@ -1,5 +1,7 @@
 # Part 1 — The sales comparison approach in Valesta
 
+Italiano: [1-sales-comparison.it.md](1-sales-comparison.it.md)
+
 Status: draft for technical review, 24 November 2026. Code references point to this version of the repository; see
 [README.md](README.md) for the conventions.
 

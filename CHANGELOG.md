@@ -1,5 +1,7 @@
 # Changelog
 
+Italiano: [CHANGELOG.it.md](CHANGELOG.it.md)
+
 This file records the changes of each version of Valesta that users can see.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version numbers follow
@@ -141,8 +143,8 @@ develop and test Valesta for Windows and Android.
 
 #### AI assistant
 
-- **Three modes**: an API key of Anthropic, OpenAI or Google; an OpenAI-compatible service or a local model; the MCP
-  server with the AI app of a subscription.
+- **Three modes**: an API key of a cloud AI service (e.g. Claude, ChatGPT, Gemini); an OpenAI-compatible service or a local
+  model; the MCP server with the AI app of a subscription.
 - **Review of each change**: each change of the AI is a proposal that the valuer accepts, edits or rejects. Fields
   that the AI filled stay marked until the valuer confirms them. The valuation keeps a log of the AI, and the report
   states how the valuer used AI.

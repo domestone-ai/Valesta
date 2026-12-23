@@ -19,7 +19,7 @@ their facts. The same texts fit Google Play, whose short description is `short`.
 |---|---|
 | Name, subtitle, promotional text, description, keywords | `listing.json`. Keywords count in bytes: 100 at most. |
 | Privacy policy | `https://domestone-ai.github.io/Valesta/privacy/` (`#it` for the Italian page) |
-| Support | `https://github.com/domestone-ai/Valesta/blob/main/docs/support-and-feedback.md` |
+| Support | `https://github.com/domestone-ai/Valesta/blob/main/docs/support-and-feedback.md`; for the Italian page of the store, `support-and-feedback.it.md` |
 | Category | Business; second: Productivity |
 | Price | Free, with no purchase in the app |
 | Version | the one of the release; `native/ios/App/App.xcodeproj` has it as `MARKETING_VERSION` |

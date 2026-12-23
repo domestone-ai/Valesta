@@ -1,5 +1,7 @@
 # Part 4 — International and European framework
 
+Italiano: [4-international-framework.it.md](4-international-framework.it.md)
+
 Status: draft for technical review, 24 November 2026. Code references point to this version of the repository.
 
 ## 4.1 Purpose

@@ -1,5 +1,7 @@
 # Italy (IT)
 
+Italiano: [IT.it.md](IT.it.md)
+
 Status: draft for validation by a local professional. Sources checked on 24 November 2026.
 
 ## Pack in the app

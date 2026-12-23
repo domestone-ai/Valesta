@@ -1,5 +1,7 @@
 # Security Policy
 
+Italiano: [SECURITY.it.md](SECURITY.it.md)
+
 ## Report a vulnerability
 
 Do not open a public issue for a security problem.

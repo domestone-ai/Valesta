@@ -64,6 +64,21 @@ test('code anchors point to their identifiers', () => {
   assert.deepEqual(bad, []);
 });
 
+// the Italian documents give the file and the name, without the line: the line would age in two places
+test('the names of the code in the Italian documents are in their file', () => {
+  const bad = [];
+  let count = 0;
+  for (const f of DOC_FILES.filter((x) => x.endsWith('.it.md'))) {
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/`(src\/js\/[\w./-]+\.js)`\s*\(`([^`]+)`\)/g)) {
+      count++;
+      const file = path.join(ROOT, m[1]);
+      if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').includes(m[2])) bad.push(`${path.relative(DOCS, f)}: ${m[1]} lacks «${m[2]}»`);
+    }
+  }
+  assert.ok(count > 150, `names found: ${count}`);
+  assert.deepEqual(bad, []);
+});
+
 test('factor table matches FACTORS', () => {
   const table = section(read('1-sales-comparison.md'), '### Factors', '### Rating scale');
   const rows = [...table.matchAll(/^\| `(\w+)` \| [^|]+ \| ([\d.]+)% \| ±([\d.]+)% \|$/gm)].map((m) => ({ id: m[1], delta: Number(m[2]) / 100, max: Number(m[3]) / 100 }));
@@ -132,7 +147,7 @@ test('the scientific paper reports the numbers of the engine, in English and in 
   const st = r.stats;
   const itNum = (x, d) => en(x, d).replace(/[.,]/g, (c) => (c === ',' ? '.' : ','));
   const pct = (x, d, it) => (it ? fx(x * 100, d).replace('.', ',') : fx(x * 100, d)) + '%';
-  for (const [file, it] of [['valesta-method.en.md', false]]) {
+  for (const [file, it] of [['valesta-method.en.md', false], ['valesta-method.it.md', true]]) {
     const N = it ? itNum : en;
     const F = (x, d) => (it ? fx(x, d).replace('.', ',') : fx(x, d));
     const paper = flat(read(path.join('paper', file)));
@@ -155,7 +170,7 @@ test('the HTML of the paper is built from its Markdown (same title and figures, 
   const r = MCA.compute(s);
   const rob = MCA.robustness(s, { n: 600, seed: 20261122 });
   const itNum = (x, d) => en(x, d).replace(/[.,]/g, (c) => (c === ',' ? '.' : ','));
-  for (const lang of ['en']) {
+  for (const lang of ['en', 'it']) {
     const md = read(path.join('paper', `valesta-method.${lang}.md`));
     const html = read(path.join('paper', `valesta-method.${lang}.html`));
     assert.match(html, /Copyright \(C\) 2026 Domestone S\.r\.l\./);
@@ -173,7 +188,7 @@ test('the HTML of the paper is built from its Markdown (same title and figures, 
 });
 
 test('the typeset paper: MathML equations, figures from the engine, the logo and its notice (tools/paper)', () => {
-  for (const lang of ['en']) {
+  for (const lang of ['en', 'it']) {
     const md = read(path.join('paper', `valesta-method.${lang}.md`));
     if (!/^```math$/m.test(md)) continue;   // a language not yet typeset with tools/paper
     const html = read(path.join('paper', `valesta-method.${lang}.html`));

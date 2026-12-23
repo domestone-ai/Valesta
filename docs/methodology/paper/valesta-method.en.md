@@ -10,7 +10,8 @@
 **Domestone S.r.l.** · Technical paper · Draft for technical review, 24 November 2026
 
 Copyright (C) 2026 Domestone S.r.l. This paper is part of the Valesta repository and is covered by its licence; see
-[LICENSE](../../../LICENSE) and [NOTICE](../../../NOTICE).
+[LICENSE](../../../LICENSE) and [NOTICE](../../../NOTICE). An Italian version is in
+[valesta-method.it.md](valesta-method.it.md).
 
 The name Valesta and the logo belong to Domestone S.r.l. and are not covered by the AGPL-3.0 licence of the app; see
 [TRADEMARK_POLICY.md](../../../TRADEMARK_POLICY.md).

@@ -1,5 +1,7 @@
 # Valesta valuation methodology
 
+Italiano: [README.it.md](README.it.md)
+
 Copyright (C) 2026 Domestone S.r.l. This folder is part of the Valesta repository and is covered by its licence; see
 [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE).
 
@@ -41,11 +43,11 @@ For clients, «Method» and «Sources» chapters in the report are proposed in
 | [2-uncertainty.md](2-uncertainty.md) | Valuation uncertainty: Monte Carlo simulation and leave-one-out analysis |
 | [3-other-approaches.md](3-other-approaches.md) | Income, cost and residual approaches, and the reconciliation |
 | [4-international-framework.md](4-international-framework.md) | IVS, RICS Red Book, EVS, and the EU rules on valuations for loan security |
-| [countries/](countries/README.md) | One card per country: valuation standards, area measurement, typical documents, who signs valuations for mortgage lending |
+| [countries/](countries/README.md) | One card per country (the card of Italy also [in Italian](countries/IT.it.md)): valuation standards, area measurement, typical documents, who signs valuations for mortgage lending |
 | [5-bibliography.md](5-bibliography.md) | All sources, with their verification status |
 | [6-code-findings.md](6-code-findings.md) | Differences between the code, the report texts and the sources, and their status in this version |
 | [7-proposal-report-app.md](7-proposal-report-app.md) | «Method» and «Sources» chapters in the report and the app: the proposal and how it was carried out |
-| [paper/](paper/) | The method as a scientific paper, in English. `node tools/paper/build.js --pdf` builds its figures, its HTML and its PDF (in `dist/paper/`) from the Markdown, and `node tools/paper/qa.js` checks the three formats against each other |
+| [paper/](paper/) | The method as a scientific paper, in [English](paper/valesta-method.en.md) and in [Italian](paper/valesta-method.it.md). `node tools/paper/build.js --pdf` builds its figures, its HTML and its PDF (in `dist/paper/`) from the Markdown, and `node tools/paper/qa.js` checks the three formats against each other |
 
 ## Conventions
 

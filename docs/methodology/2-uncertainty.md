@@ -1,5 +1,7 @@
 # Part 2 — Valuation uncertainty
 
+Italiano: [2-uncertainty.it.md](2-uncertainty.it.md)
+
 Status: draft for technical review, 24 November 2026. Code references point to this version of the repository.
 
 ## 2.1 What is measured

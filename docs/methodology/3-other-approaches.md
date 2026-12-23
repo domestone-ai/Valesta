@@ -1,5 +1,7 @@
 # Part 3 — Income, cost and residual approaches, and the reconciliation
 
+Italiano: [3-other-approaches.it.md](3-other-approaches.it.md)
+
 Status: draft for technical review, 24 November 2026. Code references point to this version of the repository.
 
 ## 3.1 Approaches by property type

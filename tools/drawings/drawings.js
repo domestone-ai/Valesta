@@ -181,11 +181,11 @@ const PRIVACY = {
   },
   it: {
     title: ['I tuoi dati', 'restano con te'],
-    home: ['Sul tuo dispositivo', 'valutazioni, foto, profili, rapporti'], phone: ['Telefono e computer', 'si parlano sulla tua rete, con dati cifrati e nessun server in mezzo'],
+    home: ['Sul tuo dispositivo', 'valutazioni, foto, profili, report'], phone: ['Telefono e computer', 'si parlano sulla tua rete, con dati cifrati e nessun server in mezzo'],
     out: ['Solo se lo accendi tu', 'ricevono, con il tuo indirizzo IP:'],
     ways: [['map', 'Mappe', 'la zona che guardi'], ['pin', 'Ricerca dell’indirizzo', 'l’indirizzo che scrivi'], ['store', 'Dati pubblici', 'coordinate o riferimento catastale'], ['mic', 'Dettatura, nel browser', 'la tua voce'], ['sparkle', 'Il tuo servizio di IA', 'messaggi, file, dati della valutazione']],
     none: 'Domestone non ha server per Valesta: non riceve nessun tuo dato.',
-    desc: 'Valutazioni, foto, profili e rapporti restano sul dispositivo della persona. Il telefono e il computer si parlano sulla stessa rete, con dati cifrati e nessun server in mezzo. Cinque servizi sono spenti finché la persona non li accende, e vedono l’indirizzo IP come ogni sito: le mappe ricevono la zona sullo schermo, la ricerca riceve l’indirizzo, i dati pubblici per l’assistente ricevono coordinate o un riferimento catastale, la dettatura di un browser riceve la voce, il servizio di IA riceve i messaggi, i file e i dati della valutazione. Domestone non ha server per Valesta e non riceve niente.',
+    desc: 'Valutazioni, foto, profili e report restano sul dispositivo della persona. Il telefono e il computer si parlano sulla stessa rete, con dati cifrati e nessun server in mezzo. Cinque servizi sono spenti finché la persona non li accende, e vedono l’indirizzo IP come ogni sito: le mappe ricevono la zona sullo schermo, la ricerca riceve l’indirizzo, i dati pubblici per l’assistente ricevono coordinate o un riferimento catastale, la dettatura di un browser riceve la voce, il servizio di IA riceve i messaggi, i file e i dati della valutazione. Domestone non ha server per Valesta e non riceve niente.',
   },
 };
 // The switch of the app, off.

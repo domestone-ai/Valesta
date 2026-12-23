@@ -1,4 +1,23 @@
-# Support for the project and feedback
+# Help, feedback and support for the project
+
+Italiano: [support-and-feedback.it.md](support-and-feedback.it.md)
+
+## Get help
+
+1. Read the guide of your subject: [first steps](../README.md), [AI](ai/README.md), [method](methodology/README.md).
+2. In Valesta, open the menu ⋯ → **Help** → **Send feedback**. Write what you did and what happened. The form adds the
+   version of the app and your device, if you want.
+3. Copy the text, or open a public issue on [GitHub](https://github.com/domestone-ai/Valesta/issues). GitHub needs a free
+   account.
+
+If Valesta does not open, write the issue on GitHub yourself. Tell us your device, its system and the version of Valesta.
+
+**An issue is public.** Do not write names, addresses or other data of clients, and check your screenshots. For a security
+problem, do not open an issue: use the private way of [SECURITY.md](../SECURITY.md).
+
+The rest of this page tells you how the form and the invitation to support the project work.
+
+## The invitation and the form
 
 Valesta can ask, rarely and quietly, for support of the project on GitHub, and it offers a short feedback form. Both
 are optional: they unlock nothing, they never block a valuation or an export, and the app works the same whether the
@@ -126,18 +145,17 @@ No e-mail address is asked, so none can reach a public issue. **Security problem
 links to private vulnerability reporting on GitHub, as [SECURITY.md](../SECURITY.md) says, and warns not to publish
 details in public issues.
 
-## To check or complete before a release
+## What it needs on GitHub
 
-- **The repository must be public.** On 24 November 2026 `https://github.com/domestone-ai/Valesta` answers 404 to
-  visitors (private repository): until it is public, «Open GitHub» and the issue links lead to a «page not found».
-- **Issues must be enabled** in the repository settings. This could not be checked here (private repository, no
-  authenticated access); `CHANNELS.issues` in `src/js/support.js` hides the issue button when set to `false`.
-- **Private vulnerability reporting must be enabled** (Settings → Code security). It is off by default on GitHub, and
-  SECURITY.md relies on it.
-- **A private feedback channel**, if wanted, needs a server operated by Domestone, a privacy notice for it (controller,
-  purpose, retention, rights), a change of the Content-Security-Policy (`connect-src`) and an e-mail field shown only
-  with that channel. None of this exists, and no privacy wording has been written for it.
-- The texts in the 14 languages beyond Italian, English and Spanish are drafts, like the rest of those packs.
+These settings were on when we checked them, on 23 December 2026:
+
+- **The repository is public.** Without this, «Open GitHub» and the links of the issues lead to a «page not found».
+- **Issues are on.** If you turn them off, set `CHANNELS.issues` to `false` in `src/js/support.js`: the button goes away.
+- **Private vulnerability reporting is on** (Settings → Code security): SECURITY.md relies on it.
+
+**A private feedback channel** does not exist. It would need a server of Domestone, a privacy notice for it (controller,
+purpose, retention, rights), a change of the Content-Security-Policy (`connect-src`) and an e-mail field shown only with
+that channel.
 
 ## Turning it off
 
