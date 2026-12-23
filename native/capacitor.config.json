@@ -7,6 +7,7 @@
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false
   },
+  "experimental": { "ios": { "spm": { "swiftToolsVersion": "6.0" } } },
   "plugins": {
     "SystemBars": { "insetsHandling": "css", "initialViewportFitValueHint": "cover", "style": "DEFAULT" }
   }
