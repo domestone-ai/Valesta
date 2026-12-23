@@ -182,7 +182,7 @@
         const nonce = all.slice(0, NONCE);
         const body = all.subarray(NONCE);
         if (!subtle) return gcm.decrypt(key, nonce, body, label(name));
-        try { return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: label(name) }, await ready, body)); } catch (e) { throw new Error(FAIL); }
+        try { return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: label(name) }, await ready, body)); } catch (e) { throw new Error(FAIL, { cause: e }); }
       },
     };
   }

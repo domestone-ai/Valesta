@@ -1,0 +1,468 @@
+/*
+ * Copyright (C) 2026 Domestone S.r.l.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+/* Link — the phone and the computer on one valuation. No DOM and no network: the caller gives the editor and the transport.
+ *
+ * host() runs on the computer, guest() on the phone. The key is in the QR code (Sealed.newKey), every message is sealed with it
+ * (wire.js). The phone asks, the computer answers:
+ *   hello  who is there, and which valuation is open     open   the valuation, without its pictures
+ *   get    one picture                                   put    one picture of the phone, before the change that uses it
+ *   sync   the changes of the phone for those of the     wait   an answer when the computer has news, or after `hold`
+ *          computer (sync.js)                            give   a valuation made on the phone       bye    the phone leaves
+ * Both sides keep the version they last agreed on: each finds its own changes against it, so none is lost, and one that arrives
+ * twice counts once. A phone that was away joins its version to the one of the computer: where both changed the same value the
+ * newer one stays, the computer keeps a copy of its version, and both sides get the list. */
+(function (root, factory) {
+  const need = (name, path) => (typeof module === 'object' && module.exports ? require(path) : root[name]);
+  const mod = factory(() => need('Sync', './sync.js'), () => need('Wire', './wire.js'), () => need('Sealed', './sealed.js'));
+  if (typeof module === 'object' && module.exports) module.exports = mod;
+  else root.Link = mod;
+})(typeof self !== 'undefined' ? self : this, function (sync, wire, sealed) {
+  'use strict';
+  const Sync = sync();
+  const Wire = wire();
+  const Sealed = sealed();
+  const PICTURE = /^data:[a-z]+\/[a-z0-9.+-]+;base64,/i;
+  const MAX_PICTURE = 64 * 1024 * 1024;
+  const MAX_GUESTS = 8;
+  const text = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
+  const minor = (v) => String(v || '').split('.').slice(0, 2).join('.');
+  const bad = () => Wire.error('bad', 'Not a valid message');
+  const hexId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+  // ---------- the address in the QR code ----------
+  const PORT = 47800;
+  // Only addresses of a local network: private ones, those that a network gives itself, and those of a private VPN.
+  function isLocal(address) {
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{2,5})$/.exec(address);
+    if (!m) return false;
+    const [a, b, c, d, port] = m.slice(1).map(Number);
+    if ([a, b, c, d].some((n) => n > 255) || port > 65535) return false;
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b < 128);
+  }
+  const url = (address, key) => `http://${address}/#v1.${Sealed.toText(key)}`;
+  const appUrl = (address, key) => `valesta://link/v1.${Sealed.toText(key)}?h=${address}`;
+  function parse(s) {
+    const t = String(s === null || s === undefined ? '' : s).trim();
+    const m = /^http:\/\/([\d.:]+)\/#v1\.([\w-]+)$/.exec(t);
+    const n = /^valesta:\/\/link\/v1\.([\w-]+)\?h=([\d.:]+)$/.exec(t);
+    const address = m ? m[1] : n ? n[2] : '';
+    const key = m ? Sealed.fromText(m[2]) : n ? Sealed.fromText(n[1]) : null;
+    return key && isLocal(address) ? { host: address, key } : null;
+  }
+
+  // ---------- the computer ----------
+  // o: key, app (version), name, current() → id, title(state), read(id) → { state, updated } or null, write(id, state, info),
+  // keep(id, state) (a copy before a collision), onPeers(list), hold (ms of a quiet `wait`).
+  function host(o) {
+    const hold = o.hold || 10000;
+    const guests = new Map();
+    const known = new Map();
+    const lines = new Map();
+    let over = false;
+    // The work on one valuation goes one at a time.
+    const inLine = (id, job) => { const p = (lines.get(id) || Promise.resolve()).then(job, job); lines.set(id, p.catch(() => {})); return p; };
+    const peers = () => [...guests.values()].map((g) => ({ id: g.id, name: g.name, on: g.on, valuation: g.valuation }));
+    const tell = () => { if (o.onPeers) o.onPeers(peers()); };
+
+    function meet(d) {
+      const id = text(d && d.guest, 40);
+      if (!id) throw bad();
+      let g = guests.get(id);
+      if (!g) {
+        if (guests.size >= MAX_GUESTS) throw Wire.error('busy', 'Too many phones');
+        g = { id, name: '', on: false, valuation: null, seen: 0, sessions: new Map(), pictures: new Map() };
+        guests.set(id, g);
+      }
+      g.name = text(d.name, 40) || g.name;
+      g.seen = Date.now();
+      if (!g.on) { g.on = true; tell(); }
+      return g;
+    }
+    const watch = setInterval(() => guests.forEach((g) => { if (g.on && Date.now() - g.seen > hold * 1.5 + 1000) { g.on = false; tell(); } }), Math.max(250, hold / 4));
+    function session(d) {
+      const g = meet(d);
+      const s = g.sessions.get(d.id);
+      if (!s) throw Wire.error('open', 'Open the valuation first');
+      return { g, s };
+    }
+    const news = (id, except) => guests.forEach((g) => {
+      const s = g.sessions.get(id);
+      if (!s || s === except) return;
+      s.dirty = true;
+      if (s.wake) s.wake({ news: true });
+    });
+    const picture = (g, s) => (a) => (s && s.pictures.get(a)) || g.pictures.get(a);
+    const lacking = (g, s, value) => Sync.assetsOf(value).filter((a) => !picture(g, s)(a));
+
+    const answers = {
+      hello: async (d) => {
+        meet(d);
+        const id = o.current();
+        const r = id ? await o.read(id) : null;
+        return { app: o.app, name: o.name, current: r ? { id, title: o.title(r.state) } : null };
+      },
+      open: async (d) => {
+        const g = meet(d);
+        const id = text(d.id, 60) || o.current();
+        if (!id) throw Wire.error('none', 'No valuation is open');
+        return inLine(id, async () => {
+          const r = await o.read(id);
+          if (!r) throw Wire.error('none', 'This valuation is not on this computer');
+          const { state, assets } = Sync.slim(r.state, known);
+          const old = g.sessions.get(id);
+          if (old && old.wake) old.wake({ news: false });
+          const n = hexId();
+          // the last exchange of this phone, also when an answer to `open` got lost and it asks again
+          const was = old ? (old.x ? { n: old.n, x: old.x } : old.was) : null;
+          if (old) old.pictures.forEach((v, k) => { if (!assets.has(k)) assets.set(k, v); }); // a photo deleted here can come back
+          g.sessions.set(id, { id, n, was, x: 0, shadow: state, pictures: assets, dirty: false, last: null, wake: null });
+          g.valuation = id;
+          tell();
+          return { id, n, was, state, updated: r.updated || 0, title: o.title(r.state) };
+        });
+      },
+      get: async (d) => {
+        const { g, s } = session(d);
+        const data = picture(g, s)(String(d.asset));
+        if (!data) throw Wire.error('none', 'No such picture');
+        return { data };
+      },
+      put: async (d) => {
+        const g = meet(d);
+        if (typeof d.data !== 'string' || d.data.length > MAX_PICTURE || !PICTURE.test(d.data) || Sync.assetId(d.data) !== d.asset) throw bad();
+        g.pictures.set(d.asset, d.data);
+        return {};
+      },
+      sync: async (d) => {
+        const { g, s } = session(d);
+        return inLine(s.id, async () => {
+          if (s.last && d.x === s.last.x) return s.last; // the same message again: the answer was lost
+          if (d.x !== s.x + 1) throw Wire.error('open', 'Open the valuation again');
+          let phone;
+          try { phone = Sync.patch(s.shadow, d.ops); } catch (e) { throw bad(); }
+          const missing = lacking(g, s, d.ops);
+          if (missing.length) return { need: missing };
+          const conflicts = Array.isArray(d.conflicts) ? d.conflicts.slice(0, 200) : [];
+          if (conflicts.length && o.keep) { const r = await o.read(s.id); if (r) await o.keep(s.id, r.state); }
+          const take = async () => {
+            const r = await o.read(s.id);
+            if (!r) throw Wire.error('none', 'This valuation is no longer on this computer');
+            const slim = Sync.slim(r.state, known);
+            slim.assets.forEach((v, k) => s.pictures.set(k, v));
+            return { state: slim.state, updated: r.updated || 0 };
+          };
+          let now = await take();
+          const joined = Sync.merge(s.shadow, now.state, phone, { prefer: 'theirs' }).state;
+          if (conflicts.length || Sync.diff(now.state, joined).length) {
+            const all = Sync.fat(joined, picture(g, s));
+            await o.write(s.id, all, { from: g.name, conflicts });
+            s.dirty = false;
+            now = await take();
+            news(s.id, s);
+          } else s.dirty = false;
+          Sync.assetsOf(d.ops).forEach((a) => g.pictures.delete(a));
+          s.shadow = now.state;
+          s.x = d.x;
+          s.last = { x: d.x, ops: Sync.diff(phone, now.state), updated: now.updated };
+          return s.last;
+        });
+      },
+      wait: async (d) => {
+        const { g, s } = session(d);
+        if (s.wake) s.wake({ news: false });
+        if (s.dirty) return { news: true };
+        return new Promise((resolve) => {
+          const end = (answer) => { clearTimeout(timer); if (s.wake === end) s.wake = null; g.seen = Date.now(); resolve(answer); };
+          const timer = setTimeout(() => end({ news: false }), hold);
+          s.wake = end;
+        });
+      },
+      give: async (d) => {
+        const g = meet(d);
+        const id = text(d.id, 60);
+        if (!id || !d.state || typeof d.state !== 'object' || !d.state.meta || d.state.meta.id !== id) throw bad();
+        return inLine(id, async () => {
+          if (await o.read(id)) return {}; // it is here: the phone opens it and joins its version
+          const missing = lacking(g, null, d.state);
+          if (missing.length) return { need: missing };
+          await o.write(id, Sync.fat(d.state, picture(g)), { from: g.name, conflicts: [], made: true });
+          return {};
+        });
+      },
+      bye: async (d) => {
+        const g = meet(d);
+        g.sessions.forEach((s) => { if (s.wake) s.wake({ news: false }); });
+        guests.delete(g.id);
+        tell();
+        return {};
+      },
+    };
+    const answer = Wire.server({
+      box: Sealed.box(o.key),
+      handle: async (name, d) => {
+        if (over) throw Wire.error('ended', 'The link is closed');
+        if (!Object.prototype.hasOwnProperty.call(answers, name)) throw bad();
+        return answers[name](d);
+      },
+    });
+    return {
+      answer,
+      peers,
+      changed: (id) => news(id, null), // the valuation changed on the computer
+      stop() {
+        over = true;
+        clearInterval(watch);
+        guests.forEach((g) => g.sessions.forEach((s) => { if (s.wake) s.wake({ ended: true }); }));
+        guests.clear();
+        known.clear();
+      },
+    };
+  }
+
+  // ---------- the phone ----------
+  // o: key, app (version), me { id, name }, send(bytes, options), read() → state, write(state, info), onStatus(status),
+  // store { load(id), save(id, record), done(id, { base }) }, want (id of the valuation; else the one open on the computer),
+  // give (true: a valuation that the computer does not have goes there), pace { settle, retry }.
+  // status: phase (connecting, loading, on, lost, ended, refused), sending (pictures not on the computer yet), changes (true when
+  // something is not there yet), done and total (loading), computer, title, why (refused: key, version, none, busy).
+  function guest(o) {
+    const pace = Object.assign({ settle: 350, retry: [1000, 2000, 4000, 8000] }, o.pace);
+    const ask = Wire.client({ box: Sealed.box(o.key), send: o.send });
+    const me = { guest: o.me.id, name: o.me.name };
+    const known = new Map(); // picture → its id
+    const pictures = new Map(); // id → picture
+    const get = (a) => pictures.get(a);
+    let id = null;
+    let shadow = null; // the version on which both agree
+    let n = ''; // the session on the computer, and the number of the last exchange in it
+    let x = 0;
+    let there = new Set(); // the pictures that the computer has
+    let flight = null; // the changes sent, until their answer is in place
+    let note = null; // the collisions to tell to the computer
+    let updated = 0;
+    let life = 0; // every start and every stop begin a new life: the work of an old one does nothing
+    let forgot = false;
+    let fails = 0;
+    let running = null;
+    let more = false;
+    let info = {};
+    let retryTimer = null;
+    let soon = null;
+    let saver = null;
+
+    function local() {
+      const s = Sync.slim(o.read(), known);
+      s.assets.forEach((v, k) => pictures.set(k, v));
+      return s.state;
+    }
+    const isOpen = () => shadow !== null;
+    function say(phase, extra) {
+      const now = isOpen() ? local() : null;
+      info = Object.assign({}, info, { phase, sending: now ? Sync.assetsOf(now).filter((a) => !there.has(a)).length : 0, changes: !!now && Sync.diff(shadow, now).length > 0 }, extra);
+      if (o.onStatus) o.onStatus(info);
+    }
+    // The computer can have the changes of the last message already, when only its answer got lost.
+    const sent = () => (flight ? { n, x: flight.x, state: flight.cur } : null);
+    async function save() {
+      clearTimeout(saver);
+      if (!isOpen()) return;
+      const state = local();
+      if (!Sync.diff(shadow, state).length) return;
+      const assets = new Map(Sync.assetsOf(state).filter((a) => !there.has(a)).map((a) => [a, get(a)]));
+      try { await o.store.save(id, { base: shadow, sent: sent(), state, assets, updated }); } catch (e) { /* no room: the changes stay in memory */ }
+    }
+    async function settled() {
+      clearTimeout(saver);
+      try { await o.store.done(id, { base: shadow }); } catch (e) { /* the record stays: the next time it joins with no change */ }
+    }
+    const alive = (mine) => { if (mine !== life) throw Wire.error('stale'); };
+    async function fetchPictures(value, valuation, mine, tell, gone) {
+      const list = Sync.assetsOf(value).filter((a) => !pictures.has(a) && !(gone && gone.has(a)));
+      for (let i = 0; i < list.length; i++) {
+        if (tell) say('loading', { done: i, total: list.length });
+        let r;
+        try { r = await ask('get', Object.assign({ id: valuation, asset: list[i] }, me)); } catch (e) { if (!gone || e.code !== 'none') throw e; gone.add(list[i]); continue; }
+        alive(mine);
+        if (typeof r.data !== 'string' || Sync.assetId(r.data) !== list[i]) throw Wire.error('net', 'A picture arrived damaged');
+        pictures.set(list[i], r.data);
+      }
+    }
+    async function sendPictures(value, mine) {
+      for (const a of Sync.assetsOf(value)) {
+        if (there.has(a) || !pictures.has(a)) continue;
+        await ask('put', Object.assign({ asset: a, data: get(a) }, me));
+        alive(mine);
+        there.add(a);
+        say(info.phase);
+      }
+    }
+
+    async function enter(mine) {
+      say('connecting');
+      const h = await ask('hello', Object.assign({ app: o.app }, me));
+      alive(mine);
+      if (minor(h.app) !== minor(o.app)) throw Wire.error('version');
+      info.computer = text(h.name, 60);
+      const want = id || o.want || (h.current && h.current.id);
+      if (!want) throw Wire.error('none');
+      const saved = isOpen() ? null : await o.store.load(want);
+      if (saved && saved.assets) saved.assets.forEach((v, k) => pictures.set(k, v));
+      const open = () => ask('open', Object.assign({ id: want }, me));
+      let r;
+      try { r = await open(); } catch (e) {
+        if (e.code !== 'none' || !o.give || !saved) throw e;
+        there = new Set();
+        for (let i = 0; i < 3; i++) {
+          await sendPictures(saved.state, mine);
+          const g = await ask('give', Object.assign({ id: want, state: saved.state }, me));
+          if (!g.need) break;
+          g.need.forEach((a) => there.delete(a));
+        }
+        r = await open();
+      }
+      alive(mine);
+      await fetchPictures(r.state, want, mine, true);
+      const gone = new Set();
+      let own;
+      let joined;
+      for (;;) {
+        own = isOpen() ? { base: shadow, sent: sent(), state: local(), updated } : saved;
+        const arrived = own && own.sent && r.was && r.was.n === own.sent.n && r.was.x === own.sent.x;
+        joined = own ? Sync.merge(arrived ? own.sent.state : own.base, own.state, r.state, { prefer: own.updated >= r.updated ? 'mine' : 'theirs' }) : { state: r.state, conflicts: [] };
+        if (Sync.assetsOf(joined.state).every((a) => pictures.has(a) || gone.has(a))) break;
+        await fetchPictures(joined.state, want, mine, true, gone); // a photo deleted there and changed here
+      }
+      // From the last union to the write nothing waits: what the person types in the meantime is in `local()`.
+      if (gone.size) joined.state = Sync.without(joined.state, gone);
+      id = want;
+      shadow = r.state;
+      there = new Set(Sync.assetsOf(r.state));
+      n = r.n;
+      x = 0;
+      flight = null;
+      forgot = false;
+      if (own) updated = own.updated;
+      note = joined.conflicts.length ? joined.conflicts : null;
+      info.title = text(r.title, 200);
+      o.write(Sync.fat(joined.state, get), { first: true, conflicts: joined.conflicts });
+      if (note || Sync.diff(shadow, local()).length) await exchange(mine); else await settled();
+    }
+
+    // The changes of the phone go, those of the computer come; again while there is something new.
+    function exchange(mine) {
+      if (running) { more = true; return running; }
+      running = (async () => {
+        try {
+          let rounds = 0;
+          do {
+            more = false;
+            if (++rounds > 5) await new Promise((r) => setTimeout(r, pace.settle));
+            await round(mine);
+          } while (more && mine === life);
+        } finally { running = null; }
+      })();
+      return running;
+    }
+    async function round(mine) {
+      if (!flight) { const cur = local(); flight = { x: x + 1, cur, ops: Sync.diff(shadow, cur), note }; }
+      const f = flight;
+      if (f.ops.length) { await save(); alive(mine); }
+      await sendPictures(f.ops, mine);
+      const r = await ask('sync', Object.assign({ id, x: f.x, ops: f.ops, conflicts: f.note || [] }, me));
+      alive(mine);
+      if (r.need) { r.need.forEach((a) => there.delete(a)); more = true; return; }
+      await fetchPictures(r.ops, id, mine, false);
+      const agreed = Sync.patch(f.cur, r.ops);
+      shadow = agreed;
+      x = f.x;
+      flight = null;
+      note = null;
+      Sync.assetsOf(agreed).forEach((a) => there.add(a));
+      if (r.ops.length) {
+        const now = local();
+        const joined = Sync.merge(f.cur, now, agreed, { prefer: 'mine' }).state;
+        if (Sync.diff(now, joined).length) o.write(Sync.fat(joined, get), { conflicts: [], from: info.computer });
+      }
+      if (Sync.diff(shadow, local()).length) more = true; else await settled();
+    }
+    async function listen(mine) {
+      try {
+        while (mine === life) {
+          const r = await ask('wait', Object.assign({ id }, me), { long: true });
+          if (mine !== life) return;
+          if (r.ended) { end(); return; }
+          if (r.news) { await exchange(mine); alive(mine); say('on'); }
+        }
+      } catch (e) { failed(e, mine); }
+    }
+    async function start() {
+      const mine = ++life;
+      clearTimeout(retryTimer);
+      try {
+        if (!isOpen() || forgot) await enter(mine); else await exchange(mine);
+        alive(mine);
+        fails = 0;
+        say('on');
+        listen(mine);
+      } catch (e) { failed(e, mine); }
+    }
+    function failed(e, mine) {
+      if (mine !== life) return;
+      life += 1;
+      if (e.code === 'ended') { end(); return; }
+      if (['key', 'version', 'none', 'busy'].includes(e.code)) { save(); say('refused', { why: e.code }); return; }
+      forgot = forgot || e.code === 'open' || e.code === 'bad';
+      save();
+      say('lost', { why: e.code || 'error' });
+      retryTimer = setTimeout(start, pace.retry[Math.min(fails, pace.retry.length - 1)]);
+      fails += 1;
+    }
+    function end() {
+      life += 1;
+      clearTimeout(soon);
+      save();
+      say('ended');
+    }
+    return {
+      start,
+      status: () => info,
+      retry() { if (info.phase === 'lost') start(); },
+      // The valuation changed on the phone.
+      changed() {
+        if (!isOpen()) return;
+        updated = Date.now();
+        clearTimeout(saver);
+        saver = setTimeout(save, pace.settle);
+        if (soon || info.phase !== 'on') { if (info.phase !== 'on') say(info.phase); return; }
+        soon = setTimeout(() => {
+          soon = null;
+          const mine = life;
+          if (info.phase !== 'on') return;
+          exchange(mine).then(() => { if (mine === life) say('on'); }, (e) => failed(e, mine));
+        }, pace.settle);
+      },
+      stop() {
+        const open = info.phase === 'on' || info.phase === 'loading';
+        life += 1;
+        [retryTimer, soon, saver].forEach((x1) => clearTimeout(x1));
+        save();
+        if (open) ask('bye', me).catch(() => {});
+      },
+    };
+  }
+  return { PORT, isLocal, url, appUrl, parse, host, guest };
+});
