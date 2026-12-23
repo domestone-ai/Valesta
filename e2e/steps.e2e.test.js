@@ -608,6 +608,19 @@ test('steps: without outside maps the drawing of the position is low; with them 
 });
 
 // ---------- titles and hints ----------
+test('steps: the map stays in its frame when the browser brings one of its buttons in sight', async (t) => {
+  const page = await example(t, 'features', PHONE);
+  await page.waitForSelector('.mv-mk--subject svg');
+  const seen = await page.evaluate(() => {
+    const [map, button] = ['.mv', '[data-mv="locate"], [data-mv="center"]'].map((s) => document.querySelector(s));
+    const at = () => [map.scrollLeft, map.scrollTop, button.getBoundingClientRect().top - map.getBoundingClientRect().top];
+    const before = at();
+    button.scrollIntoView({ block: 'center', inline: 'center' }); // as a reading voice does; the places far away are drawn out of the frame
+    return [before, at()];
+  });
+  assert.deepEqual(seen[1], seen[0]);
+});
+
 test('steps: a title that takes the focus shows no frame; a hint never touches what is above it', async (t) => {
   const page = await example(t, 'identity', { viewport: { width: 1440, height: 900 } });
   await page.locator('#side [data-step="features"]').focus();

@@ -1568,7 +1568,7 @@
         + (hears ? row(t('privVoice'), t('privVoiceDesc'), status(voice, voice && voice.accepted), btn('priv-voice', esc(voice ? t('privTurnOff') : t('privTurnOn')), { key: voice ? 'off' : 'on' })) : '');
     dlg.setAttribute('aria-labelledby', 'dlg-title');
     dlg.innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t('privT'))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>
-      <div class="dlg-body priv"><p class="hint">${esc(t('privIntro'))}</p>
+      <div class="dlg-body priv"><p class="hint">${esc(t('privIntro'))} <a href="https://domestone-ai.github.io/Valesta/privacy/#${uiLang === 'it' ? 'it' : 'en'}" target="_blank" rel="noopener noreferrer">${esc(t('privPolicy'))}</a></p>
       ${services}
       ${row(t('privAi'), t('privAiDesc'), '', '')}
       ${row(t('privReports'), t('privReportsDesc'), '', '')}</div>`;
@@ -2508,7 +2508,7 @@
     applyZoom();
     sc.scrollTop = top;
     const pages = $$('#report .page').length;
-    $('#pv-info').innerHTML = `<b>${esc(t('pages')(pages))}</b> · ${esc(state.photos.length ? t('photosN')(state.photos.length) : t('noPhotos'))}`;
+    $('#pv-info').innerHTML = `<b>${esc(t('pages')(pages))}</b> <span>· ${esc(state.photos.length ? t('photosN')(state.photos.length) : t('noPhotos'))}</span>`;
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fitAndCheck);
     // First drawing: the page of the step, or, with "follow the step" off, the place where the preview was left last time.
     if (!freshPages.done) {

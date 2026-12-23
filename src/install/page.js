@@ -144,7 +144,7 @@
     <div class="acts">${device === 'android' ? `<a class="btn btn-primary" href="${esc(Device.outside(here()))}">${ic('out')}${esc(T.inGo)}</a>` : ''}<button type="button" class="btn" id="copy" data-act="copy">${ic('copy')}<span>${esc(T.inCopy)}</span></button></div></div></section>
     <section class="note ok" id="installed" role="status"${installed ? '' : ' hidden'}>${ic('check')}<div><h2>${esc(T.okT)}</h2><p>${esc(T.okL)}</p><div class="acts"><a class="btn btn-primary" href="../">${esc(T.okGo)}</a></div></div></section>`;
   const foot = () => `<footer><p class="notice">${ic('shield')}<span>${esc(T.support)}</span></p>
-    <nav><a href="${REPO}/releases/latest">${esc(T.files)}</a><a href="${REPO}">${esc(T.source)}</a><a href="${REPO}/blob/main/LICENSE">${esc(T.licence)}</a><span>© 2026 Domestone S.r.l.</span></nav></footer>`;
+    <nav><a href="${REPO}/releases/latest">${esc(T.files)}</a><a href="${REPO}">${esc(T.source)}</a><a href="${REPO}/blob/main/LICENSE">${esc(T.licence)}</a><a href="../privacy/#${lang === 'it' ? 'it' : 'en'}">${esc(T.privacy)}</a><span>© 2026 Domestone S.r.l.</span></nav></footer>`;
 
   function panel() {
     const el = $('#panel');

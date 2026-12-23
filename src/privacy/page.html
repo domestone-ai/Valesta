@@ -1,0 +1,194 @@
+<!doctype html>
+<!--
+Copyright (C) 2026 Domestone S.r.l.
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valesta · Privacy policy · Informativa sulla privacy</title>
+<meta name="description" content="Valesta keeps your valuations on your device. Which data can leave it, when, and who receives them.">
+<meta name="theme-color" content="#FFFDFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#25201B" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://domestone-ai.github.io/Valesta/privacy/">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script>/* the theme of Valesta, and the language of the address (#it, #en) or of the person, applied before drawing */try{var vt=localStorage.getItem('valesta-theme');document.documentElement.setAttribute('data-theme',vt==='dark'||(vt!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light')}catch(e){}(function(){function lang(){var h=location.hash.slice(1);document.documentElement.lang=h==='it'||h==='en'?h:/^it/i.test(navigator.language||'')?'it':'en';document.documentElement.classList.add('one');document.querySelectorAll('.pn-lang a').forEach(function(a){a.lang===document.documentElement.lang?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')})}lang();addEventListener('DOMContentLoaded',lang);addEventListener('hashchange',function(){lang();scrollTo(0,0)})})()</script>
+<style>/*@TOKENS@*/
+/*@PAGE_CSS@*/
+/* The notice: one column to read, one language at a time (both when the page has no script). */
+.pn { max-width: 720px; margin: 0 auto; }
+:root:not(.one) .pn + .pn { margin-top: 72px; }
+:root.one:lang(en) .pn:lang(it), :root.one:lang(it) .pn:lang(en) { display: none; }
+.pn h1 { font-size: 38px; }
+.pn h2 { margin-top: 44px; }
+.pn h3 { margin: 0; font-size: 17px; line-height: 1.35; }
+.pn p, .pn li { max-width: 66ch; font-size: 17px; line-height: 1.6; }
+.pn .lead { max-width: 56ch; font-size: 19px; }
+.pn h2 + p, .pn h2 + ul { margin-top: 12px; }
+.pn p + p { margin-top: 12px; }
+.pn ul { margin: 12px 0 0; padding: 0 0 0 22px; }
+.pn li + li { margin-top: 6px; }
+.pn ul + p, .pn-svc + p { margin-top: 14px; }
+.pn .nw { white-space: nowrap; }
+.pn-art { margin: 28px 0 0; }
+.pn-art img { display: block; width: 100%; height: auto; }
+:root[data-theme="dark"] .pn-art img.day, :root:not([data-theme="dark"]) .pn-art img.night { display: none; }
+.pn-svc { margin-top: 18px; padding: 4px 20px; background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 14px; }
+.pn-svc section { padding: 16px 0; }
+.pn-svc section + section { border-top: 1px solid var(--ui-border-2); }
+.pn-svc p { margin-top: 4px; font-size: 16px; line-height: 1.55; }
+.pn-svc p + p { margin-top: 4px; }
+.pn-svc b { font-weight: 600; }
+.pn-foot { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--ui-border); }
+.pn-foot p { font-size: 15px; color: var(--ui-muted); }
+.pn code { font: 15px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace; white-space: nowrap; }
+.pn-lang { display: flex; gap: 4px; }
+.pn-lang a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; color: var(--ui-ink-2); text-decoration: none; }
+.pn-lang a:hover { background: var(--ui-surface-2); }
+:root.one:lang(en) .pn-lang a:lang(en), :root.one:lang(it) .pn-lang a:lang(it) { font-weight: 600; color: var(--ui-accent-deep); background: var(--ui-accent-50); }
+@media (max-width: 600px) { .pn-art { margin: 24px -14px 0; } .pn h1 { font-size: 30px; } .pn h2 { margin-top: 36px; font-size: 22px; } .pn .lead { font-size: 18px; } .pn-svc { padding: 2px 16px; } .top .in { gap: 8px; } .pn-lang a { padding: 0 9px; } }
+@media print { .top { display: none; } .pn { max-width: none; } .pn-svc section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="../"><span class="mark"><!--@APP_ICON@--></span><span class="sr-only">Valesta</span><!--@WORDMARK@--></a>
+  <nav class="pn-lang" aria-label="Language · Lingua"><a href="#en" lang="en" hreflang="en">English</a><a href="#it" lang="it" hreflang="it">Italiano</a></nav>
+</div></header>
+<main class="in">
+<article class="pn" lang="en">
+  <h1>Privacy policy</h1>
+  <p class="lead">Valesta keeps your valuations on your device. Domestone S.r.l., the company that makes it, receives none of your data: there is no account, no server, no usage statistics and no advertising.</p>
+  <figure class="pn-art"><img class="day" src="privacy.en.svg" width="680" height="544" alt="@ALT_EN@"><img class="night" src="privacy.en.dark.svg" width="680" height="544" alt="@ALT_EN@"></figure>
+
+  <h2>What stays on your device</h2>
+  <p>Valuations, photos, attached documents, agency profiles and settings stay in the memory of the app, or of the browser if you use the web version. The key of an AI service stays there only if you ask Valesta to remember it. If not, Valesta forgets it when you close it.</p>
+  <p>Nobody else has a copy. If you lose the device, or delete the app from the phone, you lose the valuations too: save the files that you want to keep.</p>
+  <p>Backups of the phone: on Android, the data of Valesta do not go into the backup of your Google account. On iPhone and iPad, a backup that you make with iCloud or with a computer can contain them.</p>
+
+  <h2>What leaves it, and only if you turn it on</h2>
+  <p>Five services can receive data. All of them are off until you turn them on. You see them, and turn them off, in the menu ⋯, in “Privacy and outside services”; to turn off the AI service, delete its key in the settings of the assistant. Like every site, each service sees the IP address of your device.</p>
+  <div class="pn-svc">
+    <section><h3>Maps</h3><p><b>Receives</b> the area on the screen.</p><p><b>Who</b>: a public map service, which depends on the country of the property, or the one that you choose. Valesta shows its name before you turn it on.</p></section>
+    <section><h3>Address search</h3><p><b>Receives</b> the address, the country and the language.</p><p><b>Who</b>: OpenStreetMap Nominatim (OpenStreetMap Foundation, United Kingdom), or the service that you choose.</p></section>
+    <section><h3>Public data for the assistant</h3><p><b>Receives</b> the coordinates of the property or its cadastral reference.</p><p><b>Who</b>: OpenStreetMap Overpass, through Private.coffee (Austria), and the Spanish Cadastre for the properties in Spain.</p></section>
+    <section><h3>Voice dictation, only in a browser</h3><p><b>Receives</b> your voice, while you dictate.</p><p><b>Who</b>: the maker of the browser (Google for Chrome, Microsoft for Edge, Apple for Safari), when the browser cannot recognise speech by itself.</p></section>
+    <section><h3>Your AI service</h3><p><b>Receives</b> your messages, the data of the valuation and the files that you attach. Valesta leaves out the name of the client and the contact details of the agency, unless you decide otherwise. What you write or attach goes as it is.</p><p><b>Who</b>: the service that you choose, with your own key. With an AI that runs on your computer, nothing leaves it.</p></section>
+  </div>
+  <p>Each service applies its own rules to what it receives.</p>
+
+  <h2>Phone and computer</h2>
+  <p>When you connect a phone or a tablet to a computer, the valuation goes directly from one to the other on your network, encrypted. The key is in the QR code that you scan, and there is no server between them.</p>
+
+  <h2>What you send yourself</h2>
+  <p>A report, a file or an instruction for a chat go where you send them: to an <span class="nw">e-mail</span> address, to a folder, to a chat. From there on, the service that you chose handles them.</p>
+  <p>An AI assistant that you connect to Valesta on your computer (MCP) reads the valuation that you work on with it, and its service receives what it reads: without the name of the client and the contact details of the agency, unless you decide otherwise.</p>
+  <p>If you send feedback, GitHub opens with the text that you have written. What you publish there is public.</p>
+
+  <h2>Permissions of the device</h2>
+  <ul>
+    <li><b>Camera</b>: to photograph the property and to read the QR code of your computer.</li>
+    <li><b>Photos</b>: only the ones that you choose.</li>
+    <li><b>Position</b>: only when you press “My position”, to put the property on the map. The device or the browser finds it, with a service of its own.</li>
+    <li><b>Local network</b>, on iPhone and iPad: only to exchange the valuations with your computer.</li>
+    <li><b>Microphone</b>: only in a browser, while you dictate.</li>
+  </ul>
+  <p>You can refuse each of them: the rest of Valesta works as before. You change them in the settings of the device.</p>
+
+  <h2>The web version and the downloads</h2>
+  <p>The web version and this page are on GitHub Pages. GitHub <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">records the IP address of each visit</a> for security. If you install Valesta from a store, the store applies its own policy.</p>
+
+  <h2>Data of other people</h2>
+  <p>A valuation can contain data of other people, for example the name of the client. You decide what to write, and only you have it. Domestone does not receive it, so it cannot read it, correct it or delete it for you.</p>
+
+  <h2>How to delete your data</h2>
+  <ul>
+    <li><b>One valuation</b>: delete it from the list, on each device where you opened it. Its photos and its documents go too.</li>
+    <li><b>Everything, on a phone or a tablet</b>: delete the app.</li>
+    <li><b>Everything, on Windows</b>: uninstall Valesta, then delete the folder <code>%APPDATA%\valesta-desktop</code>, that the uninstaller leaves in its place.</li>
+    <li><b>Everything, in a browser</b>: delete the data of the site in the settings of the browser.</li>
+    <li><b>What a service has already received</b>: ask that service.</li>
+  </ul>
+
+  <div class="pn-foot">
+    <p>Valesta is made by Domestone S.r.l. For a question about this policy, <a href="https://github.com/domestone-ai/Valesta/issues">write to us on GitHub</a>, without personal data: the messages there are public.</p>
+    <p>The <a href="https://github.com/domestone-ai/Valesta">source code</a> is public, so everyone can check what this page says. Policy of 23 December 2026, for Valesta @VERSION@; the earlier ones are in the history of the project.</p>
+  </div>
+</article>
+<article class="pn" lang="it">
+  <h1>Informativa sulla privacy</h1>
+  <p class="lead">Valesta conserva le tue valutazioni sul tuo dispositivo. Domestone S.r.l., la società che la sviluppa, non riceve nessun tuo dato: non ci sono account, server, statistiche d’uso o pubblicità.</p>
+  <figure class="pn-art"><img class="day" src="privacy.it.svg" width="680" height="544" alt="@ALT_IT@"><img class="night" src="privacy.it.dark.svg" width="680" height="544" alt="@ALT_IT@"></figure>
+
+  <h2>Che cosa resta sul dispositivo</h2>
+  <p>Valutazioni, foto, documenti allegati, profili d’agenzia e impostazioni restano nella memoria dell’app, o del browser se usi la versione web. La chiave di un servizio di IA resta lì solo se chiedi a Valesta di ricordarla; altrimenti Valesta la dimentica alla chiusura.</p>
+  <p>Nessun altro ne ha una copia. Se perdi il dispositivo, o elimini l’app dal telefono, perdi anche le valutazioni: salva i file che vuoi conservare.</p>
+  <p>Backup del telefono: su Android i dati di Valesta non entrano nel backup del tuo account Google. Su iPhone e iPad un backup che fai con iCloud o con un computer può contenerli.</p>
+
+  <h2>Che cosa esce, e solo se lo attivi tu</h2>
+  <p>Cinque servizi possono ricevere dati. Sono tutti spenti finché non li attivi. Li vedi e li spegni dal menu ⋯, in «Privacy e servizi esterni»; per spegnere il servizio di IA, cancella la sua chiave nelle impostazioni dell’assistente. Come ogni sito, ciascun servizio vede l’indirizzo IP del tuo dispositivo.</p>
+  <div class="pn-svc">
+    <section><h3>Mappe</h3><p><b>Ricevono</b> la zona sullo schermo.</p><p><b>Chi</b>: un servizio cartografico pubblico, che dipende dal Paese dell’immobile, o quello che scegli tu. Valesta ne mostra il nome prima che tu lo attivi.</p></section>
+    <section><h3>Ricerca dell’indirizzo</h3><p><b>Riceve</b> l’indirizzo, il Paese e la lingua.</p><p><b>Chi</b>: OpenStreetMap Nominatim (OpenStreetMap Foundation, Regno Unito), o il servizio che scegli tu.</p></section>
+    <section><h3>Dati pubblici per l’assistente</h3><p><b>Ricevono</b> le coordinate dell’immobile o il suo riferimento catastale.</p><p><b>Chi</b>: Overpass di OpenStreetMap, tramite Private.coffee (Austria), e il Catasto spagnolo per gli immobili in Spagna.</p></section>
+    <section><h3>Dettatura vocale, solo nel browser</h3><p><b>Riceve</b> la tua voce, mentre detti.</p><p><b>Chi</b>: il produttore del browser (Google per Chrome, Microsoft per Edge, Apple per Safari), quando il browser non riconosce la voce da solo.</p></section>
+    <section><h3>Il tuo servizio di IA</h3><p><b>Riceve</b> i tuoi messaggi, i dati della valutazione e i file che alleghi. Valesta lascia fuori il nome del committente e i recapiti dell’agenzia, se non decidi diversamente. Ciò che scrivi o alleghi parte così com’è.</p><p><b>Chi</b>: il servizio che scegli tu, con la tua chiave. Con un’IA che gira sul tuo computer non esce nulla.</p></section>
+  </div>
+  <p>Ogni servizio applica le proprie regole a ciò che riceve.</p>
+
+  <h2>Telefono e computer</h2>
+  <p>Quando colleghi un telefono o un tablet a un computer, la valutazione passa direttamente dall’uno all’altro sulla tua rete, cifrata. La chiave è nel codice QR che inquadri, e in mezzo non c’è nessun server.</p>
+
+  <h2>Che cosa mandi tu</h2>
+  <p>Un report, un file o un’istruzione per una chat vanno dove li mandi tu: a un indirizzo <span class="nw">e-mail</span>, in una cartella, in una chat. Da lì in poi li gestisce il servizio che hai scelto.</p>
+  <p>Un assistente di IA che colleghi a Valesta sul tuo computer (MCP) legge la valutazione su cui lavorate, e il suo servizio riceve ciò che legge: senza il nome del committente e i recapiti dell’agenzia, se non decidi diversamente.</p>
+  <p>Se invii un feedback, si apre GitHub con il testo che hai scritto. Quello che pubblichi lì è pubblico.</p>
+
+  <h2>I permessi del dispositivo</h2>
+  <ul>
+    <li><b>Fotocamera</b>: per fotografare l’immobile e per leggere il codice QR del computer.</li>
+    <li><b>Foto</b>: solo quelle che scegli.</li>
+    <li><b>Posizione</b>: solo quando premi «La mia posizione», per mettere l’immobile sulla mappa. La trova il dispositivo o il browser, con un proprio servizio.</li>
+    <li><b>Rete locale</b>, su iPhone e iPad: solo per scambiare le valutazioni con il tuo computer.</li>
+    <li><b>Microfono</b>: solo nel browser, mentre detti.</li>
+  </ul>
+  <p>Puoi rifiutarli tutti: il resto di Valesta funziona come prima. Si cambiano nelle impostazioni del dispositivo.</p>
+
+  <h2>La versione web e i download</h2>
+  <p>La versione web e questa pagina sono su GitHub Pages. GitHub <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" hreflang="en">registra l’indirizzo IP di ogni visita</a> per motivi di sicurezza. Se installi Valesta da uno store, lo store applica la propria informativa.</p>
+
+  <h2>Dati di altre persone</h2>
+  <p>Una valutazione può contenere dati di altre persone, per esempio il nome del committente. Decidi tu che cosa scrivere, e ce l’hai solo tu. Domestone non lo riceve, quindi non può leggerlo, correggerlo o cancellarlo al posto tuo.</p>
+
+  <h2>Come cancellare i dati</h2>
+  <ul>
+    <li><b>Una valutazione</b>: eliminala dall’elenco, su ogni dispositivo dove l’hai aperta. Si eliminano anche le sue foto e i suoi documenti.</li>
+    <li><b>Tutto, su telefono o tablet</b>: elimina l’app.</li>
+    <li><b>Tutto, su Windows</b>: disinstalla Valesta, poi elimina la cartella <code>%APPDATA%\valesta-desktop</code>, che la disinstallazione lascia al suo posto.</li>
+    <li><b>Tutto, in un browser</b>: cancella i dati del sito nelle impostazioni del browser.</li>
+    <li><b>Ciò che un servizio ha già ricevuto</b>: chiedi a quel servizio.</li>
+  </ul>
+
+  <div class="pn-foot">
+    <p>Valesta è sviluppata da Domestone S.r.l. Per una domanda su questa informativa <a href="https://github.com/domestone-ai/Valesta/issues">scrivici su GitHub</a>, senza dati personali: lì i messaggi sono pubblici.</p>
+    <p>Il <a href="https://github.com/domestone-ai/Valesta">codice sorgente</a> è pubblico: chiunque può controllare ciò che dice questa pagina. Informativa del 23 dicembre 2026, per Valesta @VERSION@; le precedenti sono nella storia del progetto.</p>
+  </div>
+</article>
+</main>
+</body>
+</html>

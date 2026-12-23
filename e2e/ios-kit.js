@@ -305,7 +305,7 @@ async function safari(t, from) {
 // it takes long to start. The places are the ones of the screen; what has no page has names.
 async function finger() {
   const d = await driver();
-  const log = fs.openSync(results('touch.log'), 'w');
+  const log = fs.openSync(results(`touch ${path.basename(process.argv[1] || '', '.e2e.test.js')}.log`), 'w');
   const tool = spawn('xcodebuild', ['test-without-building', '-xctestrun', process.env.VALESTA_TOUCH, '-destination', `platform=iOS Simulator,id=${DEVICE}`, '-parallel-testing-enabled', 'NO'],
     { env: Object.assign({}, process.env, { TEST_RUNNER_VALESTA_TOUCH: `127.0.0.1:${d.port}` }), stdio: ['ignore', log, log] });
   const over = new Promise((resolve) => { tool.on('exit', resolve); });

@@ -399,6 +399,15 @@ ol.hyp li::marker { color: var(--brand); font-weight: 700; }
 /* WebKit (Safari, the app for iPhone and iPad) prints on whole points, and a sheet is 1122 high: a page of 1122.5 leaves an empty
    sheet after it. */
 @supports (font: -apple-system-body) { @media print { .page { height: 1122px; } } }
+/* Safari keeps margins of its own, with the address and the date, on every iPhone and iPad and on a Mac before Safari 18.2:
+   "@page { margin: 0 }" changes nothing there. What is left of a sheet is 1086 high when it is 794 wide, and each page would go on a
+   second sheet. In a wider document Safari draws the pages a little smaller, each one whole on its sheet. The app makes its PDF itself. */
+@supports (-webkit-touch-callout: none) or ((font: -apple-system-body) and (not (scrollbar-width: auto))) {
+  @media print {
+    body:not(.native) .report { min-width: 830px !important; }
+    body:not(.native) .report .page { margin: 0 auto !important; }
+  }
+}
 
 /* ===== Valesta design options: text size (--ts), auto-fit (--fit), density (--sp/--lh), corners (--rf) ===== */
 .page--cover, .pg-head, .pg-foot { --ts: 1; }

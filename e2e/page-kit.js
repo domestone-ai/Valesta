@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 'use strict';
-// What the tests of the first screen, of the short path, of the copy and paste, of the web app and of the installation page share:
+// What the tests of the first screen, of the short path, of the copy and paste, of the web app, of the installation page and of the privacy policy share:
 // the web app served from dist/Web, as somebody finds it the first time, on a computer or on a phone. Nothing may leave the device
 // and no error may be in the page.
 const { before, after } = require('node:test');
@@ -27,7 +27,7 @@ const path = require('node:path');
 const { chromium } = require('playwright-core');
 
 const DIST = path.join(__dirname, '..', 'dist', 'Web');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const COMPUTER = { viewport: { width: 1360, height: 860 } };
 const PHONE = { viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true };
 let server = null;

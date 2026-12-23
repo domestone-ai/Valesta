@@ -38,6 +38,7 @@ public class ValestaSystemPlugin: CAPPlugin, CAPBridgedPlugin {
     private var pending: URL? // only on the main thread
     private var saving: CAPPluginCall? // the same
     private var finder: PlaceFinder? // the same
+    private var waiting: [CAPPluginCall] = [] // the same: who waits for the position
 
     override public func load() {
         // The address that started the app arrives here too, when the page is on the screen.
@@ -113,10 +114,15 @@ public class ValestaSystemPlugin: CAPPlugin, CAPBridgedPlugin {
     /// time in the name of «localhost». The code «noPermission» says that the person has refused: iOS does not ask again.
     @objc func position(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            guard self.finder == nil else { call.reject("Already looking"); return }
+            self.waiting.append(call)
+            // Every press looks again: iOS may never answer the first one, when the app went behind another one meanwhile.
             self.finder = PlaceFinder { place, refused in
+                let calls = self.waiting
+                self.waiting = []
                 self.finder = nil
-                if let place { call.resolve(["lat": place.coordinate.latitude, "lon": place.coordinate.longitude, "accuracy": place.horizontalAccuracy]) } else { call.reject("No position", refused ? "noPermission" : nil) }
+                for call in calls {
+                    if let place { call.resolve(["lat": place.coordinate.latitude, "lon": place.coordinate.longitude, "accuracy": place.horizontalAccuracy]) } else { call.reject("No position", refused ? "noPermission" : nil) }
+                }
             }
         }
     }

@@ -10,7 +10,7 @@ on:
         type: boolean
         default: true
       devices:
-        description: Simulators, with commas (name @ system)
+        description: Simulators, with commas (name @ system, or name @ system = the files for this one only)
         default: iPhone 17 Pro Max @ 26.2
       tests:
         description: Files of the tests (e2e/)
@@ -99,8 +99,10 @@ jobs:
           read -ra tests <<< "$TESTS"
           for device in "${all[@]}"; do
             device="${device## }"
+            of=("${tests[@]}")
+            case "$device" in *" = "*) read -ra of <<< "${device##* = }"; device="${device%% = *}" ;; esac
             echo "::group::$device"
-            native/ios/try.sh "$device" "${tests[@]}" || status=1
+            native/ios/try.sh "$device" "${of[@]}" || status=1
             echo "::endgroup::"
             built=native/ios/App/output/build/Build/Products/Debug-iphonesimulator
             if [ -z "${VALESTA_IOS_APP:-}" ] && [ -d "$built/App.app" ]; then export VALESTA_IOS_APP="$PWD/$built/App.app"; tar -czf app.tgz -C "$built" App.app; fi

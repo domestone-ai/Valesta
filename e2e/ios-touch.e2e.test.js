@@ -221,8 +221,9 @@ test('touch: who refuses the position finds the settings of Valesta, and there g
   const press = (name, time) => touch.press(name, { app: SETTINGS, time }).then(() => true, () => false);
   const place = ['Posizione', 'Location'];
   await step(p, 'features');
-  await touch.tap(p.page, '[data-mv="locate"]');
-  await touch.press(['Non consentire', 'Don’t Allow'], { app: BOARD, type: 'button' });
+  // A simulator may give no answer the first time: a person presses again.
+  const ask = async (time) => { await touch.tap(p.page, '[data-mv="locate"]'); await touch.press(['Non consentire', 'Don’t Allow'], { app: BOARD, type: 'button', time }); };
+  await ask(8).catch(async () => { t.diagnostic(`iOS has asked nothing; the page says: ${await show(p, () => document.querySelector('#toast').textContent)}`); await ask(15); });
   await p.page.waitForSelector('#toast.show button');
   await p.page.screenshot('69-refused');
   await touch.tap(p.page, '#toast button');
@@ -282,6 +283,8 @@ test('touch: on the page of the computer, where Safari gives no clipboard, the i
   await soon(async () => /Valesta/.test(await simctl('pbpaste', DEVICE)), 'the clipboard has the instruction');
 });
 
+// The button that shares, in the window that prints of Safari: it covers the page, and it has no name there. By the width of the screen.
+const SHARE = { 375: [266, 68], 440: [340, 104], 1032: [943, 73] };
 test('touch: Safari prints the report', { skip }, async (t) => {
   await empty();
   const { page } = await safari(t, path.join(__dirname, '..', 'dist', 'Web'));
@@ -294,8 +297,9 @@ test('touch: Safari prints the report', { skip }, async (t) => {
   await touch.press(['Continua', 'Continue'], { app: SAFARI, type: 'button' });
   await pause(12000);
   await see(p, '72-safari-print', SAFARI);
-  if (await show(p, () => screen.width) !== 440) return;
-  await touch.at(340, 104, { app: SAFARI });
+  const share = SHARE[await show(p, () => screen.width)];
+  if (!share) return;
+  await touch.at(...share, { app: SAFARI });
   await pause(4000);
   await see(p, '73-safari-share', SAFARI);
   await touch.press(['Salva su File', 'Save to Files'], { app: SAFARI });
@@ -307,4 +311,7 @@ test('touch: Safari prints the report', { skip }, async (t) => {
   t.diagnostic(`${path.basename(pdf)}: ${fs.statSync(pdf).size} bytes`);
   assert.match(path.basename(pdf), /^Rapporto_Valutazione_Valesta_/);
   assert.equal(fs.readFileSync(pdf).subarray(0, 5).toString(), '%PDF-');
+  fs.copyFileSync(pdf, results('safari.pdf'));
+  const sheets = (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  assert.equal(sheets, await show(p, () => document.querySelectorAll('#report .page').length), 'every page on its sheet');
 });

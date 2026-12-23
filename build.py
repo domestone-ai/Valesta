@@ -19,6 +19,7 @@ Output (in the folder dist/):
   Valesta.html            the full app in one file (it works offline from file://)
   Web/                    the same app as a PWA to install on a phone (index.html, manifest, service worker, icons)
   Web/install/            the page that installs Valesta on every device (src/install), with the links to the files of this version
+  Web/privacy/            the privacy policy, in English and in Italian (src/privacy)
   mcp/                    MCP server for Claude Desktop / Claude Code / Gemini CLI / LM Studio (Node.js, no dependencies)
 """
 import base64
@@ -323,7 +324,7 @@ def pwa(web, html):
     }
     write(os.path.join(web, "manifest.webmanifest"), json.dumps(manifest, ensure_ascii=False, indent=1))
     cache = "valesta-" + hashlib.sha1(html.encode("utf-8")).hexdigest()[:12]
-    write(os.path.join(web, "sw.js"), f"""/* Valesta service worker: app shell offline; live sync, MCP and the installation page always on the network. */
+    write(os.path.join(web, "sw.js"), f"""/* Valesta service worker: app shell offline; live sync, MCP, the installation page and the privacy policy always on the network. */
 const CACHE = '{cache}';
 const ASSETS = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 // The browser asks the server again for each file: an old copy of its own must not enter the cache of a new version.
@@ -335,7 +336,7 @@ self.addEventListener('fetch', (e) => {{
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.pathname.includes('/api/') || url.pathname.endsWith('/mcp') || url.pathname.includes('/install/')) return;
+  if (url.origin !== self.location.origin || url.pathname.includes('/api/') || url.pathname.endsWith('/mcp') || /\\/(install|privacy)\\//.test(url.pathname)) return;
   const page = url.pathname.endsWith('/index.html'); // the same page as the folder, kept once
   e.respondWith(caches.match(page ? './' : req, {{ ignoreSearch: true }}).then((hit) => hit || fetch(req).then((res) => {{
     if (res.ok && res.type === 'basic') {{ const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }}
@@ -344,6 +345,24 @@ self.addEventListener('fetch', (e) => {{
 }});
 """)
     return cache
+
+
+def design_tokens():
+    """The colours, the letters and the spacing of the app (app.css), light and dark, for the pages of their own."""
+    app = read("src/css/app.css")
+    tokens = [re.search(r"^" + re.escape(selector) + r" \{.*?^\}", app, flags=re.S | re.M) for selector in (":root", ':root[data-theme="dark"]')]
+    if not all(tokens):
+        sys.exit("design tokens missing in app.css")
+    return re.sub(r"/\*.*?\*/\s*", "", "\n".join(m.group(0) for m in tokens), flags=re.S)
+
+
+def fill(rel, parts):
+    html = read(rel)
+    for marker, value in parts.items():
+        if marker not in html:
+            sys.exit(f"marker {marker} missing in {rel}")
+        html = html.replace(marker, value)
+    return html
 
 
 def install_page(web):
@@ -358,23 +377,33 @@ def install_page(web):
             sys.exit(f"font {family} missing in fonts.css")
         with open(os.path.join(dest, family.lower() + ".woff2"), "wb") as f:
             f.write(base64.b64decode(face.group(1)))
-    app = read("src/css/app.css")
-    tokens = [re.search(r"^" + re.escape(selector) + r" \{.*?^\}", app, flags=re.S | re.M) for selector in (":root", ':root[data-theme="dark"]')]
-    if not all(tokens):
-        sys.exit("design tokens missing in app.css")
     links = {k: {"name": name, "mb": mb, "url": f"{RELEASES}/download/v{VERSION}.0/{name}"} for k, (name, mb) in FILES.items()}
-    parts = {"/*@TOKENS@*/": re.sub(r"/\*.*?\*/\s*", "", "\n".join(m.group(0) for m in tokens), flags=re.S), "/*@PAGE_CSS@*/": read("src/install/page.css"),
+    parts = {"/*@TOKENS@*/": design_tokens(), "/*@PAGE_CSS@*/": read("src/install/page.css"),
              "<!--@APP_ICON@-->": inline_svg(ICON_ROUND), "<!--@WORDMARK@-->": inline_svg(brand_svg("valesta-wordmark.svg"), True),
              "@APK@": links["apk"]["url"], "@EXE@": links["exe"]["url"], "@RELEASE@": RELEASES + "/latest",
              "/*@RELEASE_JS@*/": "self.VALESTA_RELEASE = " + json.dumps({"version": VERSION + ".0", **links}) + ";",
              "/*@TEXTS_JS@*/": read("src/install/texts.js"), "/*@DEVICE_JS@*/": read("src/install/device.js"), "/*@QR_JS@*/": read("src/js/qr.js"), "/*@PAGE_JS@*/": read("src/install/page.js")}
-    html = read("src/install/page.html")
-    for marker, value in parts.items():
-        if marker not in html:
-            sys.exit(f"marker {marker} missing in the installation page")
-        html = html.replace(marker, value, 1)
+    html = fill("src/install/page.html", parts)
     html = add_policy(html, ["default-src 'none'", "script-src " + " ".join(script_hashes(html)), "style-src 'unsafe-inline'", "img-src 'self' data:", "font-src 'self'",
                              "manifest-src 'self'", "worker-src 'self'", "base-uri 'none'", "form-action 'none'"])
+    write(os.path.join(dest, "index.html"), html)
+    return len(html.encode("utf-8"))
+
+
+def privacy_page(web):
+    """The privacy policy (privacy/), in English and in Italian: what stays on the device, what can leave it and who receives it. The
+    stores ask for it, and the app leads to it. It has the look of the installation page and its fonts, and the drawing of the documents."""
+    dest = os.path.join(web, "privacy")
+    os.makedirs(dest, exist_ok=True)
+    parts = {"/*@TOKENS@*/": design_tokens(), "/*@PAGE_CSS@*/": read("src/install/page.css").replace("url(", "url(../install/"),
+             "<!--@APP_ICON@-->": inline_svg(ICON_ROUND), "<!--@WORDMARK@-->": inline_svg(brand_svg("valesta-wordmark.svg"), True), "@VERSION@": VERSION + ".0"}
+    for lang in ("en", "it"):
+        for theme in ("", ".dark"):
+            name = f"privacy.{lang}{theme}.svg"
+            shutil.copyfile(os.path.join(ROOT, "docs", "images", name), os.path.join(dest, name))
+        parts[f"@ALT_{lang.upper()}@"] = re.search(r"<desc[^>]*>(.*?)</desc>", read(f"docs/images/privacy.{lang}.svg"), flags=re.S).group(1).replace('"', "&quot;")
+    html = fill("src/privacy/page.html", parts)
+    html = add_policy(html, ["default-src 'none'", "script-src " + " ".join(script_hashes(html)), "style-src 'unsafe-inline'", "img-src 'self' data:", "font-src 'self'", "base-uri 'none'", "form-action 'none'"])
     write(os.path.join(dest, "index.html"), html)
     return len(html.encode("utf-8"))
 
@@ -437,11 +466,12 @@ def main():
     web = os.path.join(OUT, "Web")
     cache = pwa(web, html)
     page = install_page(web)
+    policy = privacy_page(web)
     ic = icons(web)
     licences(web)
     dest = mcp()
     licences(dest)
-    print(f"Valesta {VERSION}: Valesta.html {len(html) // 1024} KB · Web/ ({cache}, {ic}) · Web/install/ {page // 1024} KB · {os.path.relpath(dest, OUT)}/ · {status}")
+    print(f"Valesta {VERSION}: Valesta.html {len(html) // 1024} KB · Web/ ({cache}, {ic}) · Web/install/ {page // 1024} KB · Web/privacy/ {policy // 1024} KB · {os.path.relpath(dest, OUT)}/ · {status}")
 
 
 if __name__ == "__main__":

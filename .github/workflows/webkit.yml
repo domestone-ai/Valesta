@@ -23,6 +23,7 @@ jobs:
       - name: Build
         run: python3 -I build.py
       - name: Tools (licences checked by the compliance check) and WebKit
+        timeout-minutes: 6 # a server that does not answer must not use the minutes of the trial
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npx playwright-core install --with-deps webkit

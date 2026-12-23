@@ -73,7 +73,7 @@
       inGo: 'Open in the browser', inCopy: 'Copy the address', inCopied: 'Address copied',
       okT: 'Valesta is installed', okL: 'You find it among your apps, with its icon.', okGo: 'Open Valesta',
       qrT: 'On the phone too', qrL: 'Point the camera at the code: this page opens on the phone.',
-      files: 'All the files and the SHA-256 checksums', source: 'Source code', licence: 'AGPL-3.0 licence',
+      files: 'All the files and the SHA-256 checksums', source: 'Source code', licence: 'AGPL-3.0 licence', privacy: 'Privacy policy',
       support: 'Valesta is a support tool and does not replace the property valuer. The valuer must verify, rectify or correct the data adopted and published, and remains responsible for them.',
     },
     es: {
@@ -124,7 +124,7 @@
       inGo: 'Abrir en el navegador', inCopy: 'Copiar la dirección', inCopied: 'Dirección copiada',
       okT: 'Valesta está instalada', okL: 'La encuentras entre tus apps, con su icono.', okGo: 'Abrir Valesta',
       qrT: 'También en el teléfono', qrL: 'Enfoca el código con la cámara: esta página se abre en el teléfono.',
-      files: 'Todos los archivos y las sumas SHA-256', source: 'Código fuente', licence: 'Licencia AGPL-3.0',
+      files: 'Todos los archivos y las sumas SHA-256', source: 'Código fuente', licence: 'Licencia AGPL-3.0', privacy: 'Política de privacidad',
       support: 'Valesta es una herramienta de apoyo y no sustituye al tasador inmobiliario. Corresponde al tasador verificar, rectificar o corregir los datos adoptados y publicados, de los que sigue siendo responsable.',
     },
     it: {
@@ -175,7 +175,7 @@
       inGo: 'Apri nel browser', inCopy: 'Copia l’indirizzo', inCopied: 'Indirizzo copiato',
       okT: 'Valesta è installata', okL: 'La trovi tra le app, con la sua icona.', okGo: 'Apri Valesta',
       qrT: 'Anche sul telefono', qrL: 'Inquadra il codice con la fotocamera: questa pagina si apre sul telefono.',
-      files: 'Tutti i file e le impronte SHA-256', source: 'Codice sorgente', licence: 'Licenza AGPL-3.0',
+      files: 'Tutti i file e le impronte SHA-256', source: 'Codice sorgente', licence: 'Licenza AGPL-3.0', privacy: 'Informativa sulla privacy',
       support: 'Valesta è uno strumento di supporto e non sostituisce il valutatore immobiliare. Spetta al valutatore verificare, rettificare o correggere i dati adottati e pubblicati, di cui resta responsabile.',
     },
     fr: {
@@ -226,7 +226,7 @@
       inGo: 'Ouvrir dans le navigateur', inCopy: 'Copier l’adresse', inCopied: 'Adresse copiée',
       okT: 'Valesta est installée', okL: 'Vous la trouvez parmi vos apps, avec son icône.', okGo: 'Ouvrir Valesta',
       qrT: 'Sur le téléphone aussi', qrL: 'Visez le code avec l’appareil photo : cette page s’ouvre sur le téléphone.',
-      files: 'Tous les fichiers et les empreintes SHA-256', source: 'Code source', licence: 'Licence AGPL-3.0',
+      files: 'Tous les fichiers et les empreintes SHA-256', source: 'Code source', licence: 'Licence AGPL-3.0', privacy: 'Politique de confidentialité',
       support: 'Valesta est un outil d’aide et ne remplace pas l’évaluateur immobilier. Il appartient à l’évaluateur de vérifier, de rectifier ou de corriger les données retenues et publiées, dont il reste responsable.',
     },
     de: {
@@ -277,7 +277,7 @@
       inGo: 'Im Browser öffnen', inCopy: 'Adresse kopieren', inCopied: 'Adresse kopiert',
       okT: 'Valesta ist installiert', okL: 'Sie finden sie unter Ihren Apps, mit eigenem Symbol.', okGo: 'Valesta öffnen',
       qrT: 'Auch auf dem Telefon', qrL: 'Richten Sie die Kamera auf den Code: Diese Seite öffnet sich auf dem Telefon.',
-      files: 'Alle Dateien und die SHA-256-Prüfsummen', source: 'Quellcode', licence: 'Lizenz AGPL-3.0',
+      files: 'Alle Dateien und die SHA-256-Prüfsummen', source: 'Quellcode', licence: 'Lizenz AGPL-3.0', privacy: 'Datenschutzerklärung',
       support: 'Valesta ist ein Hilfsmittel und ersetzt nicht den Immobilienbewerter. Der Bewerter muss die übernommenen und veröffentlichten Daten prüfen, berichtigen oder korrigieren und bleibt für sie verantwortlich.',
     },
     pt: {
@@ -328,7 +328,7 @@
       inGo: 'Abrir no navegador', inCopy: 'Copiar o endereço', inCopied: 'Endereço copiado',
       okT: 'A Valesta está instalada', okL: 'Encontra-a entre as suas apps, com o seu ícone.', okGo: 'Abrir a Valesta',
       qrT: 'Também no telefone', qrL: 'Aponte a câmara ao código: esta página abre-se no telefone.',
-      files: 'Todos os ficheiros e as somas SHA-256', source: 'Código-fonte', licence: 'Licença AGPL-3.0',
+      files: 'Todos os ficheiros e as somas SHA-256', source: 'Código-fonte', licence: 'Licença AGPL-3.0', privacy: 'Política de privacidade',
       support: 'A Valesta é uma ferramenta de apoio e não substitui o avaliador imobiliário. Cabe ao avaliador verificar, retificar ou corrigir os dados adotados e publicados, pelos quais continua responsável.',
     },
     nl: {
@@ -379,7 +379,7 @@
       inGo: 'Openen in de browser', inCopy: 'Adres kopiëren', inCopied: 'Adres gekopieerd',
       okT: 'Valesta is geïnstalleerd', okL: 'U vindt Valesta tussen uw apps, met een eigen pictogram.', okGo: 'Valesta openen',
       qrT: 'Ook op de telefoon', qrL: 'Richt de camera op de code: deze pagina opent op de telefoon.',
-      files: 'Alle bestanden en de SHA-256-controlesommen', source: 'Broncode', licence: 'Licentie AGPL-3.0',
+      files: 'Alle bestanden en de SHA-256-controlesommen', source: 'Broncode', licence: 'Licentie AGPL-3.0', privacy: 'Privacybeleid',
       support: 'Valesta is een hulpmiddel en vervangt de vastgoedtaxateur niet. De taxateur moet de gebruikte en gepubliceerde gegevens controleren, rechtzetten of corrigeren en blijft ervoor verantwoordelijk.',
     },
     pl: {
@@ -430,7 +430,7 @@
       inGo: 'Otwórz w przeglądarce', inCopy: 'Kopiuj adres', inCopied: 'Adres skopiowany',
       okT: 'Valesta jest zainstalowana', okL: 'Znajdziesz ją wśród aplikacji, z własną ikoną.', okGo: 'Otwórz Valestę',
       qrT: 'Także na telefonie', qrL: 'Skieruj aparat na kod: ta strona otworzy się na telefonie.',
-      files: 'Wszystkie pliki i sumy kontrolne SHA-256', source: 'Kod źródłowy', licence: 'Licencja AGPL-3.0',
+      files: 'Wszystkie pliki i sumy kontrolne SHA-256', source: 'Kod źródłowy', licence: 'Licencja AGPL-3.0', privacy: 'Polityka prywatności',
       support: 'Valesta to narzędzie pomocnicze i nie zastępuje rzeczoznawcy majątkowego. Wyceniający musi sprawdzić, sprostować lub poprawić przyjęte i opublikowane dane i pozostaje za nie odpowiedzialny.',
     },
     cs: {
@@ -481,7 +481,7 @@
       inGo: 'Otevřít v prohlížeči', inCopy: 'Kopírovat adresu', inCopied: 'Adresa zkopírována',
       okT: 'Valesta je nainstalovaná', okL: 'Najdete ji mezi aplikacemi, s vlastní ikonou.', okGo: 'Otevřít aplikaci Valesta',
       qrT: 'Také v telefonu', qrL: 'Namiřte fotoaparát na kód: tato stránka se otevře v telefonu.',
-      files: 'Všechny soubory a kontrolní součty SHA-256', source: 'Zdrojový kód', licence: 'Licence AGPL-3.0',
+      files: 'Všechny soubory a kontrolní součty SHA-256', source: 'Zdrojový kód', licence: 'Licence AGPL-3.0', privacy: 'Zásady ochrany osobních údajů',
       support: 'Valesta je podpůrný nástroj a nenahrazuje odhadce nemovitostí. Odhadce musí použité a zveřejněné údaje ověřit, upřesnit nebo opravit a zůstává za ně odpovědný.',
     },
     hu: {
@@ -532,7 +532,7 @@
       inGo: 'Megnyitás a böngészőben', inCopy: 'A cím másolása', inCopied: 'A cím a vágólapon van',
       okT: 'A Valesta telepítve van', okL: 'Az alkalmazások között találja, saját ikonnal.', okGo: 'A Valesta megnyitása',
       qrT: 'Telefonon is', qrL: 'Irányítsa a kamerát a kódra: ez az oldal megnyílik a telefonon.',
-      files: 'Minden fájl és az SHA-256 ellenőrző összegek', source: 'Forráskód', licence: 'AGPL-3.0 licenc',
+      files: 'Minden fájl és az SHA-256 ellenőrző összegek', source: 'Forráskód', licence: 'AGPL-3.0 licenc', privacy: 'Adatvédelmi tájékoztató',
       support: 'A Valesta támogató eszköz, és nem helyettesíti az ingatlanértékbecslőt. Az értékbecslőnek kell ellenőriznie, helyesbítenie vagy javítania a felhasznált és közzétett adatokat, amelyekért továbbra is ő felel.',
     },
     ro: {
@@ -583,7 +583,7 @@
       inGo: 'Deschideți în browser', inCopy: 'Copiați adresa', inCopied: 'Adresa a fost copiată',
       okT: 'Valesta este instalată', okL: 'O găsiți printre aplicații, cu pictograma ei.', okGo: 'Deschideți Valesta',
       qrT: 'Și pe telefon', qrL: 'Îndreptați camera spre cod: această pagină se deschide pe telefon.',
-      files: 'Toate fișierele și sumele de control SHA-256', source: 'Cod sursă', licence: 'Licența AGPL-3.0',
+      files: 'Toate fișierele și sumele de control SHA-256', source: 'Cod sursă', licence: 'Licența AGPL-3.0', privacy: 'Politica de confidențialitate',
       support: 'Valesta este un instrument de sprijin și nu înlocuiește evaluatorul imobiliar. Evaluatorul trebuie să verifice, să rectifice sau să corecteze datele adoptate și publicate, pentru care rămâne responsabil.',
     },
     hr: {
@@ -634,7 +634,7 @@
       inGo: 'Otvorite u pregledniku', inCopy: 'Kopirajte adresu', inCopied: 'Adresa je kopirana',
       okT: 'Valesta je instalirana', okL: 'Naći ćete je među aplikacijama, s vlastitom ikonom.', okGo: 'Otvorite Valestu',
       qrT: 'I na telefonu', qrL: 'Usmjerite kameru prema kodu: ova se stranica otvara na telefonu.',
-      files: 'Sve datoteke i kontrolni zbrojevi SHA-256', source: 'Izvorni kod', licence: 'Licenca AGPL-3.0',
+      files: 'Sve datoteke i kontrolni zbrojevi SHA-256', source: 'Izvorni kod', licence: 'Licenca AGPL-3.0', privacy: 'Pravila privatnosti',
       support: 'Valesta je pomoćni alat i ne zamjenjuje procjenitelja nekretnina. Procjenitelj mora provjeriti, uskladiti ili ispraviti usvojene i objavljene podatke te ostaje odgovoran za njih.',
     },
     da: {
@@ -685,7 +685,7 @@
       inGo: 'Åbn i browseren', inCopy: 'Kopiér adressen', inCopied: 'Adressen er kopieret',
       okT: 'Valesta er installeret', okL: 'Du finder den blandt dine apps med sit eget ikon.', okGo: 'Åbn Valesta',
       qrT: 'Også på telefonen', qrL: 'Ret kameraet mod koden: siden åbner på telefonen.',
-      files: 'Alle filer og SHA-256-kontrolsummer', source: 'Kildekode', licence: 'Licens AGPL-3.0',
+      files: 'Alle filer og SHA-256-kontrolsummer', source: 'Kildekode', licence: 'Licens AGPL-3.0', privacy: 'Privatlivspolitik',
       support: 'Valesta er et hjælpeværktøj og erstatter ikke vurderingsmanden. Vurderingsmanden skal kontrollere, berigtige eller rette de anvendte og offentliggjorte data og er fortsat ansvarlig for dem.',
     },
     sv: {
@@ -736,7 +736,7 @@
       inGo: 'Öppna i webbläsaren', inCopy: 'Kopiera adressen', inCopied: 'Adressen är kopierad',
       okT: 'Valesta är installerad', okL: 'Du hittar den bland dina appar, med egen ikon.', okGo: 'Öppna Valesta',
       qrT: 'Även på telefonen', qrL: 'Rikta kameran mot koden: sidan öppnas på telefonen.',
-      files: 'Alla filer och SHA-256-kontrollsummor', source: 'Källkod', licence: 'Licens AGPL-3.0',
+      files: 'Alla filer och SHA-256-kontrollsummor', source: 'Källkod', licence: 'Licens AGPL-3.0', privacy: 'Integritetspolicy',
       support: 'Valesta är ett stödverktyg och ersätter inte fastighetsvärderaren. Värderaren ska kontrollera, rätta eller korrigera de uppgifter som används och publiceras och ansvarar fortfarande för dem.',
     },
     nb: {
@@ -787,7 +787,7 @@
       inGo: 'Åpne i nettleseren', inCopy: 'Kopier adressen', inCopied: 'Adressen er kopiert',
       okT: 'Valesta er installert', okL: 'Du finner den blant appene dine, med eget ikon.', okGo: 'Åpne Valesta',
       qrT: 'Også på telefonen', qrL: 'Rett kameraet mot koden: siden åpnes på telefonen.',
-      files: 'Alle filene og SHA-256-kontrollsummene', source: 'Kildekode', licence: 'Lisens AGPL-3.0',
+      files: 'Alle filene og SHA-256-kontrollsummene', source: 'Kildekode', licence: 'Lisens AGPL-3.0', privacy: 'Personvernerklæring',
       support: 'Valesta er et støtteverktøy og erstatter ikke takstmannen. Takstmannen må kontrollere, rette eller korrigere dataene som er brukt og publisert, og er fortsatt ansvarlig for dem.',
     },
     zh: {
@@ -838,7 +838,7 @@
       inGo: '在浏览器中打开', inCopy: '复制地址', inCopied: '地址已复制',
       okT: 'Valesta 已安装', okL: '您可以在应用列表中找到它的图标。', okGo: '打开 Valesta',
       qrT: '也可以在手机上使用', qrL: '用相机对准二维码：手机上会打开此页面。',
-      files: '全部文件和 SHA-256 校验值', source: '源代码', licence: 'AGPL-3.0 许可证',
+      files: '全部文件和 SHA-256 校验值', source: '源代码', licence: 'AGPL-3.0 许可证', privacy: '隐私政策',
       support: 'Valesta 是辅助工具，不能取代房地产估价师。估价师必须核实、更正或修正所采用和发布的数据，并继续对这些数据负责。',
     },
     ru: {
@@ -889,7 +889,7 @@
       inGo: 'Открыть в браузере', inCopy: 'Скопировать адрес', inCopied: 'Адрес скопирован',
       okT: 'Valesta установлена', okL: 'Она среди ваших приложений, со своим значком.', okGo: 'Открыть Valesta',
       qrT: 'И на телефоне', qrL: 'Наведите камеру на код: эта страница откроется на телефоне.',
-      files: 'Все файлы и контрольные суммы SHA-256', source: 'Исходный код', licence: 'Лицензия AGPL-3.0',
+      files: 'Все файлы и контрольные суммы SHA-256', source: 'Исходный код', licence: 'Лицензия AGPL-3.0', privacy: 'Политика конфиденциальности',
       support: 'Valesta — вспомогательный инструмент, он не заменяет оценщика недвижимости. Оценщик обязан проверить, уточнить или исправить принятые и опубликованные данные и остаётся за них ответственным.',
     },
   };
