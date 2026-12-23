@@ -89,6 +89,36 @@
     'parking', 'storage', 'ac', 'heating', 'pool', 'garden', 'energyCert', 'energyKwh', 'communityFee', 'newBuild', 'negotiation', 'description'];
 
   const isLtext = (path) => LTEXT.some((re) => re.test(path));
+
+  // Names that models often invent, and the name the app has. A value saved under an unknown name is read by nobody, while the model believes
+  // that the work is done: the tools refuse the name and say the right one.
+  const RIGHT_NAME = Object.assign(Object.create(null), Object.fromEntries([
+    ['municipality', 'city town village comune ciudad locality'], ['zone', 'neighbourhood neighborhood district quarter quartiere barrio'],
+    ['address', 'street streetaddress fulladdress'], ['postalCode', 'zip zipcode postcode cap'],
+    ['areaBuilt', 'area areacommercial commercialarea areagross grossarea totalarea areatotal builtarea floorarea livingarea surface size sqm squaremeters squaremetres m2 areasqm aream2 superficie'],
+    ['areaUseful', 'usablearea netarea areanet usefularea areausable'], ['terraceM2', 'balcony balconyarea balconym2 balconysize terrace terracearea terracesize'],
+    ['gardenM2', 'gardenarea gardensize'], ['floor', 'floornumber level storey story piano'], ['elevator', 'lift ascensore'],
+    ['parking', 'garage carpark parkingspace parkingspaces parkingincluded box'], ['storage', 'basement cellar cantina storageroom storagerooms'],
+    ['ac', 'airconditioning aircon airconditioned'], ['heating', 'heatingtype heatingsystem'], ['energyCert', 'energyclass energyrating energylabel energycertificate epc'],
+    ['energyKwh', 'energyconsumption energyindex energykwhm2 epgl kwh'], ['communityFee', 'condofee condominiumfee condominiumfees servicecharge servicecharges monthlyfee expenses'],
+    ['yearBuilt', 'constructionyear yearofconstruction buildyear built builtyear'], ['bedrooms', 'numberofbedrooms bedroomcount bedroomscount'],
+    ['bathrooms', 'numberofbathrooms bathroomcount bathroomscount baths'], ['orientation', 'exposure facing'], ['condition', 'conservation maintenance'],
+    ['cadastralRef', 'cadastralreference'], ['price', 'askingprice listingprice saleprice priceeur totalprice'], ['url', 'link listingurl'],
+    ['sourceName', 'portal agency website'], ['date', 'listingdate publicationdate publisheddate datepublished'], ['cityAvg', 'averageprice averagepricem2 avgprice pricem2 pricepersqm'],
+  ].flatMap(([name, others]) => others.split(' ').map((o) => [o, name]))));
+  const RENOVATED = 'unknown field: use condition ("reformado" = renovated) and say the year in a description';
+  const OTHER_WAY = { __proto__: null, yearrenovated: RENOVATED, renovationyear: RENOVATED, renovated: RENOVATED, numberofrooms: 'unknown field: use the tool set_rooms for the rooms, and bedrooms for their number',
+    livingrooms: 'unknown field: use the tool set_rooms', kitchens: 'unknown field: use the tool set_rooms' };
+  // The fields of the two parts where a model may write any name (see ALLOWED).
+  const knownIn = (part) => (part === 'subject' ? Object.keys(AppCore().BLANK_SUBJECT).concat(['locationDesc', 'environmentDesc', 'buildingDesc', 'annexDesc', 'areaUseful', 'gardenM2', 'newBuild'])
+    : part === 'market' ? Object.keys(AppCore().BLANK_MARKET) : null);
+  // What to say about an unknown name: the right one, or the other place of the datum.
+  const unknown = (name, known) => {
+    const k = String(name).toLowerCase().replace(/_/g, '');
+    const bare = k.replace(/^(has|is|with|total)/, '');
+    const r = known.find((n) => n.toLowerCase() === k || n.toLowerCase() === bare) || RIGHT_NAME[k] || RIGHT_NAME[bare];
+    return r && known.includes(r) ? { error: 'unknown field', use: r } : { error: OTHER_WAY[k] || 'unknown field' };
+  };
   const round = (v, d) => (v == null || !isFinite(v) ? null : Math.round(v * Math.pow(10, d || 0)) / Math.pow(10, d || 0));
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -99,7 +129,8 @@
       id: { type: 'string', description: 'Short id such as T8 (optional: assigned automatically)' },
       address: { type: 'string' }, zone: { type: 'string', description: 'Neighbourhood' }, municipality: { type: 'string' },
       price: { type: 'number', description: 'Asking or sale price, in the currency of the valuation' },
-      areaBuilt: { type: 'number', description: 'Built area m² (preferred)' }, areaUseful: { type: 'number', description: 'Usable area m²' },
+      areaBuilt: { type: 'number', description: 'Area of the listing in m²: built, gross or commercial area (superficie commerciale). Use it also when the listing gives one area without saying which one.' },
+      areaUseful: { type: 'number', description: 'Only when the listing says usable or net area (calpestabile, útil)' },
       floor: { type: 'integer', description: '0 = ground floor' }, elevator: { type: 'boolean' }, bedrooms: { type: 'integer' }, bathrooms: { type: 'integer' },
       yearBuilt: { type: 'integer' }, condition: { type: 'string', enum: [''].concat(Object.keys(M.CONDITIONS)) },
       orientation: { type: 'string', enum: ORIENTATIONS, description: 'Spanish codes: SO = south-west, O = west, NO = north-west' },
@@ -263,6 +294,8 @@
     if (/^comparables\.\d+\.(kOverride|annexOverride)(\.|$)/.test(path)) return 'path not editable';
     // The confirmation of the market inputs belongs to the valuer (decision D2).
     if (path === 'settings.marketConfirmed') return 'path not editable';
+    const part = /^(subject|market)\.([A-Za-z]\w*)/.exec(path);
+    if (part && !knownIn(part[1]).includes(part[2])) return 'unknown field';
     const m = /^(comparables|customSections|factors)\.(\d+)\./.exec(path);
     if (m && !(Array.isArray(state[m[1]]) && +m[2] < state[m[1]].length)) return `${m[1]}[${m[2]}] does not exist`;
     return null;
@@ -354,7 +387,12 @@
           list.slice().sort((a, b) => rank(a) - rank(b)).forEach((u) => {
             const lent = state.market && state.market.loan;
             const r = setField(state, u && u.path, u && u.value, into);
-            if (!r.ok) { rejected.push({ path: u && u.path, error: r.error }); return; }
+            if (!r.ok) {
+              const part = r.error === 'unknown field' && u.path.split('.')[0], h = part && unknown(u.path.split('.')[1], knownIn(part));
+              rejected.push(h ? Object.assign({ path: u.path }, h, h.use ? { use: `${part}.${h.use}` } : null) : { path: u && u.path, error: r.error });
+              if (h && h.error === 'unknown field' && !h.use) (result.known = result.known || {})[part] = knownIn(part);
+              return;
+            }
             applied.push(u.path);
             if (u.path === 'meta.reportLang') into = state.meta.reportLang;
             if (u.path === 'subject.municipality') AppCore().settleMarket(state);
@@ -364,7 +402,7 @@
         }
         case 'add_comparable': {
           const f = compFields(args.comparable || {}, lang);
-          const ignored = [];
+          const ignored = Object.keys(objArg(args.comparable)).filter((k) => !COMP_FIELDS.includes(k) && k !== 'ratings' && k !== 'ratingNotes').map((k) => Object.assign({ field: k }, unknown(k, COMP_FIELDS)));
           ['condition', 'orientation', 'energyCert', 'source'].forEach((k) => {
             if (f[k] == null) return;
             const code = codeOf(`comparables.0.${k}`, f[k]);
@@ -375,10 +413,33 @@
             const said = coerce(`comparables.0.${k}`, f[k], null);
             if (said.ok) f[k] = said.v; else { ignored.push({ field: k, error: said.error }); delete f[k]; }
           });
-          const used = new Set((state.comparables || []).map((c) => c.id));
-          if (!f.id || used.has(f.id)) f.id = AppCore().newComparable(state).id;
           ['price', 'areaBuilt', 'areaUseful', 'terraceM2', 'gardenM2', 'communityFee', 'lat', 'lon', 'floor', 'bedrooms', 'bathrooms', 'yearBuilt', 'energyKwh', 'negotiation']
             .forEach((k) => { if (f[k] != null && typeof f[k] !== 'number') f[k] = AppCore().parseNum(f[k]); });
+          // What the model hears about a comparable: the result, what was not used, what is missing.
+          const answer = (c, more) => {
+            const res = MCA().compute(state), r = res.comps[state.comparables.indexOf(c)];
+            const result = Object.assign({ id: c.id, valid: r.valid, unitHomog: round(r.unitHomog, 0), weight: round(r.weight, 3), grossAdj: round(r.grossAdj, 3), ratings: c.ratings, value_now: res.total }, more);
+            if (ignored.length) result.ignored = ignored;
+            if (!r.valid) {
+              result.missing = [!(c.price > 0) && 'price', !(c.areaBuilt > 0 || c.areaUseful > 0) && 'areaBuilt'].filter(Boolean);
+              result.note = `This comparable does not count yet: add what is missing with update_comparable, id ${c.id}.`;
+            }
+            return { ok: true, changed: true, result };
+          };
+          // The same listing sent again (models repeat a call) is updated: counted twice it would move the value.
+          const url = f.url ? AppCore().safeUrl(f.url) : '';
+          const twin = (state.comparables || []).find((c) => (url && c.url === url) || (f.price > 0 && c.price === f.price
+            && ((f.id && c.id === f.id) || (f.areaBuilt > 0 && c.areaBuilt === f.areaBuilt && (!f.address || !c.address || f.address === c.address)))));
+          if (twin) {
+            const raw = objArg(args.comparable), fields = {}, was = MCA().compute(state).comps[state.comparables.indexOf(twin)].valid;
+            Object.keys(raw).forEach((k) => { if (k !== 'id' && k in f && k !== 'ratings') fields[k] = raw[k]; });
+            await execute('update_comparable', { id: twin.id, fields }, env);
+            if (!was && args.suggest_ratings !== false) AppCore().applySuggestions(state, twin.id);
+            if (f.ratings) await execute('update_comparable', { id: twin.id, fields: { ratings: f.ratings } }, env);
+            return answer(twin, { updated: true, note: 'This listing was already in the list: updated, not added again.' });
+          }
+          const used = new Set((state.comparables || []).map((c) => c.id));
+          if (!f.id || used.has(f.id)) f.id = AppCore().newComparable(state).id;
           if (!f.date) f.date = (state.meta && state.meta.valuationDate) || new Date().toISOString().slice(0, 10);
           if (!f.municipality && state.subject) f.municipality = state.subject.municipality || '';
           const ratings = f.ratings;
@@ -387,11 +448,7 @@
           (state.comparables = state.comparables || []).push(c);
           if (args.suggest_ratings !== false) AppCore().applySuggestions(state, c.id);
           if (ratings && typeof ratings === 'object') Object.keys(ratings).forEach((k) => { if (k in c.ratings) c.ratings[k] = Math.max(-2, Math.min(2, Math.round(Number(ratings[k]) || 0))); });
-          const res = MCA().compute(state);
-          const r = res.comps[state.comparables.length - 1];
-          const result = { id: c.id, valid: r.valid, unitHomog: round(r.unitHomog, 0), weight: round(r.weight, 3), grossAdj: round(r.grossAdj, 3), ratings: c.ratings, value_now: res.total };
-          if (ignored.length) result.ignored = ignored;
-          return { ok: true, changed: true, result };
+          return answer(c);
         }
         case 'update_comparable': {
           const i = (state.comparables || []).findIndex((c) => c.id === args.id);
@@ -402,7 +459,7 @@
           const rejected = [];
           Object.keys(fields).forEach((k) => {
             const sub = (k === 'ratings' || k === 'ratingNotes') && fields[k] && typeof fields[k] === 'object' ? Object.keys(fields[k]).map((f) => [`comparables.${i}.${k}.${f}`, fields[k][f]]) : [[`comparables.${i}.${k}`, fields[k]]];
-            sub.forEach(([p, v]) => { const r = COMP_FIELDS.includes(k) || k === 'ratings' || k === 'ratingNotes' ? setField(state, p, v, lang) : { ok: false, error: 'unknown field' }; if (r.ok) applied.push(p); else rejected.push({ path: p, error: r.error }); });
+            sub.forEach(([p, v]) => { const r = COMP_FIELDS.includes(k) || k === 'ratings' || k === 'ratingNotes' ? setField(state, p, v, lang) : { ok: false, error: 'unknown field' }; if (r.ok) applied.push(p); else rejected.push(Object.assign({ path: p, error: r.error }, r.error === 'unknown field' ? unknown(k, COMP_FIELDS) : null)); });
           });
           const res = MCA().compute(state);
           const id = state.comparables[i].id;
@@ -443,6 +500,7 @@
         case 'compute_valuation': {
           const res = MCA().compute(state);
           const out = resultSummary(state, res);
+          if (!res.total) out.note = 'There is no value yet. Do not state, estimate or export a value: first correct what the warnings say, then compute again.';
           const rob = res.total ? MCA().robustness(Object.assign({}, state, { photos: [] }), { n: 300 }) : null;
           if (rob && rob.mc) out.robustness = { p10: round(rob.mc.p10, -3), p50: round(rob.mc.p50, -3), p90: round(rob.mc.p90, -3), leave_one_out_max_change: round(rob.looMaxAbs, 4) };
           return { ok: true, changed: false, result: out };

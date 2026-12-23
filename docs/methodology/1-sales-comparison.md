@@ -139,7 +139,7 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
 The engine also reads `annexOverride` and the per-factor `kOverride` (§1.6). The editor does not offer either, and
-the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:263` (`(kOverride`). A value
+the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:294` (`(kOverride`). A value
 set in a file is marked with an asterisk in the adjustment table of the report (finding F-20, fixed).
 
 ## 1.5 Unit price and area basis

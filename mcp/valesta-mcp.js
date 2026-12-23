@@ -212,7 +212,7 @@ const SERVER_TOOLS = [
   { name: 'project_open', description: 'Open a Valesta project file (.json) from the Projects folder: a name, or a path inside that folder.', inputSchema: S({ file: { type: 'string' } }, ['file']) },
   { name: 'project_save', description: 'Save the project now; pass "file" to save a copy under another name in the Projects folder (then continue on it).', inputSchema: S({ file: { type: 'string' } }) },
   { name: 'project_list', description: 'List the project files in the Projects folder with address and value.', inputSchema: S() },
-  { name: 'report_export', description: 'Write the A4 report as standalone HTML and/or PDF (Chrome or Edge) into the Reports folder, in any of the seventeen report languages.', inputSchema: S({ format: { type: 'string', enum: ['html', 'pdf', 'both'] }, lang: { type: 'string', enum: I18N.LANGS }, folder: { type: 'string' } }) },
+  { name: 'report_export', description: 'Write the A4 report as standalone HTML and/or PDF (Chrome or Edge) into the Reports folder, in any of the seventeen report languages.', inputSchema: S({ format: { type: 'string', enum: ['html', 'pdf', 'both'] }, lang: { type: 'string', enum: I18N.LANGS }, folder: { type: 'string' }, without_value: { type: 'boolean', description: 'true = a draft without a value, only when the user asks for it' } }) },
   { name: 'profile_list', description: 'List the agency profile library (neutral Valesta default plus three fictitious example agencies): brand, colours, fonts and office.', inputSchema: S() },
   { name: 'profile_apply', description: 'Apply an agency profile from the library to the valuation: brand, logo, colours, fonts, cover and office details (the case data are kept).', inputSchema: S({ id: { type: 'string' } }, ['id']) },
   { name: 'open_web_app', description: 'Open the Valesta web app (live view of this project) in the default browser. Needs the server started with --http.', inputSchema: S() },
@@ -277,6 +277,8 @@ async function callTool(name, args, conn) {
       return text({ folder: PROJECTS, current: project.file, projects: items });
     }
     case 'report_export':
+      // A report without a value is a mistake in the data, not a result: a model must not hand it over.
+      if (!MCA.compute(st).total && args.without_value !== true) return text({ error: 'There is no value yet: the report would have none. Correct what compute_valuation says, then export. For a draft without a value: without_value true, only if the user asks for it.' }, true);
       return text(await exportReport(args));
     case 'profile_list':
       return text({ default: Profiles.DEFAULT_ID, profiles: Profiles.LIST.map((p) => ({ id: p.id, label: p.label, brand: p.profile.brand.name, primary: p.profile.brand.primary, accent: p.profile.brand.accent,

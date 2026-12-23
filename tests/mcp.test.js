@@ -101,6 +101,19 @@ test('MCP stdio: report export writes a standalone HTML report', async () => {
   } finally { s.child.kill(); }
 });
 
+test('MCP stdio: a valuation without a value is not exported as a report; a draft only on request', async () => {
+  const s = startStdio();
+  try {
+    await s.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {} });
+    await s.rpc('tools/call', { name: 'project_new', arguments: { template: 'blank', country: 'IT' } });
+    const no = await s.rpc('tools/call', { name: 'report_export', arguments: { format: 'html', lang: 'it' } });
+    assert.equal(no.result.isError, true);
+    assert.match(toolJson(no).error, /no value/);
+    const draft = toolJson(await s.rpc('tools/call', { name: 'report_export', arguments: { format: 'html', lang: 'it', without_value: true } }));
+    assert.ok(fs.existsSync(draft.html));
+  } finally { s.child.kill(); }
+});
+
 // An installed server (the layout of dist/mcp: the server next to lib/) keeps its projects in a folder next to mcp/.
 function install() {
   const root = fs.mkdtempSync(path.join(tmp, 'inst-'));
