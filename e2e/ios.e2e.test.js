@@ -56,12 +56,20 @@ test('ios: the page is in a safe place and has what it needs', { skip }, async (
 
 test('ios: at the very first start, and on every screen, all is inside the edges', { skip }, async (t) => {
   const p = await app(t, { first: true });
-  const { edges } = await p.look();
+  await soon(async () => !(await p.look()).covered, 'the launch picture goes');
+  t.diagnostic(`the page is seen after ${Date.now() - p.at} ms`);
+  const { edges, room } = await p.look();
   await p.page.waitForSelector('#dlg.priv-first');
   await pause(350);
   await p.page.screenshot('00-first');
   const found = (await show(p, wrong, edges)).map((x) => `00-first: ${x}`);
-  assert.deepEqual(found.concat(await walk(p.page, edges, (id) => p.page.screenshot(id))), []);
+  // The page has the whole screen; only where a person writes the keyboard takes its part.
+  const see = async (id) => {
+    await p.page.screenshot(id);
+    const now = await p.look();
+    if (now.room[1] !== room[1] && !await show(p, () => document.activeElement.matches('input, textarea'))) found.push(`${id}: the page is ${now.room[1]} high and not ${room[1]} (${now.keyboard})`);
+  };
+  assert.deepEqual((await walk(p.page, edges, see)).concat(found), []);
 });
 
 test('ios: a field under the finger does not enlarge the page, and the keyboard moves nothing but its field', { skip }, async (t) => {
@@ -79,6 +87,11 @@ test('ios: a field under the finger does not enlarge the page, and the keyboard 
   t.diagnostic(JSON.stringify([height, open]));
   assert.ok(open.height < height - 150, 'the keyboard is open');
   assert.deepEqual(open, { scale: 1, moved: 0, header: 0, field: true, height: open.height, seen: open.height });
+  // From a field to another one the page does not move.
+  await show(p, () => { window.__heights = []; addEventListener('resize', () => window.__heights.push(innerHeight)); });
+  await p.page.click('[data-bind="subject.address"]');
+  await pause(900);
+  assert.deepEqual(await show(p, () => window.__heights.filter((x) => x > 700)), [], 'the keyboard stays');
   await show(p, () => document.activeElement.blur());
   await soon(async () => (await look()).height === height, 'the page has its room back');
 });

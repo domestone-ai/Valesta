@@ -139,6 +139,8 @@ const choose = ([sel, files]) => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
 };
+// The screen shows the page of now, and not the one of a moment ago.
+const drawn = async () => { for (let i = 0; i < 4; i += 1) await new Promise(requestAnimationFrame); };
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf', '.json': 'application/json' };
 
 // The page in the app, or in Safari, with the calls of Playwright that the tests use.
@@ -179,7 +181,10 @@ function pageOf(d, errors, id = ID) {
   };
   page.errors = async () => { errors.push(...await page.evaluate(() => (window.__trialErrors || []).splice(0))); };
   page.close = async () => { await page.errors(); await quiet(simctl('terminate', DEVICE, id)); d.lost('the app is closed'); };
-  page.screenshot = (name) => simctl('io', DEVICE, 'screenshot', results(`${name}.png`));
+  page.screenshot = async (name) => {
+    await Promise.race([quiet(page.evaluate(drawn)), pause(2000)]); // a page behind another app does not draw
+    return simctl('io', DEVICE, 'screenshot', results(`${name}.png`));
+  };
   return page;
 }
 
@@ -216,13 +221,16 @@ async function app(t, o) {
     await page.reload();
   }
   await page.evaluate(fakeCamera);
-  const p = { context, page, started, step: d.step, look: () => d.step('look'), name: await page.evaluate(() => window.Capacitor.Plugins.ValestaLink.device().then((x) => x.name)) };
+  const p = { context, page, at, started, step: d.step, look: () => d.step('look'), name: await page.evaluate(() => window.Capacitor.Plugins.ValestaLink.device().then((x) => x.name)) };
   p.state = (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`);
   p.link = async (url) => {
     const [, port, key] = /^http:\/\/127\.0\.0\.1:(\d+)\/#(.+)$/.exec(url);
     context.way.to = Number(port);
     await d.step('open', { url: `valesta://link/${key}?h=127.0.0.1:${context.way.port}` });
   };
+  // The page knows how much room the clock and the home bar take, at every start.
+  const sides = () => ['t', 'r', 'b', 'l'].map((x) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${x}`)));
+  assert.deepEqual(await page.evaluate(sides), (await p.look()).edges, 'the room of the system');
   p.cut = async () => { context.way.cut(); await page.evaluate(() => { window.dispatchEvent(new Event('offline')); }); };
   p.back = async () => { context.way.back(); await page.evaluate(() => { window.dispatchEvent(new Event('online')); }); };
   return p;

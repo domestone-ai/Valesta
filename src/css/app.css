@@ -989,6 +989,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .checks, .sec-list { grid-template-columns: 1fr 1fr; }
   .v-head h1 { font-size: 22px; }
   .card { padding: 16px; margin-bottom: 16px; }
+  .ct-wrap { margin-inline: -16px; }
   .step-strip { display: flex; margin: 0 0 14px; }
   .step-strip button { padding: 7px 12px; }
   .ctx { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 86vh; height: 86dvh; border-radius: 16px 16px 0 0; transform: translateY(105%); }
@@ -1008,6 +1009,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .tb-phone { display: none; }
   .overlay { padding-top: max(6vh, calc(8px + var(--safe-t))); }
 }
+@media (hover: none) { input, textarea, [contenteditable] { scroll-margin-block: 28px; } } /* a field that comes in sight has its name with it */
 /* While one writes the keyboard has half of the screen: the bar below leaves its room to the page. */
 @media (max-width: 760px) and (max-height: 640px) and (hover: none) {
   .app:has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"])):focus) { grid-template-rows: calc(var(--top) + var(--safe-t)) minmax(0, 1fr); }
@@ -1348,7 +1350,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
   .nowrap { white-space: normal; }
 }
 /* ---------- technical sheet and attached documents ---------- */
-.tech-p { margin: 10px 0 4px; padding: 12px 14px; border-radius: 10px; background: var(--ui-surface-2); border: 1px solid var(--ui-border-2); }
+.tech-p { min-width: 0; margin: 10px 0 4px; padding: 12px 14px; border-radius: 10px; background: var(--ui-surface-2); border: 1px solid var(--ui-border-2); }
 .tech-p .hint { margin: 6px 0 0; }
 .tech-t td { vertical-align: middle; }
 .tech-t .fld.bare { margin: 0; }
@@ -1366,9 +1368,10 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 .ap-val { margin: 10px 0 0; font-size: 14px; }
 .ap-val b { font-size: 16px; color: var(--ui-accent-deep); }
 @media print {
+  :root { --safe-t: 0px; --safe-r: 0px; --safe-b: 0px; --safe-l: 0px; } /* a sheet has no clock */
   .top, .vside, .main, .ctx-tabs, .pv-toolbar, .toast, .bottomnav, .menu, .overlay, .pop, .dlg { display: none !important; }
   .app { display: block !important; height: auto !important; }
-  .ctx { position: static !important; visibility: visible !important; transform: none !important; width: auto !important; height: auto !important; border: 0 !important; box-shadow: none !important; display: block !important; }
+  .ctx { position: static !important; visibility: visible !important; transform: none !important; transition: none !important; width: auto !important; height: auto !important; border: 0 !important; box-shadow: none !important; display: block !important; }
   .pane-preview, .pv-scroll { display: block !important; visibility: visible !important; position: static !important; overflow: visible !important; padding: 0 !important; background: #fff !important; height: auto !important; }
   .pane-ai, .pane-issues { display: none !important; }
   .report, .report.zoomed, .report.spread { width: auto !important; margin: 0 !important; display: block !important; }

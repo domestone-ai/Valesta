@@ -539,12 +539,10 @@
     if (live && ['on', 'lost'].includes(live.status.phase)) live.guest.start();
     if (mate && ['on', 'lost'].includes(mate.phase)) meet(mate, true);
   }
-  // The keyboard has taken its part of the screen: the field where one writes is still in sight.
-  let tall = window.innerHeight;
+  // The keyboard takes its part of the screen, at once or little by little: the field where one writes stays in sight.
   function shorter() {
     const el = document.activeElement;
-    if (window.innerHeight < tall - 100 && el && el.matches('input, textarea, [contenteditable]')) el.scrollIntoView({ block: 'center' });
-    tall = window.innerHeight;
+    if (el && el.matches('input, textarea, [contenteditable]')) el.scrollIntoView({ block: 'nearest' });
   }
   let last = null; // the valuation that was open the last time
   window.ValestaMobile = {

@@ -1598,7 +1598,7 @@
       card(t('matrixT'), `<div id="mx-wrap" class="tscroll">${matrixHtml()}</div>`) +
       card(t('compT')(c.id), `<div class="comp-pills">${pills}</div><p class="hint">${esc(c.address || '')} · ${esc(c.zone || '')} — ${t('rateHint')}</p>
       ${frows}<div class="row-actions">${btn('comp-suggest', esc(t('suggestFor')(c.id)), { i })}</div>`, '', '<span class="sub" data-live="omog-res"></span>') +
-      card(t('deltasT'), `<table class="edt"><thead><tr><th>${esc(t('factor'))}</th><th class="num">${esc(t('deltaLevel'))}</th><th class="num">${esc(t('max'))}</th><th>${esc(t('deltaOrigin'))}</th><th>${esc(t('deltaSource'))}</th></tr></thead><tbody>${deltas}</tbody></table>`, uniform ? t('deltasOff') : t('deltasOn'));
+      card(t('deltasT'), `<div class="tscroll"><table class="edt"><thead><tr><th>${esc(t('factor'))}</th><th class="num">${esc(t('deltaLevel'))}</th><th class="num">${esc(t('max'))}</th><th>${esc(t('deltaOrigin'))}</th><th>${esc(t('deltaSource'))}</th></tr></thead><tbody>${deltas}</tbody></table></div>`, uniform ? t('deltasOff') : t('deltasOn'));
   }
 
   function tabMercato(part) {

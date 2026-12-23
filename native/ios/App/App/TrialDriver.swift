@@ -93,11 +93,15 @@ final class TrialDriver {
             return String(format: "#%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
         }
         let edge = screen.view.safeAreaInsets
+        let room = screen.view.bounds.size
         return [
             "bars": screen.preferredStatusBarStyle == .lightContent ? "light" : "dark",
             "around": hex(web.scrollView.backgroundColor),
             "window": screen.presentedViewController.map { String(describing: type(of: $0)) } ?? "",
             "edges": [edge.top, edge.right, edge.bottom, edge.left].map { Double($0) },
+            "room": [Double(room.width), Double(room.height)],
+            "keyboard": Double(screen.parent?.view.keyboardLayoutGuide.layoutFrame.height ?? 0),
+            "covered": (screen as? ValestaViewController)?.cover != nil,
             "home": NSHomeDirectory()
         ]
     }

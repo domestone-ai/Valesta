@@ -15,6 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 import UIKit
+import WebKit
 import Capacitor
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -51,13 +52,20 @@ class RoomViewController: UIViewController {
         view.addSubview(page.view)
         page.view.translatesAutoresizingMaskIntoConstraints = false
         view.keyboardLayoutGuide.usesBottomSafeArea = false
+        let whole = page.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        let above = page.view.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         NSLayoutConstraint.activate([
             page.view.topAnchor.constraint(equalTo: view.topAnchor),
             page.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             page.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            page.view.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+            whole
         ])
         page.didMove(toParent: self)
+        // The keyboard counts while a person writes. After that iOS can still keep the room of the bar that was above it, with nothing there.
+        page.writes = { on in
+            (on ? whole : above).isActive = false
+            (on ? above : whole).isActive = true
+        }
         // The parts of the page scroll, never the page: WebKit would move it by the room that the keyboard has already taken.
         still = page.webView?.scrollView.observe(\.contentOffset) { scroll, _ in
             MainActor.assumeIsolated { if scroll.contentOffset != .zero { scroll.contentOffset = .zero } }
@@ -70,8 +78,25 @@ class RoomViewController: UIViewController {
 
 /// The page of Valesta (src/, built by build.py) and what it needs from iOS.
 class ValestaViewController: CAPBridgeViewController {
+    /// A person begins to write in a field of the page, or it is over.
+    var writes: ((Bool) -> Void)?
     /// The launch picture, over the page until the page has drawn itself: nobody sees an empty screen.
-    private var cover: UIView?
+    private(set) var cover: UIView?
+    /// In the page, before anything else: says when a field has the focus, and at every start, to have its room (tellRoom).
+    private static let says = """
+    (() => {
+      const field = 'textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=button])';
+      let said = null;
+      const say = () => {
+        const now = !!document.activeElement && document.activeElement.matches(field);
+        if (now !== said) webkit.messageHandlers.room.postMessage(said = now);
+      };
+      addEventListener('focusin', say);
+      addEventListener('focusout', () => setTimeout(say, 100)); // from a field to the next one nothing moves
+      addEventListener('resize', say);
+      say();
+    })();
+    """
 
     override open func viewDidLoad() {
         super.viewDidLoad()
@@ -83,17 +108,26 @@ class ValestaViewController: CAPBridgeViewController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.fade() } // also when the page does not ask
     }
 
-    /// The page is there (ValestaSystem.opened, the first thing that it asks). It learns how much room the clock takes a moment after its
-    /// first drawing: the picture waits for that, a second at most.
+    /// The page is there (ValestaSystem.opened, the first thing that it asks): the picture goes when the page is drawn in its room.
     func uncover() {
-        let wait = """
-        const edge = document.createElement('i');
-        edge.style.cssText = 'position: fixed; visibility: hidden; height: env(safe-area-inset-top, 0px)';
-        document.body.append(edge);
-        for (let i = 0; i < 60 && Math.abs(edge.offsetHeight - top) > 1; i += 1) await new Promise(requestAnimationFrame);
-        edge.remove();
+        tellRoom { [weak self] in self?.fade() }
+    }
+
+    /// The room of the clock, of the island and of the home bar, for the style of the page (--safe-area-inset-top, as in the Android app).
+    /// WebKit gives it too, env(safe-area-inset-top), but a moment after the first drawing: the page would be seen to move.
+    private func tellRoom(_ drawn: (() -> Void)? = nil) {
+        let room = view.safeAreaInsets
+        let sides = ["top": room.top, "right": room.right, "bottom": room.bottom, "left": room.left].mapValues { Double($0) }
+        let code = """
+        for (const side in sides) document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${sides[side]}px`);
+        await new Promise((end) => requestAnimationFrame(() => requestAnimationFrame(end)));
         """
-        webView?.callAsyncJavaScript(wait, arguments: ["top": Double(view.safeAreaInsets.top)], in: nil, in: .page) { [weak self] _ in self?.fade() }
+        webView?.callAsyncJavaScript(code, arguments: ["sides": sides], in: nil, in: .page) { _ in drawn?() }
+    }
+
+    override open func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        tellRoom()
     }
 
     private func fade() {
@@ -106,8 +140,25 @@ class ValestaViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ValestaLinkPlugin())
         bridge?.registerPluginInstance(ValestaSystemPlugin())
         bridge?.registerPluginInstance(ValestaPrintPlugin())
+        if let content = webView?.configuration.userContentController {
+            let ear = Ear { [weak self] said in
+                self?.writes?(said as? Bool ?? false)
+                self?.tellRoom()
+            }
+            content.add(ear, name: "room")
+            content.addUserScript(WKUserScript(source: Self.says, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         #if DEBUG
         TrialDriver.start(self)
         #endif
     }
+}
+
+/// Hears what the page says. The page keeps it for ever, and with it only what it was given.
+private final class Ear: NSObject, WKScriptMessageHandler {
+    private let heard: (Any) -> Void
+
+    init(_ heard: @escaping (Any) -> Void) { self.heard = heard }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) { heard(message.body) }
 }

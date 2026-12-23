@@ -46,6 +46,10 @@ const wrong = ([top, right, bottom, left]) => {
     if (r.bottom - by.up > innerHeight - bottom + 1) out.push(`${name}: on the home bar (${Math.round(r.bottom - by.up)} > ${innerHeight - bottom})`);
     if (r.left + by.right < left - 1 || r.right - by.left > innerWidth - right + 1) out.push(`${name}: out of the side (${Math.round(r.left + by.right)} to ${Math.round(r.right - by.left)})`);
   }
+  for (const el of on.querySelectorAll('.card > *, .card .tscroll')) {
+    const [r, card] = [el, el.parentElement.closest('.card')].map((x) => x.getBoundingClientRect());
+    if (r.width && (r.left < card.left - 1 || r.right > card.right + 1)) out.push(`${el.localName}.${el.className}: ${Math.round(r.left)} to ${Math.round(r.right)}, its card ${Math.round(card.left)} to ${Math.round(card.right)}`);
+  }
   return out;
 };
 
@@ -68,16 +72,22 @@ const clear = async () => {
   }
 };
 
+// The movements have ended; one without an end, as a ring that turns, does not count.
+const still = () => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity);
+
 // see(name): what the test does on every screen, for example a picture.
 async function walk(page, edges, see) {
   const found = [];
   for (const [i, [name, go, with_]] of SCREENS.entries()) {
     await page.evaluate(clear);
     await page.evaluate(go, with_);
-    await new Promise((r) => setTimeout(r, 350)); // the movements of the page end
+    await new Promise((r) => setTimeout(r, 350));
+    await page.waitForFunction(still);
     const id = `${String(i + 1).padStart(2, '0')}-${name}`;
     if (see) await see(id);
-    (await page.evaluate(wrong, edges)).forEach((x) => found.push(`${id}: ${x}`));
+    let out = await page.evaluate(wrong, edges);
+    if (out.length) { await new Promise((r) => setTimeout(r, 600)); out = await page.evaluate(wrong, edges); } // Safari moves its bars when it wants
+    out.forEach((x) => found.push(`${id}: ${x}`));
   }
   await page.evaluate(clear);
   return found;

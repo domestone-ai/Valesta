@@ -102,14 +102,17 @@ test('iphone: with the keyboard open the header stays, the field is in sight and
     const bar = document.querySelector('#bottomnav');
     return { header: top.top === 0 && top.height > 40, field: field.top >= main.top && field.bottom <= main.bottom, bar: bar.checkVisibility() ? Math.round(main.bottom - bar.getBoundingClientRect().top) : null, room: Math.round(innerHeight - main.bottom) };
   });
-  await p.page.evaluate(() => { const f = document.querySelector('[data-bind="subject.notes"]'); f.scrollIntoView({ block: 'end' }); f.focus({ preventScroll: true }); });
-  assert.deepEqual((await look()).bar, 0, 'without the keyboard the bar is there');
-  await p.page.setViewportSize({ width: 440, height: 580 }); // what the keyboard leaves
-  await soon(async () => (await look()).field, 'the field is above the keyboard');
-  assert.deepEqual(await look(), { header: true, field: true, bar: null, room: 0 });
-  await p.page.evaluate(() => document.activeElement.blur());
-  await p.page.setViewportSize({ width: 440, height: 956 });
-  assert.equal((await look()).bar, 0, 'the bar is back');
+  // What the keyboard leaves: at once, and little by little, as when iOS moves it.
+  for (const heights of [[580], [900, 840, 780, 720, 660, 600, 580]]) {
+    await p.page.evaluate(() => { const f = document.querySelector('[data-bind="subject.notes"]'); f.scrollIntoView({ block: 'end' }); f.focus({ preventScroll: true }); });
+    assert.equal((await look()).bar, 0, 'without the keyboard the bar is there');
+    for (const height of heights) await p.page.setViewportSize({ width: 440, height });
+    await soon(async () => (await look()).field, `the field is above the keyboard, ${heights.length} steps`);
+    assert.deepEqual(await look(), { header: true, field: true, bar: null, room: 0 });
+    await p.page.evaluate(() => document.activeElement.blur());
+    await p.page.setViewportSize({ width: 440, height: 956 });
+    assert.equal((await look()).bar, 0, 'the bar is back');
+  }
 });
 
 test('iphone: the feedback window waits for the finger before it opens a list', { skip }, async (t) => {
@@ -205,6 +208,19 @@ test('iphone: what was written a moment before is saved when the app goes behind
 });
 
 // ---------- the room of the clock and of the home bar ----------
+test('iphone: iOS tells the page the room of the clock, and the printed report does not have it', { skip }, async (t) => {
+  const p = await app(t, { platform: 'ios', screen: { width: 874, height: 402 } });
+  await p.page.evaluate(() => { for (const [side, x] of [['top', 8], ['right', 62], ['bottom', 21], ['left', 62]]) document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${x}px`); });
+  const place = () => p.page.evaluate(() => { const [a, b] = ['.top', '#report .page'].map((s) => document.querySelector(s).getBoundingClientRect()); const s = getComputedStyle(document.querySelector('.top')); return { header: [s.paddingTop, s.paddingLeft], page: [b.left, b.top], top: a.height }; });
+  assert.deepEqual((await place()).header, ['8px', '76px']);
+  for (const full of [false, true]) {
+    await p.page.evaluate((on) => document.body.classList.toggle('pv-full', on), full);
+    await p.page.emulateMedia({ media: 'print' });
+    assert.deepEqual((await place()).page, [0, 0], `the first page is in the corner, ${full ? 'the report is open' : 'the panel is closed'}`);
+    await p.page.emulateMedia({ media: null });
+  }
+});
+
 for (const [name, width, height, edges] of [
   ['iphone 17 pro max', 440, 956, [62, 0, 34, 0]], ['iphone se', 375, 667, [20, 0, 0, 0]], ['iphone 17 on its side', 874, 402, [0, 62, 20, 62]], ['ipad pro', 1032, 1376, [32, 0, 25, 0]], ['ipad on its side', 1376, 1032, [32, 0, 25, 0]],
 ]) {
