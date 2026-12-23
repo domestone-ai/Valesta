@@ -388,7 +388,7 @@
     $('#pal-ico').innerHTML = ic('search');
     $('#pal-input').placeholder = t('palPh');
     $('#pal-input').setAttribute('aria-label', t('palPh'));
-    $('#pal-dlg').setAttribute('aria-label', t('cmdPh'));
+    $('#pal-dlg').setAttribute('aria-label', t('cmdPh')); $('#pal-x').setAttribute('aria-label', t('bClose'));
     $('#pal-foot').innerHTML = `<span><kbd>↑</kbd> <kbd>↓</kbd> ${esc(t('palNav'))}</span><span><kbd>↵</kbd> ${esc(t('palRun'))}</span><span><kbd>Esc</kbd> ${esc(t('palEsc'))}</span>`;
     $('#bottomnav').setAttribute('aria-label', $('#side').getAttribute('aria-label'));
     $('#bottomnav').innerHTML = `<button type="button" data-action="visit">${ic('camera')}<span>${esc(t('svNav'))}</span></button>` +
@@ -480,9 +480,9 @@
     pop.innerHTML = html;
     pop.setAttribute('role', 'listbox');
     const r = anchor.getBoundingClientRect();
-    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 308)) + 'px';
+    pop.style.left = `max(8px + var(--safe-l), min(${r.left}px, 100vw - 308px - var(--safe-r)))`;
     pop.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 240)) + 'px';
-    pop.style.maxHeight = Math.max(200, window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16) + 'px';
+    pop.style.maxHeight = `max(200px, ${window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16}px - var(--safe-b))`;
     pop.hidden = false;
     const f = $('.pop-i.on', pop) || $('.pop-i', pop);
     if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); }
@@ -2555,7 +2555,7 @@
       case 'view-preview': return setView('preview');
       case 'go-home': e.preventDefault(); return goHome();
       case 'goto-step': return goStep(b.dataset.key);
-      case 'palette': return openPalette();
+      case 'palette': return $('#palette').hidden ? openPalette() : closePalette();
       case 'ctx-toggle': return toggleCtx();
       case 'ctx-issues': return setCtx('issues', true);
       case 'preview-full': return setFullPreview(!document.body.classList.contains('pv-full'));
@@ -3446,6 +3446,8 @@
       t, ic, N, langTag, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
       fields: { card, fNum, fSel, fDate, triRow, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
     });
+    // A phone can close the page any time after it goes behind another one, without a word.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveRest(); });
     LINK.mount({
       t, ic, toast, closeDialog, version: VERSION, example: EXAMPLE_ID, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
       pathName, valueText, put: putChange, inStep: inCase, openArchived: archiveOpen,

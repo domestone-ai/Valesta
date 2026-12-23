@@ -44,6 +44,8 @@ mkdir -p "$(dirname "$settings")"
 [ -f "$settings" ] || plutil -create binary1 "$settings"
 plutil -replace AppleLanguages -json '["it-IT"]' "$settings"
 plutil -replace AppleLocale -string it_IT "$settings"
+# An address valesta:// from simctl: iOS would ask "Open in Valesta?", and nobody is there to answer.
+/usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->valesta string com.domestone.valesta" "$(dirname "$settings")/com.apple.launchservices.schemeapproval.plist" > /dev/null
 xcrun simctl boot "$VALESTA_IOS"
 
 if [ -z "${VALESTA_IOS_APP:-}" ]; then

@@ -396,6 +396,9 @@ ol.hyp li::marker { color: var(--brand); font-weight: 700; }
   .page:last-child { break-after: auto; page-break-after: auto; }
   .page.overflow .pg-body { outline: none; }
 }
+/* WebKit (Safari, the app for iPhone and iPad) prints on whole points, and a sheet is 1122 high: a page of 1122.5 leaves an empty
+   sheet after it. */
+@supports (font: -apple-system-body) { @media print { .page { height: 1122px; } } }
 
 /* ===== Valesta design options: text size (--ts), auto-fit (--fit), density (--sp/--lh), corners (--rf) ===== */
 .page--cover, .pg-head, .pg-foot { --ts: 1; }

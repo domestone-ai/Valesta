@@ -72,8 +72,13 @@ enum ReportPDF {
         guard UIGraphicsBeginPDFContextToFile(file.path, sheet, [kCGPDFContextTitle as String: name, kCGPDFContextCreator as String: "Valesta"]) else { throw Empty() }
         for page in 0..<count {
             UIGraphicsBeginPDFPage()
-            // WebKit lays the report out on 794 points of the screen, the sheet is 793.7: without this a white line stays at the edge.
-            UIGraphicsGetCurrentContext()?.scaleBy(x: 794 / (210 / 25.4 * 96), y: 794 / (210 / 25.4 * 96))
+            // WebKit prints on whole points of the screen, 794 × 1122, and that is a hair less than the sheet: a little larger, from the
+            // middle, so that no white line stays at an edge.
+            if let drawing = UIGraphicsGetCurrentContext() {
+                drawing.translateBy(x: sheet.midX, y: sheet.midY)
+                drawing.scaleBy(x: 1.0012, y: 1.0012)
+                drawing.translateBy(x: -sheet.midX, y: -sheet.midY)
+            }
             printer.drawPage(at: page, in: printer.printableRect)
         }
         UIGraphicsEndPDFContext()
@@ -82,7 +87,6 @@ enum ReportPDF {
 
     private final class Printer: UIPrintPageRenderer {
         override var paperRect: CGRect { ReportPDF.sheet }
-        // A point more than the sheet: a page of 297 mm that does not fit for a hair would leave an empty one after it.
-        override var printableRect: CGRect { CGRect(x: 0, y: 0, width: ReportPDF.sheet.width, height: ReportPDF.sheet.height + 1) }
+        override var printableRect: CGRect { ReportPDF.sheet }
     }
 }

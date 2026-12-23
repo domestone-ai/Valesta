@@ -19,7 +19,8 @@
 // The real app is in e2e/ios.e2e.test.js.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { computer, phone, app, make, phase, soon, until } = require('./link-kit.js');
+const { wrong, walk } = require('./edges.js');
+const { computer, phone, app, make, filed, note, phase, soon, until } = require('./link-kit.js');
 
 const skip = process.env.VALESTA_IOS ? 'in the simulator the native side is the real one' : false;
 const iphone = (t) => app(t, { platform: 'ios' });
@@ -106,3 +107,93 @@ test('iphone: the page of the computer in Safari opens the same valuation in the
   const [, host, key] = /^http:\/\/([^/]+)\/#(.+)$/.exec(url);
   assert.deepEqual(links, [`valesta://link/${key}?h=${host}`, 'https://domestone-ai.github.io/Valesta/install/']);
 });
+
+// ---------- the copy of the archive in the files of the app ----------
+const saved = (p, end) => { const k = [...p.side.files.keys()].find((x) => x.endsWith(end)); return k ? p.side.files.get(k) : ''; };
+const behind = (p, hidden) => p.page.evaluate((x) => { Object.defineProperty(document, 'hidden', { value: x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+// The storage of the page is empty, as when iOS has thrown it away; then the app starts.
+const lose = async (t, p) => {
+  await p.page.evaluate(() => new Promise((resolve, reject) => {
+    localStorage.clear();
+    const q = indexedDB.open('valesta');
+    q.onerror = reject;
+    q.onsuccess = () => { const x = q.result.transaction(['projects', 'profiles'], 'readwrite'); x.objectStore('projects').clear(); x.objectStore('profiles').clear(); x.oncomplete = resolve; };
+  }));
+  await p.page.close();
+  return app(t, { context: p.context });
+};
+
+test('iphone: an archive that iOS has thrown away comes back from its copy, without what the person had deleted', { skip }, async (t) => {
+  const p = await iphone(t);
+  await make(p, 'vcopia0001', 'Via Copia 1');
+  await make(p, 'vcopia0002', 'Via Copia 2');
+  await note(p.page, 'Tetto da rifare');
+  await soon(async () => { const r = await filed(p, 'vcopia0002'); return r && /Tetto da rifare/.test(JSON.stringify(r.state.subject.notes)); }, 'in the archive');
+  await p.page.evaluate(() => window.ValestaStore.profiles.put({ id: 'pstudio01', label: 'Studio', updated: '2026-12-01T10:00:00.000Z', profile: { name: 'Studio' } }));
+  await behind(p, true);
+  await soon(() => /Tetto da rifare/.test(saved(p, 'vcopia0002.json')) && saved(p, 'vcopia0001.json') && saved(p, 'pstudio01.json'), 'the copies are in the files');
+  await behind(p, false);
+  await p.page.evaluate(() => window.ValestaStore.del('vcopia0001'));
+  assert.equal(saved(p, 'vcopia0001.json'), '', 'no copy of what is deleted');
+
+  const q = await lose(t, p);
+  assert.match(JSON.stringify((await filed(q, 'vcopia0002')).state.subject.notes), /Tetto da rifare/);
+  assert.equal(await filed(q, 'vcopia0001'), null);
+  assert.deepEqual(await q.page.evaluate(() => window.ValestaStore.profiles.list().then((all) => all.map((x) => x.label))), ['Studio']);
+});
+
+test('iphone: a copy that cannot be read does not stop the start', { skip }, async (t) => {
+  const p = await iphone(t);
+  await make(p, 'vcopia0003', 'Via Copia 3');
+  await behind(p, true);
+  await soon(() => saved(p, 'vcopia0003.json'), 'the copy');
+  const [name] = [...p.side.files.keys()].filter((k) => k.endsWith('vcopia0003.json'));
+  p.side.files.set(name.replace('vcopia0003', 'vcopia0004'), '{"id":"vcopia0004","sta');
+  const q = await lose(t, p);
+  assert.equal((await filed(q, 'vcopia0003')).state.subject.address, 'Via Copia 3');
+  assert.equal(await filed(q, 'vcopia0004'), null);
+});
+
+test('iphone: on Android nothing of the archive goes in the files', { skip }, async (t) => {
+  const p = await app(t);
+  await make(p, 'vcopia0005', 'Via Copia 5');
+  await soon(async () => !!(await filed(p, 'vcopia0005')), 'in the archive');
+  await behind(p, true);
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(p.side.files.size, 0);
+});
+
+test('iphone: what was written a moment before is saved when the app goes behind another one', { skip }, async (t) => {
+  const p = await iphone(t);
+  await make(p, 'vcopia0006', 'Via Copia 6');
+  await soon(async () => !!(await filed(p, 'vcopia0006')), 'in the archive');
+  const rec = await p.page.evaluate(async () => {
+    const s = window.__valesta;
+    s.goStep('features');
+    const el = document.querySelector('[data-bind="subject.notes"]');
+    el.value = 'Ultima parola';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 300)); // the usual save comes after 800 ms
+    return JSON.stringify((await window.ValestaStore.get('vcopia0006')).state.subject.notes);
+  });
+  assert.match(rec, /Ultima parola/);
+});
+
+// ---------- the room of the clock and of the home bar ----------
+for (const [name, width, height, edges] of [
+  ['iphone 17 pro max', 440, 956, [62, 0, 34, 0]], ['iphone se', 375, 667, [20, 0, 0, 0]], ['iphone 17 on its side', 874, 402, [0, 62, 20, 62]], ['ipad pro', 1032, 1376, [32, 0, 25, 0]], ['ipad on its side', 1376, 1032, [32, 0, 25, 0]],
+]) {
+  test(`edges: ${name}, no screen and no window goes under the clock or the home bar`, { skip }, async (t) => {
+    const p = await app(t, { platform: 'ios', screen: { width, height }, first: true });
+    const chrome = await p.context.newCDPSession(p.page);
+    const [top, right, bottom, left] = edges;
+    await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
+    const see = process.env.VALESTA_SHOTS && ((id) => p.page.screenshot({ path: `${process.env.VALESTA_SHOTS}/${width}-${id}.png` }));
+    await p.page.waitForSelector('#dlg.priv-first');
+    if (see) await see('00-first');
+    const found = (await p.page.evaluate(wrong, edges)).map((x) => `00-first: ${x}`);
+    assert.deepEqual(found.concat(await walk(p.page, edges, see)), []);
+  });
+}

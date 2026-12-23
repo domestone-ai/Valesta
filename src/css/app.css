@@ -107,8 +107,8 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 /* ---------- shell ---------- */
 .app { display: grid; grid-template-columns: var(--side-col) minmax(0, 1fr) var(--ctx); grid-template-rows: calc(var(--top) + var(--safe-t)) minmax(0, 1fr); height: 100vh; height: 100dvh; }
 .top { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 10px; padding: var(--safe-t) calc(14px + var(--safe-r)) 0 calc(14px + var(--safe-l)); background: var(--ui-panel); border-bottom: 1px solid var(--ui-border); min-width: 0; z-index: 25; }
-.vside { grid-row: 2; grid-column: 1; overflow-y: auto; background: var(--ui-panel); border-right: 1px solid var(--ui-border); padding: 14px 10px 12px; display: flex; flex-direction: column; gap: 2px; }
-.main { grid-row: 2; grid-column: 2; overflow-y: auto; padding: 28px var(--ws-pad) 80px; min-width: 0; -webkit-overflow-scrolling: touch; }
+.vside { grid-row: 2; grid-column: 1; overflow-y: auto; background: var(--ui-panel); border-right: 1px solid var(--ui-border); padding: 14px 10px calc(12px + var(--safe-b)) calc(10px + var(--safe-l)); display: flex; flex-direction: column; gap: 2px; }
+.main { grid-row: 2; grid-column: 2; overflow-y: auto; padding: 28px calc(var(--ws-pad) + var(--safe-r)) calc(80px + var(--safe-b)) calc(var(--ws-pad) + var(--safe-l)); min-width: 0; -webkit-overflow-scrolling: touch; }
 .main-in { max-width: var(--form-w); margin: 0 auto; }
 /* The width follows the task: forms stay at reading width, comparison and analysis get more room (data-view from editor.js). */
 .main-in[data-view="comps"], .main-in[data-view="adjust"], .main-in[data-view="methods"], .main-in[data-view="result"], .main-in[data-view="checks"],
@@ -195,7 +195,7 @@ kbd { font: 600 12px/1 var(--ui-font); border: 1px solid var(--ui-line-soft); bo
 .card .seg { display: flex; flex-wrap: wrap; gap: 6px; background: none; padding: 0; }
 
 /* ---------- menu ---------- */
-.menu { position: fixed; top: calc(var(--top) + var(--safe-t) - 4px); right: calc(12px + var(--safe-r)); width: 310px; max-height: calc(100dvh - var(--top) - 24px); overflow-y: auto; background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 14px; box-shadow: var(--ui-shadow-2); padding: 8px; z-index: 40; display: none; }
+.menu { position: fixed; top: calc(var(--top) + var(--safe-t) - 4px); right: calc(12px + var(--safe-r)); width: 310px; max-height: calc(100dvh - var(--top) - var(--safe-t) - var(--safe-b) - 24px); overflow-y: auto; background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 14px; box-shadow: var(--ui-shadow-2); padding: 8px; z-index: 40; display: none; }
 .menu.open { display: block; }
 .menu-sec { padding: 6px 4px 8px; border-bottom: 1px solid var(--ui-border-2); }
 .menu-sec:last-of-type { border-bottom: 0; }
@@ -622,7 +622,7 @@ table.edt .x { width: 40px; text-align: center; }
 .pane { flex: 1; min-height: 0; overflow: auto; }
 .pane-preview { display: flex; flex-direction: column; overflow: hidden; background: var(--ui-preview); }
 .pane-ai { display: flex; overflow: hidden; }
-.pane-issues { padding: 16px; }
+.pane-issues { padding: 16px 16px calc(16px + var(--safe-b)); }
 .pv-toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--ui-panel); border-bottom: 1px solid var(--ui-border); flex: 0 0 auto; flex-wrap: nowrap; }
 .pv-toolbar .sp { flex: 0 0 4px; }
 /* The tools stay on one line: the page count, then the fit status, get shorter (truncated). A warning about text that
@@ -632,7 +632,7 @@ table.edt .x { width: 40px; text-align: center; }
 .pv-toolbar .info b { color: var(--ui-text); font-weight: 600; }
 .pv-toolbar .ovf { font-size: 12px; color: var(--ui-danger); font-weight: 600; }
 .pv-toolbar .fitinfo { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ui-green); font-weight: 600; }
-.pv-scroll { flex: 1; overflow: auto; padding: 18px 0 40px; -webkit-overflow-scrolling: touch; }
+.pv-scroll { flex: 1; overflow: auto; padding: 18px 0 calc(40px + var(--safe-b)); -webkit-overflow-scrolling: touch; }
 .pv-scroll .report { margin: 0 auto; width: max-content; }
 .report { font-size: 13px; line-height: normal; }
 .report.zoomed { zoom: var(--zoom, 1); }
@@ -643,7 +643,7 @@ table.edt .x { width: 40px; text-align: center; }
 .page.overflow { box-shadow: 0 0 0 3px var(--ui-danger) !important; }
 .page.hl { box-shadow: 0 0 0 3px var(--ui-focus), var(--ui-page-shadow) !important; }
 /* full-screen preview */
-body.pv-full .ctx { position: fixed; inset: calc(var(--top) + var(--safe-t)) 0 0 0; width: auto; z-index: 35; transform: none; border-left: 0; }
+body.pv-full .ctx { position: fixed; inset: calc(var(--top) + var(--safe-t)) 0 0 0; padding-left: var(--safe-l); width: auto; z-index: 35; transform: none; border-left: 0; }
 body.pv-full .ctx-tabs { display: none; }
 /* checks */
 .iss { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; padding: 12px; border-radius: 10px; margin-bottom: 8px; font-size: 13px; }
@@ -697,16 +697,17 @@ body.pv-full .ctx-tabs { display: none; }
 .ai-compose .btn { min-height: 40px; }
 .ai-compose .btn-primary { background: var(--ui-ai); border-color: var(--ui-ai); }
 .btn.rec { background: var(--ui-danger); border-color: var(--ui-danger); color: var(--ui-on-danger); }
-.ai-settings { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.ai-settings { padding: 14px 14px calc(14px + var(--safe-b)); overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
 .ai-settings .ai-note { font-size: 12px; color: var(--ui-muted); line-height: 1.45; background: var(--ui-surface-2); border-radius: 9px; padding: 8px 10px; margin: 0; }
 .ai-empty { text-align: center; padding: 26px 18px; color: var(--ui-muted); display: flex; flex-direction: column; gap: 10px; align-items: center; }
 
 /* ---------- command bar, popovers, dialog, toast ---------- */
-.overlay { position: fixed; inset: 0; background: var(--ui-overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 60; }
+.overlay { position: fixed; inset: 0; background: var(--ui-overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: max(12vh, calc(8px + var(--safe-t))); z-index: 60; }
 .pal { width: min(640px, 92vw); background: var(--ui-panel); border-radius: 14px; box-shadow: var(--ui-shadow-2); overflow: hidden; }
 .pal-in { position: relative; border-bottom: 1px solid var(--ui-border); }
 .pal-in svg.i { position: absolute; left: 16px; top: 18px; color: var(--ui-muted); }
 .pal-in input { width: 100%; height: 56px; border: 0; padding: 0 16px 0 46px; font-size: 16px; outline: none; background: transparent; }
+.pal-x { display: none; }
 .pal-list { max-height: 52vh; overflow: auto; padding: 6px; }
 .pg { font-size: 12px; font-weight: 600; color: var(--ui-muted); text-transform: uppercase; letter-spacing: .05em; padding: 10px 12px 4px; }
 .pi { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
@@ -907,7 +908,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 /* Steps as a drawer: when the form and the document need the width (Form + document on smaller screens, Document review),
    and on tablets in portrait. layout.js sets data-nav; the strip of the phase's steps stays at the top of the step. */
 .app[data-nav="drawer"] { --side-col: 0px; }
-.app[data-nav="drawer"] .vside { position: fixed; top: calc(var(--top) + var(--safe-t)); left: 0; bottom: 0; width: min(272px, 86vw); z-index: 32;
+.app[data-nav="drawer"] .vside { position: fixed; top: calc(var(--top) + var(--safe-t)); left: 0; bottom: 0; width: min(calc(272px + var(--safe-l)), 86vw); z-index: 32;
   border-right: 1px solid var(--ui-border); box-shadow: var(--ui-shadow-2); transform: translateX(-105%); visibility: hidden;
   transition: transform var(--ui-dur-2) var(--ui-ease-in), visibility 0s linear var(--ui-dur-2); }
 .app[data-nav="drawer"] .vside.open { transform: none; visibility: visible; transition: transform var(--ui-dur-4) var(--ui-ease-out); }
@@ -926,7 +927,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 .app[data-nav="drawer"] .step-strip .strip-nav { display: inline-flex; position: sticky; left: 0; z-index: 1; box-shadow: 6px 0 0 var(--ui-bg); }
 .strip-nav svg.i { width: 16px; height: 16px; }
 /* The sidebar foot (completeness and checks) stays in view while the steps scroll. */
-.side-foot { position: sticky; bottom: -12px; background: var(--ui-panel); padding-bottom: 12px; }
+.side-foot { position: sticky; bottom: calc(-12px - var(--safe-b)); background: var(--ui-panel); padding-bottom: calc(12px + var(--safe-b)); }
 /* The command bar keeps its full label; the shortcut stays in its tooltip and in the palette. */
 @media (max-width: 1440px) { .cmd kbd { display: none; } }
 /* Form grids follow the width of the workspace (it changes with the layout mode and the divider), not of the window. */
@@ -956,7 +957,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 /* ---------- laptop: the context panel becomes a drawer ---------- */
 @media (max-width: 1240px) {
   .app { grid-template-columns: var(--side-col) minmax(0, 1fr); }
-  .ctx { position: fixed; top: calc(var(--top) + var(--safe-t)); right: 0; bottom: 0; width: min(460px, 94vw); z-index: 30; transform: translateX(105%); transition: transform var(--ui-dur-2) var(--ui-ease-in); box-shadow: var(--ui-shadow-2); }
+  .ctx { position: fixed; top: calc(var(--top) + var(--safe-t)); right: 0; bottom: 0; width: min(calc(460px + var(--safe-r)), 94vw); padding-right: var(--safe-r); z-index: 30; transform: translateX(105%); transition: transform var(--ui-dur-2) var(--ui-ease-in); box-shadow: var(--ui-shadow-2); }
   .ctx.open, body.pv-full .ctx { transform: none; transition: transform var(--ui-dur-4) var(--ui-ease-out); }
   .top .ctx-toggle, .ctx-tabs .ctx-close { display: inline-flex; }
 }
@@ -976,7 +977,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   :root { --top: 54px; }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(var(--top) + var(--safe-t)) minmax(0, 1fr) calc(62px + var(--safe-b)); }
   .vside { display: none; }
-  .main { grid-column: 1; padding: 16px 14px 28px; }
+  .main { grid-column: 1; padding: 16px calc(14px + var(--safe-r)) 28px calc(14px + var(--safe-l)); }
   .top { gap: 6px; padding-left: calc(10px + var(--safe-l)); padding-right: calc(8px + var(--safe-r)); }
   .tb-name, .tb-doc, .tb-export .lbl, .tq, .tkpi-l { display: none; }
   .tkpi-wrap { margin-left: auto; padding: 0; border: 0; }
@@ -1004,7 +1005,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .pack-g { grid-template-columns: 1fr; }
   .plist li { grid-template-columns: 1fr; } .plist .pv { text-align: left; }
   .tb-phone { display: none; }
-  .overlay { padding-top: 6vh; }
+  .overlay { padding-top: max(6vh, calc(8px + var(--safe-t))); }
 }
 @media (max-width: 420px) {
   .checks, .sec-list, .sum-row { grid-template-columns: 1fr; }
@@ -1017,9 +1018,11 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .btn-icon { min-width: 42px; }
   .fld input, .fld select, .fld textarea, table.edt td input, table.edt td select, .frow select, .frow input.rnote, .photo .pb input[type=text], .txt-block textarea, .ai-compose textarea, .home-search, .describe input, .pal-in input { font-size: 16px; }
   .chk { padding: 7px 0; }
+  .pal-in { display: flex; align-items: center; } .pal-in input { flex: 1; min-width: 0; } .pal-x { display: inline-flex; margin-right: 7px; border: 0; }
   .chk input { width: 20px; height: 20px; }
   .step { padding: 10px 10px 10px 14px; }
 }
+@media (hover: none) and (pointer: coarse) { .pal-foot { display: none; } } /* it speaks of keys */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; } .ctx, .toast, .mv-back, .app[data-nav="drawer"] .vside { transition: opacity var(--ui-dur-2) linear !important; } .tgl i, .m-ind, .report.zoomed .page, .guide > summary::before { transition: none !important; } }
 @media (prefers-reduced-motion: reduce) { @supports selector(::details-content) { details::details-content { transition: none !important; } } }
 
@@ -1272,6 +1275,13 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 .ty-pair small { font-size: 12px; color: var(--ui-muted); }
 .font-preview { font-size: calc(15px * var(--fs, 1)); padding: 20px 22px; gap: 8px; }
 .font-preview p { line-height: var(--flh, 1.5); }
+/* the windows on the whole screen of a phone: the title below the clock, the last buttons above the home bar */
+@media (max-width: 760px) {
+  .dlg-head { padding-top: calc(14px + var(--safe-t)); }
+  .dlg-foot { padding-bottom: calc(12px + var(--safe-b)); }
+  .dlg-body:last-child { padding-bottom: calc(16px + var(--safe-b)); }
+  .dlg-small { --safe-t: 0px; --safe-b: 0px; }
+}
 /* a small window (a name): centred and not full screen, also on a phone */
 .dlg.dlg-small { width: min(460px, calc(100vw - 24px)); max-width: calc(100vw - 24px); height: fit-content; max-height: min(80vh, 760px); border-radius: 16px; margin: auto; }
 .dlg-small .dlg-body .fld input { width: 100%; }

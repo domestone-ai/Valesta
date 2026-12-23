@@ -20,35 +20,25 @@
 // the app behind another one. The link with the computer has the tests of the Android app (app-link.e2e.test.js).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { pathToFileURL } = require('node:url');
 const { app, simctl, results, pause, DEVICE, ID } = require('./ios-kit.js');
-const { computer, make, note, phase, soon, until } = require('./link-kit.js');
+const { wrong, walk } = require('./edges.js');
+const { computer, make, filed, note, phase, soon, until } = require('./link-kit.js');
 
 const skip = process.env.VALESTA_IOS ? false : 'only in a simulator, on a Mac (native/ios/try.sh)';
 const show = (p, fn, a) => p.page.evaluate(fn, a);
 const act = (p, action) => show(p, (x) => document.querySelector(`[data-action="${x}"]`).click(), action); // also from a menu that is closed
 const over = (p, name) => soon(async () => (await p.look()).window === name, `iOS shows ${name}`);
-// What is wrong on the screen: a page wider than the screen, controls that stay under the clock, over the home bar or out of the sides.
-const wrong = ([top, right, bottom, left]) => {
-  const out = [];
-  const all = document.scrollingElement;
-  if (all.scrollWidth > innerWidth + 1) out.push(`the page is ${all.scrollWidth} wide on a screen of ${innerWidth}`);
-  const still = (el) => { for (let e = el; e; e = e.parentElement) if (['fixed', 'sticky'].includes(getComputedStyle(e).position) || e.localName === 'dialog') return true; return false; };
-  const dialog = document.querySelector('dialog[open]');
-  for (const el of (dialog || document).querySelectorAll('button, a[href], input, select, textarea, h2')) {
-    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || !still(el)) continue;
-    const r = el.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
-    if (!r.width || !r.height || y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue; // scrolled away
-    const name = `${el.localName} ${el.dataset.action || el.id || el.innerText.slice(0, 30)}`;
-    if (r.top < top - 1) out.push(`${name}: under the clock (${Math.round(r.top)} < ${top})`);
-    if (r.bottom > innerHeight - bottom + 1) out.push(`${name}: on the home bar (${Math.round(r.bottom)} > ${innerHeight - bottom})`);
-    if (r.left < left - 1 || r.right > innerWidth - right + 1) out.push(`${name}: out of the side`);
-  }
-  return out;
+// Where the first page of a PDF is drawn: its first rectangle, in points from the corner below.
+const area = (pdf) => {
+  const all = pdf.toString('latin1');
+  const stream = /\/Contents (\d+) 0 R/.exec(all);
+  const from = all.indexOf('stream', all.search(new RegExp(`(^|\\s)${stream[1]} 0 obj`))) + 7;
+  return /([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+) re/.exec(zlib.inflateSync(pdf.subarray(from), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1')).slice(1).map(Number);
 };
 
 test('ios: the page is in a safe place and has what it needs', { skip }, async (t) => {
@@ -67,30 +57,16 @@ test('ios: the page is in a safe place and has what it needs', { skip }, async (
 test('ios: at the very first start, and on every screen, all is inside the edges', { skip }, async (t) => {
   const p = await app(t, { first: true });
   const { edges } = await p.look();
-  const found = [];
-  const see = async (name) => { await pause(350); await p.page.screenshot(name); (await show(p, wrong, edges)).forEach((x) => found.push(`${name}: ${x}`)); };
-  await see('00-first');
-  await show(p, () => localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })));
-  await p.page.reload();
-  await see('01-start');
-  for (const [name, go] of [['02-home', () => window.__valesta.goHome()], ['03-new', () => window.__valesta.goStart()], ['04-visit', () => window.__valesta.goVisit()], ['05-find', () => window.__valesta.openPalette()]]) {
-    await show(p, go);
-    await see(name);
-    await show(p, () => { const d = document.querySelector('dialog[open]'); if (d) d.close(); });
-  }
-  const steps = ['identity', 'features', 'areas', 'photos', 'comps', 'marketdata', 'sources', 'adjust', 'methods', 'result', 'checks', 'content', 'style', 'deliver'];
-  for (const [i, s] of steps.entries()) {
-    await show(p, (x) => window.__valesta.goStep(x), s);
-    await see(`${10 + i}-${s}`);
-  }
-  await show(p, () => window.__valesta.phone.open());
-  await see('30-link');
-  assert.deepEqual(found, []);
+  await p.page.waitForSelector('#dlg.priv-first');
+  await pause(350);
+  await p.page.screenshot('00-first');
+  const found = (await show(p, wrong, edges)).map((x) => `00-first: ${x}`);
+  assert.deepEqual(found.concat(await walk(p.page, edges, (id) => p.page.screenshot(id))), []);
 });
 
 test('ios: a field under the finger does not enlarge the page', { skip }, async (t) => {
   const p = await app(t);
-  await show(p, () => window.__valesta.goStep('identity'));
+  await show(p, () => window.__valesta.goStep('features'));
   await p.page.click('[data-bind="subject.address"]');
   await pause(900);
   const at = await show(p, () => ({ scale: visualViewport.scale, seen: visualViewport.height, all: innerHeight, field: document.activeElement.getBoundingClientRect().bottom - visualViewport.offsetTop }));
@@ -180,6 +156,8 @@ test('ios: the report becomes a PDF of A4 pages, and iOS asks what to do with it
   t.diagnostic(`${names[0]}: ${pdf.length} bytes`);
   assert.equal((all.match(/\/Type\s*\/Page\b/g) || []).length, pages, 'a page for every page of the report');
   for (const [, w, h] of all.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)) assert.deepEqual([Math.round(+w), Math.round(+h)], [595, 842]);
+  const [x, y, w, h] = area(pdf);
+  assert.ok(x <= 0 && y <= 0 && x + w >= 595.276 && y + h >= 841.89, `the drawing covers the sheet: ${[x, y, w, h]}`);
   await p.step('close');
   await over(p, '');
   await soon(() => show(p, () => !document.body.classList.contains('printing')), 'the page is again as before');
@@ -192,4 +170,25 @@ test('ios: the position of the device goes on the map', { skip }, async (t) => {
   await p.page.click('[data-mv="locate"]');
   await until(p, (s) => Math.abs(s.subject.lat - 45.4642) < 0.001 && Math.abs(s.subject.lon - 9.19) < 0.001, null, 'the position');
   await p.page.screenshot('47-position');
+});
+
+test('ios: an archive that iOS has thrown away comes back from its copy, that no backup of the device has', { skip }, async (t) => {
+  const p = await app(t);
+  await make(p, 'vcopia0001', 'Via Copia 1');
+  await make(p, 'vcopia0002', 'Via Copia 2');
+  await soon(async () => !!(await filed(p, 'vcopia0002')), 'in the archive');
+  const { home } = await p.look();
+  const folder = path.join(home, 'Library', 'NoCloud');
+  const copy = (id) => path.join(folder, 'archive', 'valuations', `${id}.json`);
+  await simctl('launch', DEVICE, 'com.apple.Preferences');
+  await soon(() => fs.existsSync(copy('vcopia0001')) && fs.existsSync(copy('vcopia0002')), 'the copies, when Valesta goes behind');
+  const marks = execFileSync('xattr', ['-l', folder], { encoding: 'utf8' });
+  t.diagnostic(marks.replace(/\s+/g, ' ').slice(0, 200));
+  assert.match(marks, /backup/i, 'iOS does not put the folder in a backup');
+  await simctl('launch', DEVICE, ID);
+  await p.page.close();
+  fs.rmSync(path.join(home, 'Library', 'WebKit'), { recursive: true });
+  const q = await app(t, { context: p.context });
+  assert.equal((await filed(q, 'vcopia0002')).state.subject.address, 'Via Copia 2');
+  assert.equal((await filed(q, 'vcopia0001')).state.subject.address, 'Via Copia 1');
 });

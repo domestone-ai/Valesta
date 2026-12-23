@@ -41,7 +41,7 @@ PARTS = {
     "I18N_JS": "src/js/i18n.js", "NUMWORDS_JS": "src/js/numwords.js", "ENGINE_JS": "src/js/engine.js", "DATA_JS": "src/js/data.js", "ASSETS_JS": "src/js/assets.js",
     "CHARTS_JS": "src/js/charts.js", "REPORT_I18N_JS": "src/js/report_i18n.js", "LANG_PACKS_JS": "src/js/lang", "REFERENCES_JS": "src/js/references.js", "METHOD_JS": "src/js/method.js", "REPORT_JS": "src/js/report.js", "PROFILES_ASSETS_JS": "src/js/profiles_assets.js", "PROFILES_JS": "src/js/profiles.js", "APPCORE_JS": "src/js/appcore.js",
     "REVIEW_JS": "src/js/review.js", "UI_I18N_JS": "src/js/ui_i18n.js", "UI_PACKS_JS": "src/js/lang-ui", "AITOOLS_JS": "src/js/aitools.js", "PROVIDERS_JS": "src/js/providers.js",
-    "TAXONOMY_JS": "src/js/taxonomy.js", "CHECKS_JS": "src/js/checks.js", "AIREVIEW_JS": "src/js/aireview.js", "WORKFLOW_JS": "src/js/workflow.js", "MAPS_JS": "src/js/maps.js", "GEO_JS": "src/js/geo.js", "GEOCODE_JS": "src/js/geocode.js", "MAPVIEW_JS": "src/js/mapview.js", "ZIP_JS": "src/js/zip.js", "STORE_JS": "src/js/store.js", "ASSISTANT_JS": "src/js/assistant.js", "EDITOR_JS": "src/js/editor.js",
+    "TAXONOMY_JS": "src/js/taxonomy.js", "CHECKS_JS": "src/js/checks.js", "AIREVIEW_JS": "src/js/aireview.js", "WORKFLOW_JS": "src/js/workflow.js", "MAPS_JS": "src/js/maps.js", "GEO_JS": "src/js/geo.js", "GEOCODE_JS": "src/js/geocode.js", "MAPVIEW_JS": "src/js/mapview.js", "ZIP_JS": "src/js/zip.js", "STORE_JS": "src/js/store.js", "KEEP_JS": "src/js/keep.js", "ASSISTANT_JS": "src/js/assistant.js", "EDITOR_JS": "src/js/editor.js",
     "SUPPORT_JS": "src/js/support.js",
 }
 PARTS["THEME_JS"] = "src/js/theme.js"  # light, dark or automatic theme of the interface (menu "View")

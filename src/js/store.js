@@ -117,6 +117,7 @@
     available: () => open().then(() => true, () => false),
     put: (rec) => tx('projects', 'readwrite', (st) => st.put(rec)),
     get: (id) => tx('projects', 'readonly', (st) => st.get(id)),
+    ids: () => tx('projects', 'readonly', (st) => st.getAllKeys()),
     del: (id) => tx('projects', 'readwrite', (st) => st.delete(id)),
     // Reads and writes one record with nothing in between: fn(record or undefined) gives the new one, or null to leave it as it is.
     change: (id, fn) => tx('projects', 'readwrite', (st) => { const g = st.get(id); g.onsuccess = () => { const rec = fn(g.result); if (rec) st.put(rec); }; return g; }),

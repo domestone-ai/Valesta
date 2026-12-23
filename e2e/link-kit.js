@@ -139,12 +139,22 @@ function fakeCamera() {
 // comes back. p.calls(name): what the page asked to the native side. With VALESTA_IOS it is the real app, in a simulator (ios-kit.js).
 async function app(t, o) {
   if (process.env.VALESTA_IOS) return require('./ios-kit.js').app(t, o);
-  const context = (o && o.context) || await browser.newContext(PHONE);
-  const side = context.side = context.side || { net: true, open: null, calls: new Set(), first: true };
+  const context = (o && o.context) || await browser.newContext(Object.assign({}, PHONE, o && o.screen && { viewport: o.screen }));
+  const side = context.side = context.side || { net: true, open: null, calls: new Set(), files: new Map(), first: true };
   if (side.first) {
     side.first = false;
     t.after(() => context.close());
     await context.route('https://localhost/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: page0 }));
+    // The files of the app: "FOLDER/path" → text.
+    await context.exposeFunction('__fs', (op, x) => {
+      const at = `${x.directory}/${x.path}`;
+      if (op === 'write') { side.files.set(at, x.data); return { uri: `file:///${x.directory.toLowerCase()}/${x.path}` }; }
+      const under = [...side.files.keys()].filter((k) => k.startsWith(`${at}/`));
+      if (op === 'list' ? !under.length : !side.files.has(at)) throw new Error('File does not exist');
+      if (op === 'list') return { files: under.map((k) => ({ name: k.slice(at.length + 1) })) };
+      if (op === 'delete') { side.files.delete(at); return {}; }
+      return { data: side.files.get(at) };
+    });
     await context.exposeFunction('__opened', () => { const x = side.open; side.open = null; return x || {}; });
     await context.exposeFunction('__post', (address, body, timeout) => new Promise((resolve, reject) => {
       if (side.closed) { reject(new Error('closed')); return; }
@@ -160,8 +170,8 @@ async function app(t, o) {
       r.on('error', reject);
       r.end(Buffer.from(body, 'base64'));
     }));
-    await context.addInitScript((platform) => {
-      if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' }));
+    await context.addInitScript(([platform, first]) => {
+      if (!first && !localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' }));
       const heard = {};
       const calls = window.__calls = [];
       const does = (name, fn) => async (x) => { calls.push([name, x]); return fn ? fn(x) : {}; };
@@ -173,12 +183,12 @@ async function app(t, o) {
             theme: does('theme'), opened: () => window.__opened(), saveAs: does('saveAs', () => ({ saved: true })), settings: does('settings'), position: does('position', () => ({ lat: 45.4642, lon: 9.19, accuracy: 6 })),
             addListener: (name, fn) => { heard[name] = fn; },
           },
-          Filesystem: { writeFile: does('writeFile', (x) => ({ uri: `file:///cache/${x.path}` })) },
+          Filesystem: { writeFile: (x) => window.__fs('write', x), readFile: (x) => window.__fs('read', x), deleteFile: (x) => window.__fs('delete', x), readdir: (x) => window.__fs('list', x) },
           Share: { share: does('share') },
           ValestaLink: { post: (x) => window.__post(x.address, x.body, x.timeout).catch((e) => { throw /closed/.test(e.message) ? Object.assign(e, { code: 'noPermission' }) : e; }), device: async () => ({ name: 'Telefono di prova' }) },
         },
       };
-    }, (o && o.platform) || 'android');
+    }, [(o && o.platform) || 'android', !!(o && o.first)]);
     await context.addInitScript(fakeCamera);
   }
   const page = await context.newPage();
