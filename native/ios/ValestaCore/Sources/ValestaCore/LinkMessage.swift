@@ -87,7 +87,8 @@ public struct LinkReader {
             try header(String(decoding: line, as: UTF8.self))
             line.removeAll()
         }
-        body?.append(rest.prefix(length - (body?.count ?? 0)))
+        let missing = length - (body?.count ?? 0)
+        body?.append(rest.prefix(missing))
         guard let whole = body, whole.count == length else { return nil }
         return LinkAnswer(status: status, body: whole)
     }
