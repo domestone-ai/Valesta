@@ -16,10 +16,14 @@
  */
 'use strict';
 // The encryption of the link between the computer and the phone (src/js/sealed.js): AES-256-GCM, from the browser where it
-// gives it, else written here. Both are checked against the vectors of the GCM specification and against Node.
+// gives it, else from src/js/gcm.js. Both are checked against the vectors of the GCM specification and against Node.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const Gcm = require('../src/js/gcm.js');
 const Sealed = require('../src/js/sealed.js');
 
 const hex = (s) => new Uint8Array(Buffer.from(s, 'hex'));
@@ -36,7 +40,7 @@ test('sealed: the vectors of the GCM specification (AES-256)', () => {
     [k, 'cafebabefacedbaddecaf888', p, 'feedfacedeadbeeffeedfacedeadbeefabaddad2',
       '522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662', '76fc6ece0f4e1768cddf8853bb2d551b'],
   ];
-  for (const [key, iv, plain, aad, cipher, tag] of list) assert.equal(toHex(Sealed.gcm.encrypt(hex(key), hex(iv), hex(plain), hex(aad))), cipher + tag);
+  for (const [key, iv, plain, aad, cipher, tag] of list) assert.equal(toHex(Gcm.encrypt(hex(key), hex(iv), hex(plain), hex(aad))), cipher + tag);
 });
 
 test('sealed: the same result as Node for every length, and it opens what Node seals', () => {
@@ -44,8 +48,8 @@ test('sealed: the same result as Node for every length, and it opens what Node s
     const key = crypto.randomBytes(32); const iv = crypto.randomBytes(12); const plain = crypto.randomBytes(n); const aad = crypto.randomBytes((n * 5) % 41);
     const c = crypto.createCipheriv('aes-256-gcm', key, iv); c.setAAD(aad);
     const want = Buffer.concat([c.update(plain), c.final(), c.getAuthTag()]);
-    assert.equal(toHex(Sealed.gcm.encrypt(new Uint8Array(key), new Uint8Array(iv), new Uint8Array(plain), new Uint8Array(aad))), want.toString('hex'), `length ${n}`);
-    assert.equal(toHex(Sealed.gcm.decrypt(new Uint8Array(key), new Uint8Array(iv), new Uint8Array(want), new Uint8Array(aad))), plain.toString('hex'));
+    assert.equal(toHex(Gcm.encrypt(new Uint8Array(key), new Uint8Array(iv), new Uint8Array(plain), new Uint8Array(aad))), want.toString('hex'), `length ${n}`);
+    assert.equal(toHex(Gcm.decrypt(new Uint8Array(key), new Uint8Array(iv), new Uint8Array(want), new Uint8Array(aad))), plain.toString('hex'));
   }
 });
 
@@ -92,4 +96,15 @@ test('sealed: a photo is sealed in a short time also without the browser', async
   await box.open(await box.seal(photo, 'p'), 'p');
   const ms = performance.now() - t0;
   assert.ok(ms < 1500, `2 MB sealed and opened in ${Math.round(ms)} ms`);
+});
+
+// The iPhone app has only the encryption of iOS: gcm.js is not in its page (native/prepare-www.js).
+test('sealed: without gcm.js the browser does all the work, and a page without its encryption says so', async () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'src/js/sealed.js'), 'utf8');
+  const page = (crypt) => { const self = { crypto: crypt, TextEncoder, Uint8Array, btoa, atob, Error }; self.self = self; vm.runInNewContext(code, self); return self.Sealed; };
+  const key = Sealed.newKey();
+  const box = page(crypto.webcrypto).box(key);
+  assert.equal(box.kind, 'browser');
+  assert.deepEqual([...await Sealed.box(key).open(await box.seal(text('ciao'), 'x'), 'x')], [...text('ciao')]);
+  assert.throws(() => page({ getRandomValues: (b) => crypto.webcrypto.getRandomValues(b) }).box(key), /no encryption/i);
 });

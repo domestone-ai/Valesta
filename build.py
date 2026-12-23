@@ -52,7 +52,7 @@ PARTS["ROOMS_JS"] = "src/js/rooms.js"  # the names of rooms and places in every 
 PARTS["PHOTOS_JS"] = "src/js/photos.js"  # the photos on the screen: import, small pictures, the window of a photo
 PARTS["VISIT_JS"] = "src/js/visit.js"  # the screen of the site visit: room by room, photos and measures together
 # The phone and the computer on one valuation: QR code, sealed boxes, union of the changes, messages, session, page.
-PARTS.update({"QR_JS": "src/js/qr.js", "QRREAD_JS": "src/js/qrread.js", "SEALED_JS": "src/js/sealed.js", "SYNC_JS": "src/js/sync.js", "WIRE_JS": "src/js/wire.js", "LINK_JS": "src/js/link.js",
+PARTS.update({"QR_JS": "src/js/qr.js", "QRREAD_JS": "src/js/qrread.js", "GCM_JS": "src/js/gcm.js", "SEALED_JS": "src/js/sealed.js", "SYNC_JS": "src/js/sync.js", "WIRE_JS": "src/js/wire.js", "LINK_JS": "src/js/link.js",
               "PHONE_JS": "src/js/phone.js", "MOBILE_JS": "src/js/mobile.js"})
 MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js", "rooms.js"]
 # Brand files (not under AGPL-3.0, see brand/README.md): app icons, favicon and the name in the header.

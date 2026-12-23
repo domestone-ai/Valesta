@@ -4,9 +4,9 @@
   "private": true,
   "description": "Valesta native shells (Android, iOS) built with Capacitor around the Valesta web app",
   "scripts": {
-    "sync": "node prepare-www.js && npx cap sync",
+    "sync": "npm run android && npm run ios",
     "android": "node prepare-www.js && npx cap sync android",
-    "ios": "node prepare-www.js && npx cap sync ios"
+    "ios": "node prepare-www.js ios && npx cap sync ios"
   },
   "dependencies": {
     "@capacitor/android": "8.6.2",

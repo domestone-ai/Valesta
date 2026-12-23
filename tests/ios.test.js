@@ -112,3 +112,17 @@ test('ios: the privacy manifest: nothing collected, no tracking', () => {
   // The files of the app: the plug-in that writes them reads their dates.
   assert.deepEqual(p.NSPrivacyAccessedAPITypes, [{ NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] }]);
 });
+
+test('ios: the only encryption in the app is the one of iOS', () => {
+  // What the App Store asks about encryption depends on this: an app with a cipher of its own needs a declaration for France.
+  const { pageFor } = require('../native/prepare-www.js');
+  const page = ['qr', 'gcm', 'sealed'].map((f) => `<script>${read(ROOT, 'src', 'js', `${f}.js`)}</script>\n`).join('');
+  assert.match(page, /SBOX/);
+  assert.equal(pageFor(page, 'android'), page);
+  const mine = pageFor(page, 'ios');
+  assert.doesNotMatch(mine, /SBOX/);
+  assert.equal(mine.match(/<script>/g).length, 2);
+  assert.throws(() => pageFor(mine, 'ios'), /gcm\.js/, 'when gcm.js is not found the app is not made');
+  assert.match(read(ROOT, 'native', 'package.json'), /"ios": "node prepare-www\.js ios && npx cap sync ios"/);
+  assert.equal(info.ITSAppUsesNonExemptEncryption, false);
+});
