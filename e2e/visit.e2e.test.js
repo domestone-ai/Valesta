@@ -1,0 +1,251 @@
+/*
+ * Copyright (C) 2026 Domestone S.r.l.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+'use strict';
+// The site visit on a phone: room by room, photos and measures together, in the Android app and on the page of the computer.
+// Run: node --test e2e/   (after a build: python -I build.py)
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { computer, phone, app, make, ready, phase, soon, until, png } = require('./link-kit.js');
+
+const EMPTY = (x) => { x.subject.rooms = []; x.subject.bedrooms = null; x.subject.bathrooms = null; x.subject.notes = ''; x.subject.elevator = false; x.subject.condition = ''; };
+// A button that opens the camera or the gallery, and the files that come back.
+async function pick(page, selector, files) {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(selector)]);
+  const how = await chooser.element().evaluate((el) => ({ capture: el.getAttribute('capture'), multiple: el.multiple }));
+  await chooser.setFiles(files);
+  return how;
+}
+const visit = async (p) => { await p.page.evaluate(() => window.__valesta.goVisit()); await p.page.waitForSelector('.vs-rooms'); };
+const type = (p, selector, v) => p.page.fill(selector, v);
+const rooms = (p) => p.state((s) => s.subject.rooms.map((r) => [Rooms.name(r.name, 'it'), r.m2, r.l, r.w].map((v) => (v === undefined ? null : v))));
+
+test('visit: a room keeps its photos and its measures together, and the steps have the same data', async (t) => {
+  const p = await app(t);
+  await make(p, 'vvisita0001', 'Via Prova 7', EMPTY);
+  await visit(p);
+  assert.match(await p.page.innerText('.v-head'), /Sopralluogo[\s\S]*Via Prova 7/i);
+  await p.page.click('.vs-add [data-key="kitchen"]');
+  await p.page.click('.vs-add [data-key="bedroom"]');
+  await p.page.click('.vs-add [data-key="bedroom"]');
+  assert.deepEqual(await rooms(p), [['Cucina', null, null, null], ['Camera', null, null, null], ['Camera 2', null, null, null]]);
+
+  // Two sides give the area, while they are typed.
+  const kitchen = await p.state((s) => s.subject.rooms[0].id);
+  const row = `.vs-item[data-id="${kitchen}"]`;
+  await p.page.click(`${row} [data-action="vs-open"]`);
+  assert.equal(await p.page.locator('.vs-item.open').count(), 1, 'one room open at a time');
+  await type(p, `${row} [data-side="l"]`, '3,2');
+  await type(p, `${row} [data-side="w"]`, '3,6');
+  assert.equal(await p.page.inputValue(`${row} [data-side="m2"]`), '11,52');
+  assert.deepEqual((await rooms(p))[0], ['Cucina', 11.52, 3.2, 3.6]);
+  await p.page.waitForFunction((x) => /3,2 × 3,6/.test(document.querySelector(`${x} .vs-n`).innerText), row);
+  await type(p, `${row} [data-side="m2"]`, '12');
+  assert.deepEqual((await rooms(p))[0], ['Cucina', 12, null, null], 'an area written by hand is not of the two sides');
+  assert.equal(await p.page.inputValue(`${row} [data-side="l"]`), '');
+
+  // The camera of a room: one photo, that belongs to it.
+  assert.deepEqual(await pick(p.page, `${row} [data-action="vs-shoot"]`, png('IMG_0001.png', 1)), { capture: 'environment', multiple: false });
+  await until(p, (s) => s.photos.length === 1, null, 'the photo');
+  assert.deepEqual(await p.state((s) => [s.photos[0].room === s.subject.rooms[0].id, s.photos[0].caption]), [true, ''], 'the name of a camera file is not a caption');
+  await p.page.waitForFunction((x) => { const i = document.querySelector(`${x} .vs-photos img`); return i && i.complete && i.naturalWidth > 0; }, row);
+  assert.match(await p.page.innerText(`${row} .vs-n`), /1 foto/);
+  assert.match(await p.page.innerText('.v-head'), /1 foto[\s\S]*1 (di|su) 3/);
+
+  await p.page.evaluate(() => window.__valesta.goStep('areas'));
+  assert.equal(await p.page.inputValue('[data-bind="subject.rooms.0.name"]'), 'Cucina');
+  assert.equal(await p.page.inputValue('[data-bind="subject.rooms.0.m2"]'), '12');
+  // A room added there is one like the others: with an id (the link joins the rooms one by one) and the next name.
+  await p.page.click('[data-action="room-add"]');
+  assert.deepEqual((await rooms(p))[3], ['Camera 3', null, null, null]);
+  assert.match(await p.state((s) => s.subject.rooms[3].id || ''), /^r[a-z0-9]{6,}$/);
+});
+
+test('visit: on a small phone the measures and the messages are whole, and a new room comes where it can be seen', async (t) => {
+  const p = await app(t);
+  await p.page.setViewportSize({ width: 360, height: 640 });
+  await make(p, 'vvisita0004', 'Via Prova 10', (x) => { EMPTY(x); x.subject.rooms = [{ id: 'r1', name: 'Soggiorno', m2: 114.55, l: 12.05, w: 9.51 }]; });
+  await visit(p);
+  await p.page.click('.vs-item[data-id="r1"] [data-action="vs-open"]');
+  const cut = () => p.page.$$eval('.vs-item.open [data-side]', (els) => els.filter((e) => !e.value || e.scrollWidth > e.clientWidth).map((e) => e.dataset.side));
+  assert.deepEqual(await cut(), [], 'every measure can be read');
+  await p.page.click('.vs-add [data-key="garage"]');
+  await p.page.waitForFunction(() => document.querySelectorAll('.vs-item').length > 1 && /Garage/.test(document.querySelector('.vs-item.open .vs-t').innerText));
+  const seen = await p.page.evaluate(() => { const [a, m, n] = ['.vs-item.open', '#main', '#bottomnav'].map((s) => document.querySelector(s).getBoundingClientRect()); return a.top >= m.top && a.top + 150 <= n.top; });
+  assert.ok(seen, 'the name and the measures of the new room are on the screen');
+  await p.page.click('.vs-item.open [data-action="vs-del"]');
+  const wide = await p.page.evaluate(() => { const a = document.querySelector('#toast').getBoundingClientRect(); return [a.left >= 8, a.right <= innerWidth - 8, a.height < 60]; });
+  assert.deepEqual(wide, [true, true, true], 'the message is on the screen, on one line');
+});
+
+test('visit: the photos of the gallery get their place one after the other, large on the screen', async (t) => {
+  const p = await app(t);
+  await make(p, 'vvisita0002', 'Via Prova 8', (x) => { EMPTY(x); x.subject.rooms = [{ id: 'r1', name: 'Cucina', m2: 10 }, { id: 'r2', name: 'Bagno', m2: 4 }]; });
+  await visit(p);
+  assert.equal(await p.page.locator('.vs-loose').count(), 0);
+  assert.deepEqual(await pick(p.page, '.vs-top [data-action="vs-pick"]', [png('IMG_1.png', 1), png('Terrazza sul mare.png', 2), png('IMG_3.png', 3)]), { capture: null, multiple: true });
+  await until(p, (s) => s.photos.length === 3, null, 'three photos');
+  await p.page.waitForSelector('.vs-loose');
+  assert.equal(await p.page.locator('.vs-loose .vs-ph').count(), 3);
+  assert.match(await p.page.innerText('#toast'), /3 foto aggiunte/);
+
+  await p.page.click('.vs-loose .vs-ph >> nth=0');
+  await p.page.waitForSelector('#dlg[open] .vw-img');
+  assert.match(await p.page.innerText('#dlg-title'), /1 di 3/);
+  await p.page.click('.vw-where [data-key="r1"]'); // its place: then the next one without a place
+  await p.page.waitForFunction(() => document.querySelector('#vw-caption').value === 'Terrazza sul mare');
+  await p.page.click('.vw-where [data-key="outside"]');
+  await p.page.waitForFunction(() => document.querySelector('#vw-caption').value === '');
+  await p.page.fill('#vw-caption', 'Piastrelle nuove');
+  await p.page.check('#vw-cover');
+  await p.page.click('.vw-where [data-key="r2"]');
+  await p.page.waitForFunction(() => !document.querySelector('#dlg').open);
+  assert.match(await p.page.innerText('#toast'), /Tutte le foto/);
+  assert.deepEqual(await p.state((s) => s.photos.map((x) => [x.room, I18N.loc(x.caption, 'it'), x.cover])), [['r1', '', false], ['outside', 'Terrazza sul mare', false], ['r2', 'Piastrelle nuove', true]]);
+  assert.equal(await p.page.locator('.vs-loose').count(), 0);
+
+  // From a room: its photo, another place, deleted and back again.
+  await p.page.click('.vs-item[data-id="r1"] [data-action="vs-open"]');
+  await p.page.click('.vs-item[data-id="r1"] .vs-ph');
+  await p.page.waitForSelector('#dlg[open] .vw-img');
+  assert.equal(await p.page.getAttribute('.vw-where [data-key="r1"]', 'aria-checked'), 'true');
+  assert.equal(await p.page.getAttribute('#vw-caption', 'placeholder'), 'Cucina', 'the report writes the name of the room');
+  await p.page.click('#dlg [data-action="vw-del"]');
+  await until(p, (s) => s.photos.length === 2, null, 'one photo less');
+  assert.equal(await p.page.evaluate(() => document.querySelector('#dlg').open), false, 'no other photo in the room');
+  await p.page.click('#toast button');
+  await until(p, (s) => s.photos.length === 3, null, 'the photo is back');
+  assert.deepEqual(await p.state((s) => s.photos.map((x) => x.room)), ['r1', 'outside', 'r2']);
+});
+
+test('visit: in the window of a photo a finger goes to the next one, and a deleted photo comes back without closing it', async (t) => {
+  const p = await app(t);
+  await make(p, 'vvisita0005', 'Via Prova 11', (x) => { EMPTY(x); x.subject.rooms = [{ id: 'r1', name: 'Cucina', m2: 10 }]; });
+  await visit(p);
+  await pick(p.page, '.vs-top [data-action="vs-pick"]', [png('Uno.png', 1), png('Due.png', 2), png('Tre.png', 3)]);
+  await until(p, (s) => s.photos.length === 3, null, 'three photos');
+  await p.page.click('.vs-loose .vs-ph >> nth=0');
+  await p.page.waitForSelector('#dlg[open] .vw-img');
+  const title = () => p.page.innerText('#dlg-title');
+  const caption = () => p.page.inputValue('#vw-caption');
+  const cdp = await p.page.context().newCDPSession(p.page);
+  const swipe = async (from, to) => {
+    const b = await p.page.locator('.vw-img').boundingBox();
+    const at = (x) => [{ x: b.x + b.width * x, y: b.y + b.height / 2 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
+    for (let i = 1; i <= 6; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * i) / 6) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await swipe(0.8, 0.3);
+  await soon(async () => /2 di 3/.test(await title()), 'the second photo');
+  assert.equal(await caption(), 'Due');
+  await swipe(0.3, 0.8);
+  await soon(async () => /1 di 3/.test(await title()), 'the first photo again');
+  await p.page.click('#dlg [data-action="vw-next"]');
+  await p.page.click('#dlg [data-action="vw-del"]');
+  assert.match(await title(), /2 di 2/);
+  assert.equal(await caption(), 'Tre');
+  await p.page.click('#toast button'); // the message is above the window
+  assert.match(await title(), /2 di 3/);
+  assert.equal(await caption(), 'Due');
+  assert.deepEqual(await p.state((s) => s.photos.map((x) => I18N.loc(x.caption, 'it'))), ['Uno', 'Due', 'Tre']);
+  // A place that is not there yet: a new room, with this photo.
+  await p.page.click('.vw-where [data-action="vw-kinds"]');
+  await p.page.click('.vw-where [data-action="vw-make"][data-key="bathroom"]');
+  assert.deepEqual(await p.state((s) => [s.subject.rooms.length, s.photos.find((x) => I18N.loc(x.caption, 'it') === 'Due').room === s.subject.rooms[1].id]), [2, true]);
+  await p.page.click('#dlg .dlg-foot [data-action="dlg-close"]');
+  assert.equal(await p.page.evaluate(() => document.querySelector('#toast').parentNode === document.body), true, 'the message goes back to the page');
+});
+
+test('visit: features, equipment and notes; the numbers of rooms follow the list until a person writes them', async (t) => {
+  const p = await app(t);
+  await make(p, 'vvisita0003', 'Via Prova 9', EMPTY);
+  await visit(p);
+  const counts = () => p.state((s) => [s.subject.bedrooms, s.subject.bathrooms]);
+  await p.page.click('.vs-add [data-key="bedroom"]');
+  await p.page.click('.vs-add [data-key="bathroom"]');
+  await p.page.click('.vs-add [data-key="bedroom"]');
+  assert.deepEqual(await counts(), [2, 1]);
+  assert.equal(await p.page.inputValue('[data-bind="subject.bedrooms"]'), '2');
+  await type(p, '[data-bind="subject.bedrooms"]', '3');
+  await p.page.click('.vs-add [data-key="bedroom"]');
+  assert.deepEqual(await counts(), [3, 1], 'the number of the person stays');
+  await p.page.click('.vs-item.open [data-action="vs-del"]');
+  assert.deepEqual([await counts(), (await rooms(p)).length], [[3, 1], 3]);
+  await p.page.click('#toast button');
+  await until(p, (s) => s.subject.rooms.length === 4, null, 'the room is back');
+
+  await p.page.check('.vs-eq [data-bind="subject.elevator"]', { force: true });
+  await p.page.selectOption('[data-bind="subject.condition"]', 'muy_bueno');
+  await type(p, '[data-bind="subject.notes"]', 'Infissi nuovi');
+  await p.page.click('[data-action="vs-today"]');
+  const today = await p.page.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); });
+  assert.deepEqual(await p.state((s) => [s.subject.elevator, s.subject.condition, s.subject.notes, s.meta.visitDate]), [true, 'muy_bueno', 'Infissi nuovi', today]);
+  assert.equal(await p.page.locator('[data-action="vs-today"]').count(), 0);
+});
+
+test('visit: on the page of the computer it is the first screen; the bar brings back to it, and the computer sees the room at once', async (t) => {
+  const c = await computer(t);
+  await c.state((s) => { s.subject.rooms = [{ id: 'r1', name: 'Cucina', m2: 10 }]; s.photos = []; });
+  const p = await phone(t, await c.url());
+  await p.page.waitForSelector('.vs-rooms');
+  assert.equal(await p.page.evaluate(() => window.__valesta.screen), 'visit');
+  assert.ok(await p.page.locator('#bottomnav [data-action="visit"].on').count(), 'the bar shows where we are');
+  assert.equal(await p.page.locator('.vs-app').count(), 0, 'no Android, no app');
+  await p.page.click('#bottomnav [data-phase="property"]');
+  assert.equal(await p.page.evaluate(() => window.__valesta.screen), 'step');
+  await p.page.goBack();
+  await p.page.waitForSelector('.vs-rooms');
+
+  await pick(p.page, '.vs-item[data-id="r1"] [data-action="vs-shoot"]', png('IMG_9.png', 9));
+  await until(c, (s) => s.photos.length === 1 && s.photos[0].room === 'r1', null, 'the photo of the kitchen');
+  await p.page.click('.vs-add [data-key="bathroom"]');
+  await until(c, (s) => s.subject.rooms.length === 2, null, 'the new room');
+  // What the computer writes comes into the visit.
+  await c.page.click('#dlg [data-action="dlg-close"]');
+  await c.page.evaluate(() => window.__valesta.goStep('areas'));
+  await c.page.fill('[data-bind="subject.rooms.0.m2"]', '14');
+  await p.page.waitForFunction(() => /14 m²/.test(document.querySelector('.vs-item[data-id="r1"] .vs-n').innerText));
+  await p.page.reload();
+  await ready(p.page);
+  await phase(p.page, 'on');
+  await p.page.waitForSelector('.vs-rooms');
+});
+
+test('visit: on an Android phone the page of the computer offers the app, with the code of the computer', async (t) => {
+  const c = await computer(t);
+  const url = await c.url();
+  const context = await c.page.context().browser().newContext({ locale: 'it-IT', viewport: { width: 384, height: 752 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 16; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' });
+  t.after(() => context.close());
+  const p = await phone(t, url, { context });
+  await p.page.waitForSelector('.vs-app a');
+  const href = await p.page.getAttribute('.vs-app a', 'href');
+  const key = url.split('#')[1];
+  assert.ok(href.startsWith(`intent://link/${key}?h=127.0.0.1:${c.port}#Intent;scheme=valesta;package=com.domestone.valesta;`), href);
+  assert.match(decodeURIComponent(href), /S\.browser_fallback_url=https:\/\/domestone-ai\.github\.io\/Valesta\/install\/;end$/);
+});
+
+test('visit: on a computer the photos come from its files or from the phone', async (t) => {
+  const c = await computer(t);
+  await c.page.evaluate(() => window.__valesta.goVisit());
+  await c.page.waitForSelector('.vs-rooms');
+  assert.equal(await c.page.locator('[data-action="vs-shoot"]').count(), 0, 'no camera to open');
+  assert.equal(await c.page.locator('.vs-top [data-action="phone"]').count(), 1);
+  const n = await c.state((s) => s.photos.length);
+  await pick(c.page, '.vs-top [data-action="vs-pick"]', png('facciata.png', 5));
+  await soon(async () => (await c.state((s) => s.photos.length)) === n + 1, 'the photo of the file');
+  assert.equal(await c.state((s) => I18N.loc(s.photos[s.photos.length - 1].caption, 'it')), 'facciata');
+});

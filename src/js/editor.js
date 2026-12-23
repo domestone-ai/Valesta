@@ -74,6 +74,9 @@
   const LINK = window.ValestaMobile.on ? window.ValestaMobile : window.ValestaPhone;
   // The page that the computer gives to a phone: one valuation, nothing kept on the phone.
   const GUEST = LINK.guest();
+  // The photos and the screen of the site visit: modules of their own.
+  const PHOTOS = window.ValestaPhotos;
+  const VISIT = window.ValestaVisit;
   const nativePlugin = (name) => { if (!CAP) return null; try { return (CAP.Plugins && CAP.Plugins[name]) || (CAP.registerPlugin ? CAP.registerPlugin(name) : null); } catch (e) { return null; } };
 
   // ---------- i18n ----------
@@ -135,8 +138,16 @@
 
   // ---------- toast ----------
   let toastTimer;
+  // Inside the window that is open, when there is one: outside it nothing can be touched.
+  function toastBox() {
+    const el = $('#toast') || Object.assign(document.createElement('div'), { id: 'toast', className: 'toast' });
+    el.setAttribute('role', 'status');
+    const place = $('#dlg').open ? $('#dlg') : document.body;
+    if (el.parentNode !== place) place.appendChild(el);
+    return el;
+  }
   function toast(msg, actions, ms) {
-    const el = $('#toast');
+    const el = toastBox();
     el.innerHTML = `<span>${esc(msg)}</span>` + (actions || []).map((a, i) => `<button data-ti="${i}">${esc(a[0])}</button>`).join('');
     (actions || []).forEach((a, i) => { el.querySelector(`[data-ti="${i}"]`).onclick = () => { el.classList.remove('show'); a[1](); }; });
     el.classList.add('show');
@@ -233,6 +244,9 @@
     target: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
     expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+    camera: '<path d="M4 8h3.2l1.6-2.6h6.4L16.8 8H20a1.5 1.5 0 011.5 1.5V18a1.5 1.5 0 01-1.5 1.5H4A1.5 1.5 0 012.5 18V9.5A1.5 1.5 0 014 8z"/><circle cx="12" cy="13.4" r="3.6"/>',
+    image: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17.5l5-4.5 3.5 3 3.5-3.5 4 4"/>',
+    door: '<path d="M6 20.5v-16a1 1 0 011-1h10a1 1 0 011 1v16"/><path d="M3.5 20.5h17"/><path d="M14.5 12.5h.01"/>',
     phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
     qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5M20.5 14v3M14 20.5h3M20.5 20.5h.01"/>',
   };
@@ -244,7 +258,7 @@
   const L3 = (o) => (!o ? '' : typeof o === 'string' ? o : UI_I18N.text(o, uiLang));
   // Redrawing a part of the page must not lose the keyboard focus: the element with the same id or data-* keys gets it
   // back, with the caret where it was.
-  const FOCUS_KEYS = ['bind', 'action', 'step', 'ctx', 'key', 'i', 'kind', 'f'];
+  const FOCUS_KEYS = ['bind', 'action', 'step', 'ctx', 'key', 'i', 'id', 'kind', 'f'];
   function focusKey(scope) {
     const el = document.activeElement;
     if (!el || el === document.body || !scope || !scope.contains(el)) return null;
@@ -335,8 +349,8 @@
     $('#pal-dlg').setAttribute('aria-label', t('cmdPh'));
     $('#pal-foot').innerHTML = `<span><kbd>↑</kbd> <kbd>↓</kbd> ${esc(t('palNav'))}</span><span><kbd>↵</kbd> ${esc(t('palRun'))}</span><span><kbd>Esc</kbd> ${esc(t('palEsc'))}</span>`;
     $('#bottomnav').setAttribute('aria-label', $('#side').getAttribute('aria-label'));
-    $('#bottomnav').innerHTML = Workflow.PHASES.map((p) => `<button type="button" data-phase="${p.id}">${ic(p.icon)}<span>${esc(Workflow.phaseLabel(p.id, uiLang))}</span></button>`).join('') +
-      `<button type="button" class="ai" data-action="assistant">${ic('sparkle')}<span>${esc(t('ctxAI'))}</span></button>`;
+    $('#bottomnav').innerHTML = `<button type="button" data-action="visit">${ic('camera')}<span>${esc(t('svNav'))}</span></button>` +
+      Workflow.PHASES.map((p) => `<button type="button" data-phase="${p.id}">${ic(p.icon)}<span>${esc(Workflow.phaseLabel(p.id, uiLang))}</span></button>`).join('');
     updateUndoButtons();
     renderCtxTabs();
     $('#tb-phone').innerHTML = ic('phone');
@@ -460,7 +474,7 @@
     if (!it) return;
     closePalette();
     const [kind, key] = it.id.split(':');
-    if (kind === 'go') return key === 'home' ? goHome() : key === 'new' ? goStart() : goStep(key);
+    if (kind === 'go') return key === 'home' ? goHome() : key === 'new' ? goStart() : key === 'visit' ? goVisit() : goStep(key);
     if (kind === 'act') {
       if (key === 'save') return saveProject();
       if (key === 'open') return $('#file-open').click();
@@ -532,7 +546,11 @@
       `<button type="button" class="side-checks${nIss ? ' has' : ''}" data-ctx="issues">${ic(nIss ? 'alert' : 'check')}<span>${esc(nIss ? t('vsOpen')(nIss) : t('vsClear'))}</span>${ic('chev')}</button></div>`;
     restoreFocus(keep, $('#side'));
     const ph = Workflow.phaseOf(step);
-    $$('#bottomnav [data-phase]').forEach((b) => b.classList.toggle('on', screen === 'step' && !!ph && ph.id === b.dataset.phase));
+    $$('#bottomnav button').forEach((b) => {
+      const on = b.dataset.phase ? screen === 'step' && !!ph && ph.id === b.dataset.phase : screen === 'visit';
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
   }
   function renderTabs() { renderSide(); }
 
@@ -644,11 +662,14 @@
     const next = all[k + 1];
     return `<div class="step-nav">${prev ? `<button type="button" class="btn" data-step="${prev}">← ${esc(Workflow.stepLabel(prev, uiLang))}</button>` : '<span></span>'}${next ? `<button type="button" class="btn btn-primary" data-step="${next}">${esc(Workflow.stepLabel(next, uiLang))} →</button>` : ''}</div>`;
   }
+  // The screens where the open valuation is written: a step, the site visit.
+  const inCase = () => screen === 'step' || screen === 'visit';
   // The text of the work area, from the valuation alone: applyRemote compares it.
   function viewHtml() {
     if (screen === 'home') return homeView();
     if (screen === 'start') return startView();
     if (screen === 'link') return LINK.view();
+    if (screen === 'visit') return VISIT.view();
     return stepHeader(step) + (STEP_RENDER[step] || STEP_RENDER.identity)() + stepFooter(step);
   }
   function renderTab() {
@@ -661,7 +682,7 @@
     body.dataset.view = screen === 'step' ? step : screen;
     trail.went();
     LINK.screen();
-    if (screen !== 'step') {
+    if (!inCase()) {
       body.innerHTML = viewHtml();
       if (screen !== 'home') main.scrollTop = top;
       refreshTop();
@@ -671,8 +692,8 @@
     const keep = focusKey(body);
     body.innerHTML = viewHtml();
     main.scrollTop = top;
-    stripToCurrent(body);
-    mountLocationMap();
+    if (screen === 'visit') VISIT.drawn(body);
+    else { stripToCurrent(body); mountLocationMap(); }
     refreshLive();
     markAi();
     restoreFocus(keep, body);
@@ -734,8 +755,19 @@
       if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     }
   }
+  function goVisit() {
+    const moved = screen !== 'visit';
+    closePop();
+    setFullPreview(false);
+    screen = 'visit';
+    renderTab();
+    if (drawerMode()) $('#ctx').classList.remove('open');
+    if (!moved) return;
+    $('#main').scrollTop = 0;
+    enter('in');
+  }
   function goHome() {
-    if (GUEST) { if (screen !== 'link') goStep('photos'); return; }
+    if (GUEST) { if (screen !== 'link') goVisit(); return; }
     closePop();
     setFullPreview(false);
     screen = 'home';
@@ -759,13 +791,13 @@
   // The step of another valuation: it is opened from the archive first; if it is no longer there, the list.
   async function showView(v) {
     if (v.screen === 'start') return goStart();
-    if (v.screen !== 'step') return goHome();
+    if (!['step', 'visit'].includes(v.screen)) return goHome();
     if (v.id && v.id !== state.meta.id && !(await archiveLoad(v.id))) return goHome();
-    goStep(v.step);
+    if (v.screen === 'visit') goVisit(); else goStep(v.step);
   }
   const trail = AppHistory.create({
-    win: window, home: GUEST ? { screen: 'step', step: 'photos' } : { screen: 'home' }, close: closeTop, show: showView, passing: (v) => v.screen === 'start',
-    view: () => (screen === 'step' ? (GUEST ? { screen, step } : { screen, step, id: state.meta.id }) : { screen }),
+    win: window, home: GUEST ? { screen: 'visit' } : { screen: 'home' }, close: closeTop, show: showView, passing: (v) => v.screen === 'start',
+    view: () => Object.assign({ screen }, screen === 'step' && { step }, inCase() && !GUEST && { id: state.meta.id }),
     scroll: { get: () => Math.round($('#main').scrollTop), set: (y) => { $('#main').scrollTop = y; } },
   });
 
@@ -1334,7 +1366,7 @@
   function tabImmobile() {
     const s = 'subject';
     const S = state.subject;
-    const resi = ['residential', 'hospitality'].includes((Taxonomy.categoryOf((S.propertyType || {}).code) || { id: 'residential' }).id);
+    const resi = ['residential', 'hospitality'].includes(category());
     const pois = (S.pois || []).map((p, i) => `<tr>
       <td class="poi-n"><span class="mv-num">${i + 1}</span></td>
       <td><input data-bind="${s}.pois.${i}.name" data-kind="ltext" value="${esc(I18N.loc(p.name, RL()))}" aria-label="${esc(t('poiName'))}" placeholder="${esc(t('poiNamePh'))}"></td>
@@ -1375,7 +1407,7 @@
   function tabSuperfici() {
     const s = 'subject';
     const rooms = (state.subject.rooms || []).map((r, i) => `<tr>
-      <td><input data-bind="${s}.rooms.${i}.name" data-kind="ltext" value="${esc(I18N.loc(r.name, RL()))}" aria-label="${esc(t('room'))}"></td>
+      <td><input data-bind="${s}.rooms.${i}.name" data-kind="ltext" value="${esc(Rooms.name(r.name, RL()))}" aria-label="${esc(t('room'))}"></td>
       <td class="num"><input data-bind="${s}.rooms.${i}.m2" data-kind="num" inputmode="decimal" value="${esc(fmtIn(r.m2))}" aria-label="m²"></td>
       <td class="x">${btn('room-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
     return card(t('cRooms'), `<p class="hint">${esc(t('roomsHint'))}</p>
@@ -2085,6 +2117,7 @@
       const d = el.closest('.comp');
       if (d) d.classList.toggle('excluded', !(res.comps[i] && res.comps[i].include));
     });
+    if (screen === 'visit') VISIT.live();
     if (step === 'adjust' && $('#mx-wrap')) {
       $('#mx-wrap').innerHTML = matrixHtml();
       const r = res.comps[state.comparables.findIndex((c) => c.id === selComp)];
@@ -2101,6 +2134,8 @@
     refreshTop();
   }
 
+  // The category of the property (taxonomy.js): homes until the type is known.
+  const category = () => (Taxonomy.categoryOf((state.subject.propertyType || {}).code) || { id: 'residential' }).id;
   function docTitle() { const x = state.subject; return [x.address, x.floorDoor, x.municipality].filter(Boolean).join(' · ') || t('newDoc'); }
   function refreshTop() {
     rv = Review.run(state, res);
@@ -2294,6 +2329,7 @@
     editedAt = Date.now();
     recompute();
     if (viewHtml() !== shown) renderTab(); else refreshLive();
+    PHOTOS.refresh();
     renderPreview();
     return saveNow();
   }
@@ -2304,7 +2340,7 @@
     const last = keys[keys.length - 1];
     if (keys[0] === 'comparables') return [item && item[0], last === 'comparables' ? '' : pathLabel({ path: `subject.${last}` })].filter(Boolean).join(' · ');
     if (keys[0] === 'photos') return `${t('photosT')}${last === 'photos' ? '' : ` · ${pathLabel({ path: last })}`}`;
-    if (keys[1] === 'rooms') { const r = item && (st.subject.rooms || []).find((x) => x.id === item[0]); return [t('cRooms'), r && I18N.loc(r.name, RL())].filter(Boolean).join(' · '); }
+    if (keys[1] === 'rooms') { const r = item && (st.subject.rooms || []).find((x) => x.id === item[0]); return [t('cRooms'), r && Rooms.name(r.name, RL())].filter(Boolean).join(' · '); }
     return pathLabel({ path: path.map((s) => (Array.isArray(s) ? s[0] || '' : s)).join('.') });
   }
   // One change (sync.js) chosen by the person, on the open valuation.
@@ -2413,7 +2449,12 @@
     const layer = /^design\.cover\.(bg|shade|motif|logo|text)\./.test(p);
     if (layer) ensureLayers();
     if (el.type === 'range') { const o = $(`output[for="${el.id}"]`); if (o) o.textContent = fmtOut(v, el.dataset.fmt); }
-    AppCore.setPath(state, p, v);
+    // Two sides give the area of a room; an area written by hand takes its sides away: the other fields follow.
+    const room = /^(subject\.rooms\.(\d+)\.)(l|w|m2)$/.exec(p);
+    if (room) {
+      const r = Rooms.measure(state.subject.rooms[room[2]], room[3], v);
+      ['l', 'w', 'm2'].forEach((k) => { const x = k !== room[3] && $(`[data-bind="${room[1]}${k}"]`); if (x) x.value = fmtIn(r[k]); });
+    } else AppCore.setPath(state, p, v);
     if (layer) legacyCover();
     aiTouch(p, el);
     if (/^design\.sections\./.test(p)) state.design.preset = '';
@@ -2438,8 +2479,9 @@
     const S = state.subject;
     const M = state.market;
     if (a !== 'menu') closeMenu();
-    if (LINK.act(a, b)) return;
+    if (LINK.act(a, b) || PHOTOS.act(a, b) || VISIT.act(a, b)) return;
     switch (a) {
+      case 'visit': return goVisit();
       case 'menu': return toggleMenu();
       case 'phone': return LINK.open();
       case 'dlg-pick': { const w = nameWait; nameWait = null; closeDialog(); if (w) w(b.dataset.v); return; }
@@ -2623,7 +2665,7 @@
         return changed(true);
       }
       case 'poi-del': S.pois.splice(i, 1); return changed(true);
-      case 'room-add': (S.rooms = S.rooms || []).push({ name: t('newRoom'), m2: null }); return changed(true);
+      case 'room-add': (S.rooms = S.rooms || []).push(Object.assign({ id: AppCore.newId('r') }, Rooms.make('bedroom', S.rooms, RL()))); return changed(true);
       case 'room-del': S.rooms.splice(i, 1); return changed(true);
       case 'ser-add': (M.series = M.series || []).push({ m: '', v: null }); return changed(true);
       case 'ser-del': M.series.splice(i, 1); return changed(true);
@@ -2651,7 +2693,7 @@
       case 'comp-suggest': { const n = AppCore.applySuggestions(state, state.comparables[i].id); toast(t('toastSuggest')(state.comparables[i].id, n)); return changed(true); }
       case 'suggest-all': { if (!confirm(t('confirmSuggestAll'))) return; toast(t('toastSuggestAll')(AppCore.applySuggestions(state))); return changed(true); }
       case 'omog-sel': selComp = b.dataset.id; return renderTab();
-      case 'photo-add': return $('#file-photos').click();
+      case 'photo-add': return PHOTOS.pick();
       case 'photo-del': state.photos.splice(i, 1); return changed(true);
       case 'photo-up': if (swap(state.photos, i, i - 1)) changed(true); return;
       case 'photo-down': if (swap(state.photos, i, i + 1)) changed(true); return;
@@ -2987,22 +3029,6 @@
     URL.revokeObjectURL(url);
     return c.toDataURL(png ? 'image/png' : 'image/jpeg', quality);
   }
-  async function addPhotos(files) {
-    const list = Array.from(files || []).filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
-    if (!list.length) return;
-    let ok = 0;
-    const bad = [];
-    for (const f of list) {
-      try {
-        const dataUrl = await compressImage(f, 1800, 0.85, false);
-        state.photos.push({ id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), dataUrl, caption: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), cover: false });
-        ok++;
-      } catch (e) { bad.push(f.name); }
-    }
-    if (screen === 'step') step = 'photos';
-    changed(true);
-    toast(t('toastPhotos')(ok, bad.join(', ')));
-  }
   async function addLogo(file) {
     if (!file) return;
     if (logoTarget === 'coverImage') {
@@ -3254,7 +3280,6 @@
       if (d.classList && d.classList.contains('loc-adv')) geoUi.adv = d.open;
     }, true);
     $('#file-open').addEventListener('change', (e) => { if (e.target.files[0]) openProject(e.target.files[0]); e.target.value = ''; });
-    $('#file-photos').addEventListener('change', (e) => { addPhotos(e.target.files); e.target.value = ''; });
     $('#file-logo').addEventListener('change', (e) => { addLogo(e.target.files[0]); e.target.value = ''; });
     $('#file-att').addEventListener('change', (e) => { addAttachments(e.target.files).catch(() => toast(t('attError'))); e.target.value = ''; });
     $('#file-profile').addEventListener('change', (e) => { if (e.target.files[0]) importProfile(e.target.files[0]); e.target.value = ''; });
@@ -3270,7 +3295,7 @@
       e.preventDefault();
       const f = e.dataTransfer.files;
       if (f.length === 1 && /\.json$/i.test(f[0].name)) return openProject(f[0]);
-      addPhotos(f);
+      if (inCase()) PHOTOS.add(f);
     });
     window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('afterprint', afterPrint);
@@ -3342,10 +3367,19 @@
       hideAI: () => { if (ctxTab === 'ai') setCtx('preview'); if (drawerMode()) $('#ctx').classList.remove('open'); },
       aiVisible: () => ctxTab === 'ai' && (!drawerMode() || $('#ctx').classList.contains('open')),
     };
+    PHOTOS.mount({
+      t, ic, langTag, toast, closeDialog, changed, state: () => state, lang: RL, category, compress: compressImage, addRoom: VISIT.addRoom,
+      // A photo is in: on the screen and saved at once, without drawing the report.
+      added: () => { recordHistory(); if (screen === 'step') step = 'photos'; renderTab(); touched(); },
+    });
+    VISIT.mount({
+      t, ic, N, langTag, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
+      fields: { card, fNum, fSel, fDate, fChk, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
+    });
     LINK.mount({
       t, ic, toast, closeDialog, version: VERSION, example: EXAMPLE_ID, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
-      pathName, valueText, put: putChange, inStep: () => screen === 'step', openArchived: archiveOpen,
-      open: (st) => { screen = 'step'; step = 'photos'; loadState(validated(st)); },
+      pathName, valueText, put: putChange, inStep: inCase, openArchived: archiveOpen,
+      open: (st) => { screen = 'visit'; loadState(validated(st)); },
       links: () => held || {},
       keep: (link) => { held = Object.assign({}, held, link); return saveNow().then(homeAgain); },
       archive: linkArchive,
@@ -3361,12 +3395,13 @@
     // First start on this device: the privacy window asks which outside services to use (Esc counts as closing it).
     $('#dlg').addEventListener('close', privacyNoticeDone);
     $('#dlg').addEventListener('close', nameClosed);
+    $('#dlg').addEventListener('close', () => { if ($('#dlg #toast')) toastBox(); }); // the message goes on without the window
     $('#dlg').addEventListener('submit', nameSubmit);
     if (!GUEST && !readJson(NOTICE_KEY)) openPrivacy(true);
     trail.start();
     window.ValestaBack = trail.back; // the Back button of the Android app (MainActivity.java)
     if (NATIVE) nativeOpened();
-    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goHome, goStart, openPalette, phone: LINK };
+    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goVisit, goHome, goStart, openPalette, phone: LINK };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

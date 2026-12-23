@@ -87,6 +87,8 @@ test('loc resolves localized values with fallbacks', () => {
   assert.equal(I18N.loc({ es: 'a', it: 'b' }, 'it'), 'b');
   assert.equal(I18N.loc({ es: 'a' }, 'en'), 'a');
   assert.equal(I18N.loc({ _: 'u', it: 'x' }, 'en'), 'u');
+  assert.equal(I18N.loc({ de: 'Küche' }, 'it'), 'Küche', 'the only text that there is');
+  assert.equal(I18N.loc({ de: '' }, 'it'), '');
   assert.equal(I18N.loc(null, 'es'), '');
   assert.equal(I18N.loc(undefined, 'es'), '');
 });

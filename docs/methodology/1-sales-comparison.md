@@ -92,14 +92,14 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
    `src/js/data.js:161` (`negotiationDefault`);
 4. 1.00, when no valid default is set: `src/js/engine.js:226` (`function negotiationDefault`), used by the engine
    (`src/js/engine.js:314` (`const negDefault`)), by the Monte Carlo (`src/js/engine.js:569` (`const neg0 = negotiationDefault`)) and by
-   the report (`src/js/report.js:355` (`MCA().negotiationDefault`)).
+   the report (`src/js/report.js:350` (`MCA().negotiationDefault`)).
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
-the valuer can empty its field (`src/js/editor.js:1599` (`negotiationDefault`)).
+the valuer can empty its field (`src/js/editor.js:1631` (`negotiationDefault`)).
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
-of the report prints: `src/js/editor.js:1604` (`negotiationReason`). The report states only the coefficient applied:
+of the report prints: `src/js/editor.js:1636` (`negotiationReason`). The report states only the coefficient applied:
 `src/js/report_i18n.js:590` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
@@ -193,7 +193,7 @@ gives the maximum adjustment ±2δ.
 
 The factor list and its δ values belong to the valuation file. The defaults come from `FACTORS`:
 `src/js/engine.js:214` (`factorList`). In the editor the valuer can change δ factor by factor:
-`src/js/editor.js:1507` (`factors.${j}.delta`).
+`src/js/editor.js:1539` (`factors.${j}.delta`).
 
 ### Rating scale
 
@@ -334,7 +334,7 @@ one cannot be computed, the weighted mean is used: `src/js/engine.js:397` (`unit
   statistics, known as definition 7 in [HYNDMAN-FAN-1996] (content to be verified). See `src/js/engine.js:142`
   (`quantileInc`).
 - **The report's sensitivity table** shows the value under each estimator, computed by the engine with deductions and
-  reconciliation: `src/js/report.js:1066` (`function sensitivityRows`) (finding F-03, fixed).
+  reconciliation: `src/js/report.js:1061` (`function sensitivityRows`) (finding F-03, fixed).
 
 ## 1.11 Dispersion, reliability and confidence interval
 

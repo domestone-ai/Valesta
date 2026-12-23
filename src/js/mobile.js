@@ -32,6 +32,7 @@
   const DEVICE_KEY = 'valesta-guest'; // the name of this phone for the computer: a random text
   const LAST_KEY = 'valesta-link-last'; // the last computer of the app: while its link is open the app finds it by itself
   const LAST_DAYS = 30;
+  const INSTALL = 'https://domestone-ai.github.io/Valesta/install/'; // where the button of the app goes on a phone that does not have it
   let ed = null; // the functions of the editor (mount)
   let t = (k) => k;
   const stored = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
@@ -560,6 +561,11 @@
       if (!l) return '';
       const done = !l.open && l.at >= Date.parse(r.updated);
       return `<span class="lk-chip${done ? '' : ' todo'}">${ed.ic(done ? 'check' : 'phone')}${esc(t(done ? 'mtChipDone' : 'mtChipTodo')(l.name))}</span>`;
+    },
+    // On the page of the computer, on Android: the same valuation in the app, that works without a network too.
+    card() {
+      if (!page || !/Android/.test(navigator.userAgent)) return '';
+      return `<section class="card vs-app">${ed.ic('phone')}<div><h3>${esc(t('mtAppT'))}</h3><p>${esc(t('mtAppLead'))}</p></div><a class="btn" href="${esc(Link.intentUrl(page.host, page.key, INSTALL))}">${esc(t('mtAppOpen'))}</a></section>`;
     },
     open,
     join,

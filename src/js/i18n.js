@@ -41,7 +41,7 @@
     if (v == null) return '';
     if (typeof v === 'object' && !Array.isArray(v)) {
       const l = norm(lang);
-      const pick = [v[l], v._, v.en, v.es, v.it].find((x) => x != null && String(x) !== '');
+      const pick = [v[l], v._, v.en, v.es, v.it].concat(Object.values(v)).find((x) => x != null && String(x) !== '');
       return pick == null ? '' : String(pick);
     }
     return String(v);

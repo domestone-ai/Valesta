@@ -159,6 +159,7 @@
     const items = [
       { id: 'go:home', group: 'go', label: L('Valuations', 'Valoraciones', 'Pratiche') },
       { id: 'go:new', group: 'go', label: L('New valuation', 'Nueva valoración', 'Nuova valutazione') },
+      { id: 'go:visit', group: 'go', label: L('Site visit', 'Visita al inmueble', 'Sopralluogo') },
     ];
     PHASES.forEach((p) => p.steps.forEach((s) => items.push({ id: 'go:' + s, group: 'go', label: STEPS[s].label, hint: p.label })));
     ACTIONS.forEach(([id, group, label]) => items.push({ id, group, label, ai: group === 'ai' }));

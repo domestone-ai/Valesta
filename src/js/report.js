@@ -39,6 +39,7 @@
   // ¤ in the report texts stands for the currency of the valuation (CHF 80, 80 € …).
   const withCurrency = (x) => I().withCurrency(x);
   const TX = () => req('Taxonomy', './taxonomy.js');
+  const RM = () => req('Rooms', './rooms.js');
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // The report reads a cleaned copy of the property and of each comparable: a number that is missing or not finite
@@ -338,13 +339,7 @@
   }
 
   function roomText(v) { return typeof v === 'object' && v ? Object.values(v).join(' ') : String(v || ''); }
-  function roomGroup(name) {
-    const n = roomText(name);
-    if (/ba[ñn]o|aseo|bagno|bath|wc|toilet/i.test(n)) return 2;
-    if (/sal[oó]n|comedor|cocina|estar|soggiorno|pranzo|cucina|living|dining|kitchen|lounge/i.test(n)) return 0;
-    if (/dormitorio|habitaci|camera|bedroom|suite/i.test(n)) return 1;
-    return 3;
-  }
+  const roomGroup = (name) => RM().group(name); // 0 living, 1 sleeping, 2 bathrooms, 3 the others: the order of T.groups
 
   // ---------- automatic texts ----------
   function autoTexts(ctx) {
@@ -376,7 +371,7 @@
       exterior: !!s.exterior, floor: +s.floor === 0 && s.floor !== null && s.floor !== '' ? low(T.floorGround) : ctx.floorName(s.floor),
       ground: +s.floor === 0 && s.floor !== null && s.floor !== '', door: String(s.floorDoor || '').split(' ').pop(), orient: ctx.orient(s.orientation),
       bed: s.bedrooms || '—', bath: s.bathrooms || '—',
-      rooms: A.roomsJoin((s.rooms || []).map((r) => `${low(L(r.name))} (${M2(+r.m2)})`)),
+      rooms: A.roomsJoin((s.rooms || []).map((r) => `${low(RM().name(r.name, ctx.lang))} (${M2(+r.m2)})`)),
       outdoor: A.outdoorJoin(s.terraceM2 ? M2(s.terraceM2) : '', s.galleryM2 ? M2(s.galleryM2) : ''),
       useful: M2(res.usefulArea), usefulTotal: M2((res.usefulArea || 0) + outdoor),
       cond: ctx.cond(s.condition), ac: !!s.ac, heating: !!s.heating,
@@ -741,7 +736,7 @@ ${h3(T.environment)}${ul(listItems(txt(ctx, 'environment', false)), 'bullets bul
       [T.idUtilities, [s.electricity ? `${T.electricity} ${s.electricity}` : '', s.gas ? `${T.gas} ${s.gas}` : ''].filter(Boolean).join(' · ') || '—'],
       [T.idEnergy, s.energyCert ? T.energyClass(s.energyCert) : T.notProvided],
     ];
-    const tm = (s.rooms || []).length ? `<figure class="tm-fig">${CH().treemap({ items: (s.rooms || []).map((r) => ({ label: L(r.name), value: +r.m2 || 0, group: roomGroup(r.name) })), width: 660, height: 132, title: T.programme })}
+    const tm = (s.rooms || []).length ? `<figure class="tm-fig">${CH().treemap({ items: (s.rooms || []).map((r) => ({ label: RM().name(r.name, ctx.lang), value: +r.m2 || 0, group: roomGroup(r.name) })), width: 660, height: 132, title: T.programme })}
 <figcaption>${esc(T.programme(ctx.noun))} · ${T.groups.map((g, i) => `<i class="sw sw${i}"></i>${esc(g)}`).join(' ')}</figcaption></figure>` : '';
     return `${secHead(ctx, 'description')}
 <div class="desc-top">
@@ -785,7 +780,7 @@ ${h3(T.s35)}${txt(ctx, 'annexes')}`;
 <div class="surf-grid">
   <div>${h3(T.s36, T.measured)}
     <table class="tbl rooms"><thead><tr><th>${esc(T.room)}</th><th class="num">m²</th></tr></thead><tbody>
-      ${rooms.map((r) => `<tr><td><i class="sw sw${roomGroup(r.name)}"></i>${esc(L(r.name))}</td><td class="num">${N(+r.m2, 2)}</td></tr>`).join('')}
+      ${rooms.map((r) => `<tr><td><i class="sw sw${roomGroup(r.name)}"></i>${esc(RM().name(r.name, ctx.lang))}</td><td class="num">${N(+r.m2, 2)}</td></tr>`).join('')}
       <tr class="sub"><td>${esc(T.usefulInt)}</td><td class="num">${N(useful, 2)}</td></tr>
       ${s.terraceM2 ? `<tr><td>${esc(T.terrace)}</td><td class="num">${N(s.terraceM2, 2)}</td></tr>` : ''}
       ${s.galleryM2 ? `<tr><td>${esc(T.gallery)}</td><td class="num">${N(s.galleryM2, 2)}</td></tr>` : ''}
@@ -1102,7 +1097,7 @@ ${ctx.on('sensitivity') ? sensitivity(ctx) : ''}`;
 
   function pPhotos(ctx, chunk, idx) {
     return `${secHead(ctx, 'photos', idx > 0)}
-<div class="photo-grid photo-grid--n${chunk.length}">${chunk.map((p, i) => `<figure><div class="ph"><img src="${esc(p.dataUrl)}" alt=""></div><figcaption><span>${idx * 6 + i + 1}</span>${esc(ctx.L(p.caption))}</figcaption></figure>`).join('')}</div>`;
+<div class="photo-grid photo-grid--n${chunk.length}">${chunk.map((p, i) => `<figure><div class="ph"><img src="${esc(p.dataUrl)}" alt=""></div><figcaption><span>${idx * 6 + i + 1}</span>${esc(RM().photoName(p, ctx.s.rooms, ctx.lang))}</figcaption></figure>`).join('')}</div>`;
   }
 
   // Document checks: what was verified, and the checks we recommend before signing (positive wording).

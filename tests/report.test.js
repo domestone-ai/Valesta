@@ -210,6 +210,32 @@ test('en-suite bathroom is grouped with bathrooms and a glossary closes the repo
   assert.ok(html.includes('Glosario'));
 });
 
+test('the area chart knows the rooms in every language: a German bedroom belongs to the sleeping areas', () => {
+  const st = fresh();
+  st.meta.reportLang = 'de';
+  st.subject.rooms = [{ id: 'r1', name: 'Wohnküche', m2: 30 }, { id: 'r2', name: 'Schlafzimmer', m2: 14 }, { id: 'r3', name: 'Gäste-WC', m2: 2 }, { id: 'r4', name: 'Diele', m2: 5 }];
+  const html = noData(Report.render(st, MCA.compute(st)));
+  for (const [group, name] of [[0, 'Wohnküche'], [1, 'Schlafzimmer'], [2, 'Gäste-WC'], [3, 'Diele']]) assert.ok(html.includes(`<i class="sw sw${group}"></i>${name}</td>`), name);
+});
+
+test('the rooms of the site visit are written in the language of the report: table, chart and text', () => {
+  const st = fresh();
+  st.subject.rooms = [{ id: 'r1', name: { it: 'Cucina 2' }, m2: 12 }, { id: 'r2', name: { it: 'Stanza del pianoforte' }, m2: 20 }];
+  const html = noData(Report.render(st, MCA.compute(st)));
+  assert.ok(html.includes('</i>Cocina 2</td>') && html.includes('</i>Stanza del pianoforte</td>'));
+  assert.ok(!html.includes('Cucina 2') && /cocina 2 \(12/.test(html), 'also in the chart and in the text');
+});
+
+test('a photo without a caption has the name of its room or place, in the language of the report', () => {
+  const st = fresh();
+  const dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+  st.subject.rooms = [{ id: 'r1', name: { it: 'Cucina', es: 'Cocina' }, m2: 10 }];
+  st.photos = [{ id: 'p1', dataUrl, caption: '', room: 'r1' }, { id: 'p2', dataUrl, caption: '', room: 'facade' }, { id: 'p3', dataUrl, caption: 'La chimenea', room: 'r1' }, { id: 'p4', dataUrl, caption: '' }];
+  const html = noData(Report.render(st, MCA.compute(st)));
+  const captions = [...html.matchAll(/<figcaption>(<span>\d.*?)<\/figcaption>/g)].map((m) => m[1]);
+  assert.deepEqual(captions, ['<span>1</span>Cocina', '<span>2</span>Fachada', '<span>3</span>La chimenea', '<span>4</span>']);
+});
+
 test('documentHtml wraps the pages in a standalone, script-free A4 document', () => {
   const st = fresh();
   const pages = Report.render(st, MCA.compute(st));

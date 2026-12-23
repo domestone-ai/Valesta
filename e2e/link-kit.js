@@ -46,6 +46,7 @@ after(async () => { if (browser) await browser.close(); });
 const watch = (t, page, who) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  page.setDefaultTimeout(10000); // a step that cannot go on says where it is before the time of the test ends
   t.after(() => assert.deepEqual(errors, [], `no errors in the page of the ${who}`));
 };
 const ready = (page) => page.waitForFunction(() => !!window.__valesta);
