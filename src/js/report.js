@@ -608,6 +608,41 @@
     return { L, ink, cls: cls.filter(Boolean).join(' '), style: Object.keys(vars).map((k) => `--cv-${k}:${vars[k]}`).join(';') + ';' };
   }
 
+  // The shade of the cover is a picture, a strip whose opacity changes from the top to the bottom: [place %, opacity %]. A gradient of
+  // CSS looks the same on the screen, but WebKit (Safari, the app for iPhone and iPad) puts it in a PDF without its transparency: a
+  // full colour over the map or the photo.
+  const SHADE_STOPS = {
+    frame: [[0, 78], [24, 10], [52, 5], [80, 72], [100, 100]], photo: [[0, 72], [20, 6], [40, 4], [62, 76], [84, 100]],
+    bottom: [[0, 0], [62, 70], [100, 100]], top: [[0, 100], [38, 70], [100, 0]],
+  };
+  const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c; });
+  const strips = new Map(); // colour and kind → address of the picture
+  function shadeStrip(hex, kind) {
+    const key = `${hex} ${kind}`;
+    if (strips.has(key)) return strips.get(key);
+    const stops = SHADE_STOPS[kind];
+    const alpha = Array.from({ length: 256 }, (_, i) => {
+      const at = ((i + 0.5) / 256) * 100;
+      const to = stops.find((s) => s[0] > at) || stops[stops.length - 1];
+      const from = stops[Math.max(0, stops.indexOf(to) - 1)];
+      return Math.round((from[1] + (to[0] > from[0] ? Math.min(1, (at - from[0]) / (to[0] - from[0])) : 0) * (to[1] - from[1])) * 2.55);
+    });
+    const be = (n) => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+    const part = (name, data) => {
+      const all = Array.from(name, (x) => x.charCodeAt(0)).concat(data);
+      return be(data.length).concat(all, be(~all.reduce((c, x) => CRC[(c ^ x) & 255] ^ (c >>> 8), -1)));
+    };
+    // A PNG, 4 × 256 dots: row i has the colour i of the palette, that is always the same with the opacity of the place. Not compressed.
+    const rows = alpha.flatMap((_, i) => [0, i, i, i, i]);
+    const sum = rows.reduce(([a, b], x) => [(a + x) % 65521, (b + a + x) % 65521], [1, 0]);
+    const n = rows.length;
+    const png = [137, 80, 78, 71, 13, 10, 26, 10].concat(part('IHDR', be(4).concat(be(256), [8, 3, 0, 0, 0])), part('PLTE', alpha.flatMap(() => rgb(hex))), part('tRNS', alpha),
+      part('IDAT', [120, 1, 1, n & 255, n >> 8, ~n & 255, (~n >> 8) & 255].concat(rows, be(sum[1] * 65536 + sum[0]))), part('IEND', []));
+    const url = `data:image/png;base64,${btoa(String.fromCharCode.apply(null, png))}`;
+    strips.set(key, url);
+    return url;
+  }
+
   function pCover(ctx) {
     const { s, m, T, L } = ctx;
     const look = ctx.look || coverLook(ctx);
@@ -636,7 +671,9 @@
     else if (LY.bg.type === 'map') visual = map() || img || (motif ? '' : coverLines());
     const logo = logoHtml(ctx, light, 'cover', LY.logo.plate);
     const bottomLogo = LY.logo.pos === 'bl';
-    return `<div class="cover-visual">${visual}${motif}</div><div class="cover-shade"></div>${LY.motif.type === 'band' ? '<div class="cover-band"></div>' : ''}
+    const kind = LY.shade.mode === 'frame' && LY.bg.type === 'photo' ? 'photo' : LY.shade.mode;
+    const strip = SHADE_STOPS[kind] && LY.shade.opacity ? ` style="background-image:url(${shadeStrip(colorOf(LY.shade.color, ctx.P, ctx.D), kind)})"` : '';
+    return `<div class="cover-visual">${visual}${motif}</div><div class="cover-shade"${strip}></div>${LY.motif.type === 'band' ? '<div class="cover-band"></div>' : ''}
 <div class="cover-top">${bottomLogo ? '' : logo}<div class="cover-ref"><span>${esc(T.reportTitle)}</span>${CV.showRef === false || !m.reportNo ? '' : `<strong>${esc(T.ref)} ${esc(m.reportNo)}</strong>`}</div></div>
 <div class="cover-main">
   <div class="cover-kicker">${esc(txtOr('kicker', T.coverKicker))}</div>
@@ -844,7 +881,7 @@ ${h3(sub(ctx, T.s14, 'scope'))}
     return `${secHead(ctx, 'location')}
 <div class="lead">${txt(ctx, 'location')}</div>
 ${maps}
-${around.length ? h3(T.environment) + ul(around, 'bullets bullets--2col') : ''}`;
+${around.length ? h3(T.environment) + ul(around, 'bullets bullets--2col').replace('>', ` style="--rows:${Math.ceil(around.length / 2)}">`) : ''}`;
   }
 
   function pDescription(ctx) {
@@ -1579,11 +1616,16 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
     return out;
   }
 
+  // On the screen: a page as wide as on paper or, on a smaller screen, the same page drawn smaller, with the same lines (app.css does the
+  // same in the preview). tan(atan2(…)) is how a style divides two lengths; the width is registered so that it is one in every browser.
+  const SCREEN_CSS = '@property --w{syntax:"<length>";inherits:true;initial-value:794px}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;background:#E9EDF0}' +
+    '@media screen{body{padding:10mm 0}}@media screen and (max-width:820px){body{padding:3mm 0}.report{--w:calc(100vw - 6mm);--zoom:tan(atan2(var(--w),210mm));width:var(--w);margin:0 auto}' +
+    '.report .page{transform:scale(var(--zoom));transform-origin:0 0;margin:0 calc(210mm*(var(--zoom) - 1)) calc(297mm*(var(--zoom) - 1) + 3mm) 0}}@media print{body{background:#fff;padding:0}}';
   function documentHtml(pagesHtml, cssText, title, lang, opts) {
     return `<!doctype html>\n<html lang="${esc(lang || 'es')}"><head><meta charset="utf-8">` +
       '<meta name="viewport" content="width=device-width, initial-scale=1">' +
       `<title>${esc(title || 'Valesta')}</title><meta name="generator" content="Valesta">` +
-      `<style>${cssText || ''}\nhtml,body{margin:0;background:#E9EDF0}@media screen{body{padding:10mm 0}.report .page{zoom:var(--zoom,1)}}@media screen and (max-width:820px){body{padding:3mm 0}.report{--zoom:calc((100vw - 6mm) / 210mm)}}@media print{body{background:#fff;padding:0}}</style>` +
+      `<style>${cssText || ''}\n${SCREEN_CSS}</style>` +
       `</head><body><main class="report">${pagesHtml}</main>` +
       (opts && opts.autoFit ? `<script>(function(){var fitPages=${fitPages.toString()};function go(){fitPages(document,{min:0.8});}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else window.addEventListener('load',go);})();</script>` : '') +
       '</body></html>';

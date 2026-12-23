@@ -18,7 +18,29 @@
 // The same tests in WebKit, the engine of Safari on a Mac, an iPhone and an iPad (.github/workflows/webkit.yml):
 //   npx playwright-core install webkit
 //   node --require ./e2e/webkit.js --test e2e/phone.e2e.test.js
+// The tests start Chrome; here they get WebKit, and for the few things that only Chrome can do the nearest one.
 const { chromium, webkit } = require('playwright-core');
 
 process.env.VALESTA_WEBKIT = '1';
-chromium.launch = () => webkit.launch();
+const ONLY_CHROME = {
+  // The room of the clock and of the home bar: given as Capacitor does on Android.
+  'Emulation.setSafeAreaInsetsOverride': (page, { insets }) => page.evaluate((all) => all.forEach(([side, x]) => document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${x}px`)), ['top', 'right', 'bottom', 'left'].map((side) => [side, insets[side]])),
+  // A finger: the events that the page listens to.
+  'Input.dispatchTouchEvent': (page, { type, touchPoints: [at] }) => page.evaluate(([name, x, y]) => {
+    if (x !== null) window.__finger = [x, y];
+    const [a, b] = window.__finger;
+    (document.elementFromPoint(a, b) || document.body).dispatchEvent(new PointerEvent(name, { bubbles: true, pointerType: 'touch', isPrimary: true, clientX: a, clientY: b }));
+  }, [{ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[type], at ? at.x : null, at ? at.y : null]),
+};
+chromium.launch = async () => {
+  const browser = await webkit.launch();
+  const create = browser.newContext.bind(browser);
+  browser.newContext = async (o) => {
+    const context = await create(o);
+    const grant = context.grantPermissions.bind(context);
+    context.grantPermissions = (list, x) => grant(list.filter((p) => p !== 'clipboard-write'), x);
+    context.newCDPSession = async (page) => ({ send: (name, x) => ONLY_CHROME[name](page, x) });
+    return context;
+  };
+  return browser;
+};

@@ -88,10 +88,35 @@ test('iphone: the text is dictated with the keyboard of iOS', { skip }, async (t
   const p = await iphone(t);
   await p.page.evaluate(() => localStorage.setItem('valesta-ai', JSON.stringify({ provider: 'compatible', baseUrl: 'http://localhost:11434/v1' })));
   await p.page.reload();
-  await p.page.waitForFunction(() => !!window.ValestaAI);
+  await p.page.waitForFunction(() => !!window.ValestaAI && !!window.__valesta);
   await p.page.evaluate(() => { window.webkitSpeechRecognition = function no() { throw new Error('the page must not listen'); }; window.ValestaAI.open(); });
   await p.page.click('[data-ai="mic"]');
   await p.page.waitForFunction(() => /microfono sulla tastiera/.test(document.querySelector('#toast').innerText));
+});
+
+test('iphone: with the keyboard open the header stays, the field is in sight and the bar below leaves its room', { skip }, async (t) => {
+  const p = await app(t, { platform: 'ios', screen: { width: 440, height: 956 } });
+  await p.page.evaluate(() => window.__valesta.goStep('features'));
+  const look = () => p.page.evaluate(() => {
+    const [top, main, field] = ['.top', '#main', '[data-bind="subject.notes"]'].map((s) => document.querySelector(s).getBoundingClientRect());
+    const bar = document.querySelector('#bottomnav');
+    return { header: top.top === 0 && top.height > 40, field: field.top >= main.top && field.bottom <= main.bottom, bar: bar.checkVisibility() ? Math.round(main.bottom - bar.getBoundingClientRect().top) : null, room: Math.round(innerHeight - main.bottom) };
+  });
+  await p.page.evaluate(() => { const f = document.querySelector('[data-bind="subject.notes"]'); f.scrollIntoView({ block: 'end' }); f.focus({ preventScroll: true }); });
+  assert.deepEqual((await look()).bar, 0, 'without the keyboard the bar is there');
+  await p.page.setViewportSize({ width: 440, height: 580 }); // what the keyboard leaves
+  await soon(async () => (await look()).field, 'the field is above the keyboard');
+  assert.deepEqual(await look(), { header: true, field: true, bar: null, room: 0 });
+  await p.page.evaluate(() => document.activeElement.blur());
+  await p.page.setViewportSize({ width: 440, height: 956 });
+  assert.equal((await look()).bar, 0, 'the bar is back');
+});
+
+test('iphone: the feedback window waits for the finger before it opens a list', { skip }, async (t) => {
+  const p = await iphone(t);
+  await p.page.evaluate(() => document.querySelector('#menu [data-action="feedback"]').click());
+  await p.page.waitForSelector('#dlg #fb-type');
+  assert.equal(await p.page.evaluate(() => document.activeElement.matches('select, input, textarea')), false);
 });
 
 test('iphone: the page of the computer in Safari opens the same valuation in the app, and says where to get it', { skip }, async (t) => {
@@ -188,12 +213,8 @@ for (const [name, width, height, edges] of [
   test(`edges: ${name}, no screen and no window goes under the clock or the home bar`, { skip }, async (t) => {
     const p = await app(t, { platform: 'ios', screen: { width, height }, first: true });
     const [top, right, bottom, left] = edges;
-    if (process.env.VALESTA_WEBKIT) { // it cannot pretend them: they are given as Capacitor does on Android
-      await p.page.evaluate((all) => all.forEach(([side, x]) => document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${x}px`)), Object.entries({ top, right, bottom, left }));
-    } else {
-      const chrome = await p.context.newCDPSession(p.page);
-      await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
-    }
+    const chrome = await p.context.newCDPSession(p.page);
+    await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
     const see = process.env.VALESTA_SHOTS && ((id) => p.page.screenshot({ path: `${process.env.VALESTA_SHOTS}/${width}-${id}.png` }));
     await p.page.waitForSelector('#dlg.priv-first');
     if (see) await see('00-first');

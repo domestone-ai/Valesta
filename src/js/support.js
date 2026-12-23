@@ -354,7 +354,7 @@
       <p class="fb-status" id="fb-status" role="status" aria-live="polite"></p></div>`, opener);
     paintFeedback();
     const first = doc().getElementById('fb-type');
-    if (first) first.focus();
+    if (first && !(root.matchMedia && root.matchMedia('(hover: none)').matches)) first.focus(); // an iPhone would open the list at once
   }
   // The technical details are offered for technical problems and usability; the user can always add or remove them.
   const techOn = () => (run.draft.tech === null ? run.draft.type === 'bug' || run.draft.type === 'usability' : run.draft.tech);

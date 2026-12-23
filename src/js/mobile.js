@@ -539,6 +539,13 @@
     if (live && ['on', 'lost'].includes(live.status.phase)) live.guest.start();
     if (mate && ['on', 'lost'].includes(mate.phase)) meet(mate, true);
   }
+  // The keyboard has taken its part of the screen: the field where one writes is still in sight.
+  let tall = window.innerHeight;
+  function shorter() {
+    const el = document.activeElement;
+    if (window.innerHeight < tall - 100 && el && el.matches('input, textarea, [contenteditable]')) el.scrollIntoView({ block: 'center' });
+    tall = window.innerHeight;
+  }
   let last = null; // the valuation that was open the last time
   window.ValestaMobile = {
     on: app || !!page || bare, // this page is on a phone that has a side in the link
@@ -553,6 +560,7 @@
       if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', look); // from the mobile network to the Wi-Fi
       if (page) connect();
       if (!app) return;
+      window.addEventListener('resize', shorter);
       last = ed.state().meta.id;
       let was = null;
       try { was = JSON.parse(stored(LAST_KEY)); } catch (e) { /* none */ }

@@ -64,16 +64,23 @@ test('ios: at the very first start, and on every screen, all is inside the edges
   assert.deepEqual(found.concat(await walk(p.page, edges, (id) => p.page.screenshot(id))), []);
 });
 
-test('ios: a field under the finger does not enlarge the page', { skip }, async (t) => {
+test('ios: a field under the finger does not enlarge the page, and the keyboard moves nothing but its field', { skip }, async (t) => {
   const p = await app(t);
   await show(p, () => window.__valesta.goStep('features'));
-  await p.page.click('[data-bind="subject.address"]');
-  await pause(900);
-  const at = await show(p, () => ({ scale: visualViewport.scale, seen: visualViewport.height, all: innerHeight, field: document.activeElement.getBoundingClientRect().bottom - visualViewport.offsetTop }));
+  const look = () => show(p, () => {
+    const [top, main, field] = ['.top', '#main', '[data-bind="subject.notes"]'].map((s) => document.querySelector(s).getBoundingClientRect());
+    return { scale: visualViewport.scale, moved: Math.round(visualViewport.pageTop), header: Math.round(top.top), field: field.top >= main.top && field.bottom <= main.bottom, height: innerHeight, seen: Math.round(visualViewport.height) };
+  });
+  const { height } = await look();
+  await p.page.click('[data-bind="subject.notes"]');
+  await pause(1200);
+  const open = await look();
   await p.page.screenshot('40-field');
-  t.diagnostic(JSON.stringify(at));
-  assert.equal(at.scale, 1);
-  assert.ok(at.field > 0 && at.field <= at.seen, 'the field is over the keyboard');
+  t.diagnostic(JSON.stringify([height, open]));
+  assert.ok(open.height < height - 150, 'the keyboard is open');
+  assert.deepEqual(open, { scale: 1, moved: 0, header: 0, field: true, height: open.height, seen: open.height });
+  await show(p, () => document.activeElement.blur());
+  await soon(async () => (await look()).height === height, 'the page has its room back');
 });
 
 test('ios: what is around the page has the colour of the theme, also of the one of iOS', { skip }, async (t) => {

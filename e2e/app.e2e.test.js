@@ -306,7 +306,7 @@ test('outside maps wait for the user’s choice, exported reports keep no outsid
   await page.click('#menu-btn');
   await page.click('#menu [data-action="privacy"]');
   await page.waitForSelector('#dlg[open] .priv-row');
-  assert.equal(await page.$$eval('#dlg .priv-row', (r) => r.length), 6);
+  assert.equal(await page.$$eval('#dlg .priv-row', (r) => r.length), await page.evaluate(() => !!(window.SpeechRecognition || window.webkitSpeechRecognition)) ? 6 : 5, 'the voice only where the browser hears');
   await page.click('#dlg [data-action="priv-maps"]');
   assert.equal(await page.evaluate(() => Maps.isAllowed()), false);
   assert.equal(await page.evaluate(() => localStorage.getItem('valesta-maps-consent')), null);

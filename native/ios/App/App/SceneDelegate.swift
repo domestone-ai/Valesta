@@ -24,7 +24,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = ValestaViewController()
+        window?.rootViewController = RoomViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
@@ -39,6 +39,35 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 
+/// The room of the page: the screen, or what the keyboard leaves of it. Otherwise iOS pushes the whole page up, and its top goes under
+/// the clock.
+class RoomViewController: UIViewController {
+    private let page = ValestaViewController()
+    private var still: NSKeyValueObservation?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        addChild(page)
+        view.addSubview(page.view)
+        page.view.translatesAutoresizingMaskIntoConstraints = false
+        view.keyboardLayoutGuide.usesBottomSafeArea = false
+        NSLayoutConstraint.activate([
+            page.view.topAnchor.constraint(equalTo: view.topAnchor),
+            page.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            page.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            page.view.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        ])
+        page.didMove(toParent: self)
+        // The parts of the page scroll, never the page: WebKit would move it by the room that the keyboard has already taken.
+        still = page.webView?.scrollView.observe(\.contentOffset) { scroll, _ in
+            MainActor.assumeIsolated { if scroll.contentOffset != .zero { scroll.contentOffset = .zero } }
+        }
+    }
+
+    override var childForStatusBarStyle: UIViewController? { page }
+    override var childForStatusBarHidden: UIViewController? { page }
+}
+
 /// The page of Valesta (src/, built by build.py) and what it needs from iOS.
 class ValestaViewController: CAPBridgeViewController {
     /// The launch picture, over the page until the page has drawn itself: nobody sees an empty screen.
@@ -51,11 +80,23 @@ class ValestaViewController: CAPBridgeViewController {
         picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(picture)
         cover = picture
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.uncover() } // also when the page does not ask
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.fade() } // also when the page does not ask
     }
 
-    /// The page is there (ValestaSystem.opened, the first thing that it asks).
+    /// The page is there (ValestaSystem.opened, the first thing that it asks). It learns how much room the clock takes a moment after its
+    /// first drawing: the picture waits for that, a second at most.
     func uncover() {
+        let wait = """
+        const edge = document.createElement('i');
+        edge.style.cssText = 'position: fixed; visibility: hidden; height: env(safe-area-inset-top, 0px)';
+        document.body.append(edge);
+        for (let i = 0; i < 60 && Math.abs(edge.offsetHeight - top) > 1; i += 1) await new Promise(requestAnimationFrame);
+        edge.remove();
+        """
+        webView?.callAsyncJavaScript(wait, arguments: ["top": Double(view.safeAreaInsets.top)], in: nil, in: .page) { [weak self] _ in self?.fade() }
+    }
+
+    private func fade() {
         guard let picture = cover else { return }
         cover = nil
         UIView.animate(withDuration: 0.2, delay: 0.05, animations: { picture.alpha = 0 }, completion: { _ in picture.removeFromSuperview() })

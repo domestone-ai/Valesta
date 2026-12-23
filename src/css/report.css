@@ -89,8 +89,8 @@ ul.ticks li::before { content: ''; position: absolute; left: 0; top: .55mm; widt
 ul.ticks li::after { content: ''; position: absolute; left: 1.15mm; top: 1.15mm; width: .8mm; height: 1.6mm; border: solid #fff; border-width: 0 .45mm .45mm 0; transform: rotate(45deg); }
 ul.flags li::before { content: ''; position: absolute; left: .5mm; top: 1.1mm; width: 2.2mm; height: 2.2mm; background: var(--warn); transform: rotate(45deg); border-radius: calc(.3mm * var(--rf, 1)); }
 ul.bullets li::before { content: ''; position: absolute; left: .8mm; top: 1.55mm; width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--brand); }
-ul.bullets--2col { columns: 2; column-gap: 7mm; }
-ul.bullets--2col li { break-inside: avoid; }
+/* Down the first column, then the second. Not with columns: WebKit does not print them. */
+ul.bullets--2col { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; column-gap: 7mm; }
 
 /* ---- tables ---- */
 .tbl { width: 100%; border-collapse: collapse; font-size: calc(7.9pt * var(--ts, 1) * var(--fit, 1)); }
@@ -137,7 +137,7 @@ ul.bullets--2col li { break-inside: avoid; }
 .page--cover { background: var(--cv-base, var(--brand-deep)); color: #fff; }
 .cover-visual { position: absolute; left: 0; right: 0; top: 0; height: 178mm; overflow: hidden; background: var(--cv-base, var(--brand-deep)); }
 .cover-visual svg, .cover-visual img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cover-shade { position: absolute; left: 0; right: 0; top: 0; height: 179mm; opacity: var(--cv-so, 1); background: linear-gradient(180deg, color-mix(in srgb, var(--cv-shade, var(--brand-deep)) 78%, transparent) 0%, color-mix(in srgb, var(--cv-shade, var(--brand-deep)) 10%, transparent) 24%, color-mix(in srgb, var(--cv-shade, var(--brand-deep)) 5%, transparent) 52%, color-mix(in srgb, var(--cv-shade, var(--brand-deep)) 72%, transparent) 80%, var(--cv-shade, var(--brand-deep)) 100%); }
+.cover-shade { position: absolute; left: 0; right: 0; top: 0; height: 179mm; opacity: var(--cv-so, 1); }
 .cover-top { position: absolute; top: 13mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; align-items: flex-start; }
 .cover-top .tc-logo { height: 13.5mm; color: #fff; }
 .cover-ref { text-align: right; font-size: calc(6.8pt * var(--ts, 1) * var(--fit, 1)); letter-spacing: .16em; text-transform: uppercase; display: flex; flex-direction: column; gap: 1.2mm; color: rgba(255,255,255,.8); }
@@ -443,10 +443,8 @@ ol.hyp li::marker { color: var(--brand); font-weight: 700; }
 .cv-bg-photo .cover-visual, .cv-bg-photo .cover-shade { height: 100%; }
 .cv-bg-photo .cover-visual img { object-position: center 32%; }
 .cv-bg-photo .cover-visual svg.map { height: 70%; }
-.cv-bg-photo.cv-shade-frame .cover-shade { background: linear-gradient(180deg, color-mix(in srgb, var(--cv-shade) 72%, transparent) 0%, color-mix(in srgb, var(--cv-shade) 6%, transparent) 20%, color-mix(in srgb, var(--cv-shade) 4%, transparent) 40%, color-mix(in srgb, var(--cv-shade) 76%, transparent) 62%, var(--cv-shade) 84%); }
 .cv-shade-full .cover-shade { background: var(--cv-shade); }
-.cv-shade-bottom .cover-shade { background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--cv-shade) 70%, transparent) 62%, var(--cv-shade) 100%); }
-.cv-shade-top .cover-shade { background: linear-gradient(0deg, transparent 0%, color-mix(in srgb, var(--cv-shade) 70%, transparent) 62%, var(--cv-shade) 100%); }
+.cv-shade-frame .cover-shade, .cv-shade-bottom .cover-shade, .cv-shade-top .cover-shade { background: 0 0 / 100% 100% no-repeat; } /* the picture: report.js, shadeStrip */
 .cover-band { position: absolute; top: 0; bottom: 0; left: 0; width: 9mm; background: var(--cv-band, var(--brand)); }
 .cv-motif-band .cover-top, .cv-motif-band .cover-panel, .cv-motif-band .cover-foot, .cv-motif-band .cover-logo-b { left: 27mm; }
 .cv-motif-band .cover-main { left: 27mm; top: 112mm; }

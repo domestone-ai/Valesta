@@ -347,6 +347,7 @@ test('cover designer: every control has a name; a very wide logo at 30 mm stays 
   const box = await logoBox(30);
   assert.ok(box.w <= 90.5, `at most 90 mm wide (${box.w.toFixed(1)} mm)`);
   assert.ok(box.left >= 0 && box.right >= 0, 'inside the page');
+  if (process.env.VALESTA_WEBKIT) return; // it makes a PDF only on a Mac: safari.e2e.test.js
   // PDF without "background graphics": the layers of the cover still print (print-color-adjust on the pages). Compared:
   // the gradients and the fill colours that page 1 draws, with and without background graphics. Only the white of the
   // canvas outside the pages may drop.
