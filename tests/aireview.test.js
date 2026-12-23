@@ -96,6 +96,78 @@ test('the report declares the use of AI, in the report language', () => {
   assert.match(AIReview.statement(log, 'it').text, /rivist/);
 });
 
+test('the statement on the use of AI is true in the 17 languages: all reviewed, some reviewed, none reviewed', () => {
+  const RI = require('../src/js/report_i18n.js');
+  const { LANGS } = require('../src/js/i18n.js');
+  const make = (statuses) => statuses.map((status) => Object.assign(AIReview.entry({ provider: 'Claude', changes: [{ path: 'subject.yearBuilt', kind: 'value', before: null, after: 1 }] }), { status }));
+  const said = (lang, ...statuses) => AIReview.statement(make(statuses), lang, RI[lang].aiUse).text;
+  assert.equal(LANGS.length, 17);
+  for (const lang of LANGS) {
+    const all = said(lang, 'accepted', 'accepted', 'accepted', 'accepted', 'accepted', 'accepted', 'accepted');
+    const some = said(lang, 'accepted', 'accepted', 'accepted', 'accepted', 'open', 'open', 'rejected');
+    const none = said(lang, 'open', 'open', 'rejected');
+    const one = said(lang, 'open');
+    for (const x of [all, some, none, one, said(lang, 'accepted'), said(lang, 'accepted', 'open')]) {
+      assert.doesNotMatch(x, /undefined|\[object|\$\{| {2}/, `${lang}: ${x}`);
+      assert.match(x, /Claude/, lang);
+    }
+    // The first sentence counts what was used; what follows says who reviewed it.
+    const closing = all.slice(all.search(/7\D*/)).replace(/^.*?[.。]\s*/, '');
+    assert.ok(closing.length > 15, `${lang}: ${closing}`);
+    assert.ok(all.includes('7') && some.includes('6') && some.includes('4') && some.includes('2') && none.includes('2'), `${lang}: ${some} | ${none}`);
+    assert.ok(!some.includes(closing) && !none.includes(closing), `${lang}: "every proposal was reviewed" only when it is so`);
+    assert.notEqual(none.replace('2', '1'), one, `${lang}: one proposal is singular`);
+  }
+  assert.match(said('it', 'open', 'open'), /non le ha ancora riviste.*bozza/);
+  assert.match(said('it', 'open'), /1 proposta .*non l’ha ancora rivista/);
+  assert.match(said('en', 'accepted', 'open'), /reviewed and approved 1 of them; 1 is still to be reviewed/);
+  assert.match(said('zh', 'open'), /（Claude）/);
+  // Without a pack the module has its own texts, with the same three cases.
+  assert.match(AIReview.statement(make(['open']), 'es').text, /borrador/);
+  assert.equal(AIReview.statement(make(['rejected']), 'it'), null);
+});
+
+test('a text of the report is one change, in whatever language it is written', () => {
+  for (const lang of ['it', 'fr', 'de', 'zh', 'nb']) {
+    const a = { subject: { locationDesc: { [lang]: 'a' } } };
+    const b = { subject: { locationDesc: { [lang]: 'b', en: 'c' } } };
+    assert.deepEqual(AIReview.diff(a, b).map((c) => c.path), ['subject.locationDesc'], lang);
+  }
+});
+
+test('the work of a connected assistant is one proposal, until somebody decides it or changes the valuation', () => {
+  const st = base();
+  const step = (job, change) => { const before = AIReview.snapshot(st); change(st); return AIReview.record(st, before, job, { provider: 'Claude' }); };
+  let job = step(null, (s) => { s.subject.yearBuilt = 1978; });
+  job = step(job, (s) => { s.subject.condition = 'reformado'; s.comparables.push({ id: 'T9', price: 1 }); });
+  job = step(job, (s) => { s.subject.yearBuilt = 1979; });
+  assert.equal(st.aiLog.length, 1);
+  assert.equal(st.aiLog[0].provider, 'Claude');
+  assert.deepEqual(st.aiLog[0].changes.map((c) => c.path), ['subject.yearBuilt', 'subject.condition', 'comparables']);
+  assert.deepEqual([st.aiLog[0].changes[0].before, st.aiLog[0].changes[0].after], [null, 1979], 'from the value before the assistant to the last one');
+  // A call that changes nothing leaves the log as it is.
+  assert.equal(step(job, () => {}), job);
+  assert.equal(st.aiLog.length, 1);
+  // Accepted: what comes next is another proposal, from the valuation as it is now.
+  AIReview.accept(st.aiLog, st.aiLog[0].id);
+  job = step(job, (s) => { s.subject.yearBuilt = 1980; });
+  assert.deepEqual(st.aiLog.map((e) => [e.status, e.changes.length]), [['accepted', 3], ['open', 1]]);
+  assert.equal(st.aiLog[1].changes[0].before, 1979);
+  // Put back as it was: nothing to review.
+  job = step(job, (s) => { s.subject.yearBuilt = 1979; });
+  assert.equal(st.aiLog.length, 1);
+  assert.equal(job, null);
+});
+
+test('the name of the connected program is the one that people know', () => {
+  const names = { 'claude-ai': 'Claude', 'claude-code': 'Claude Code', 'openai-mcp': 'ChatGPT', ChatGPT: 'ChatGPT', 'codex-mcp-client': 'Codex', 'gemini-cli-mcp-client': 'Gemini', 'lmstudio-mcp-bridge': 'LM Studio', 'cursor-vscode': 'Cursor', 'Visual Studio Code': 'VS Code' };
+  for (const [name, known] of Object.entries(names)) assert.equal(AIReview.clientName({ name, version: '1' }), known, name);
+  assert.equal(AIReview.clientName({ name: 'my-tool', title: 'My tool' }), 'My tool');
+  assert.equal(AIReview.clientName({ name: 'my-tool' }), 'my-tool');
+  assert.equal(AIReview.clientName(null), 'MCP');
+  assert.equal(AIReview.clientName({ name: 'x'.repeat(300) }).length, 60);
+});
+
 test('changes made by an assistant through MCP become a proposal to review', () => {
   const synced = base();
   const next = clone(synced);

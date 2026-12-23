@@ -9,10 +9,10 @@ was carried out. Code references point to this version of the repository.
 ### The report
 
 - **«Methodology» chapter.** It already describes the steps, the factors and the controls:
-  `src/js/report.js:830` (`function pMethod`). Its texts are partly wrong (findings F-04 to F-06 and F-11), and it does
+  `src/js/report.js:974` (`function pMethod`). Its texts are partly wrong (findings F-04 to F-06 and F-11), and it does
   not say where the δ values come from.
 - **«Sources and references consulted» list.** It names the market data and the comparables:
-  `src/js/report.js:1201` (`const sources`). It does not name the standards, the national rules or the literature
+  `src/js/report.js:1348` (`const sources`). It does not name the standards, the national rules or the literature
   behind the method.
 - **Client preset.** It hides the method chapter, the uncertainty analysis and the sources: `src/js/report.js:120`
   (`client:`). A client receives only the short description of the approach in the letter.
@@ -150,13 +150,13 @@ change.
 
 | Step | Where |
 |---|---|
-| 1 | `src/js/engine.js:226` (`function negotiationDefault`), `src/js/appcore.js:359` (`marketConfirmed: false`), `src/js/aitools.js:229` (`(kOverride`), `src/js/engine.js:396` (`ESTIMATORS.includes`) |
-| 2 | `src/js/report.js:1061` (`function sensitivityRows`), `src/js/engine.js:236` (`const listingStep`), `src/js/engine.js:448` (`marketInValue =`); the interval is called «confidence interval of the estimate» |
+| 1 | `src/js/engine.js:239` (`function negotiationDefault`), `src/js/appcore.js:426` (`marketConfirmed: false`), `src/js/aitools.js:263` (`(kOverride`), `src/js/engine.js:409` (`ESTIMATORS.includes`) |
+| 2 | `src/js/report.js:1208` (`function sensitivityRows`), `src/js/engine.js:249` (`const listingStep`), `src/js/engine.js:466` (`marketInValue =`); the interval is called «confidence interval of the estimate» |
 | 3 | report texts in English, Spanish and Italian ([6-code-findings.md](6-code-findings.md) gives each anchor) |
 | 4 | the standards are cited by title; the citations that could not be verified were removed (F-16) |
-| 5 | `src/js/references.js:27` (`const REFERENCES`), generated from [5-bibliography.md](5-bibliography.md); the report page `src/js/report.js:1216` (`function pRefs`) |
-| 6 | `src/js/method.js:38` (`function facts`); the technical page `src/js/report.js:910` (`function pMethodApplied`) and the client page `src/js/report.js:921` (`function pMethodShort`); the reasoning of the weights `src/js/review.js:176` (`'method-reconciliation'`) |
-| 7 | `src/js/editor.js:1641` (`function methodPanel`), `src/js/editor.js:1648` (`function sourcesPanel`), `src/js/review.js:149` (`'method-market'`), `src/js/engine.js:238` (`function factorOrigin`) |
+| 5 | `src/js/references.js:27` (`const REFERENCES`), generated from [5-bibliography.md](5-bibliography.md); the report page `src/js/report.js:1363` (`function pRefs`) |
+| 6 | `src/js/method.js:38` (`function facts`); the technical page `src/js/report.js:1054` (`function pMethodApplied`) and the client page `src/js/report.js:1065` (`function pMethodShort`); the reasoning of the weights `src/js/review.js:195` (`'method-reconciliation'`) |
+| 7 | `src/js/editor.js:1695` (`function methodPanel`), `src/js/editor.js:1702` (`function sourcesPanel`), `src/js/review.js:168` (`'method-market'`), `src/js/engine.js:251` (`function factorOrigin`) |
 | 8 | `tests/methodology-docs.test.js` |
 | 9 | F-18, F-17 and F-24 fixed; F-13 and F-07 stated in the method chapter (partly fixed) |
 | 10 | AI drafts in the 14 other languages, listed in `CHANGELOG.md` for review by native speakers |

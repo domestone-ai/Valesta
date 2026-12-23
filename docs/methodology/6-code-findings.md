@@ -9,6 +9,8 @@ every difference found and its status in this version. The fixes follow the prop
 [7-proposal-report-app.md](7-proposal-report-app.md), approved by Domestone S.r.l. on 24 November 2026, and are part
 of version 1.0.0 (`CHANGELOG.md`).
 
+Findings F-28 to F-32 are later: they were made on version 1.1.0 and are fixed in version 1.2.0.
+
 Severity:
 
 - **High:** it can change a value without the valuer noticing.
@@ -42,8 +44,13 @@ Severity:
 | F-23 | Low | The estimator name is not checked | fixed |
 | F-24 | Low | A new-build comparable is always rated older than the subject | fixed |
 | F-25 | Medium | The result text claims agreement between estimators whatever their spread | fixed |
-| F-26 | Low | The Spanish area definitions are shown for every country | open |
+| F-26 | Low | The Spanish area definitions are shown for every country | fixed |
 | F-27 | High | Opening a saved valuation drops its other approaches and their reasoning | fixed |
+| F-28 | High | A feature that nobody stated counts as absent | fixed |
+| F-29 | Medium | Balconies, garages and cellars in the list of the rooms count as usable area | fixed |
+| F-30 | High | Data and words of another valuation or of another country in the report | fixed |
+| F-31 | Medium | The report says that every AI proposal was reviewed, whatever its state | fixed |
+| F-32 | Medium | The first letter of a text typed by hand stays apart | fixed |
 
 ## F-01 — Default negotiation coefficient
 
@@ -52,9 +59,9 @@ Severity:
   valuer can empty the field, the AI tools can clear it) and in the saved files that the MCP server reads. On the demo
   the value rose from 518,000 to 551,000 while the report still said 0.94, and the whole P10–P90 band lay below the
   value.
-- **Status: fixed.** One default, defined in the engine and used everywhere: `src/js/engine.js:226` (`function negotiationDefault`).
-  - The simulation: `src/js/engine.js:569` (`const neg0 = negotiationDefault`).
-  - The report: `src/js/report.js:350` (`MCA().negotiationDefault`).
+- **Status: fixed.** One default, defined in the engine and used everywhere: `src/js/engine.js:239` (`function negotiationDefault`).
+  - The simulation: `src/js/engine.js:594` (`const neg0 = negotiationDefault`).
+  - The report: `src/js/report.js:412` (`MCA().negotiationDefault`).
 
 ## F-02 — New valuations inherit the demo's market inputs
 
@@ -62,47 +69,47 @@ Severity:
   those of the synthetic Spanish demo, including two market inputs: an annual time trend of 8.1% and annex values of
   18,000 and 4,000. A valuer who did not change them carried a fictitious market into a real valuation.
 - **Status: fixed.** New valuations start with no time trend and no annex values, and the market inputs are marked as
-  unconfirmed: `src/js/appcore.js:359` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
+  unconfirmed: `src/js/appcore.js:426` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
   together with the negotiation coefficient, and flags files saved before this version that still carry the demo's
-  inputs: `src/js/review.js:147` (`const demoInputs`). The AI tools cannot confirm them for the valuer:
-  `src/js/aitools.js:231` (`settings.marketConfirmed`).
+  inputs: `src/js/review.js:166` (`const demoInputs`). The AI tools cannot confirm them for the valuer:
+  `src/js/aitools.js:265` (`settings.marketConfirmed`).
 
 ## F-03 — The estimator sensitivity table ignores deductions and reconciliation
 
 - **What happened (pre-release).** The table recomputed the value of each estimator as unit value × area + annexes,
   rounded, leaving out deductions and the reconciliation, and measured its changes against the final value, which
   includes them.
-- **Status: fixed.** Every row is computed by the engine: `src/js/report.js:1061` (`function sensitivityRows`).
+- **Status: fixed.** Every row is computed by the engine: `src/js/report.js:1208` (`function sensitivityRows`).
 
 ## F-04 — The report always speaks of «asking prices»
 
 - **What happened (pre-release).** The assumptions and the note under the sample table described the comparables as
   published asking prices, even when they were land-registry or closed sales, in every language.
-- **Status: fixed.** The wording follows the sources used (asking, transaction or both): `src/js/report.js:329` (`ctx.priceKind =`).
+- **Status: fixed.** The wording follows the sources used (asking, transaction or both): `src/js/report.js:344` (`ctx.priceKind =`).
   The scope, the selection criteria, the sample and the market text speak of comparables, not of offers, and the
   negotiation sentence of the market text is left out when all prices are closing prices:
-  `src/js/report_i18n.js:590` (`c.priceKind === 'closed' ? '' :`).
+  `src/js/report_i18n.js:617` (`c.priceKind === 'closed' ? '' :`).
 
 ## F-05 — «Inverse» instead of «complement» of the gross adjustment
 
 - **What happened (pre-release).** The result text called similarity «the inverse of the gross adjustment», while the
   code uses 1 − G with a minimum of 0.2.
-- **Status: fixed** in all languages: `src/js/report_i18n.js:593` (`complement of the gross adjustment`).
+- **Status: fixed** in all languages: `src/js/report_i18n.js:620` (`complement of the gross adjustment`).
 
 ## F-06 — Area basis
 
 - **What happened (pre-release).** The method chapter always said that the unit price uses the comparable's built area,
   also with the basis `useful`.
-- **Status: partly fixed.** The step now names the area basis: `src/js/report_i18n.js:513` (`Cleansed price divided by the`).
+- **Status: partly fixed.** The step now names the area basis: `src/js/report_i18n.js:535` (`Cleansed price divided by the`).
   **Open:** with the basis `builtCommon` the subject's area includes common parts while the comparables' areas are
-  taken as recorded: `src/js/engine.js:205` (`function compArea`). Recording the basis of the comparables' areas remains to
+  taken as recorded: `src/js/engine.js:218` (`function compArea`). Recording the basis of the comparables' areas remains to
   be done.
 
 ## F-07 — Confidence interval of the median and the trimmed mean
 
 - **What happens.** For these estimators the half-width is the mean's, t · s / √n, centred on the chosen estimator:
-  `src/js/engine.js:402` (`const half = useW`).
-- **Status: partly fixed.** The method chapter of the report states the approximation: `src/js/report.js:894` (`X.approx`).
+  `src/js/engine.js:415` (`const half = useW`).
+- **Status: partly fixed.** The method chapter of the report states the approximation: `src/js/report.js:1038` (`X.approx`).
   An interval suited to these estimators (for example by resampling) remains to be done.
 
 ## F-08 — Rounding steps that do not depend on the currency
@@ -110,26 +117,26 @@ Severity:
 - **What happened (pre-release).** The listing price was always rounded to 5,000 and the P10, P50 and P90 of the
   uncertainty page to 1,000, whatever the currency.
 - **Status: fixed.** The listing price is rounded to five rounding steps of the valuation:
-  `src/js/engine.js:236` (`const listingStep`). The figures of the uncertainty page use the rounding step:
-  `src/js/report.js:1079` (`function uncertaintyKpis`).
+  `src/js/engine.js:249` (`const listingStep`). The figures of the uncertainty page use the rounding step:
+  `src/js/report.js:1226` (`function uncertaintyKpis`).
 
 ## F-09 — Spain-specific texts and rules used in every country
 
 - **What happened (pre-release).** The cadastral and energy checks referred to Spanish sources for properties in any
   country, and the small-sample warning cited the Spanish order as general best practice.
-- **Status: fixed.** The checks name the Spanish sources only for Spain: `src/js/review.js:45` (`const isES`). The minimum of
+- **Status: fixed.** The checks name the Spanish sources only for Spain: `src/js/review.js:46` (`const isES`). The minimum of
   six comparables is presented as Valesta's recommendation, with the Spanish order (art. 21.1.c of [ES-ECO805]) as its
-  origin: `src/js/engine.js:411` (`a requirement of the Spanish Orden ECO/805/2003`).
+  origin: `src/js/engine.js:424` (`a requirement of the Spanish Orden ECO/805/2003`).
 
 ## F-10 — Unsourced negotiation margin
 
 - **What happened (pre-release).** The report stated a margin of 5–10% between asking and transaction prices «according
   to industry sources» without naming any, and the quality check spoke of a discount «normally 1–12%».
-- **Status: fixed.** The report states only the coefficient chosen by the valuer: `src/js/report_i18n.js:590` (`chosen by the valuer`),
+- **Status: fixed.** The report states only the coefficient chosen by the valuer: `src/js/report_i18n.js:617` (`chosen by the valuer`),
   with the valuer's reasoning, a new field printed in the method chapter: `src/js/method.js:75` (`negotiationReason`). The
-  check presents its range as Valesta's expectation: `src/js/review.js:142` (`Valesta expects 0.88`). When asking prices
+  check presents its range as Valesta's expectation: `src/js/review.js:161` (`Valesta expects 0.88`). When asking prices
   are corrected by the default coefficient without reasoning, the quality review asks for it:
-  `src/js/review.js:161` (`'method-negotiation-reason'`).
+  `src/js/review.js:180` (`'method-negotiation-reason'`).
 
 ## F-11 — The «MCA» label
 
@@ -145,8 +152,8 @@ Severity:
 - **What happened (pre-release).** The glossary said that the confidence interval contains the mean market unit value
   with the stated probability (the probability belongs to the procedure, not to one interval), and it used «Asking
   price» for the recommended listing price, the words used for the comparables' offer prices.
-- **Status: fixed** in all languages: `src/js/report_i18n.js:573` (`Confidence interval of the estimate',`) and
-  `src/js/report_i18n.js:577` (`'Listing price'`).
+- **Status: fixed** in all languages: `src/js/report_i18n.js:595` (`Confidence interval of the estimate',`) and
+  `src/js/report_i18n.js:599` (`'Listing price'`).
 
 ## F-13 — Approaches listed but not computed
 
@@ -163,21 +170,21 @@ Severity:
 - **What happened (pre-release).** The report printed the weights of the approaches but not why they were chosen. The
   Spanish order requires stated and justified weights for comparables (art. 22.1.d of [ES-ECO805]); the international
   standards are understood to expect the reconciliation to be explained (content to be verified, Part 4).
-- **Status: fixed.** A field for the valuer's reasoning, printed in the report (`src/js/report.js:1139` (`X.reasonTitle`)),
-  and a quality check when another approach is used without it: `src/js/review.js:176` (`'method-reconciliation'`).
+- **Status: fixed.** A field for the valuer's reasoning, printed in the report (`src/js/report.js:1286` (`X.reasonTitle`)),
+  and a quality check when another approach is used without it: `src/js/review.js:195` (`'method-reconciliation'`).
 
 ## F-15 — Spanish useful-area definition outdated
 
 - **What happened (pre-release).** The report's definition of useful area counted covered private outdoor space at 50%.
   Since 12 August 2025, Orden ECM/599/2025 excludes exterior spaces from the useful area [ES-ECM599-2025].
-- **Status: fixed** in all languages: `src/js/report_i18n.js:503` (`since the 2025 amendment`).
+- **Status: fixed** in all languages: `src/js/report_i18n.js:525` (`since the 2025 amendment`).
 
 ## F-16 — Citations of the standards to be verified
 
 - **What happened (pre-release).** Some citations could not be checked against the current texts (Part 4): «IVS 104» for
   valuation uncertainty, «IVS 106» for documenting the inspection, «IVS 101» for the purpose, and RICS VPS numbers.
 - **Status: fixed.** Statements are no longer attributed to sections that were not verified; the standards are cited by
-  title: `src/js/report_i18n.js:467` (`IVS 102 · RICS Red Book`). The list of the IVS standards by title stays, as their
+  title: `src/js/report_i18n.js:486` (`IVS 102 · RICS Red Book`). The list of the IVS standards by title stays, as their
   titles were checked on the IVSC pages [IVSC-2025].
 
 ## F-17 — Comparable without a source: two different defaults
@@ -185,13 +192,13 @@ Severity:
 - **What happened (pre-release).** The review treated a comparable without a source as a portal, the engine as «other»,
   and the review counted agency mandates as not being asking prices.
 - **Status: fixed.** The review uses the engine's sources, with the same default and the same notion of asking price:
-  `src/js/review.js:117` (`MCA().SOURCES.otro).negotiation`).
+  `src/js/review.js:136` (`MCA().SOURCES.otro).negotiation`).
 
 ## F-18 — Energy classes outside A–G are not scored
 
 - **What happened (pre-release).** The suggested energy rating knew only the classes A to G, so the Italian A4–A1, the
   German A+ and H and the A0 of the new EPBD [EU-EPBD-2024] got no suggestion.
-- **Status: fixed.** The national classes are mapped onto the scale: `src/js/engine.js:467` (`A0:`).
+- **Status: fixed.** The national classes are mapped onto the scale: `src/js/engine.js:485` (`A0:`).
 
 ## F-19 — Corrections to the country packs
 
@@ -223,9 +230,9 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
 - **What happened (pre-release).** The AI tools of the assistant and of the MCP server could set the hidden overrides
   `annexOverride` and `kOverride` of a comparable, which the editor does not show. On the demo, two overrides moved the
   value from 518,000 to 535,000 without any sign in the app or the report.
-- **Status: fixed.** The AI tools can no longer write them: `src/js/aitools.js:229` (`(kOverride`). Overrides set
-  in a file are marked with an asterisk in the adjustment table of the report (`src/js/report.js:984` (`ovr' : ''`)) and listed
-  by the quality review: `src/js/review.js:169` (`'method-overrides'`).
+- **Status: fixed.** The AI tools can no longer write them: `src/js/aitools.js:263` (`(kOverride`). Overrides set
+  in a file are marked with an asterisk in the adjustment table of the report (`src/js/report.js:1134` (`ovr' : ''`)) and listed
+  by the quality review: `src/js/review.js:188` (`'method-overrides'`).
 
 ## F-21 — Values without a sales-comparison basis
 
@@ -234,10 +241,10 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   warning said that two were required; with a market weight of 0, the range was the market confidence range scaled to
   the reconciled value.
 - **Status: fixed.**
-  - The warnings say what happens: `src/js/engine.js:436` (`'invalid_area'`) and `src/js/engine.js:407` (`'insufficient'`).
+  - The warnings say what happens: `src/js/engine.js:454` (`'invalid_area'`) and `src/js/engine.js:420` (`'insufficient'`).
   - A value from the other approaches alone is allowed, with that warning.
-  - The range is shown only when the sales comparison enters the value: `src/js/engine.js:448` (`marketInValue =`).
-    Without it the letter, the summary and the result print no interval: `src/js/report.js:584` (`T.rangeLabel(ci)`).
+  - The range is shown only when the sales comparison enters the value: `src/js/engine.js:466` (`marketInValue =`).
+    Without it the letter, the summary and the result print no interval: `src/js/report.js:682` (`T.rangeLabel(ci)`).
 
 ## F-22 — The confidence interval is presented as the property's value range
 
@@ -245,19 +252,19 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   and the letter called it a «reasonable range» of the value. A range for the subject's own price would be a prediction
   interval: on the demo 436,000 – 600,000 (±15.8%), against 489,000 – 547,000 (±5.6%). See Part 1, §1.11.
 - **Status: fixed.** The report and the letter call it the «confidence interval of the estimate», and the method chapter
-  says what it measures: `src/js/report_i18n.js:548` (`rangeCI: (c) =>`). The listing text no longer speaks of a
+  says what it measures: `src/js/report_i18n.js:570` (`rangeCI: (c) =>`). The listing text no longer speaks of a
   «value range», and the app calls the interval a confidence interval. A prediction interval is not shown.
 
 ## F-23 — The estimator name is not checked
 
 - **What happened (pre-release).** The engine used any statistic named in `settings.estimator`, which the AI tools can
   write; with `max`, the demo's value was 584,000.
-- **Status: fixed.** Only the four estimators are accepted: `src/js/engine.js:396` (`ESTIMATORS.includes`).
+- **Status: fixed.** Only the four estimators are accepted: `src/js/engine.js:409` (`ESTIMATORS.includes`).
 
 ## F-24 — A new-build comparable is always rated older than the subject
 
 - **What happened (pre-release).** A new-build comparable got the age rating −2 even when the subject was new too.
-- **Status: fixed.** The rule is skipped when the subject is new: `src/js/engine.js:499` (`const subjectNew`).
+- **Status: fixed.** The rule is skipped when the subject is new: `src/js/engine.js:518` (`const subjectNew`).
 
 ## F-25 — Agreement between estimators claimed whatever their spread
 
@@ -265,13 +272,14 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   consistent with one another, confirming the robustness of the estimate», whatever their values, and that the total
   unit value «is consistent with» the municipal asking price once the negotiation margin is deducted.
 - **Status: fixed.** The text states the largest difference between the estimators and, above 5%, refers to the
-  sensitivity analysis; the municipal asking price is given for reference only: `src/js/report.js:388` (`estSpread: PCT`).
+  sensitivity analysis; the municipal asking price is given for reference only: `src/js/report.js:469` (`estSpread: PCT`).
 
 ## F-26 — The Spanish area definitions are shown for every country
 
 - **What happens.** The block of area definitions of the report shows the definitions of the Spanish order under
-  «country criterion» whatever the country: `src/js/report_i18n.js:503` (`defs: [['Usable'`).
-- **Status: open.** Take the definitions from the country pack, or show them only for Spain.
+  «country criterion» whatever the country: `src/js/report_i18n.js:525` (`defs: [['Usable'`).
+- **Status: fixed (1.2.0).** For Spain the report quotes the Spanish order. For the other countries it gives the general
+  meaning of the areas and names the measure of the country pack: `src/js/report.js:943` (`T.defsSrcCountry`).
 
 ## F-27 — Opening a saved valuation drops its other approaches and their reasoning
 
@@ -280,4 +288,47 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   reconciled with the income approach (market 70, income 30) went back from 483,000 to the sales comparison alone,
   518,000, and the reasoning of the weights was lost. Found by the final review of this version.
 - **Status: fixed.** The approaches, their weights and the reasoning are kept, with only their known fields:
-  `src/js/appcore.js:195` (`function normalizeApproaches`).
+  `src/js/appcore.js:199` (`function normalizeApproaches`).
+
+## F-28 — A feature that nobody stated counts as absent
+
+- **What happened (1.1.0).** The features of a unit (lift, exterior, air conditioning, heating, pool, garden, parking,
+  storage) had two states. A listing that did not name the air conditioning counted as a flat without it, and the
+  suggested ratings lowered or raised the value. In a trial with six invented listings, «no» in the place of «not
+  stated» gave 225,000 instead of 218,000.
+- **Status: fixed (1.2.0).** Each feature has a third state, «not stated», which is the first one in a new valuation. The
+  suggested ratings use only the differences that are certain: `src/js/engine.js:542` (`const sure`). The report does
+  not write that a unit lacks a feature that nobody stated.
+
+## F-29 — Balconies, garages and cellars count as usable area
+
+- **What happened (1.1.0).** The usable area was the sum of all the rooms in the list, balconies, garages and cellars
+  included. With the basis `useful` this changed the unit price.
+- **Status: fixed (1.2.0).** Only the rooms inside count: `src/js/engine.js:195` (`function usefulArea`),
+  `src/js/rooms.js:99` (`function where`). A valuation made with an earlier version on the basis `useful`, with a
+  balcony, a garage or a cellar in the list, has another value.
+
+## F-30 — Data and words of another valuation or of another country
+
+- **What happened (1.1.0).** A new valuation kept the market data of the previous one, or those of the example. In every
+  country it started with the Spanish words for the use and the type of the property, and the report spoke of the
+  Spanish order and of the Spanish cadastre.
+- **Status: fixed (1.2.0).** The market data stay only for a property in the same town:
+  `src/js/appcore.js:390` (`function settleMarket`). The invented data of the example are never kept. The texts of
+  the report follow the country of the property. A chapter without data is left out.
+
+## F-31 — The statement on the use of AI
+
+- **What happened (1.1.0).** The report said that the advisor had reviewed and approved every proposal of the AI tools,
+  also when some proposals were still open. The changes of an assistant connected with the MCP server were in the log
+  only when the app was open.
+- **Status: fixed (1.2.0).** The statement has three forms: every proposal reviewed, some reviewed, none reviewed
+  (then the report calls itself a draft): `src/js/aireview.js:211` (`function statement`). The MCP server writes its
+  changes in the log: `src/js/aireview.js:100` (`function record`).
+
+## F-32 — The first letter of a text typed by hand
+
+- **What happened (1.1.0).** The app kept the first letter of a text typed by hand as a text without a language. The
+  report in another language showed only that letter.
+- **Status: fixed (1.2.0).** A text has its language from the first letter: `src/js/i18n.js:49` (`function setLoc`).
+  A file of an earlier version is put right when it opens: `src/js/appcore.js:239` (`function dropFirstLetters`).

@@ -67,8 +67,8 @@
       desc_es: 'Orientación dominante, carácter exterior y vistas.' },
     { id: 'terr', delta: 0.03,
       label_it: 'Terrazze e spazi esterni', label_en: 'Terraces and outdoor space', label_es: 'Terrazas y espacios exteriores',
-      desc_it: 'Superficie e fruibilità di terrazze, gallerie e giardini privati.',
-      desc_en: 'Size and use of terraces, galleries and private gardens.',
+      desc_it: 'Superficie e fruibilità di balconi, terrazze, verande e giardini privati.',
+      desc_en: 'Size and use of balconies, terraces and private gardens.',
       desc_es: 'Superficie y uso de terrazas, galerías y jardines privativos.' },
     { id: 'clim', delta: 0.02,
       label_it: 'Climatizzazione e impianti', label_en: 'Climate control and services', label_es: 'Climatización e instalaciones',
@@ -184,13 +184,26 @@
     return (b - a) / (86400000 * 30.4375);
   }
 
+  // The rooms of the property by where they are (rooms.js): inside, outside (balconies, terraces) or annexes (garage, cellar).
+  const G = typeof self !== 'undefined' ? self : typeof global !== 'undefined' ? global : {};
+  const Rooms = () => G.Rooms || (typeof require === 'function' ? (G.Rooms = require('./rooms.js')) : null);
+  function roomsArea(subject, where) {
+    const s = (Array.isArray(subject.rooms) ? subject.rooms : []).reduce((acc, r) => acc + (r && Rooms().where(r.name) === where ? num(r.m2) || 0 : 0), 0);
+    return Math.round(s * 100) / 100;
+  }
+  // Usable area: the rooms inside. A garage or a cellar that is the property itself has only its own area.
   function usefulArea(subject) {
-    if (Array.isArray(subject.rooms) && subject.rooms.length) {
-      const s = subject.rooms.reduce((acc, r) => acc + (num(r.m2) || 0), 0);
-      if (s > 0) return Math.round(s * 100) / 100;
-    }
+    const s = roomsArea(subject, 'in') || (roomsArea(subject, 'out') ? 0 : roomsArea(subject, 'annex'));
+    if (s > 0) return s;
     const u = num(subject.areaUseful);
     return u != null && u > 0 ? u : null;
+  }
+  // Outdoor area: the balconies and terraces of the form (terraceM2, galleryM2), or those among the rooms when they are more;
+  // null: nobody said anything.
+  function outdoorArea(subject) {
+    const typed = [num(subject.terraceM2), num(subject.galleryM2)].filter((v) => v != null);
+    const seen = roomsArea(subject, 'out');
+    return typed.length || seen > 0 ? Math.max(seen, Math.round(typed.reduce((a, b) => a + b, 0) * 100) / 100) : null;
   }
 
   function subjectRefArea(subject, settings) {
@@ -407,11 +420,16 @@
       warnings.push({ code: 'insufficient', it: 'Campione insufficiente: con meno di 2 comparabili validi non ci sono forchetta né classe di affidabilità (consigliati ≥ 6).',
         en: 'Insufficient sample: with fewer than 2 valid comparables there is no range and no reliability class (≥ 6 recommended).',
         es: 'Muestra insuficiente: con menos de 2 testigos válidos no hay horquilla ni clase de fiabilidad (recomendados ≥ 6).' });
-    } else if (n < 6) {
+    } else if (n < 6 && (meta.country || 'ES') === 'ES') {
       warnings.push({ code: 'small_sample', _tpl: 'Sample of {0} comparables: at least 6 are recommended (a requirement of the Spanish Orden ECO/805/2003).', _args: [n],
         it: `Campione di ${n} comparabili: se ne consigliano almeno 6 (requisito della Orden ECO/805/2003 spagnola).`,
         en: `Sample of ${n} comparables: at least 6 are recommended (a requirement of the Spanish Orden ECO/805/2003).`,
         es: `Muestra de ${n} testigos: se recomiendan al menos 6 (requisito de la Orden ECO/805/2003).` });
+    } else if (n < 6) {
+      warnings.push({ code: 'small_sample', _tpl: 'Sample of {0} comparables: at least 6 are recommended.', _args: [n],
+        it: `Campione di ${n} comparabili: se ne consigliano almeno 6.`,
+        en: `Sample of ${n} comparables: at least 6 are recommended.`,
+        es: `Muestra de ${n} testigos: se recomiendan al menos 6.` });
     }
     if (stats.cv != null && stats.cv > 0.15) {
       warnings.push({ code: 'high_cv', _tpl: 'High dispersion (CV {0}%): review coefficients or sample.', _args: [(stats.cv * 100).toFixed(1)],
@@ -496,6 +514,7 @@
     if (sOk && !cOk) out.lift = cf == null ? 1 : cf >= 2 ? 2 : 1;
     else if (!sOk && cOk) out.lift = sf != null && sf >= 2 ? -2 : -1;
     else out.lift = 0;
+    if ((sNeeds && subject.elevator == null) || (cNeeds && comp.elevator == null)) out.lift = 0;   // nobody said whether there is one
     const subjectNew = !!subject.newBuild || subject.condition === 'nuevo';
     if (comp.newBuild) out.age = subjectNew ? 0 : -2;
     else if (num(subject.yearBuilt) && num(comp.yearBuilt)) out.age = bucket(num(subject.yearBuilt) - num(comp.yearBuilt), 12, 30);
@@ -506,20 +525,26 @@
       const d = scs.score - ccs.score;
       out.cond = d >= 3 ? 2 : d >= 1 ? 1 : d <= -3 ? -2 : d <= -1 ? -1 : 0;
     }
-    if (num(subject.bedrooms) != null && num(comp.bedrooms) != null) {
-      const d = (num(subject.bedrooms) - num(comp.bedrooms)) + ((num(subject.bathrooms) || 0) - (num(comp.bathrooms) || 0));
+    // A number, a "yes" or a "no" that nobody gave is unknown, never zero or "no": it makes no difference.
+    const both = (a, b) => a != null && b != null;
+    if (both(num(subject.bedrooms), num(comp.bedrooms))) {
+      const d = (num(subject.bedrooms) - num(comp.bedrooms)) + (both(num(subject.bathrooms), num(comp.bathrooms)) ? num(subject.bathrooms) - num(comp.bathrooms) : 0);
       out.dist = d >= 3 ? 2 : d >= 1 ? 1 : d <= -3 ? -2 : d <= -1 ? -1 : 0;
     }
     const so = ORIENT_SCORE[String(subject.orientation || '').toUpperCase()];
     const co = ORIENT_SCORE[String(comp.orientation || '').toUpperCase()];
     out.orient = so && co ? clamp(so - co, -1, 1) : 0;
-    const sOut = (num(subject.terraceM2) || 0) + (num(subject.galleryM2) || 0) + (num(subject.gardenM2) || 0);
-    const cOut = (num(comp.terraceM2) || 0) + (num(comp.gardenM2) || 0);
-    out.terr = bucket(sOut - cOut, 6, 30);
-    const clim = (o) => (o.ac ? 1 : 0) + (o.heating ? 1 : 0);
-    out.clim = clamp(clim(subject) - clim(comp), -2, 2);
-    const common = (o) => (o.pool ? 2 : o.garden ? 1 : 0);
-    out.common = clamp(common(subject) - common(comp), -2, 2);
+    const plus = (a, b) => (a == null && b == null ? null : (a || 0) + (b || 0));
+    const sOut = plus(outdoorArea(subject), num(subject.gardenM2));
+    const cOut = plus(num(comp.terraceM2), num(comp.gardenM2));
+    out.terr = both(sOut, cOut) ? bucket(sOut - cOut, 6, 30) : 0;
+    // What nobody said is between "no" and "yes": the difference that counts is the one that is there in any case.
+    const sure = (score) => {
+      const [s, c] = [subject, comp].map((o) => [false, true].map((say) => score((k) => (o[k] == null ? say : !!o[k]))));
+      return s[0] > c[1] ? s[0] - c[1] : s[1] < c[0] ? s[1] - c[0] : 0;
+    };
+    out.clim = sure((has) => (has('ac') ? 1 : 0) + (has('heating') ? 1 : 0));
+    out.common = sure((has) => (has('pool') ? 2 : has('garden') ? 1 : 0));   // a pool counts 2, a garden 1
     const se = ENERGY_SCORE[String(subject.energyCert || '').toUpperCase()];
     const ce = ENERGY_SCORE[String(comp.energyCert || '').toUpperCase()];
     out.energy = se != null && ce != null ? bucket(se - ce, 2, 4) : 0;
@@ -605,7 +630,7 @@
   }
 
   return { approaches, negotiationDefault, ESTIMATORS, roundingStep, listingStep, factorOrigin,
-    FACTORS, LEVELS, SOURCES, CONDITIONS, compute, suggestRatings, robustness, usefulArea, subjectRefArea, compArea,
+    FACTORS, LEVELS, SOURCES, CONDITIONS, compute, suggestRatings, robustness, usefulArea, outdoorArea, subjectRefArea, compArea,
     util: { median, quantileInc, trimmedMean, mean, stdSample, tCrit, tCrit95, roundTo, monthsBetween, num, distanceKm, mulberry32 },
   };
 });

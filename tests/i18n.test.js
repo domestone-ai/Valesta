@@ -100,9 +100,21 @@ test('setLoc keeps other languages when editing one', () => {
   I18N.setLoc(o, 'c', 'en', 'new');
   assert.deepEqual(o.a, { _: 'texto', it: 'testo' });
   assert.deepEqual(o.b, { es: 'uno', it: 'uno it', en: 'one' });
-  assert.equal(o.c, 'new');
+  assert.deepEqual(o.c, { en: 'new' }, 'the language of a new text is known');
   assert.equal(I18N.loc(o.a, 'es'), 'texto');
   assert.equal(I18N.loc(o.a, 'it'), 'testo');
+});
+
+test('a text typed letter by letter is one text in its language, and whole where another language is asked for', () => {
+  const o = { x: '', y: null };
+  for (const k of ['x', 'y']) {
+    for (let i = 1; i <= 'Infissi nuovi'.length; i++) I18N.setLoc(o, k, 'it', 'Infissi nuovi'.slice(0, i));
+    assert.deepEqual(o[k], { it: 'Infissi nuovi' });
+    for (const l of ['en', 'es', 'fr', 'zh']) assert.equal(I18N.loc(o[k], l), 'Infissi nuovi', l);
+  }
+  I18N.setLoc(o, 'x', 'it', '');
+  I18N.setLoc(o, 'z', 'it', '');
+  assert.deepEqual([I18N.loc(o.x, 'it'), o.z], ['', ''], 'an empty text stays empty');
 });
 
 test('UI and report dictionaries expose the same keys in every language', () => {

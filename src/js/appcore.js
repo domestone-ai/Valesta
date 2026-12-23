@@ -26,6 +26,8 @@
   const G = typeof self !== 'undefined' ? self : typeof global !== 'undefined' ? global : {};
   const MCA = () => G.MCA;
   const Profiles = () => G.Profiles || (typeof require === 'function' ? (G.Profiles = require('./profiles.js')) : null);
+  const Example = () => G.DEFAULT_STATE || (typeof require === 'function' ? (G.DEFAULT_STATE = require('./data.js')) : null);
+  const Taxonomy = () => G.Taxonomy || (typeof require === 'function' ? (G.Taxonomy = require('./taxonomy.js')) : null);
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   // "85,60" → 85.6 · "592.000" → 592000 · "1.234,5" → 1234.5 · "495000 €" → 495000
@@ -81,17 +83,19 @@
   const BLANK_SUBJECT = {
     propertyType: { code: '', description: '' },
     address: '', floorDoor: '', postalCode: '', municipality: '', province: '', region: '', zone: '', lat: null, lon: null,
-    cadastralRef: '', cadastralRefAlt: '', cadastralParcel: '', cadastralAddress: '', cadastralUse: 'Residencial', cadastralYear: null,
-    cadastralPrivate: null, cadastralCommon: null, cadastralShare: null, type: 'Piso', floor: null, yearBuilt: null, condition: 'buen_estado',
-    orientation: '', exterior: true, elevator: false, intercom: false, ac: false, heating: false, gas: '', electricity: '', pool: false,
-    garden: false, parking: false, storage: false, terraceM2: 0, galleryM2: 0, bedrooms: null, bathrooms: null, energyCert: '',
+    cadastralRef: '', cadastralRefAlt: '', cadastralParcel: '', cadastralAddress: '', cadastralUse: '', cadastralYear: null,
+    cadastralPrivate: null, cadastralCommon: null, cadastralShare: null, type: '', floor: null, yearBuilt: null, condition: '',
+    // null: nobody said it yet. The report states a lift, or that there is none, only when somebody did.
+    orientation: '', exterior: null, elevator: null, intercom: null, ac: null, heating: null, gas: '', electricity: '', pool: null,
+    garden: null, parking: null, storage: null, terraceM2: null, galleryM2: null, bedrooms: null, bathrooms: null, energyCert: '',
     energyKwh: null, communityFee: null, neighbours: null, rooms: [], areaBuilt: null, areaBuiltCommon: null, pois: [], notes: '',
   };
+  const BLANK_MARKET = { source: '', sourceUrl: '', month: '', cityAvg: null, mom: null, qoq: null, yoy: null, series: [], districts: [], references: [], zoneNote: '', commentary: '' };
   const BLANK_COMP = {
     id: '', include: true, excludeReason: '', address: '', zone: '', municipality: '', lat: null, lon: null, approxLocation: true,
-    source: 'portal', sourceName: '', url: '', date: '', price: null, areaBuilt: null, areaUseful: null, floor: null, elevator: false,
-    bedrooms: null, bathrooms: null, yearBuilt: null, condition: 'buen_estado', orientation: '', terraceM2: 0, gardenM2: 0,
-    parking: false, storage: false, ac: false, heating: false, pool: false, garden: false, energyCert: '', energyKwh: null,
+    source: 'portal', sourceName: '', url: '', date: '', price: null, areaBuilt: null, areaUseful: null, floor: null, elevator: null,
+    bedrooms: null, bathrooms: null, yearBuilt: null, condition: '', orientation: '', terraceM2: null, gardenM2: null,
+    parking: null, storage: null, ac: null, heating: null, pool: null, garden: null, energyCert: '', energyKwh: null,
     communityFee: null, newBuild: false, negotiation: null, description: '', ratings: {}, ratingNotes: {},
   };
 
@@ -215,6 +219,29 @@
     return out;
   }
 
+  // Until 1.1 every new valuation started with the Spanish words "Residencial" and "Piso". In Spain they are the words of the
+  // report in Spanish; elsewhere nobody wrote them, so they go away and the report uses the name of the property type.
+  function dropSpanishWords(subject, country) {
+    [['cadastralUse', 'Residencial'], ['type', 'Piso']].forEach(([k, word]) => {
+      const v = subject[k];
+      if (v === word) subject[k] = country === 'ES' ? { es: word } : '';
+      else if (v && typeof v === 'object' && !Array.isArray(v) && v._ === word) {
+        const o = Object.assign({}, v);
+        delete o._;
+        if (country === 'ES' && !o.es) o.es = word;
+        subject[k] = Object.keys(o).length ? o : '';
+      }
+    });
+  }
+
+  // Until 1.1 the first letter of a text typed by hand stayed apart, as a text of no language ({ _: 'I', it: 'Infissi nuovi' }),
+  // and the report in another language showed that letter. One letter beside a whole text is never a text.
+  function dropFirstLetters(x) {
+    if (!x || typeof x !== 'object') return;
+    if (typeof x._ === 'string' && Array.from(x._.trim()).length === 1 && Object.keys(x).some((k) => k !== '_' && REPORT_LANGS.includes(k) && typeof x[k] === 'string' && x[k].trim())) delete x._;
+    Object.values(x).forEach(dropFirstLetters);
+  }
+
   function validateState(obj, defaults) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['File non valido: non contiene un progetto di valutazione.'] };
     if (!obj.subject || typeof obj.subject !== 'object' || !Array.isArray(obj.comparables)) {
@@ -233,6 +260,8 @@
     if (!/^[A-Z]{2}$/.test(String(st.meta.country || ''))) st.meta.country = 'ES';
     if (!/^[a-z_]{2,40}$/.test(String(st.meta.purposeCode || ''))) st.meta.purposeCode = 'sale';
     st.meta = Object.assign({}, st.meta);
+    // Until 1.1 every new valuation started with the text of the example ("for its sale…"): with another purpose it goes away.
+    if (st.meta.purposeCode !== 'sale' && d.meta && JSON.stringify(st.meta.purpose) === JSON.stringify(d.meta.purpose)) st.meta.purpose = '';
     ensureId(st);
     const db = d.brand || { name: 'Valesta', logoMode: 'text', primary: '#0E5A4E', accent: '#1A8A47', showBand: true, tagline: '' };
     st.brand = Object.assign({}, db, obj.brand || {});
@@ -277,12 +306,13 @@
     st.subject.propertyType = pt && typeof pt === 'object' && typeof pt.code === 'string'
       ? { code: pt.code.slice(0, 60), description: String(pt.description || '').slice(0, 500) }
       : { code: 'RES.APARTMENT', description: '' };
+    dropSpanishWords(st.subject, st.meta.country);
     st.subject.rooms = withIds((Array.isArray(st.subject.rooms) ? st.subject.rooms : []).filter((r) => r && typeof r === 'object'), 'r');
     st.settings = Object.assign({}, d.settings || {}, obj.settings || {});
     st.settings.annex = Object.assign({}, (d.settings || {}).annex || {}, (obj.settings || {}).annex || {});
     st.settings.sourceWeights = Object.assign({}, (d.settings || {}).sourceWeights || {}, (obj.settings || {}).sourceWeights || {});
     st.factors = Array.isArray(obj.factors) && obj.factors.length ? obj.factors : d.factors || clone(MCA().FACTORS);
-    st.market = obj.market && typeof obj.market === 'object' ? obj.market : d.market || {};
+    st.market = obj.market && typeof obj.market === 'object' && !Array.isArray(obj.market) ? obj.market : clone(BLANK_MARKET);
     const caption = (c) => (c && typeof c === 'object' && !Array.isArray(c) ? c : String(c || ''));
     // room: the room or the place of the photo (site visit): the id of a room, or a word of the app such as "facade".
     st.photos = withIds((Array.isArray(obj.photos) ? obj.photos : []).filter((p) => p && isSafeImage(p.dataUrl)).map((p) => {
@@ -332,11 +362,48 @@
       if (e.decidedAt) o.decidedAt = String(e.decidedAt);
       return o;
     });
+    [st.meta, st.subject, st.market, st.settings, st.comparables, st.texts, st.customSections, st.photos, st.brand, st.design].forEach(dropFirstLetters);
     st.technical = normalizeTechnical(obj.technical);
     st.attachments = normalizeAttachments(obj.attachments);
     const ap = normalizeApproaches(obj.approaches);
     if (ap) st.approaches = ap;
     return { ok: true, errors: [], state: st };
+  }
+
+  // ---------- market data of a town ----------
+  // The market data belong to one town. A new valuation gets those of the previous one on loan: they stay when the property is
+  // in that town, and leave as soon as the town or the country is another. The data of the example are never lent.
+  const sayAll = (v) => (v && typeof v === 'object' ? Object.values(v).join(' ') : String(v || ''));
+  const isDemo = (v) => /\(demo\)/i.test(sayAll(v));
+  // The valuation of the example, as long as its property is the invented one.
+  const isExample = (state) => !!(Example() && state && state.subject && state.subject.address === Example().subject.address);
+  const townKey = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^()]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  function lentMarket(current) {
+    const m = current && current.market;
+    if (!m || typeof m !== 'object' || isDemo(m.source)) return clone(BLANK_MARKET);
+    const loan = { country: (current.meta && current.meta.country) || 'ES', town: String((current.subject && current.subject.municipality) || '').trim() };
+    // A valuation without a town passes on what it has itself on loan; data of an unknown town cannot be lent.
+    if (!loan.town) { if (!(m.loan && m.loan.town)) return clone(BLANK_MARKET); Object.assign(loan, m.loan); }
+    return Object.assign(clone(m), { loan });
+  }
+  // Takes away the market data on loan when the valuation turns out to be in another town or country. Returns the town they came from, or ''.
+  function settleMarket(state) {
+    const loan = state.market && state.market.loan;
+    if (!loan) return '';
+    const town = townKey(state.subject && state.subject.municipality);
+    if ((state.meta && state.meta.country) === loan.country && (!town || town === townKey(loan.town))) return '';
+    state.market = clone(BLANK_MARKET);
+    return loan.town;
+  }
+  // The valuer worked on the market data: from now on they belong to this valuation.
+  function ownMarket(state) { if (state.market) delete state.market.loan; }
+  // Another country: the rounding follows, unless the valuer chose it. Returns the town of the market data taken away, or ''.
+  function setCountry(state, code) {
+    if (!Taxonomy() || !Taxonomy().country(code)) return '';
+    const s = state.settings = state.settings || {};
+    if (!+s.rounding || +s.rounding === roundingFor(state.meta.country)) s.rounding = roundingFor(code);
+    state.meta.country = code;
+    return settleMarket(state);
   }
 
   function blankState(defaults, current) {
@@ -352,14 +419,14 @@
       brand: cur.brand || d.brand,
       design: cur.design || d.design,
       customSections: cur.customSections || [],
-      meta: { reportLang: (cur.meta && cur.meta.reportLang) || 'es', country: (cur.meta && cur.meta.country) || 'ES', purposeCode: 'sale', reportNo: '', internalRef: '', visitDate: t, valuationDate: t, reportDate: t, purpose: d.meta.purpose,
-        client: { name: '', role: d.meta.client.role }, advisor, office: cur.meta.office, validityMonths: d.meta.validityMonths },
+      meta: { reportLang: (cur.meta && cur.meta.reportLang) || 'es', country: (cur.meta && cur.meta.country) || 'ES', purposeCode: 'sale', reportNo: '', internalRef: '', visitDate: '', valuationDate: t, reportDate: t, purpose: '',
+        client: { name: '', role: '' }, advisor, office: cur.meta.office, validityMonths: d.meta.validityMonths },
       subject: clone(BLANK_SUBJECT),
       // Market inputs belong to one market: a new valuation starts without a time trend or annex values, to be confirmed.
       settings: Object.assign({}, cur.settings || d.settings, { timeTrendAnnual: 0, annex: { parking: null, storage: null }, marketConfirmed: false, negotiationReason: '' }),
       factors: cur.factors || d.factors,
       comparables: [],
-      market: cur.market || d.market,
+      market: lentMarket(cur),
       checks: [],
       aiLog: [],
       photos: [],
@@ -397,32 +464,28 @@
   }
 
   // New valuation from the start screen. choices: { country, purposeCode, reportLang, propertyType {code, description},
-  // typeLabel {en, es, it}, address }. Market data are kept only for the same country.
+  // typeLabel {en, es, it}, address, municipality }.
   function newValuation(defaults, current, choices) {
     const c = choices || {};
     const st = blankState(defaults, current);
-    const sameCountry = !c.country || c.country === ((current && current.meta && current.meta.country) || 'ES');
-    if (c.country) {
-      const r = +(st.settings && st.settings.rounding);
-      const prevCC = (current && current.meta && current.meta.country) || 'ES';
-      if (!r || r === roundingFor(prevCC)) st.settings = Object.assign({}, st.settings, { rounding: roundingFor(c.country) });   // a chosen step stays
-      st.meta.country = c.country;
-    }
+    if (c.country) setCountry(st, c.country);
     if (c.purposeCode) st.meta.purposeCode = c.purposeCode;
     if (REPORT_LANGS.includes(c.reportLang)) st.meta.reportLang = c.reportLang;
     if (c.propertyType && c.propertyType.code) st.subject.propertyType = { code: c.propertyType.code, description: c.propertyType.description || '' };
     if (c.typeLabel) st.subject.type = clone(c.typeLabel);
     if (c.address) st.subject.address = String(c.address);
-    if (!sameCountry) st.market = { source: '', sourceUrl: '', month: '', cityAvg: null, mom: null, qoq: null, yoy: null, series: [], districts: [], references: [], zoneNote: '', commentary: '' };
+    if (c.municipality) { st.subject.municipality = String(c.municipality); settleMarket(st); }
     return st;
   }
-  // Sets the property type and the type shown in the report; returns the previous report type (for undo or a notice).
-  function setPropertyType(state, code, label) {
+  // Sets the property type and, with it, the type written in the report: only a text of the valuer ("Villa Liberty") stays as it is.
+  function setPropertyType(state, code) {
     const s = state.subject;
-    const prev = clone(s.type);
+    const T = Taxonomy();
+    const was = T && T.typeByCode((s.propertyType || {}).code), now = T && T.typeByCode(code);
+    const texts = s.type && typeof s.type === 'object' ? Object.entries(s.type).filter((x) => x[1]) : s.type ? [['_', s.type]] : [];
+    const own = texts.filter(([l, v]) => !(was && Object.keys(was.label).some((k) => (l === '_' || l === k) && was.label[k].startsWith(String(v).trim()))));
     s.propertyType = Object.assign({ description: '' }, s.propertyType || {}, { code });
-    if (label) s.type = clone(label);
-    return prev;
+    if (now && !own.length) s.type = clone(now.label);
   }
 
   function slug(s) {
@@ -545,6 +608,6 @@
     return !!r.ok && profileLook(light, read) !== profileLook(r.state, read);
   }
 
-  return { parseNum, getPath, setPath, roundingFor, uiLangFor, langsByName, applySuggestions, validateState, blankState, newValuation, setPropertyType, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, clone,
+  return { parseNum, getPath, setPath, roundingFor, uiLangFor, langsByName, applySuggestions, validateState, blankState, newValuation, setPropertyType, setCountry, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
     ensureId, newId, makeProfile, applyProfile, isProfile, profileChanged, normalizeTechnical, normalizeAttachments, syncTechnical, ENERGY_CLASSES, SEISMIC_CLASSES, STRUCTURES, SYSTEMS, SYSTEM_STATUS, ATT_KINDS };
 });

@@ -91,6 +91,25 @@
     return BATH.test(n) ? 2 : NONE.test(n) ? 3 : DAY.test(n) ? 0 : NIGHT.test(n) ? 1 : 3;
   }
   const count = (rooms, g) => (rooms || []).filter((r) => r && group(r.name) === g).length;
+  // Where a room is, for the areas: "in" (usable area), "out" (balconies, terraces, gardens) or "annex" (garage, cellar).
+  // The first words decide: "Study with a balcony" is a study.
+  const OUT = /balc|balk|erkely|altan|terra[czs]|terazz|teras|taras|loggi|lodz|lođ|loža|varand|verand|werand|marquis|wintergart|\bserre|galeri|azotea|solarium|porch|portic|\bpatio|giardin|jardi[nm]|garden|garten|\btuin|ogrod|zahrad|\bkert\b|gradin|\bvrt\b|tradgard|\bhage|uteplas?ts?|阳台|露台|花园|балкон|лодж|террас|веранд/;
+  const ANNEX = /garag|garaz|garaj|autorimess|\bbox\b|posto auto|parking|parcheggi|aparcam|stellplatz|carport|cantin|cellar|sotano|trastero|\bcave\b|keller|kelder|piwnic|komorka lokat|\bpince|pivnit|podrum|kaelder|kallare|kjeller|soffitt|solaio|车库|地下室|гараж|подвал/;
+  const LINK = new Set('con with mit avec com met med cu sa z ze s se с со и i y e ed and und et og och en a es si'.split(' '));
+  function where(v) {
+    // A name of the list, in its own language: in Czech "Sklep" is the cellar, in Polish a shop.
+    if (v && typeof v === 'object') {
+      for (const l of Object.keys(v).filter((x) => I().LANGS.includes(x))) {
+        const w = String(v[l] || '').replace(/ \d+$/, '').trim().toLowerCase();
+        const code = w && KINDS.find((k) => label(k, l).toLowerCase() === w);
+        if (code) return code === 'balcony' || code === 'terrace' ? 'out' : code === 'garage' || code === 'cellar' ? 'annex' : 'in';
+      }
+    }
+    const words = plain(v).split(/[,;+&/()]/)[0].trim().split(/\s+/);
+    const at = words.findIndex((w, i) => i > 0 && LINK.has(w));
+    const n = (at < 0 ? words : words.slice(0, at)).join(' ');
+    return group(n) < 3 ? 'in' : OUT.test(n) ? 'out' : ANNEX.test(n) ? 'annex' : 'in';
+  }
 
   // ---------- a room ----------
   // Its name in a language. A name of the list ("Kitchen 2") that is not written in that language changes with it.
@@ -147,5 +166,5 @@
     return photos.map((p, i) => [p, rank(p), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
   }
 
-  return { KINDS, PLACES, label, offer, group, count, name, next, make, area, measure, caption, placeName, photoName, sort };
+  return { KINDS, PLACES, label, offer, group, count, where, name, next, make, area, measure, caption, placeName, photoName, sort };
 });

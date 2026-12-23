@@ -111,7 +111,10 @@ Valesta never writes the key into the files of a project.
 ### 3.3 Use the assistant
 
 1. Write your request in the message field.
-2. To dictate your request, select the microphone (**Voice dictation**).
+2. To dictate your request, select the microphone (**Voice dictation**). The first time, Valesta asks who writes what you
+   say: the browser or your system. Some browsers send the audio to an online service of their maker (Google for Chrome,
+   Microsoft for Edge, Apple for Safari). Valesta does not receive the audio. If the browser recognises speech on the
+   device, Valesta does not ask.
 3. To attach files, select the paper clip (**Attach files (PDF, images, text, Word)**). You can also paste files into
    the message field.
 4. Select **Send**.
@@ -323,13 +326,18 @@ Then start Kimi CLI with the option `--mcp-config-file` and the name of this fil
 4. Make sure that Valesta shows **Connected to the MCP server: changes by the external assistant appear here**.
 5. Write your request in the AI app.
 6. Attach the documents and the photos in the AI app.
-7. In Valesta, examine the changes. Valesta shows them as proposals to review.
+7. In Valesta, examine the changes. Valesta shows them as one proposal with the name of the AI app. Accept or reject each
+   change.
 
-The server saves the project file after each change.
+The server saves the project file after each change. You can write in Valesta while the AI app works. If you and the AI app
+change the same field, your value stays.
+
+The report says that an AI app helped, and whether you reviewed its proposals. If you reviewed none, the report calls
+itself a draft.
 
 Examples of requests:
 
-- "Start a new valuation."
+- "Start a new valuation of a flat in Modena, Italy."
 - "Read the attached deed and fill in the data of the property."
 - "Find the services near the property."
 - "Calculate the valuation and do the quality review."
@@ -375,8 +383,7 @@ apps from the folder `native`.
 - Mode B operates with services on the internet. A model on your computer is not available on the phone, because
   the phone cannot connect to `localhost` of the computer.
 - To take photos, select the paper clip. The phone shows the camera, the gallery and the files.
-- To dictate, select the microphone. If Valesta shows **Dictation is not supported by this browser.**, use the
-  microphone of the keyboard of the phone.
+- To dictate, select the microphone of Valesta, then the microphone of the keyboard of the phone.
 - Mode C does not operate on a phone or on a tablet.
 
 To use mode C after a site visit:
@@ -410,7 +417,8 @@ To use mode C after a site visit:
 | Valesta shows **Enter the API key in the settings.** | There is no key. | Paste the key into **API key**. |
 | The provider refuses the key. | The key is not correct, or the account has no credit. | Make a new key. Examine the credit of the account. |
 | Valesta shows **no network or the provider blocks browser requests (CORS)**. | There is no connection, or the service does not accept requests from the browser. | Examine the connection. For Ollama, set `OLLAMA_ORIGINS` (section 4.1). For LM Studio, select **Enable CORS**. |
-| Valesta shows **Dictation is not supported by this browser.** | The browser has no speech recognition. | Use Chrome, Edge or Safari. Or use the microphone of the keyboard. |
+| Valesta shows **The browser’s dictation does not answer.**, or how to dictate with the system. | The browser has no speech recognition, or its service does not answer. | In Windows, press Windows + H. On a Mac, select **Edit**, then **Start Dictation**. On a phone, use the microphone of the keyboard. |
+| You want to change who writes what you dictate. | Valesta keeps your first choice. | Open the menu **⋯**, then **Privacy and outside services**. In **Voice dictation**, change the choice. |
 | Valesta shows **File too large** and the name of the file. | The PDF is larger than 25 MB, or the text has more than 150,000 characters. | Divide the file into smaller files. |
 | Valesta shows **Cannot read** and the name of the file. | Valesta cannot read this type of file. | Attach a PDF, an image, a Word file (`.docx`) or a text file. |
 | The assistant reports **path not editable**. | The assistant tried to change a field that only you can change. | Do the change yourself. |

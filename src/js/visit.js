@@ -94,7 +94,7 @@
       ${f.card(t('cFeatures'), `<div class="grid grid-3 pair">${f.fSel(`${s}.condition`, t('condition'), f.conditionOpts(), { cls: 'span-all' })}${f.fSel(`${s}.floor`, t('floor'), f.floorOpts())}${f.fNum(`${s}.yearBuilt`, t('year'), { int: true })}
       ${f.fNum(`${s}.bedrooms`, t(home ? 'bedrooms' : 'roomsN'), { int: true })}${f.fNum(`${s}.bathrooms`, t(home ? 'bathrooms' : 'wcN'), { int: true })}${f.fSel(`${s}.orientation`, t('orientation'), f.orientOpts())}
       ${f.fSel(`${s}.energyCert`, t('energy'), f.energyOpts)}${f.fNum(`${s}.terraceM2`, t('terrace'), { unit: 'm²' })}${f.fNum(`${s}.galleryM2`, t('gallery'), { unit: 'm²' })}</div>`)}
-      ${f.card(t('cEquip'), `<div class="pills vs-eq">${Object.keys(t('eq')).map((k) => f.fChk(`${s}.${k}`, t('eq')[k])).join('')}</div>`)}
+      ${f.card(t('cEquip'), f.triRow(Object.keys(t('eq')).map((k) => [`${s}.${k}`, t('eq')[k]])))}
       ${f.card(t('cNotes'), `${f.fArea(`${s}.notes`, t('notes'), { rows: 4 })}<div class="vs-date">${f.fDate('meta.visitDate', t('visitDate'))}${ed.state().meta.visitDate === today() ? '' : `<button type="button" class="btn" data-action="vs-today">${esc(t('svToday'))}</button>`}</div>`)}
       ${ed.appCard()}`;
   }

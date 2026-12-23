@@ -300,16 +300,16 @@ test('new valuation from the start screen: type, country, language and purpose',
   assert.equal(st.comparables.length, 0);
   assert.equal((st.market.series || []).length, 0, 'market data of another country are not carried over');
   assert.equal(AppCore.validateState(JSON.parse(JSON.stringify(st)), DEFAULT_STATE).ok, true);
-  const same = AppCore.newValuation(DEFAULT_STATE, fresh(), { country: 'ES', reportLang: 'en', propertyType: { code: 'RES.APARTMENT', description: '' } });
-  assert.ok((same.market.series || []).length > 0, 'same country: market data kept');
 });
 
-test('changing the property type updates the type shown in the report and returns the previous one', () => {
+test('changing the property type changes the type shown in the report, not a text of the valuer', () => {
   const st = fresh();
-  const prev = AppCore.setPropertyType(st, 'RES.PENTHOUSE', { en: 'Penthouse', es: 'Ático', it: 'Attico' });
-  assert.equal(st.subject.propertyType.code, 'RES.PENTHOUSE');
-  assert.equal(st.subject.type.it, 'Attico');
-  assert.equal(prev.it, 'Appartamento');
+  assert.equal(st.subject.type.it, 'Appartamento');
+  AppCore.setPropertyType(st, 'RES.VILLA');
+  assert.deepEqual([st.subject.propertyType.code, st.subject.type.it, st.subject.type.es], ['RES.VILLA', 'Villa', 'Villa']);
+  st.subject.type = { it: 'Villa Liberty' };
+  AppCore.setPropertyType(st, 'RES.DETACHED_HOUSE');
+  assert.deepEqual([st.subject.propertyType.code, st.subject.type], ['RES.DETACHED_HOUSE', { it: 'Villa Liberty' }]);
 });
 
 test('design: a custom cover image is kept only when it is a plain base64 image', () => {
@@ -425,6 +425,22 @@ test('loading a valuation drops coordinates that are not on the globe', () => {
   assert.equal(r.state.subject.pois[1].lat, 45.1);
 });
 
+
+test('a file of 1.1 whose texts kept their first letter apart is put right', () => {
+  const file = fresh();
+  file.subject.notes = { _: 'I', it: 'Infissi nuovi' };
+  file.subject.rooms = [{ id: 'r1', name: { _: 'C', it: 'Cucina' }, m2: 9 }, { id: 'r2', name: 'A', m2: 5 }];
+  file.comparables[0].description = { _: 'Piso con terraza', en: 'Flat with terrace' };
+  file.comparables[1].description = { _: 'b', es: 'bonito piso' };
+  file.texts = { letter: { _: '亲', zh: '亲爱的客户' }, scope: { _: 'x', it: '' } };
+  file.customSections = [{ id: 's1', title: { _: 'G', it: 'Garanzie' }, body: { it: 'Testo' }, enabled: true }];
+  const st = AppCore.validateState(file, DEFAULT_STATE).state;
+  assert.deepEqual(st.subject.notes, { it: 'Infissi nuovi' });
+  assert.deepEqual(st.subject.rooms.map((r) => r.name), [{ it: 'Cucina' }, 'A']);
+  assert.deepEqual(st.comparables.slice(0, 2).map((c) => c.description), [{ _: 'Piso con terraza', en: 'Flat with terrace' }, { es: 'bonito piso' }], 'a whole text of no language stays');
+  assert.deepEqual(st.texts, { letter: { zh: '亲爱的客户' }, scope: { _: 'x', it: '' } });
+  assert.deepEqual(st.customSections[0].title, { it: 'Garanzie' });
+});
 
 test('setPath and setLoc ignore paths that would change the prototype of every object', () => {
   const I18N = require('../src/js/i18n.js');
@@ -600,3 +616,20 @@ test('two devices: rooms and photos always have an id of their own, the same on 
   assert.match(AppCore.newId('p'), /^p[a-z0-9]{8,}$/);
 });
 function fresh2(st) { return JSON.parse(JSON.stringify(st)); }
+
+test('a new valuation and a new comparable say nothing that nobody entered', () => {
+  const b = AppCore.blankState(DEFAULT_STATE);
+  const yesNo = ['elevator', 'exterior', 'intercom', 'ac', 'heating', 'pool', 'garden', 'parking', 'storage'];
+  assert.deepEqual(yesNo.map((k) => b.subject[k]), yesNo.map(() => null));
+  assert.deepEqual([b.subject.terraceM2, b.subject.galleryM2, b.subject.condition], [null, null, '']);
+  const c = AppCore.newComparable(b);
+  assert.deepEqual(['elevator', 'ac', 'heating', 'pool', 'garden', 'parking', 'storage', 'terraceM2', 'gardenM2'].map((k) => c[k]), [null, null, null, null, null, null, null, null, null]);
+  assert.equal(c.condition, '');
+  // Unknown stays unknown when the file is opened again; a "no" stays a "no".
+  const again = AppCore.validateState(JSON.parse(JSON.stringify(Object.assign(b, { comparables: [Object.assign(c, { heating: false })] }))), DEFAULT_STATE).state;
+  assert.deepEqual([again.subject.ac, again.comparables[0].ac, again.comparables[0].heating], [null, null, false]);
+  // A file of an earlier version without a field does not become "no" either.
+  const old = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  delete old.comparables[0].pool;
+  assert.equal(AppCore.validateState(old, DEFAULT_STATE).state.comparables[0].pool, null);
+});

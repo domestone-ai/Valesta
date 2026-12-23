@@ -21,7 +21,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { computer, phone, app, make, ready, phase, soon, until, png } = require('./link-kit.js');
 
-const EMPTY = (x) => { x.subject.rooms = []; x.subject.bedrooms = null; x.subject.bathrooms = null; x.subject.notes = ''; x.subject.elevator = false; x.subject.condition = ''; };
+const EMPTY = (x) => { x.subject.rooms = []; x.subject.bedrooms = null; x.subject.bathrooms = null; x.subject.notes = ''; x.subject.elevator = null; x.subject.condition = ''; };
 // A button that opens the camera or the gallery, and the files that come back.
 async function pick(page, selector, files) {
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(selector)]);
@@ -188,12 +188,14 @@ test('visit: features, equipment and notes; the numbers of rooms follow the list
   await p.page.click('#toast button');
   await until(p, (s) => s.subject.rooms.length === 4, null, 'the room is back');
 
-  await p.page.check('.vs-eq [data-bind="subject.elevator"]', { force: true });
+  // One tap for yes, two for no.
+  await p.page.click('.pills [data-bind="subject.elevator"]');
+  while (await p.state((s) => s.subject.parking) !== false) await p.page.click('.pills [data-bind="subject.parking"]');
   await p.page.selectOption('[data-bind="subject.condition"]', 'muy_bueno');
   await type(p, '[data-bind="subject.notes"]', 'Infissi nuovi');
   await p.page.click('[data-action="vs-today"]');
   const today = await p.page.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); });
-  assert.deepEqual(await p.state((s) => [s.subject.elevator, s.subject.condition, s.subject.notes, s.meta.visitDate]), [true, 'muy_bueno', 'Infissi nuovi', today]);
+  assert.deepEqual(await p.state((s) => [s.subject.elevator, s.subject.parking, s.subject.condition, s.subject.notes, s.meta.visitDate]), [true, false, 'muy_bueno', 'Infissi nuovi', today]);
   assert.equal(await p.page.locator('[data-action="vs-today"]').count(), 0);
 });
 

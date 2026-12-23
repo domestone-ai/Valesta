@@ -91,6 +91,16 @@ const goStep = async (page, step) => {
   await page.click(`#side [data-step="${step}"]`);
   await page.waitForSelector(`#side [data-step="${step}"][aria-current="step"]`, { state: 'attached' });
 };
+// A new valuation of the first type of property, from the start screen.
+const newValuation = async (page, country) => {
+  await openSteps(page);
+  await page.click('#side [data-action="new"]');
+  if (country) await page.selectOption('#wiz-country', country);
+  await page.click('[data-action="wiz-cat"]');
+  await page.click('[data-action="wiz-type"]');
+  await page.click('[data-action="wiz-create"]');
+  await page.waitForSelector('#side [data-step="identity"][aria-current="step"]', { state: 'attached' });
+};
 const topValue = (page) => page.textContent('.top [data-action="goto-step"][data-key="result"]');
 
 for (const file of ['Valesta.html', 'Web/index.html']) {
@@ -296,7 +306,7 @@ test('outside maps wait for the user’s choice, exported reports keep no outsid
   await page.click('#menu-btn');
   await page.click('#menu [data-action="privacy"]');
   await page.waitForSelector('#dlg[open] .priv-row');
-  assert.equal(await page.$$eval('#dlg .priv-row', (r) => r.length), 5);
+  assert.equal(await page.$$eval('#dlg .priv-row', (r) => r.length), 6);
   await page.click('#dlg [data-action="priv-maps"]');
   assert.equal(await page.evaluate(() => Maps.isAllowed()), false);
   assert.equal(await page.evaluate(() => localStorage.getItem('valesta-maps-consent')), null);
@@ -328,6 +338,124 @@ test('a new valuation needs a property type, then starts blank from the identifi
   await goStep(page, 'features');
   assert.equal(await page.inputValue('[data-bind="subject.address"]'), '', 'blank property');
   assert.deepEqual(outside, []);
+  assert.deepEqual(errors, []);
+});
+
+test('a feature is not stated, yes or no; a condition that nobody stated shows as empty', async (t) => {
+  const { page, errors } = await session(t);
+  await newValuation(page);
+  await goStep(page, 'features');
+  assert.equal(await page.inputValue('[data-bind="subject.condition"]'), '');
+  const lift = page.locator('button[data-bind="subject.elevator"]');
+  const seen = [];
+  for (let i = 0; i < 4; i++) { seen.push(await lift.getAttribute('aria-label')); await lift.click(); }
+  assert.deepEqual(seen, ['Ascensore: non indicato', 'Ascensore: sì', 'Ascensore: no', 'Ascensore: non indicato']);
+  assert.equal(await lift.getAttribute('aria-label'), 'Ascensore: sì');
+  assert.ok(await lift.evaluate((b) => b === document.activeElement), 'the focus stays on the button');
+  // The same for a comparable; a new building stays a box.
+  await goStep(page, 'comps');
+  await page.click('[data-action="comp-add"]');
+  const park = page.locator('.comp button[data-bind="comparables.0.parking"]');
+  assert.match(await park.getAttribute('aria-label'), /: non indicato$/);
+  await park.press('Enter');
+  assert.match(await park.getAttribute('aria-label'), /: sì$/);
+  assert.equal(await page.inputValue('.comp [data-bind="comparables.0.condition"]'), '');
+  assert.equal(await page.isChecked('.comp [data-bind="comparables.0.newBuild"]'), false);
+  // Going back and forth between the steps keeps the answers.
+  await goStep(page, 'features');
+  assert.equal(await lift.getAttribute('aria-label'), 'Ascensore: sì');
+  assert.deepEqual(errors, []);
+});
+
+// What the open valuation holds.
+const held = (page, path) => page.evaluate((p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), window.Valesta.state), path);
+
+test('market data of the previous valuation stay only in its town; a message says that they left and can give them back', async (t) => {
+  const { page, errors } = await session(t);
+  // The data of the example are invented: with a source of their own they are real, and the next valuation gets them on loan.
+  await page.evaluate(() => { window.Valesta.state.market.source = 'Osservatorio comunale'; });
+  await newValuation(page, 'ES');
+  await goStep(page, 'marketdata');
+  assert.match(await page.textContent('.loan-note'), /Castelldefels/, 'the step says where the data come from');
+  assert.ok(await held(page, 'market.cityAvg') > 0);
+
+  const town = async (v) => { await goStep(page, 'features'); await page.fill('[data-bind="subject.municipality"]', v); await page.press('[data-bind="subject.municipality"]', 'Tab'); };
+  await town('Castelldefels');
+  assert.ok(await held(page, 'market.cityAvg') > 0, 'the same town');
+  await town('Sitges');
+  await page.waitForSelector('#toast.show button');
+  assert.match(await page.textContent('#toast span'), /Castelldefels/);
+  assert.equal(await held(page, 'market.cityAvg'), null);
+  await page.click('#toast button');
+  assert.ok(await held(page, 'market.cityAvg') > 0, 'given back');
+  assert.equal(await held(page, 'subject.municipality'), 'Sitges', 'the town that the person wrote stays');
+  await goStep(page, 'marketdata');
+  assert.equal(await page.locator('.loan-note').count(), 0, 'now they belong to this valuation');
+  await town('Modena');
+  assert.ok(await held(page, 'market.cityAvg') > 0);
+
+  // Another country: the same, with the same way back. Data that the person edits are theirs.
+  await newValuation(page, 'ES');
+  await page.click('#chips [data-action="pop-country"]');
+  await page.click('#pop [data-key="IT"]');
+  assert.match(await page.textContent('#toast span'), /Italia.*Modena/);
+  assert.deepEqual([await held(page, 'meta.country'), await held(page, 'market.cityAvg')], ['IT', null]);
+  await page.click('#toast button');
+  assert.ok(await held(page, 'market.cityAvg') > 0);
+  await newValuation(page, 'IT');
+  await goStep(page, 'marketdata');
+  assert.equal(await page.locator('.loan-note').count(), 0, 'a valuation without a town has nothing to lend');
+  assert.deepEqual(errors, []);
+});
+
+test('the words of the editor follow the country: the Spanish ones only in Spain', async (t) => {
+  const { page, errors } = await session(t);
+  await newValuation(page, 'IT');
+  // The purpose and the role of the client are what the report writes by itself, until the person writes something else.
+  await goStep(page, 'identity');
+  assert.match(await page.getAttribute('[data-bind="meta.purpose"]', 'placeholder'), /valore di mercato/i);
+  await goStep(page, 'features');
+  assert.equal(await page.getAttribute('[data-bind="subject.type"]', 'placeholder'), 'Casa unifamiliare indipendente', 'the property type');
+  assert.doesNotMatch((await page.getAttribute('[data-bind="subject.floorDoor"]', 'placeholder')) || '', /3º/);
+  await goStep(page, 'areas');
+  const cadastre = page.locator('.card', { has: page.locator('[data-bind="subject.cadastralRef"]') });
+  assert.doesNotMatch(await cadastre.locator('h3').textContent(), /Catastro/);
+  const chapters = async () => {
+    await goStep(page, 'content');
+    for (const k of ['planning', 'legal']) await page.click(`[data-action="cs-tpl"][data-key="${k}"]`);
+    return JSON.stringify(await held(page, 'customSections'));
+  };
+  const italian = await chapters();
+  assert.doesNotMatch(italian, /ECO\/805|c[eé]dula/i);
+  assert.match(italian, /GDPR/);
+
+  await newValuation(page, 'ES');
+  await goStep(page, 'features');
+  assert.match(await page.getAttribute('[data-bind="subject.floorDoor"]', 'placeholder'), /3º/);
+  await goStep(page, 'areas');
+  assert.match(await cadastre.locator('h3').textContent(), /Catastro/);
+  assert.match(await chapters(), /ECO\/805.*[cC][eé]dula|[cC][eé]dula.*ECO\/805/);
+  assert.deepEqual(errors, []);
+});
+
+test('the proposals of the AI are named in words, not in codes', async (t) => {
+  const { page, errors } = await session(t);
+  await page.evaluate(() => {
+    const V = window.Valesta;
+    const before = JSON.parse(JSON.stringify(Object.assign({}, V.state, { photos: [] })));
+    V.state.meta.country = 'IT'; V.state.meta.purposeCode = 'inheritance'; V.state.meta.reportLang = 'fr';
+    V.state.subject.propertyType.code = 'RES.VILLA'; V.state.subject.condition = 'reformado'; V.state.subject.orientation = 'S'; V.state.subject.elevator = false;
+    V.aiProposal({ before, request: 'Prova' });
+  });
+  await page.waitForSelector('#ai-queue .aip', { state: 'attached' });
+  const lines = await page.$$eval('#ai-queue .aip-ch li', (els) => els.map((e) => e.textContent));
+  const all = lines.join(' | ');
+  assert.match(all, /Paese: Spagna → Italia/);
+  assert.match(all, /Lingua del report: Italiano → Français/);
+  assert.match(all, /Scopo: Vendita → Successione/);
+  assert.match(all, /Tipologia: Appartamento[^|]* → Villa/);
+  assert.match(all, /Stato di conservazione: Ottimo stato → Ristrutturato/);
+  assert.doesNotMatch(all, /muy_bueno|reformado|RES\.|inheritance/);
   assert.deepEqual(errors, []);
 });
 
@@ -524,4 +652,93 @@ test('the Result and Delivery steps say that Valesta supports the valuer and doe
   const report = await page.evaluate(() => window.__valesta.buildReportHtml());
   assert.ok(!report.includes('strumento di supporto') && !report.includes('tool-note'), 'never in the report');
   assert.deepEqual(errors, []);
+});
+
+// A browser whose speech recognition is played by the test. o: { gone, local, desktop, ua }.
+async function voice(t, o) {
+  const context = await browser.newContext(Object.assign({ locale: 'it-IT', viewport: { width: 1360, height: 900 } }, o.ua ? { userAgent: o.ua } : {}));
+  t.after(() => context.close());
+  await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => route.abort());
+  await context.addInitScript((x) => {
+    localStorage.setItem('valesta-ui-lang', 'it');
+    localStorage.setItem('valesta-privacy-notice', JSON.stringify({ seen: '2026-01-01T00:00:00.000Z' }));
+    localStorage.setItem('valesta-ai', JSON.stringify({ provider: 'compatible', baseUrl: 'http://localhost:11434/v1' }));
+    window.heard = [];
+    class SR { start() { window.heard.push({ lang: this.lang, local: !!this.processLocally }); window.mic = this; } stop() { this.onend(); } }
+    if (x.local != null) SR.available = async (q) => (q.processLocally && q.langs[0] === 'it-IT' ? x.local : 'unavailable');
+    for (const k of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: x.gone ? undefined : SR, configurable: true });
+    if (x.desktop) window.ValestaDesktop = {};
+  }, { gone: !!o.gone, local: o.local, desktop: !!o.desktop });
+  const page = await context.newPage();
+  await page.goto(`${base}/Valesta.html`);
+  await page.waitForSelector('#side [data-step]', { state: 'attached' });
+  await page.evaluate(() => window.ValestaAI.open());
+  const mic = () => page.click('#ai-panel [data-ai="mic"]');
+  const says = async (re) => { await page.waitForFunction((x) => new RegExp(x).test((document.querySelector('#toast') || {}).textContent || ''), re.source); };
+  return { page, mic, says, heard: () => page.evaluate(() => window.heard), field: () => page.evaluate(() => document.activeElement.id) };
+}
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+
+test('dictation: before the voice goes to a service of the browser the person chooses, and an error says how to do it with the system', async (t) => {
+  const v = await voice(t, { ua: WINDOWS });
+  await v.mic();
+  await v.page.waitForSelector('#ai-ask:not([hidden])');
+  assert.deepEqual(await v.heard(), [], 'nothing is heard before the choice');
+  assert.match(await v.page.textContent('#ai-ask'), /servizio online.*Valesta non riceve/s);
+  await v.page.click('#ai-ask [data-ai="voice-browser"]');
+  await v.page.waitForFunction(() => window.heard.length === 1);
+  assert.deepEqual(await v.heard(), [{ lang: 'it-IT', local: false }]);
+  assert.equal(await v.page.isVisible('#ai-ask'), false);
+  await v.page.evaluate(() => window.mic.onresult({ results: [[{ transcript: 'bilocale a Modena' }]] }));
+  assert.equal(await v.page.inputValue('#ai-input'), 'bilocale a Modena');
+  // The service does not answer: the text stays, the field is ready, and the words say what to press on this computer.
+  await v.page.evaluate(() => { window.mic.onerror({ error: 'network' }); window.mic.onend(); });
+  await v.says(/non risponde.*Windows \+ H/);
+  assert.equal(await v.field(), 'ai-input');
+  assert.equal(await v.page.inputValue('#ai-input'), 'bilocale a Modena');
+  // Chosen once: the next time it listens at once. Silence is not an error of the service.
+  await v.mic();
+  await v.page.waitForFunction(() => window.heard.length === 2);
+  await v.page.evaluate(() => { window.mic.onerror({ error: 'no-speech' }); window.mic.onend(); });
+  await v.says(/Non ho sentito nulla/);
+  await v.mic();
+  await v.page.evaluate(() => { window.mic.onerror({ error: 'not-allowed' }); window.mic.onend(); });
+  await v.says(/non può usare il microfono.*Windows \+ H/);
+  // The choice is with the others in the privacy window, and can be taken back.
+  await v.page.evaluate(() => window.ValestaAI.close());
+  await v.page.click('.top [data-action="menu"]');
+  await v.page.click('#menu [data-action="privacy"]');
+  const row = v.page.locator('.priv-row', { hasText: 'Dettatura vocale' });
+  assert.match(await row.textContent(), /Attiv/);
+  await row.locator('[data-action="priv-voice"]').click();
+  assert.equal(await v.page.evaluate(() => localStorage.getItem('valesta-voice')), null);
+});
+
+test('dictation: with the system chosen, on the device, in the Windows app and without recognition', async (t) => {
+  // The person prefers the dictation of the system: from then on the button prepares the field and says how.
+  const sys = await voice(t, { ua: WINDOWS });
+  await sys.mic();
+  await sys.page.click('#ai-ask [data-ai="voice-system"]');
+  await sys.says(/Windows \+ H/);
+  assert.equal(await sys.field(), 'ai-input');
+  await sys.mic();
+  assert.equal(await sys.page.isVisible('#ai-ask'), false);
+  assert.deepEqual(await sys.heard(), []);
+  // Recognition on the device: no question, because nothing leaves it.
+  const local = await voice(t, { local: 'available' });
+  await local.mic();
+  await local.page.waitForFunction(() => window.heard.length === 1);
+  assert.deepEqual(await local.heard(), [{ lang: 'it-IT', local: true }]);
+  // The Windows app and a phone without recognition: no attempt that fails, the way of the system at once.
+  const app = await voice(t, { ua: WINDOWS, desktop: true });
+  await app.mic();
+  await app.says(/Windows \+ H/);
+  assert.deepEqual([await app.field(), await app.heard()], ['ai-input', []]);
+  const phone = await voice(t, { gone: true, ua: 'Mozilla/5.0 (Linux; Android 16; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36' });
+  await phone.mic();
+  await phone.says(/microfono sulla tastiera/);
+  assert.equal(await phone.field(), 'ai-input');
+  const mac = await voice(t, { gone: true, ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Safari/605.1.15' });
+  await mac.mic();
+  await mac.says(/Avvia dettatura/);
 });

@@ -29,6 +29,7 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const readline = require('readline');
+const { randomUUID } = require('crypto');
 const { spawn } = require('child_process');
 const { findBrowser, printToPdf } = require('./headless.js');
 
@@ -46,6 +47,8 @@ global.Profiles = require(path.join(LIB, 'profiles.js'));
 global.AppCore = require(path.join(LIB, 'appcore.js'));
 global.Maps = require(path.join(LIB, 'maps.js'));
 global.Review = require(path.join(LIB, 'review.js'));
+global.Taxonomy = require(path.join(LIB, 'taxonomy.js'));
+global.AIReview = require(path.join(LIB, 'aireview.js'));
 const Report = require(path.join(LIB, 'report.js'));
 const AITools = require(path.join(LIB, 'aitools.js'));
 const DEFAULT_STATE = require(path.join(LIB, 'data.js'));
@@ -81,13 +84,14 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // ---------- project ----------
 const DEFAULT_FILE = ['valesta-project.json', 'valesta-progetto.json'].map((f) => path.join(PROJECTS, f)).find((f) => fs.existsSync(f)) || path.join(PROJECTS, 'valesta-project.json');
 const project = { file: path.resolve(opt('--project', DEFAULT_FILE)), state: null, version: 0, saveTimer: null };
-function exampleState() { const s = clone(DEFAULT_STATE); s.meta.id = 'vexampledemo01'; return s; }
+function exampleState() { const s = clone(DEFAULT_STATE); s.meta.id = 'vexampledemo01'; return AppCore.validateState(s, DEFAULT_STATE).state; }
 function loadProject(file) {
   const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
   const v = AppCore.validateState(raw, DEFAULT_STATE);
   if (!v.ok) throw new Error(v.errors.join(' '));
   project.file = file;
   project.state = v.state;
+  AppCore.ensureId(project.state);
   project.version++;
 }
 function saveProject(file) {
@@ -126,6 +130,40 @@ const reportDir = (folder) => {
   return dir;
 };
 
+// ---------- the AI log ----------
+// What an assistant changes is a proposal in the AI log of the valuation, like the work of the assistant inside the app: the
+// person accepts it there or takes it back, and the report says how much of it was reviewed. All that one connection does is
+// one proposal, until somebody decides it, another connection works, or the valuation changes in the app.
+const STDIO = { client: null };        // client: who is connected (clientInfo of "initialize")
+const HTTP = { client: null };         // the last client over HTTP, for those that do not send their session back
+const SESSIONS = new Map();
+let job = null;
+function newSession(client) {
+  const id = randomUUID();
+  SESSIONS.set(id, { client });
+  if (SESSIONS.size > 200) SESSIONS.delete(SESSIONS.keys().next().value);
+  return id;
+}
+function propose(conn, before) {
+  job = AIReview.record(project.state, before, job && job.conn === conn ? job : null, { provider: AIReview.clientName(conn.client) });
+  if (job) job.conn = conn;
+}
+const normal = (st) => AppCore.validateState(st, DEFAULT_STATE).state;
+const sameContent = (a, b) => !AIReview.diff(AIReview.snapshot(a), AIReview.snapshot(b)).length;
+
+// The choices of a new valuation, in the codes of the app. A wrong or missing one stops it before anything changes.
+function newChoices(args, current) {
+  const said = (k) => String(args[k] == null ? '' : args[k]).trim();
+  const code = (k, field) => { const c = AITools.codeOf(field, said(k)); if (c.error) throw new Error(`${k}: ${c.error}`); return c.v; };
+  if (!said('country')) throw new Error(`country is missing. It decides the rules, the documents and the words of the report: take it from the address of the property or ask the user. Use one of: ${Taxonomy.COUNTRIES.map((c) => c.code).join(', ')}`);
+  const country = code('country', 'meta.country');
+  const type = said('property_type') ? code('property_type', 'subject.propertyType.code') : 'RES.APARTMENT';
+  const inUse = !AppCore.isExample(current) && current.meta.country === country && current.meta.reportLang;
+  return { country, purposeCode: said('purpose') ? code('purpose', 'meta.purposeCode') : 'sale',
+    reportLang: said('report_language') ? code('report_language', 'meta.reportLang') : inUse || Taxonomy.country(country).languages.find((l) => I18N.LANGS.includes(l)) || 'en',
+    propertyType: { code: type }, typeLabel: Taxonomy.typeByCode(type).label, address: said('address'), municipality: said('municipality') };
+}
+
 // ---------- report export ----------
 async function nodeDataUrl(url) {
   if (typeof fetch !== 'function') return null;
@@ -163,7 +201,14 @@ async function exportReport(args) {
 const S = (props, req) => ({ type: 'object', properties: props || {}, required: req || [] });
 const SERVER_TOOLS = [
   { name: 'project_info', description: 'Current project: file, version, property, value, number of comparables and the URL of the live web app (when started with --http).', inputSchema: S() },
-  { name: 'project_new', description: 'Start a new valuation: "blank" keeps agency, brand, style and method settings; "example" loads the anonymised demo case. The current one is saved first.', inputSchema: S({ template: { type: 'string', enum: ['blank', 'example'] }, file: { type: 'string', description: 'Optional file name in the Projects folder' } }, ['template']) },
+  { name: 'project_new', description: 'Start a new valuation. "blank" is for a real property: it needs its country, which decides the rules, the documents and the words of the report, and keeps agency, brand, style and method settings; "example" loads the anonymised demo case. The current valuation is saved first.', inputSchema: S({
+    template: { type: 'string', enum: ['blank', 'example'] },
+    country: { type: 'string', enum: Taxonomy.COUNTRIES.map((c) => c.code), description: 'Country of the property (required for "blank"): from its address, or ask the user' },
+    property_type: { type: 'string', enum: Taxonomy.TYPES.map((x) => x.code), description: 'Default RES.APARTMENT' },
+    purpose: { type: 'string', enum: Taxonomy.PURPOSES.map((p) => p.code), description: 'Default sale' },
+    report_language: { type: 'string', enum: I18N.LANGS, description: 'Default: the language of the country' },
+    address: { type: 'string', description: 'Street and number' }, municipality: { type: 'string', description: 'Town' },
+    file: { type: 'string', description: 'Optional file name in the Projects folder' } }, ['template']) },
   { name: 'project_open', description: 'Open a Valesta project file (.json) from the Projects folder: a name, or a path inside that folder.', inputSchema: S({ file: { type: 'string' } }, ['file']) },
   { name: 'project_save', description: 'Save the project now; pass "file" to save a copy under another name in the Projects folder (then continue on it).', inputSchema: S({ file: { type: 'string' } }) },
   { name: 'project_list', description: 'List the project files in the Projects folder with address and value.', inputSchema: S() },
@@ -177,7 +222,8 @@ const TOOL_LIST = SERVER_TOOLS.concat(AI_TOOLS);
 let httpUrl = null;
 
 const text = (obj, isError) => ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 1) }], isError: !!isError });
-async function callTool(name, args) {
+async function callTool(name, args, conn) {
+  conn = conn || STDIO;
   args = args && typeof args === 'object' ? args : {};
   const st = project.state;
   switch (name) {
@@ -188,20 +234,33 @@ async function callTool(name, args) {
     }
     case 'project_new': {
       const file = args.file ? resolveFile(args.file) : null;   // checked before anything changes
+      const choices = args.template === 'example' ? null : newChoices(args, st);
       saveProject();
-      project.state = args.template === 'example' ? exampleState() : AppCore.blankState(DEFAULT_STATE, st);
-      if (args.template !== 'example') delete project.state.meta.id;
+      job = null;
+      if (!choices) {
+        project.state = exampleState();
+        if (file) project.file = file;
+        touch();
+        return text({ ok: true, file: project.file, template: 'example' });
+      }
+      const next = AppCore.newValuation(DEFAULT_STATE, st, choices);
+      delete next.meta.id;
+      project.state = normal(next);
       AppCore.ensureId(project.state);
-      if (file) project.file = file;
-      else if (args.template !== 'example') project.file = path.join(PROJECTS, `valesta-${new Date().toISOString().slice(0, 10)}-${project.state.meta.id.slice(-5)}.json`);
+      project.file = file || path.join(PROJECTS, `valesta-${new Date().toISOString().slice(0, 10)}-${project.state.meta.id.slice(-5)}.json`);
+      // The choices are the assistant's: they are to review too. The market data are not one of them.
+      propose(conn, AIReview.snapshot(Object.assign(normal(AppCore.blankState(DEFAULT_STATE, st)), { market: project.state.market })));
       touch();
-      return text({ ok: true, file: project.file, template: args.template });
+      const loan = project.state.market.loan;
+      return text(Object.assign({ ok: true, file: project.file, template: 'blank', country: choices.country, property_type: choices.propertyType.code, purpose: choices.purposeCode, report_language: choices.reportLang },
+        loan ? { note: `The market data of the previous valuation in ${loan.town} were kept: check that they are still right.` } : {}));
     }
     case 'project_open': {
       const f = resolveFile(args.file);
       if (!f || !fs.existsSync(f)) return text({ error: 'file not found: ' + args.file }, true);
       saveProject();
       loadProject(f);
+      job = null;
       return text({ ok: true, file: f, address: project.state.subject.address });
     }
     case 'project_save': {
@@ -225,10 +284,12 @@ async function callTool(name, args) {
     case 'profile_apply': {
       const p = Profiles.get(args.id);
       if (!p) return text({ error: 'unknown profile ' + args.id + ' (see profile_list)' }, true);
+      const before = AIReview.snapshot(st);
       const r = AppCore.applyProfile(st, p.profile);
       if (!r.ok) return text({ error: r.errors.join(' ') }, true);
       project.state = r.state;
       project.state.brand.profileId = p.id;
+      propose(conn, before);
       touch();
       return text({ ok: true, applied: p.label });
     }
@@ -240,17 +301,22 @@ async function callTool(name, args) {
     }
     default: {
       if (!AI_TOOLS.some((t) => t.name === name)) return text({ error: 'unknown tool ' + name }, true);
+      const before = AIReview.snapshot(st);
       const r = await AITools.execute(name, args, { state: st, lang: st.meta.reportLang, uiLang: UI_LANG, fetch: typeof fetch === 'function' ? fetch : null, node: true, geocoder: GEOCODER, geodata: GEODATA_ON, redact: REDACT });
-      if (r.changed) touch();
+      if (r.changed) { propose(conn, before); touch(); }
       return text(r.result, !r.ok);
     }
   }
 }
 
 // ---------- JSON-RPC / MCP ----------
-const INSTRUCTIONS = 'Valesta valuation tools. Call get_valuation first, then fill fields with update_fields, add comparables found with your web search using add_comparable (always with URL and date), run compute_valuation and review_valuation, and export the report with report_export. Edits are saved to the project file and shown live in the Valesta web app when it is open.';
+const INSTRUCTIONS = ['Valesta valuation tools.',
+  'For a new property start with project_new: give the country of the property, which decides the rules, the documents and the words of the report, and its type, the purpose, the report language, the address and the town. For the valuation that is open, call get_valuation first; there the same choices are meta.country, subject.propertyType.code, meta.purposeCode and meta.reportLang.',
+  'Then fill the fields with update_fields and leave out what nobody stated, add the comparables found with your web search with add_comparable (always with URL and date), run compute_valuation and review_valuation, and export the report with report_export.',
+  'Edits are saved to the project file and shown live in the Valesta web app when it is open. They are a proposal: the valuer accepts it or takes it back in the app, and the report says how much of it was reviewed.'].join(' ');
 const err = (id, code, message) => ({ jsonrpc: '2.0', id: id === undefined ? null : id, error: { code, message } });
-async function handle(msg) {
+async function handle(msg, conn) {
+  conn = conn || STDIO;
   if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
     return msg && msg.id !== undefined && msg.result === undefined && msg.error === undefined ? err(msg.id, -32600, 'Invalid Request') : null;
   }
@@ -261,6 +327,7 @@ async function handle(msg) {
     let result;
     switch (method) {
       case 'initialize': {
+        conn.client = params.clientInfo || null;
         const pv = /^\d{4}-\d{2}-\d{2}$/.test(params.protocolVersion || '') ? params.protocolVersion : '2025-06-18';
         result = { protocolVersion: pv, capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false } },
           serverInfo: { name: 'valesta', title: 'Valesta property valuation', version: VERSION }, instructions: INSTRUCTIONS };
@@ -269,7 +336,7 @@ async function handle(msg) {
       case 'ping': result = {}; break;
       case 'tools/list': result = { tools: TOOL_LIST }; break;
       case 'tools/call':
-        try { result = await callTool(params.name, params.arguments); } catch (e) { result = text({ error: e.message }, true); }
+        try { result = await callTool(params.name, params.arguments, conn); } catch (e) { result = text({ error: e.message }, true); }
         break;
       case 'prompts/list':
         result = { prompts: [{ name: 'valesta_assistant', title: 'Valesta valuation assistant', description: 'Work as the Valesta assistant on the open valuation: fill in data, find comparables, review and improve the report.',
@@ -302,11 +369,11 @@ async function handle(msg) {
     return note ? null : err(id, -32603, e.message);
   }
 }
-async function handleRaw(raw) {
+async function handleRaw(raw, conn) {
   let msg;
   try { msg = JSON.parse(raw); } catch (e) { return err(null, -32700, 'Parse error'); }
-  if (Array.isArray(msg)) { const out = (await Promise.all(msg.map(handle))).filter(Boolean); return out.length ? out : null; }
-  return handle(msg);
+  if (Array.isArray(msg)) { const out = (await Promise.all(msg.map((m) => handle(m, conn)))).filter(Boolean); return out.length ? out : null; }
+  return handle(msg, conn);
 }
 
 // ---------- stdio transport ----------
@@ -315,7 +382,7 @@ function startStdio() {
   let queue = Promise.resolve();
   rl.on('line', (line) => {
     if (!line.trim()) return;
-    queue = queue.then(async () => { const out = await handleRaw(line); if (out) process.stdout.write(JSON.stringify(out) + '\n'); });
+    queue = queue.then(async () => { const out = await handleRaw(line, STDIO); if (out) process.stdout.write(JSON.stringify(out) + '\n'); });
   });
   rl.on('close', () => { clearTimeout(project.saveTimer); try { saveProject(); } catch (e) { /* ignore */ } if (!flag('--http')) process.exit(0); });
 }
@@ -339,13 +406,14 @@ function startHttp(port, attempt) {
       req.on('error', reject);
     });
     if (url.pathname === '/api/version' && req.method === 'GET') return send(200, { app: 'valesta', version: project.version, file: path.basename(project.file) });
-    if (url.pathname === '/api/project' && req.method === 'GET') return send(200, { version: project.version, state: project.state });
+    if (url.pathname === '/api/project' && req.method === 'GET') return send(200, { version: project.version, state: project.state, logged: true });   // logged: the AI log has the changes of the assistants
     if (url.pathname === '/api/project' && req.method === 'PUT') {
       return readBody(80e6).then((raw) => {
         const body = JSON.parse(raw);
         if (body.base !== undefined && body.base !== project.version) return send(409, { version: project.version });
         const v = AppCore.validateState(body.state, DEFAULT_STATE);
         if (!v.ok) return send(400, { error: v.errors.join(' ') });
+        if (!sameContent(normal(project.state), v.state)) job = null;
         project.state = v.state;
         touch();
         return send(200, { version: project.version });
@@ -354,8 +422,10 @@ function startHttp(port, attempt) {
     if (url.pathname === '/mcp') {
       if (req.method !== 'POST') return send(405, { error: 'use POST' }, null, { Allow: 'POST' });
       return readBody(10e6).then(async (raw) => {
-        const out = await handleRaw(raw);
-        return out ? send(200, out) : send(202, null);
+        const conn = SESSIONS.get(req.headers['mcp-session-id']) || HTTP;
+        const out = await handleRaw(raw, conn);
+        const joined = out && out.result && out.result.serverInfo;
+        return out ? send(200, out, null, joined ? { 'Mcp-Session-Id': newSession(conn.client) } : null) : send(202, null);
       }).catch((e) => send(400, err(null, -32700, e.message)));
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { error: 'method not allowed' });

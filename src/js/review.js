@@ -26,6 +26,7 @@
   'use strict';
   const G = typeof self !== 'undefined' ? self : typeof global !== 'undefined' ? global : root;
   const MCA = () => G.MCA || (typeof require === 'function' ? (G.MCA = require('./engine.js')) : null);
+  const AppCore = () => G.AppCore || (typeof require === 'function' ? (G.AppCore = require('./appcore.js')) : null);
   const L3 = (it, en, es) => ({ it, en, es });
   // A text with values: templates with {0}, {1}. The English template is the key of the translations in other languages.
   const fill = (s, a) => String(s).replace(/\{(\d+)\}/g, (m, i) => (a[+i] == null ? '' : a[+i]));
@@ -60,7 +61,7 @@
       coords ? null : L3('Senza coordinate non ci sono mappe né distanze dai comparabili.', 'Without coordinates there are no maps and no distances to the comparables.', 'Sin coordenadas no hay mapas ni distancias a los testigos.'),
       { tab: 'immobile', path: 'subject.lat' });
     add('subject-area', 'data', res.refArea > 0 ? 'ok' : 'error', L3('Superficie di riferimento', 'Reference area', 'Superficie de referencia'),
-      res.refArea > 0 ? null : L3('Indica la superficie costruita o i vani: senza superficie il valore non si calcola.', 'Enter the built area or the rooms: without an area the value cannot be calculated.', 'Indica la superficie construida o las estancias: sin superficie no se calcula el valor.'),
+      res.refArea > 0 ? null : L3('Indica la superficie lorda o i vani: senza superficie il valore non si calcola.', 'Enter the built area or the rooms: without an area the value cannot be calculated.', 'Indica la superficie construida o las estancias: sin superficie no se calcula el valor.'),
       { tab: 'superfici', path: 'subject.areaBuilt' });
     add('subject-cadastre', 'data', has(s.cadastralRef) ? 'ok' : 'warn', L3('Riferimento catastale', 'Cadastral reference', 'Referencia catastral'),
       has(s.cadastralRef) ? null : isES ? L3('Verifica i dati nella Sede Elettronica del Catasto e riporta il riferimento (20 caratteri).', 'Check the data in the Spanish Cadastre e-office and enter the reference (20 characters).', 'Verifica los datos en la Sede Electrónica del Catastro e indica la referencia (20 caracteres).')
@@ -80,11 +81,29 @@
           : L3('Nessuna foto: il capitolo fotografico viene omesso. Le foto documentano il sopralluogo.', 'No photos: the photo chapter is omitted. Photos document the inspection.', 'Sin fotos: el capítulo fotográfico se omite. Las fotos documentan la visita.'),
       { tab: 'foto' });
 
+    const M = state.market || {};
+    const words = (v) => Object.values(v && typeof v === 'object' ? v : { v }).some((x) => has(x));
+    const figures = fin(M.cityAvg) || (M.series || []).length > 0;
+    const told = figures || words(M.commentary) || words((state.texts || {}).market);
+    add('market-data', 'data', !told ? 'info' : figures && !has(M.source) ? 'warn' : 'ok', L3('Analisi del mercato', 'Market analysis', 'Análisis del mercado'),
+      !told ? L3('Senza dati di mercato il rapporto non ha il capitolo sul mercato: aggiungi almeno il prezzo medio e la sua fonte.', 'Without market data the report has no market chapter: add at least the average price and its source.', 'Sin datos de mercado el informe no tiene el capítulo del mercado: añade al menos el precio medio y su fuente.')
+        : figures && !has(M.source) ? L3('Indica la fonte dei dati di mercato.', 'Enter the source of the market data.', 'Indica la fuente de los datos de mercado.') : null,
+      { tab: 'mercato', path: figures ? 'market.source' : 'market.cityAvg' });
+    // Until 1.1 a new valuation started with the market data of the example.
+    const A = AppCore();
+    const demoMarket = A.isDemo(M.source);
+    if (!A.isExample(state) && (demoMarket || comps.some((x) => A.isDemo(x.c.sourceName)))) {
+      add('example-data', 'data', 'error', L3('Dati dell’esempio', 'Example data', 'Datos del ejemplo'),
+        L3('I dati di mercato o alcuni comparabili sono quelli inventati dell’esempio: sostituiscili prima di consegnare il rapporto.', 'The market data or some comparables are the invented ones of the example: replace them before you deliver the report.', 'Los datos de mercado o algunos testigos son los inventados del ejemplo: sustitúyelos antes de entregar el informe.'),
+        demoMarket ? { tab: 'mercato', path: 'market.source' } : { tab: 'comparabili' });
+    }
+
     // ---------- sample ----------
     const n = res.stats.n;
     add('sample-size', 'sample', n >= 6 ? 'ok' : n >= 4 ? 'warn' : 'error', L3('Ampiezza del campione', 'Sample size', 'Tamaño de la muestra'),
       n >= 6 ? L3f('{0} comparabili nel calcolo.', '{0} comparables used.', '{0} testigos en el cálculo.', n)
-        : n >= 4 ? L3f('Solo {0} comparabili: se ne consigliano almeno 6 (requisito della Orden ECO/805/2003 spagnola).', 'Only {0} comparables: at least 6 are recommended (a requirement of the Spanish Orden ECO/805/2003).', 'Solo {0} testigos: se recomiendan al menos 6 (requisito de la Orden ECO/805/2003).', n)
+        : n >= 4 && isES ? L3f('Solo {0} comparabili: se ne consigliano almeno 6 (requisito della Orden ECO/805/2003 spagnola).', 'Only {0} comparables: at least 6 are recommended (a requirement of the Spanish Orden ECO/805/2003).', 'Solo {0} testigos: se recomiendan al menos 6 (requisito de la Orden ECO/805/2003).', n)
+        : n >= 4 ? L3f('Solo {0} comparabili: se ne consigliano almeno 6.', 'Only {0} comparables: at least 6 are recommended.', 'Solo {0} testigos: se recomiendan al menos 6.', n)
           : L3f('{0} comparabili: campione insufficiente per una stima affidabile.', '{0} comparables: not enough for a reliable estimate.', '{0} testigos: muestra insuficiente para una estimación fiable.', n),
       { tab: 'comparabili' });
     if (n >= 2 && res.stats.cv != null) {
@@ -116,7 +135,7 @@
       // Asking prices as the engine sees them: every source without its own negotiation coefficient (mandates, portals, other).
       const onlyAsking = used.every((x) => (MCA().SOURCES[x.c.source] || MCA().SOURCES.otro).negotiation == null);
       add('sample-sources', 'sample', onlyAsking ? 'info' : 'ok', L3('Tipologia delle fonti', 'Type of sources', 'Tipo de fuentes'),
-        onlyAsking ? L3('Solo prezzi d’offerta: se possibile aggiungi compravendite registrate (Registro, Notariato) o chiusure dell’agenzia.', 'Asking prices only: if possible add registered sales (Land Registry, notaries) or the agency’s own closings.', 'Solo precios de oferta: si es posible añade compraventas registradas (Registro, Notariado) o cierres de la agencia.') : null,
+        onlyAsking ? L3('Solo prezzi d’offerta: se possibile aggiungi compravendite registrate (atti, registri immobiliari) o chiusure dell’agenzia.', 'Asking prices only: if possible add registered sales (Land Registry, notaries) or the agency’s own closings.', 'Solo precios de oferta: si es posible añade compraventas registradas (Registro, Notariado) o cierres de la agencia.') : null,
         { tab: 'comparabili' });
     }
     if (n >= 4) {
@@ -182,7 +201,7 @@
     const ax = st.annex || {};
     const annexBad = (s.parking && !(U.num(ax.parking) > 0)) || (s.storage && !(U.num(ax.storage) > 0));
     add('method-annex', 'method', annexBad ? 'warn' : 'ok', L3('Valore delle pertinenze', 'Value of the annexes', 'Valor de los anejos'),
-      annexBad ? L3('L’immobile ha posto auto o ripostiglio ma il loro valore è zero.', 'The property has parking or storage but their value is zero.', 'El inmueble tiene parking o trastero pero su valor es cero.') : null,
+      annexBad ? L3('L’immobile ha posto auto o cantina ma il loro valore è zero.', 'The property has parking or storage but their value is zero.', 'El inmueble tiene parking o trastero pero su valor es cero.') : null,
       { tab: 'risultato', path: 'settings.annex.parking' });
     const loose = used.filter((x) => (x.c.ratings || {}).loc && !has((x.c.ratingNotes || {}).loc));
     add('method-judgement', 'method', loose.length ? 'info' : 'ok', L3('Giustificazione dell’ubicazione', 'Location rationale', 'Justificación de la localización'),
@@ -211,9 +230,13 @@
       offLevel === 'ok' ? null : offLevel === 'info' ? L3('Aggiungi telefono o email dell’agenzia per la firma.', 'Add the agency phone or email to the signature block.', 'Añade el teléfono o el email de la agencia en la firma.')
         : L3('Indica il nome dell’agenzia che firma il rapporto.', 'Enter the name of the agency signing the report.', 'Indica el nombre de la agencia que firma el informe.'),
       { tab: 'agenzia', path: 'meta.office.name' });
-    add('report-purpose', 'report', has(m.purpose) ? 'ok' : 'warn', L3('Finalità e base di valore', 'Purpose and basis of value', 'Finalidad y base de valor'),
-      has(m.purpose) ? null : L3('Indica la finalità della valutazione: definisce la base di valore e l’uso del rapporto.', 'State the purpose of the valuation: it frames the basis of value and the use of the report.', 'Indica la finalidad de la valoración: enmarca la base de valor y el uso del informe.'),
+    const purpose = has(m.purpose) || (has(m.purposeCode) && m.purposeCode !== 'other');
+    add('report-purpose', 'report', purpose ? 'ok' : 'warn', L3('Finalità e base di valore', 'Purpose and basis of value', 'Finalidad y base de valor'),
+      purpose ? null : L3('Indica la finalità della valutazione: definisce la base di valore e l’uso del rapporto.', 'State the purpose of the valuation: it frames the basis of value and the use of the report.', 'Indica la finalidad de la valoración: enmarca la base de valor y el uso del informe.'),
       { tab: 'pratica', path: 'meta.purpose' });
+    add('visit-date', 'report', m.visitDate ? 'ok' : 'warn', L3('Data del sopralluogo', 'Date of the visit', 'Fecha de la visita'),
+      m.visitDate ? null : L3('Senza la data il rapporto dice che la valutazione si basa solo su documenti e informazioni: indicala, se l’immobile è stato visitato.', 'Without the date the report says that the valuation rests only on documents and information: enter it, if the property was visited.', 'Sin la fecha el informe dice que la valoración se basa solo en documentos e informaciones: indícala, si se ha visitado el inmueble.'),
+      { tab: 'pratica', path: 'meta.visitDate' });
     let dLevel = 'ok';
     let dText = null;
     if (!m.valuationDate) { dLevel = 'error'; dText = L3('Manca la data di valutazione.', 'The valuation date is missing.', 'Falta la fecha de valoración.'); }

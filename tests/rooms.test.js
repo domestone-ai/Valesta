@@ -95,6 +95,22 @@ test('a file name of a camera is not a caption', () => {
   for (const [file, text] of Object.entries(kept)) assert.equal(Rooms.caption(file), text, file);
 });
 
+test('a room is inside, outside or an annex, in the language it is written in', () => {
+  const { LANGS } = require('../src/js/i18n.js');
+  const kinds = { living: 'in', kitchen: 'in', bathroom: 'in', closet: 'in', laundry: 'in', warehouse: 'in', balcony: 'out', terrace: 'out', garage: 'annex', cellar: 'annex' };
+  for (const [kind, place] of Object.entries(kinds)) {
+    for (const l of LANGS) {
+      assert.equal(Rooms.where({ [l]: Rooms.label(kind, l) }), place, `${kind} in ${l}`);
+      assert.equal(Rooms.where({ [l]: `${Rooms.label(kind, l)} 2` }), place, `${kind} 2 in ${l}`);
+    }
+  }
+  // Written by hand: the first words decide.
+  const said = { 'Camera con balcone': 'in', 'Balcone cucina': 'in', 'Balcone sul cortile': 'out', 'Loggia': 'out', 'Giardino privato': 'out', 'Box auto': 'annex', 'Posto auto coperto': 'annex', 'Soffitta': 'annex',
+    'Wohnzimmer mit Balkon': 'in', 'Dachterrasse': 'out', 'Tiefgarage': 'annex', 'Terraza': 'out', 'Dormitorio con terraza': 'in', 'Plaza de garaje': 'annex', 'Ripostiglio': 'in', 'Taverna': 'in', '': 'in' };
+  for (const [name, place] of Object.entries(said)) assert.equal(Rooms.where(name), place, name);
+  assert.equal(Rooms.where(null), 'in');
+});
+
 test('a photo without a caption has the name of its room or of its place, in the language of the report', () => {
   const rooms = [{ id: 'r1', name: { it: 'Cucina', en: 'Kitchen' } }, { id: 'r2', name: 'Bagno' }];
   assert.equal(Rooms.photoName({ caption: 'Il camino', room: 'r1' }, rooms, 'it'), 'Il camino');

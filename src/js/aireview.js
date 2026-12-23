@@ -24,10 +24,9 @@
   else root.AIReview = mod;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const L = (en, es, it) => ({ en, es, it });
   const lng = (lang) => (['en', 'es', 'it'].includes(lang) ? lang : 'en');
   const IGNORE = /^(aiLog|photos|meta\.id)(\.|$)/;
-  const LKEYS = ['it', 'en', 'es', '_'];
+  const LKEYS = ['it', 'en', 'es', 'fr', 'de', 'pt', 'nl', 'pl', 'cs', 'hu', 'ro', 'hr', 'da', 'sv', 'nb', 'zh', 'ru', '_'];
   const MAX_VALUE = 60000;
 
   // Canonical JSON (sorted keys): equality that does not depend on key order.
@@ -87,10 +86,40 @@
 
   // Changes that reached the valuation from outside the editor (an assistant connected through MCP) become a proposal
   // to review, like the turns of the built-in assistant. Photos, documents and the AI log itself are not changes.
+  const strip = (x) => Object.assign({}, x || {}, { photos: [], attachments: [], aiLog: [] });
   function fromExternal(synced, next, info) {
-    const strip = (x) => Object.assign({}, x || {}, { photos: [], attachments: [], aiLog: [] });
     const changes = diff(strip(synced), strip(next));
     return changes.length ? entry(Object.assign({}, info || {}, { changes })) : null;
+  }
+
+  // ---------- an assistant connected from outside the editor (MCP server) ----------
+  // All that one connection changes is one open proposal in the log, until somebody decides it. job: { id, base }, what the
+  // connection got from the call before (null at the start, or when the valuation changed from another side); before: the
+  // snapshot taken before the call. Returns the job for the next call, or null when there is nothing left to review.
+  const snapshot = (state) => clone(strip(state));
+  function record(state, before, job, info) {
+    if (!Array.isArray(state.aiLog)) state.aiLog = [];
+    const open = job && state.aiLog.find((e) => e && e.id === job.id && e.status === 'open' && e.changes.every((c) => c.state === 'open'));
+    const base = open ? job.base : before;
+    const changes = diff(base, strip(state));
+    if (open) {
+      if (!changes.length) { state.aiLog.splice(state.aiLog.indexOf(open), 1); return null; }
+      if (diff(before, strip(state)).length) open.changes = entry({ changes }).changes;
+      return job;
+    }
+    if (!changes.length) return job || null;
+    const e = entry(Object.assign({}, info || {}, { changes }));
+    state.aiLog.push(e);
+    return { id: e.id, base };
+  }
+  // The name of the program that people know (MCP clientInfo).
+  const CLIENTS = [[/claude[-_ ]?code/i, 'Claude Code'], [/claude/i, 'Claude'], [/codex/i, 'Codex'], [/chatgpt|openai/i, 'ChatGPT'], [/gemini/i, 'Gemini'],
+    [/lm[-_ ]?studio/i, 'LM Studio'], [/cursor/i, 'Cursor'], [/vs[-_ ]?code|visual studio code/i, 'VS Code']];
+  function clientName(info) {
+    const x = info && typeof info === 'object' ? info : {};
+    const own = String(x.title || x.name || '').trim();
+    const known = CLIENTS.find(([re]) => re.test(`${x.name || ''} ${x.title || ''}`));
+    return (known ? known[1] : own || 'MCP').slice(0, 60);
   }
 
   // ---------- state paths ----------
@@ -160,24 +189,35 @@
   }
 
   // ---------- AI use statement for the report ----------
+  // Three cases, each with its own sentence: every proposal reviewed, some of them, none. A rejected proposal is not in the report.
   const TEXT = {
-    title: L('Use of artificial intelligence', 'Uso de inteligencia artificial', 'Uso dell’intelligenza artificiale'),
-    body: L((n, who) => `In preparing this report the advisor used artificial intelligence tools${who} for ${n} ${n === 1 ? 'proposal' : 'proposals'} of data and text. Every proposal was reviewed and approved by the advisor, who remains responsible for the valuation and its conclusions.`,
-      (n, who) => `En la preparación de este informe el asesor utilizó herramientas de inteligencia artificial${who} para ${n} ${n === 1 ? 'propuesta' : 'propuestas'} de datos y textos. Cada propuesta fue revisada y aprobada por el asesor, que sigue siendo responsable de la valoración y de sus conclusiones.`,
-      (n, who) => `Nella preparazione di questo rapporto il consulente si è avvalso di strumenti di intelligenza artificiale${who} per ${n} ${n === 1 ? 'proposta' : 'proposte'} di dati e testi. Ogni proposta è stata rivista e approvata dal consulente, che resta responsabile della valutazione e delle sue conclusioni.`),
-    pending: L((p) => ` ${p} ${p === 1 ? 'proposal is' : 'proposals are'} still under review.`, (p) => ` ${p} ${p === 1 ? 'propuesta sigue' : 'propuestas siguen'} en revisión.`,
-      (p) => ` ${p} ${p === 1 ? 'proposta è' : 'proposte sono'} ancora in revisione.`),
+    en: { title: 'Use of artificial intelligence',
+      use: (n, who) => `In preparing this report the advisor used artificial intelligence tools${who} for ${n} ${n === 1 ? 'proposal' : 'proposals'} of data and text.`,
+      all: 'Every proposal was reviewed and approved by the advisor, who remains responsible for the valuation and its conclusions.',
+      part: (a, o) => `The advisor reviewed and approved ${a} of them; ${o} ${o === 1 ? 'is' : 'are'} still to be reviewed. The advisor remains responsible for the valuation and its conclusions.`,
+      none: (n) => `The advisor has not reviewed ${n === 1 ? 'it' : 'them'} yet: until that review this report is a draft.` },
+    es: { title: 'Uso de inteligencia artificial',
+      use: (n, who) => `En la preparación de este informe el asesor utilizó herramientas de inteligencia artificial${who} para ${n} ${n === 1 ? 'propuesta' : 'propuestas'} de datos y textos.`,
+      all: 'Cada propuesta fue revisada y aprobada por el asesor, que sigue siendo responsable de la valoración y de sus conclusiones.',
+      part: (a, o) => `El asesor ha revisado y aprobado ${a === 1 ? 'una' : a}; ${o === 1 ? 'una está' : `${o} están`} todavía por revisar. El asesor sigue siendo responsable de la valoración y de sus conclusiones.`,
+      none: (n) => `El asesor todavía no ${n === 1 ? 'la' : 'las'} ha revisado: hasta esa revisión este informe es un borrador.` },
+    it: { title: 'Uso dell’intelligenza artificiale',
+      use: (n, who) => `Nella preparazione di questo rapporto il consulente si è avvalso di strumenti di intelligenza artificiale${who} per ${n} ${n === 1 ? 'proposta' : 'proposte'} di dati e testi.`,
+      all: 'Ogni proposta è stata rivista e approvata dal consulente, che resta responsabile della valutazione e delle sue conclusioni.',
+      part: (a, o) => `Il consulente ne ha ${a === 1 ? 'rivista e approvata una' : `riviste e approvate ${a}`}; ${o === 1 ? 'una è' : `${o} sono`} ancora da rivedere. Il consulente resta responsabile della valutazione e delle sue conclusioni.`,
+      none: (n) => `Il consulente non ${n === 1 ? 'l’ha ancora rivista' : 'le ha ancora riviste'}: fino alla sua revisione questo rapporto è una bozza.` },
   };
-  // X: texts of a report language pack ({ title, body(accepted, who), pending(open) }), when present.
+  // X: the texts of the pack of a report language, with the same keys.
   function statement(log, lang, X) {
     const c = counts(log);
-    if (!c.accepted && !c.open) return null;
-    const l = lng(lang);
-    const providers = Array.from(new Set((log || []).filter((e) => e && e.status !== 'rejected' && e.provider).map((e) => e.provider)));
-    const who = providers.length ? ` (${providers.join(', ')})` : '';
-    if (X && X.title && X.body) return { title: X.title, text: X.body(c.accepted, who) + (c.open && X.pending ? X.pending(c.open) : '') };
-    return { title: TEXT.title[l], text: TEXT.body[l](c.accepted, who) + (c.open ? TEXT.pending[l](c.open) : '') };
+    const n = c.accepted + c.open;
+    if (!n) return null;
+    const T = X && X.use ? X : TEXT[lng(lang)];
+    const zh = lang === 'zh';
+    const names = Array.from(new Set((log || []).filter((e) => e && e.status !== 'rejected' && e.provider).map((e) => e.provider)));
+    const who = !names.length ? '' : zh ? `（${names.join('、')}）` : ` (${names.join(', ')})`;
+    return { title: T.title, text: [T.use(n, who), !c.open ? T.all : c.accepted ? T.part(c.accepted, c.open) : T.none(n)].join(zh ? '' : ' ') };
   }
 
-  return { diff, entry, fromExternal, accept, acceptAll, reject, touch, openPaths, counts, statement, getPath, same };
+  return { diff, entry, fromExternal, snapshot, record, clientName, accept, acceptAll, reject, touch, openPaths, counts, statement, getPath, same };
 });

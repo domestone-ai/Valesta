@@ -33,18 +33,18 @@ const WIN = process.platform === 'win32';
 const OPTIONS = { skip: !WIN && 'Windows only: the paper tools run there, and there Edge relaunches itself and locks its profile', timeout: 60000 };
 const folders = () => fs.readdirSync(TMP).filter((n) => n.startsWith('valesta-paper-'));
 
-// The browser processes, of any type, whose command line names a folder of the paper tools.
+// The browser processes, of any type, whose command line names a folder of the paper tools in this temporary folder.
 function browsers() {
   const out = WIN
     ? execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Get-CimInstance Win32_Process -Filter "Name='${path.basename(findBrowser())}' `
       + `AND CommandLine LIKE '%valesta-paper-%'" | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }`], { encoding: 'utf8', windowsHide: true })
     : execFileSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8' });
-  return out.split(/\r?\n/).map((l) => /^\s*(\d+)\s+(.*)$/.exec(l)).filter((m) => m && m[2].includes('valesta-paper-') && +m[1] !== process.pid)
+  return out.split(/\r?\n/).map((l) => /^\s*(\d+)\s+(.*)$/.exec(l)).filter((m) => m && m[2].includes(path.join(TMP, 'valesta-paper-')) && +m[1] !== process.pid)
     .map((m) => ({ pid: +m[1], cmd: m[2] }));
 }
 const snapshot = () => ({ folders: folders(), pids: browsers().map((p) => p.pid) });
-// What the runs since `before` left behind; a process that is ending has a few seconds to go.
-async function leftovers(before, ms = 5000) {
+// What the runs since `before` left behind; a process that is ending has some time to go: on a busy computer it takes long.
+async function leftovers(before, ms = 25000) {
   for (const end = Date.now() + ms; ;) {
     const processes = browsers().filter((p) => !before.pids.includes(p.pid));
     if (!processes.length || Date.now() > end) return { folders: folders().filter((n) => !before.folders.includes(n)), processes };

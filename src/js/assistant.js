@@ -116,7 +116,7 @@
     panel.innerHTML = `<div class="ai-head"><h2><span class="ai-spark">✦</span> <span data-t="aiT"></span></h2><span class="ai-model" id="ai-model"></span><span class="grow"></span>
       <button type="button" class="btn btn-sm btn-icon" data-ai="new">${IC.plus}</button><button type="button" class="btn btn-sm btn-icon" data-ai="settings">${IC.gear}</button><button type="button" class="btn btn-sm btn-icon" data-ai="close">${IC.close}</button></div>
       <div class="ai-body" id="ai-body" aria-live="polite"></div><div class="ai-settings" id="ai-settings" hidden></div>
-      <div class="ai-quick" id="ai-quick"></div><div class="ai-files" id="ai-files"></div>
+      <div class="ai-quick" id="ai-quick"></div><div class="ai-files" id="ai-files"></div><div class="ai-ask" id="ai-ask" role="group" aria-labelledby="ai-ask-t" tabindex="-1" hidden></div>
       <div class="ai-compose" id="ai-compose"><button type="button" class="btn btn-icon" data-ai="attach">${IC.clip}</button><button type="button" class="btn btn-icon" data-ai="mic">${IC.mic}</button>
       <textarea id="ai-input" rows="1"></textarea><button type="button" class="btn btn-primary btn-icon" data-ai="send">${IC.send}</button></div>`;
     panel.addEventListener('click', onClick);
@@ -250,6 +250,7 @@
     body().hidden = v !== 'chat';
     $('#ai-compose').hidden = v !== 'chat';
     $('#ai-files').hidden = v !== 'chat';
+    $('#ai-ask').hidden = true;
     if (v === 'settings') renderSettings();
     labels();
   }
@@ -325,15 +326,48 @@
   }
 
   // ---------- voice ----------
-  function toggleMic() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const btn = panel.querySelector('[data-ai="mic"]');
-    if (!SR) return V().toast(t('aiMicNo'));
+  // The browser writes what it hears. When it does it on the device nothing leaves it; else it sends the audio to a service of
+  // its maker, so the person chooses first (kept in VKEY, and in the privacy window). Where the browser cannot do it, the
+  // app says how the system does it, with the text field ready.
+  const VKEY = 'valesta-voice';
+  const recognition = () => (window.ValestaDesktop ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null); // the Windows app gives no page the microphone
+  function systemVoice(why) {
+    const ua = navigator.userAgent;
+    const mac = /Macintosh/.test(ua);
+    const how = /Android|iPhone|iPad/.test(ua) || (mac && navigator.maxTouchPoints > 1) ? 'phone' : /Windows/.test(ua) ? 'win' : mac ? 'mac' : 'other';
+    V().toast([why, t('aiMicHow')[how]].filter(Boolean).join(' '));
+    $('#ai-input').focus();
+  }
+  async function onDevice(SR, lang) {
+    if (typeof SR.available !== 'function') return false;
+    try { return (await SR.available({ langs: [lang], processLocally: true })) === 'available'; } catch (e) { return false; }
+  }
+  async function toggleMic() {
     if (rec) { rec.stop(); return; }
+    const SR = recognition();
+    if (!SR) return systemVoice();
+    const lang = (window.I18N && I18N.LOCALE && I18N.LOCALE[V().uiLang()]) || 'en-GB';
+    const choice = load(VKEY);
+    if (choice && choice.use === 'system') return systemVoice();
+    const local = await onDevice(SR, lang);
+    if (local || choice) return listen(SR, lang, local);
+    const ask = $('#ai-ask');
+    ask.innerHTML = `<b id="ai-ask-t">${esc(t('privVoice'))}</b><p>${esc(t('privVoiceDesc'))}</p><div class="row-actions"><button type="button" class="btn btn-sm btn-primary" data-ai="voice-browser">${esc(t('aiVoiceBrowser'))}</button><button type="button" class="btn btn-sm" data-ai="voice-system">${esc(t('aiVoiceSystem'))}</button></div>`;
+    ask.hidden = false;
+    ask.focus();
+  }
+  function chooseVoice(use) {
+    store(VKEY, { use, accepted: new Date().toISOString() });
+    $('#ai-ask').hidden = true;
+    return toggleMic();
+  }
+  function listen(SR, lang, local) {
+    const btn = panel.querySelector('[data-ai="mic"]');
     const input = $('#ai-input');
     const base = input.value ? input.value.replace(/\s*$/, ' ') : '';
     rec = new SR();
-    rec.lang = (window.I18N && I18N.LOCALE && I18N.LOCALE[V().uiLang()]) || 'en-GB';
+    rec.lang = lang;
+    if (local) rec.processLocally = true;
     rec.interimResults = true;
     rec.continuous = true;
     rec.onresult = (e) => {
@@ -342,9 +376,13 @@
       input.value = base + text;
       autosize();
     };
-    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') V().toast(t('aiMicNo')); };
+    rec.onerror = (e) => {
+      if (e.error === 'aborted') return;
+      if (e.error === 'no-speech' || e.error === 'audio-capture') return V().toast(t('aiMicSilent'));
+      systemVoice(t(e.error === 'not-allowed' ? 'aiMicDenied' : 'aiMicFail'));
+    };
     rec.onend = () => { rec = null; btn.classList.remove('rec'); input.placeholder = t('aiPlaceholder'); };
-    try { rec.start(); btn.classList.add('rec'); input.placeholder = t('aiListening'); } catch (e) { rec = null; V().toast(t('aiMicNo')); }
+    try { rec.start(); btn.classList.add('rec'); input.placeholder = t('aiListening'); } catch (e) { rec = null; systemVoice(t('aiMicFail')); }
   }
 
   // ---------- conversation ----------
@@ -476,6 +514,7 @@
     if (a === 'new') { if (busy && ctrl) ctrl.abort(); history = []; pending = []; renderPending(); showView('chat'); welcome(); return; }
     if (a === 'attach') return $('#file-ai').click();
     if (a === 'mic') return toggleMic();
+    if (a === 'voice-browser' || a === 'voice-system') return chooseVoice(a.slice(6));
     if (a === 'send') return send();
     if (a === 'quick' && busy) return;
     if (a === 'quick') { const q = t('aiQuick')[+b.dataset.i]; if (q && (+b.dataset.i === 0) && !pending.length) { $('#ai-input').value = q[1]; autosize(); $('#file-ai').click(); return; } return send(q ? q[1] : ''); }

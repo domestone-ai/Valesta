@@ -292,11 +292,26 @@
       cat: (TX() && (TX().categoryOf(((state.subject || {}).propertyType || {}).code) || {}).id) || 'residential',
       checksBlock: CK() ? CK().reportBlock(state, lang, ((TX() && TX().country((state.meta || {}).country)) || {}).checkDocs || [], T.checks) : null,
     };
-    ctx.noun = (T.nouns && (T.nouns[ctx.cat] || T.nouns.residential)) || { cap: '', the: '', of: '', unit: '', g: '', rooms: '', a: '', b: '' };
-    // Property type as shown in the report; in a draft language without a text of its own, the language's noun ("Logement").
-    ctx.typeName = draft ? exact(ctx.s.type) || ctx.noun.cap : L(ctx.s.type);
+    ctx.noun = nounOf(T, ctx.cat, ((state.subject || {}).propertyType || {}).code);
+    // Property type as shown in the report: the words of the valuer in this language, else the name of the code (in a draft
+    // language, the noun: "Logement"), else a text in any language.
+    const type = (state.subject || {}).propertyType || {};
+    ctx.flat = FLATS.includes(type.code);
+    ctx.plain = ['land', 'accessory'].includes(ctx.cat);   // no rooms, no equipment
+    const own = String(exact(ctx.s.type)).trim();
+    const label = (type.code && TX() && TX().typeLabel(type.code, lang)) || '';
+    ctx.typeName = own || (type.code && ((!draft && label) || ctx.noun.cap)) || L(ctx.s.type);
+    ctx.typeLong = ctx.flat && own && own !== label ? T.typeIn(own) : ctx.typeName;   // the name of the code already says it
+    ctx.use = String(exact(ctx.s.cadastralUse)).trim() || (type.code && (T.uses || {})[ctx.cat]) || L(ctx.s.cadastralUse);
+    ctx.cad = !!(ctx.s.cadastralRef || ctx.s.cadastralParcel);
+    ctx.sale = !ctx.m.purposeCode || ctx.m.purposeCode === 'sale';
     ctx.techBlock = techData(ctx);
     ctx.P = palette(ctx.brand);
+    // The agency of the advisor: the office, or the network of the brand. The name of the app is neither.
+    const named = (v) => (String(v || '').trim() === DEFAULT_BRAND.name ? '' : String(v || '').trim());
+    ctx.network = named(ctx.brand.name);
+    ctx.agency = named((ctx.m.office || {}).name) || named((ctx.m.office || {}).company) || ctx.network;
+    ctx.who = (role) => [ctx.L(role), ctx.agency].filter(Boolean).join(' · ');
     ctx.D = designOf(state);
     ctx.on = (k) => ctx.D.sections[k] !== false;
     ctx.customs = (Array.isArray(state.customSections) ? state.customSections : [])
@@ -309,7 +324,7 @@
       .forEach((c) => push('custom-' + String(c.id).replace(/[^\w-]/g, ''), L(c.kicker) || T.customKicker, L(c.title) || T.customKicker, c));
     customs('start');
     SECTION_IDS.forEach((id) => {
-      if (id === 'result' || (ctx.on(id) && (id !== 'photos' || ctx.photos.length > 0))) push(id, T.sections[id][0], T.sections[id][1]);
+      if (id === 'result' || (ctx.on(id) && (id !== 'photos' || ctx.photos.length > 0) && (id !== 'market' || hasMarket(ctx)))) push(id, T.sections[id][0], T.sections[id][1]);
       customs(id);
     });
     customs('end');
@@ -331,6 +346,12 @@
     return ctx;
   }
 
+  // Is there something to say on the market (figures, districts, references, words)? Without it the report has no such chapter.
+  function hasMarket({ mk, L, state }) {
+    return mk.cityAvg > 0 || [mk.yoy, mk.qoq, mk.mom].some(known) || [mk.series, mk.districts, mk.references].some((a) => (a || []).length > 0) ||
+      [mk.zoneNote || mk.canBouNote, mk.commentary, (state.texts || {}).market].some((v) => String(L(v) || '').trim());
+  }
+
   function txt(ctx, key, paragraphs) {
     const o = ctx.state.texts && ctx.state.texts[key];
     const ov = I().loc(o, ctx.lang);
@@ -341,79 +362,140 @@
   function roomText(v) { return typeof v === 'object' && v ? Object.values(v).join(' ') : String(v || ''); }
   const roomGroup = (name) => RM().group(name); // 0 living, 1 sleeping, 2 bathrooms, 3 the others: the order of T.groups
 
+  // The rooms by where they are: inside, outside (balconies, terraces), annexes (rooms.js).
+  const roomsIn = (s, where) => (s.rooms || []).filter((r) => r && RM().where(r.name) === where);
+  // The balconies and terraces with a name and an area among the rooms, unless the form gives a larger area (then its two areas count).
+  function openRooms(s, lang) {
+    const list = roomsIn(s, 'out').filter((r) => +r.m2 > 0).map((r) => ({ name: RM().name(r.name, lang).trim(), m2: +r.m2 }));
+    const sum = list.reduce((a, r) => a + r.m2, 0);
+    return list.length && sum + 0.005 >= (MCA().outdoorArea(s) || 0) ? list : [];
+  }
+
   // ---------- automatic texts ----------
+  // They state only what is known. A value that nobody entered is '' here, and its words stay out of the sentence: the
+  // report does not print "—" in the middle of a text, nor speaks of a visit, a lift or a figure that nobody gave.
+  const FLATS = ['RES.APARTMENT', 'RES.PENTHOUSE', 'RES.LOFT'];
+  // The noun of the property. Some languages have one word for a flat and another for a house.
+  const nounOf = (T, cat, code) => {
+    const n = T.nouns || {};
+    return (cat === 'residential' && code && !FLATS.includes(code) && n.house) || n[cat] || n.residential || { cap: '', the: '', of: '', unit: '', g: '', rooms: '', a: '', b: '' };
+  };
+  const known = (v) => v != null && v !== '' && isFinite(v);
   function autoTexts(ctx) {
-    const { T, s, m, st, mk, res, N, EUR, PM2, M2, PCT, DATE, KM, L } = ctx;
+    const { T, s, m, st, mk, res, N, EUR, PM2, M2, PCT, KM, L, lang, cad } = ctx;
     const A = T.auto;
+    const zh = lang === 'zh';
+    const day = (iso) => { const d = ctx.DATE(iso); return d === '—' ? '' : d; };
+    // Inside a sentence a word starts small, but for the nouns of German and for abbreviations.
+    const small = (x) => (lang === 'de' ? x : (/^\p{Lu}{2}/u.test(x) ? x : low(x)).replace(/([/+]\s*)(\p{Lu})(?=\p{Ll})/gu, (m, sign, letter) => sign + letter.toLowerCase()));
+    // Known items in a row ("a, b and c"), known sentences one after the other, known paragraphs.
+    const and = (...items) => {
+      const list = items.flat().filter(Boolean);
+      const last = list.pop() || '';
+      if (!list.length) return last;
+      if (zh) return `${list.join('、')}${T.and}${/^[\dA-Za-z]/.test(last) ? ' ' : ''}${last}`;
+      const join = lang === 'es' && /^h?[ií](?!e)/i.test(last) ? 'e' : lang === 'it' && /^e/i.test(last) ? 'ed' : T.and;
+      return `${list.join(', ')} ${join} ${last}`;
+    };
+    const say = (...sentences) => sentences.flat().filter(Boolean).join(zh ? '' : ' ');
+    const par = (...texts) => texts.filter(Boolean).join('\n\n');
+    // A description of the valuer: a few words go on with the sentence (desc), a sentence of its own stands alone (note).
+    const free = (v) => {
+      const x = String(L(v) || '').trim().replace(/[.。]$/, '');
+      const alone = /^\p{Lu}(\p{Ll}|\s)/u.test(x);
+      return { desc: alone ? '' : x, note: alone ? `${x}${zh ? '。' : '.'}` : '' };
+    };
+    const { flat, plain } = ctx;
+    const home = ctx.cat === 'residential';
+    const n = ctx.noun;
     const town = s.municipality || '—';
-    const addr = `${s.address || ''}${s.floorDoor ? ', ' + s.floorDoor : ''}`;
     const neg = MCA().negotiationDefault(st);
-    const outdoor = (s.terraceM2 || 0) + (s.galleryM2 || 0);
+    const outdoor = MCA().outdoorArea(s) || 0;
     const near = ctx.pois.filter((p) => p.d != null).sort((a, b) => a.d - b.d).slice(0, 2);
     const bedrooms = (s.rooms || []).filter((r) => roomGroup(r.name) === 1);
     const suite = (s.rooms || []).some((r) => /suite|in camera|en-suite/i.test(roomText(r.name)));
     const minRoom = bedrooms.length ? Math.min.apply(null, bedrooms.map((r) => +r.m2 || 99)) : 99;
+    const span = (list, show, join) => {
+      if (!list.length) return '';
+      const [a, b] = [Math.min.apply(null, list), Math.max.apply(null, list)];
+      return a === b ? show(a) : join(show(a), show(b));
+    };
     const areas = ctx.comps.map((x) => x.c.areaBuilt).filter((v) => v > 0);
-    const dist = (mk.districts || []).map((d) => d.v).filter((v) => v > 0);
+    const dist = Array.from(new Set((mk.districts || []).map((d) => d.v).filter((v) => v > 0)));
     const seriesMax = (mk.series || []).length ? Math.max.apply(null, mk.series.map((p) => p.v)) : null;
-    const pPark = st.annex && st.annex.parking;
-    const pStor = st.annex && st.annex.storage;
+    const amount = (on, v) => (on && known(v) ? EUR(v) : '');
+    const pPark = amount(s.parking, st.annex && st.annex.parking);
+    const pStor = amount(s.storage, st.annex && st.annex.storage);
     const ests = [res.stats.mean, res.stats.median, res.stats.weighted].filter((v) => v > 0);
     const estSpread = ests.length ? Math.max.apply(null, ests) / Math.min.apply(null, ests) - 1 : 0;
+    const floor = !known(s.floor) ? '' : +s.floor === 0 ? low(T.floorGround) : ctx.floorName(s.floor);
+    const orient = ctx.orient(s.orientation);
+    const bed = !plain && s.bedrooms > 0 ? String(s.bedrooms) : '';
+    const bath = !plain && s.bathrooms > 0 ? String(s.bathrooms) : '';
+    const many = (x, word) => (x ? `${x} ${+x === 1 ? A.one(word) : word}` : '');
+    const useful = res.usefulArea > 0 ? M2(res.usefulArea) : '';
+    const open = openRooms(s, lang);
     const c = {
-      noun: ctx.noun, cat: ctx.cat, cc: ctx.cty.cc, docs: ctx.cty.docs, planDoc: ctx.cty.planDoc, law: ctx.cty.law, inName: ctx.cty.inName, reserved: ctx.cty.reserved,
-      addr, zone: s.zone, town, province: s.province, visit: DATE(m.visitDate), valDate: DATE(m.valuationDate), brand: ctx.brand.name,
+      and, say, par, noun: n, flat, plain, land: ctx.cat === 'land', sale: ctx.sale,
+      cc: ctx.cty.cc, docs: ctx.cty.docs, planDoc: ctx.cty.planDoc, law: ctx.cty.law, inName: ctx.cty.inName, reserved: ctx.cty.reserved,
+      addr: [s.address, s.floorDoor].filter(Boolean).join(', ') || '—', zone: s.zone, town, province: s.province, visit: day(m.visitDate), valDate: day(m.valuationDate),
       nAll: ctx.comps.length, nUsed: ctx.used.length, nExcl: ctx.excluded.length, nFactors: ctx.factors.length,
-      total: EUR(res.total), words: res.total ? I().currencyWords(res.total, ctx.lang) : '—', lo: res.rangeLow != null ? EUR(res.rangeLow) : '', hi: res.rangeHigh != null ? EUR(res.rangeHigh) : '',
-      parcel: s.cadastralParcel, mkSrc: L(mk.source), month: L(mk.month), desc: L(s.locationDesc),
-      pois: ctx.pois.map((p) => ({ name: p.nameL, d: KM(p.d) })),
-      year: s.yearBuilt || '—', lift: !!s.elevator, intercom: !!s.intercom, neighbours: s.neighbours, fee: s.communityFee ? N(s.communityFee) : '',
-      exterior: !!s.exterior, floor: +s.floor === 0 && s.floor !== null && s.floor !== '' ? low(T.floorGround) : ctx.floorName(s.floor),
-      ground: +s.floor === 0 && s.floor !== null && s.floor !== '', door: String(s.floorDoor || '').split(' ').pop(), orient: ctx.orient(s.orientation),
-      bed: s.bedrooms || '—', bath: s.bathrooms || '—',
-      rooms: A.roomsJoin((s.rooms || []).map((r) => `${low(RM().name(r.name, ctx.lang))} (${M2(+r.m2)})`)),
-      outdoor: A.outdoorJoin(s.terraceM2 ? M2(s.terraceM2) : '', s.galleryM2 ? M2(s.galleryM2) : ''),
-      useful: M2(res.usefulArea), usefulTotal: M2((res.usefulArea || 0) + outdoor),
-      cond: ctx.cond(s.condition), ac: !!s.ac, heating: !!s.heating,
-      list: A.annexList(s.parking, s.storage), values: A.annexValues(s.parking ? EUR(pPark) : '', s.storage ? EUR(pStor) : ''),
-      avg: PM2(mk.cityAvg), isMax: seriesMax != null && mk.cityAvg >= seriesMax, yoy: PCT(mk.yoy, 1, true), qoq: PCT(mk.qoq, 1, true),
+      total: EUR(res.total), words: res.total ? I().currencyWords(res.total, lang) : '—', lo: res.rangeLow != null ? EUR(res.rangeLow) : '', hi: res.rangeHigh != null ? EUR(res.rangeHigh) : '',
+      cad, parcel: s.cadastralParcel, mkSrc: L(mk.source), refs: (mk.references || []).length > 0, month: L(mk.month), desc: L(s.locationDesc),
+      pois: ctx.pois.filter((p) => p.d != null).map((p) => ({ name: p.nameL, d: KM(p.d) })),
+      year: s.yearBuilt || '', built: !!(s.yearBuilt || L(s.buildingDesc)), lift: s.elevator === true, noLift: flat && s.elevator === false, intercom: !!s.intercom, neighbours: s.neighbours || '', fee: s.communityFee ? N(s.communityFee) : '',
+      exterior: s.exterior === true, floor, ground: known(s.floor) && +s.floor === 0, door: floor ? String(s.floorDoor || '').split(' ').pop() : '', orient,
+      where: !!(floor || orient || s.exterior === true),
+      beds: many(bed, n.a), baths: many(bath, n.b), counts: cap([bed && `${n.a}: ${bed}`, bath && `${n.b}: ${bath}`].filter(Boolean).join('; ')),
+      rooms: plain ? '' : and(roomsIn(s, 'in').map((r) => {
+        const name = small(RM().name(r.name, lang).trim());
+        return name && (+r.m2 > 0 ? (zh ? `${name}（${M2(+r.m2)}）` : `${name} (${M2(+r.m2)})`) : name);
+      })),
+      outdoor: open.length ? and(open.map((r) => (zh ? `${small(r.name)}（${M2(r.m2)}）` : `${small(r.name)} (${M2(r.m2)})`))) : A.outdoorJoin(s.terraceM2 ? M2(s.terraceM2) : '', s.galleryM2 ? M2(s.galleryM2) : ''),
+      useful, usefulTotal: useful && outdoor ? M2(res.usefulArea + outdoor) : '',
+      cond: s.condition ? small(ctx.cond(s.condition)) : '', good: ['buen_estado', 'muy_bueno', 'reformado', 'nuevo'].includes(s.condition),
+      kept: ['buen_estado', 'muy_bueno'].includes(s.condition), ac: !!s.ac, heating: !!s.heating,
+      list: A.annexList(s.parking, s.storage), items: small(A.annexPros(s.parking, s.storage)), values: A.annexValues(pPark, pStor), annexSrc: st.marketConfirmed !== false,
+      avg: mk.cityAvg > 0 ? PM2(mk.cityAvg) : '', isMax: seriesMax != null && mk.cityAvg >= seriesMax, yoy: known(mk.yoy) ? PCT(mk.yoy, 1, true) : '', qoq: known(mk.qoq) ? PCT(mk.qoq, 1, true) : '',
       zoneNote: L(mk.zoneNote || mk.canBouNote), commentary: L(mk.commentary),
-      dRange: dist.length ? `${PM2(Math.min.apply(null, dist))} ${T.and} ${PM2(Math.max.apply(null, dist))}` : '',
+      dRange: dist.length > 1 ? `${PM2(Math.min.apply(null, dist))} ${T.and} ${PM2(Math.max.apply(null, dist))}` : '',
       negPct: N((1 - neg) * 100, 0), neg: N(neg, 2),
       zones: Array.from(new Set(ctx.comps.map((x) => x.c.zone).filter(Boolean))).join(', '),
-      areaRange: areas.length ? `${N(Math.min.apply(null, areas))}–${N(Math.max.apply(null, areas))}` : '—',
-      est: A.estimator[res.estimator] || A.estimator.weighted, mean: PM2(res.stats.mean), median: PM2(res.stats.median), weighted: PM2(res.stats.weighted),
+      areaRange: span(areas, (v) => N(v), (a, b) => `${a}–${b}`),
+      est: A.estimator[res.estimator] || A.estimator.weighted, plainEst: res.estimator !== 'weighted',
+      mean: PM2(res.stats.mean), median: PM2(res.stats.median), weighted: PM2(res.stats.weighted),
       unitTotal: PM2(res.unitTotal), listing: EUR(res.listingPrice), margin: N(st.listingMarginPct || 0, 0),
-      energy: s.energyCert, validity: st.validityMonths || m.validityMonths || 6, office: m.office && m.office.name,
+      energy: s.energyCert, validity: st.validityMonths || m.validityMonths || 6, office: ctx.agency,
       priceKind: ctx.priceKind, ci: Math.round((res.stats.ciLevel || 0.95) * 100), estSpread: PCT(estSpread, 1), estAgree: estSpread <= 0.05,
     };
-    const traits = [];
-    if (s.bedrooms >= 3) traits.push(A.traits.bed(s.bedrooms));
-    if (s.floor >= 2 && s.elevator) traits.push(A.traits.high);
-    if (s.yearBuilt) traits.push(A.traits.year(s.yearBuilt));
-    if (s.parking || s.storage) traits.push(A.traits.annexes);
-    c.traits = traits.length ? A.traitsJoin(traits) : '';
+    c.bare = !c.avg && !c.zoneNote && !c.dRange && !c.commentary;   // no figure and no word on the market
+    const built = s.yearBuilt ? A.traits.year(s.yearBuilt) : '';
+    c.traits = and(home && s.bedrooms >= 3 && A.traits.bed(s.bedrooms), s.floor >= 2 && s.elevator && A.traits.floor(floor), built, c.list && A.traits.annexes);
 
+    // Strengths and weaknesses: facts of this property and of its comparables, no judgement on the demand.
     const pros = [];
-    if (s.bedrooms >= 3 && s.bathrooms > 0) pros.push(A.pros.rooms(s.bedrooms, s.bathrooms, suite));   // both numbers known
-    if (s.floor >= 2 && s.elevator) pros.push(A.pros.floor(ctx.floorName(s.floor), s.exterior, ctx.orient(s.orientation)));
-    if (s.parking || s.storage) pros.push(A.pros.annexes(A.annexPros(s.parking, s.storage)));
-    if (['muy_bueno', 'reformado', 'nuevo'].includes(s.condition)) pros.push(A.pros.cond(ctx.cond(s.condition), s.yearBuilt || '—'));
-    if (near.length) pros.push(A.pros.near(A.traitsJoin(near.map((p) => `${p.nameL} (${KM(p.d)})`))));
+    if (home && s.bedrooms >= 3 && s.bathrooms > 0) pros.push(A.pros.rooms(s.bedrooms, s.bathrooms, suite));   // both numbers known
+    if (s.floor >= 2 && s.elevator) pros.push(A.pros.floor(ctx.floorName(s.floor), s.exterior, orient));
+    if (c.list) pros.push(cap(A.pros.annexes(A.annexPros(s.parking, s.storage))));
+    if (['muy_bueno', 'reformado', 'nuevo'].includes(s.condition)) pros.push(A.pros.cond(ctx.cond(s.condition), built));
+    if (near.length) pros.push(A.pros.near(and(near.map((p) => `${p.nameL} (${KM(p.d)})`))));
     if (s.ac && s.heating) pros.push(A.pros.clim);
     const cons = [];
-    if (outdoor < 12) cons.push(A.cons.outdoor(A.outdoorCons(M2(s.terraceM2 || 0, 0), s.galleryM2 ? M2(s.galleryM2, 0) : '')));
-    if (!s.pool) cons.push(A.cons.pool);
-    if (!s.energyCert) cons.push(A.cons.energy);
-    if (minRoom < 7) cons.push(A.cons.smallRoom(M2(minRoom)));
-    if (!s.elevator && s.floor >= 2) cons.push(A.cons.noLift);
+    if (home && outdoor > 0 && outdoor < 12) cons.push(A.cons.outdoor(open.length ? open.map((r) => `${small(r.name)} ${M2(r.m2, 0)}`).join(zh ? '、' : ', ') : A.outdoorCons(s.terraceM2 ? M2(s.terraceM2, 0) : '', s.galleryM2 ? M2(s.galleryM2, 0) : '')));
+    if (home && s.pool === false && !s.garden && ctx.comps.some((x) => x.c.pool || x.c.garden)) cons.push(A.cons.pool);
+    // An energy certificate is needed to advertise a sale (not in Switzerland); otherwise only its absence is noted.
+    if (!s.energyCert && !plain) cons.push(c.sale && ctx.cty.cc !== 'CH' ? A.cons.energy : `${T.idEnergy}${zh ? '：' : lang === 'fr' ? ' : ' : ': '}${low(T.notProvided)}${zh ? '。' : '.'}`);
+    if (home && minRoom < 7) cons.push(A.cons.smallRoom(M2(minRoom)));
+    if (s.elevator === false && s.floor >= 2) cons.push(A.cons.noLift(floor));
     if (res.stats && res.stats.cv > 0.1) cons.push(A.cons.cv(PCT(res.stats.cv)));
 
+    // The purpose follows its code, until the valuer writes a text.
+    const why = (T.purposes || {})[m.purposeCode];
     return {
-      letter: A.letter(c), purpose: ctx.draft ? ctx.LD(m.purpose) || T.purposeDefault || '' : L(m.purpose), scope: A.scope(c),
+      letter: A.letter(c), purpose: String(ctx.LD(m.purpose) || '').trim() || say(T.purposeDefault, why && T.purposeLine(why)), scope: A.scope(c),
       location: A.location(c), environment: L(s.environmentDesc) || A.environment(c),
-      building: A.building(Object.assign({}, c, { desc: L(s.buildingDesc) })),
-      dwelling: A.dwelling(c), condition: A.condition(c), annexes: A.annexes(Object.assign({}, c, { desc: L(s.annexDesc) })),
+      building: A.building(Object.assign({}, c, free(s.buildingDesc))),
+      dwelling: A.dwelling(c), condition: c.land ? '' : A.condition(c), annexes: A.annexes(Object.assign({}, c, free(s.annexDesc))),
       market: A.market(c), methodIntro: A.methodIntro(c), sample: A.sample(c), result: A.result(c), listing: A.listing(c),
       hypotheses: A.hypotheses(c), declaration: A.declaration(c), pros: pros.join('\n'), cons: cons.join('\n'),
     };
@@ -426,6 +508,11 @@
       `<div class="sec-titles"><div class="sec-kicker">${esc(sec.kicker)}</div><h2 class="sec-title">${esc(sec.title)}${cont ? ` <span class="cont">${esc(ctx.T.cont)}</span>` : ''}</h2></div></div>`;
   }
   const plainHead = (kicker, title, id) => `<div class="sec-head sec-head--plain"${id ? ` id="sec-${id}"` : ''}><div class="sec-titles"><div class="sec-kicker">${esc(kicker)}</div><h2 class="sec-title">${esc(title)}</h2></div></div>`;
+  // "8.1 Statistics" → numbered after the chapter actually printed (chapters can be switched off).
+  const sub = (ctx, label, id) => String(label).replace(/^\d+\./, `${ctx.sections[id || 'result'].no}.`);
+  // "3.4 Condition" → numbered after the sub-headings actually printed: those without data are left out.
+  const nth = (ctx, label) => String(label).replace(/^\d+\.\d+/, `${ctx.sections.description.no}.${++ctx.descNo}`);
+  const noNote = (label) => String(label).replace(/\s*[(（][^()（）]*[)）]$/, '');   // "Built area (cadastre)" → "Built area"
   const h3 = (t, sub) => `<h3 class="h3">${esc(t)}${sub ? ` <span>${esc(sub)}</span>` : ''}</h3>`;
   const ul = (items, cls) => `<ul class="${cls || 'bullets'}">${items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>`;
   const shortUrl = (u) => String(u || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -550,7 +637,7 @@
     const logo = logoHtml(ctx, light, 'cover', LY.logo.plate);
     const bottomLogo = LY.logo.pos === 'bl';
     return `<div class="cover-visual">${visual}${motif}</div><div class="cover-shade"></div>${LY.motif.type === 'band' ? '<div class="cover-band"></div>' : ''}
-<div class="cover-top">${bottomLogo ? '' : logo}<div class="cover-ref"><span>${esc(T.reportTitle)}</span>${CV.showRef === false ? '' : `<strong>${esc(T.ref)} ${esc(m.reportNo)}</strong>`}</div></div>
+<div class="cover-top">${bottomLogo ? '' : logo}<div class="cover-ref"><span>${esc(T.reportTitle)}</span>${CV.showRef === false || !m.reportNo ? '' : `<strong>${esc(T.ref)} ${esc(m.reportNo)}</strong>`}</div></div>
 <div class="cover-main">
   <div class="cover-kicker">${esc(txtOr('kicker', T.coverKicker))}</div>
   <h1 class="cover-title">${esc(txtOr('title', T.coverTitle))}<em>${esc(txtOr('titleEm', ctx.noun.of))}</em></h1>
@@ -558,12 +645,24 @@
   ${CV.showStandards === false ? '' : `<div class="cover-standards">${esc(txtOr('standards', methodsLine(ctx) || T.coverStandards))}</div>`}
 </div>
 ${CV.showPanel === false ? '' : `<div class="cover-panel">
-  <div><span class="lbl">${esc(T.applicant)}</span><strong>${esc(m.client && m.client.name)}</strong><span>${esc(L(m.client && m.client.role))}</span></div>
-  <div><span class="lbl">${esc(T.preparedBy)}</span><strong>${esc(m.advisor && m.advisor.name)}</strong><span>${esc([L(m.advisor && m.advisor.role), m.office && m.office.name].filter(Boolean).join(' · '))}</span></div>
-  <div><span class="lbl">${esc(T.valuationDate)}</span><strong>${ctx.DATE(m.valuationDate)}</strong><span>${esc(T.visit)}: ${ctx.DATE(m.visitDate)}</span></div>
+  ${(m.client || {}).name ? `<div><span class="lbl">${esc(T.applicant)}</span><strong>${esc(m.client.name)}</strong><span>${esc(L(m.client.role))}</span></div>` : ''}
+  ${(m.advisor || {}).name || ctx.agency ? `<div><span class="lbl">${esc(T.preparedBy)}</span><strong>${esc((m.advisor || {}).name || ctx.agency)}</strong><span>${esc((m.advisor || {}).name ? ctx.who(m.advisor.role) : '')}</span></div>` : ''}
+  <div><span class="lbl">${esc(T.valuationDate)}</span><strong>${ctx.DATE(m.valuationDate)}</strong>${m.visitDate ? `<span>${esc(T.visit)}: ${ctx.DATE(m.visitDate)}</span>` : ''}</div>
 </div>`}
 ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
 <div class="cover-foot"><span>${esc(txtOr('foot', T.coverFoot))}</span><span>${esc((m.office && m.office.web) || '')}</span></div>`;
+  }
+
+  // A chapter to complete ("about us", planning, legal notes) in the language of the report, with the documents and the rules
+  // of the country of the property. The points that nobody knows stay open.
+  function chapter(kind, state) {
+    const m = state.meta || {};
+    const X = ((RI()[I().norm(m.reportLang || 'es')] || RI().en).chapters || {})[kind];
+    if (!X) return null;
+    const cty = (TX() && TX().country(m.country)) || {};
+    const agency = [(state.brand || {}).name, (m.office || {}).name].find((x) => x && x !== 'Valesta') || '…';
+    const args = { about: [agency], planning: [cty.planningDoc || ''], legal: [cty.law || '', !['CH', 'GB'].includes(m.country)] }[kind];
+    return { title: X.title, body: X.body(...args) };
   }
 
   // Automatic cover texts in the report language (the cover editor shows them as placeholders).
@@ -571,8 +670,7 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
     const lang = I().norm((state.meta || {}).reportLang || 'es');
     const T = RI()[lang] || RI().en;
     const cat = (TX() && (TX().categoryOf(((state.subject || {}).propertyType || {}).code) || {}).id) || 'residential';
-    const n = (T.nouns && (T.nouns[cat] || T.nouns.residential)) || { of: '' };
-    return { kicker: T.coverKicker, title: T.coverTitle, titleEm: n.of, standards: T.coverStandards, foot: T.coverFoot };
+    return { kicker: T.coverKicker, title: T.coverTitle, titleEm: nounOf(T, cat, ((state.subject || {}).propertyType || {}).code).of, standards: T.coverStandards, foot: T.coverFoot };
   }
 
   function pSummary(ctx) {
@@ -585,18 +683,28 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
     const bars = ctx.used.length ? CH().hbars({ mode: 'dot', items: ctx.used.map((x) => ({ label: x.c.id, sub: x.c.zone, value: x.r.unitHomog })),
       ref: { value: res.unitValue, label: T.adopted(PM2(res.unitValue)) }, band: res.stats.ciLow != null ? { lo: res.stats.ciLow, hi: res.stats.ciHigh } : null,
       width: 400, labelW: 86, rowH: 25, unit: CUR() + '/m²', title: T.homogTitle }) : '';
-    const outdoor = (s.terraceM2 || 0) + (s.galleryM2 || 0);
+    const outdoor = MCA().outdoorArea(s) || 0;
     const suite = (s.rooms || []).some((r) => /suite|in camera|en-suite/i.test(roomText(r.name)));
+    // Only what somebody said: the lift, and the side of the building (exterior or interior, a Spanish distinction).
+    const side = s.exterior ? T.exterior : s.exterior === false && ctx.cty.cc === 'ES' ? T.interior : '';
+    const lift = s.elevator == null ? '' : s.elevator ? T.withLift : T.withoutLift;
+    // A tile for each fact that is known.
     const kpis = [
-      [M2(res.refArea, 0), T.kpiBuilt, s.areaBuiltCommon ? T.kpiWithCommon(M2(s.areaBuiltCommon, 0)) : ''],
-      [M2(res.usefulArea), T.kpiUseful, outdoor ? T.kpiOutdoor(M2(outdoor)) : ''],
-      [`${s.bedrooms ?? '—'} · ${s.bathrooms ?? '—'}`, ctx.noun.rooms, suite ? T.ensuite : ''],
-      [ctx.floorName(s.floor), T.kpiFloor, `${s.exterior ? T.exterior : T.interior} ${s.elevator ? T.withLift : T.withoutLift}`],
-      [String(s.yearBuilt || '—'), T.kpiYear, ctx.cond(s.condition).toLowerCase()],
-      [[s.parking ? T.annexP : '', s.storage ? T.annexT : ''].filter(Boolean).join(' + ') || '—', T.kpiAnnexes, [s.parking ? T.parking : '', s.storage ? T.storage : ''].filter(Boolean).join(` ${T.and} `)],
-    ];
+      res.refArea > 0 && [M2(res.refArea, 0), T.kpiBuilt, s.areaBuiltCommon ? T.kpiWithCommon(M2(s.areaBuiltCommon, 0)) : ''],
+      res.usefulArea > 0 ? [M2(res.usefulArea), T.kpiUseful, outdoor ? T.kpiOutdoor(M2(outdoor)) : ''] : outdoor > 0 && [M2(outdoor), T.card.outdoor, ''],
+      (known(s.bedrooms) || known(s.bathrooms)) && [`${s.bedrooms ?? '—'} · ${s.bathrooms ?? '—'}`, ctx.noun.rooms, suite ? T.ensuite : ''],
+      known(s.floor) && [ctx.floorName(s.floor), T.kpiFloor, [side, lift].filter(Boolean).join(' ')],
+      s.yearBuilt ? [String(s.yearBuilt), T.kpiYear, s.condition ? ctx.cond(s.condition).toLowerCase() : ''] : s.condition && [cap(ctx.cond(s.condition)), noNote(T.th.state), ''],
+      (s.parking || s.storage) && [[s.parking ? T.annexP : '', s.storage ? T.annexT : ''].filter(Boolean).join(' + '), T.kpiAnnexes, [s.parking ? T.parking : '', s.storage ? T.storage : ''].filter(Boolean).join(` ${T.and} `)],
+    ].filter(Boolean);
     const qIdx = { alta: 3, media: 2, baja: 1 }[res.quality] || 0;
     const series = (mk.series || []).map((p) => p.v);
+    const change = [known(mk.yoy) && `<strong>${PCT(mk.yoy, 1, true)}</strong> ${esc(T.yoy)}`, known(mk.qoq) && `<strong>${PCT(mk.qoq, 1, true)}</strong> ${esc(T.qoq)}`].filter(Boolean).join(' · ');
+    const market = !(mk.cityAvg > 0) && !change ? '' : `<div class="panel panel--tint">${h3(T.marketContext)}
+      ${mk.cityAvg > 0 ? `<div class="mkt"><div><div class="mkt-v">${PM2(mk.cityAvg)}</div><div class="mkt-l">${esc(T.avgAsking(s.municipality || ''))}</div></div>${series.length > 2 ? CH().sparkline(series, { width: 110, height: 36 }) : ''}</div>` : ''}
+      ${change ? `<div class="mkt-delta">${change}</div>` : ''}
+      ${L(mk.source) ? `<div class="mkt-src">${esc(T.source)}: ${esc(L(mk.source))}${L(mk.month) ? ', ' + esc(L(mk.month)) : ''}</div>` : ''}
+    </div>`;
     return `${plainHead(T.summaryKicker, T.summaryTitle, 'summary')}
 <div class="hero">
   <div class="hero-main">
@@ -612,15 +720,11 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
   </div>
   <div class="hero-range">${range}</div>
 </div>
-<div class="kpis">${kpis.map((k) => `<div class="kpi"><div class="kpi-v">${esc(k[0])}</div><div class="kpi-l">${esc(k[1])}</div><div class="kpi-s">${esc(k[2])}</div></div>`).join('')}</div>
+<div class="kpis"${kpis.length < 6 ? ` style="grid-template-columns:repeat(${Math.max(3, kpis.length)},1fr)"` : ''}>${kpis.map((k) => `<div class="kpi"><div class="kpi-v">${esc(k[0])}</div><div class="kpi-l">${esc(k[1])}</div><div class="kpi-s">${esc(k[2])}</div></div>`).join('')}</div>
 <div class="sum-grid">
   <div class="panel">${h3(T.homogTitle, T.homogSub(ctx.noun))}${bars}<p class="caption">${esc(T.bandCaption(ci))} ${ctx.excluded.length && ctx.sections.sample ? esc(T.excludedRefs(ctx.excluded.length, ctx.sections.sample.no)) : ''}</p></div>
   <div class="stack">
-    <div class="panel panel--tint">${h3(T.marketContext)}
-      <div class="mkt"><div><div class="mkt-v">${PM2(mk.cityAvg)}</div><div class="mkt-l">${esc(T.avgAsking(s.municipality || ''))}</div></div>${series.length > 2 ? CH().sparkline(series, { width: 110, height: 36 }) : ''}</div>
-      <div class="mkt-delta"><strong>${PCT(mk.yoy, 1, true)}</strong> ${esc(T.yoy)} · <strong>${PCT(mk.qoq, 1, true)}</strong> ${esc(T.qoq)}</div>
-      <div class="mkt-src">${esc(T.source)}: ${esc(L(mk.source))}${L(mk.month) ? ', ' + esc(L(mk.month)) : ''}</div>
-    </div>
+    ${market}
     <div class="panel">${h3(T.quality)}
       <div class="qrow"><span>${esc(T.compsUsed)}</span><strong>${ctx.used.length} ${esc(T.of)} ${ctx.comps.length}</strong></div>
       <div class="qrow"><span>${esc(T.cv)}</span><strong>${PCT(res.stats.cv)}</strong></div>
@@ -636,6 +740,27 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
 </div>`;
   }
 
+  // "Mr John Smith" → "Dear Mr Smith,". The titles are those of the languages of the report; a name without one gets the
+  // neutral form with the name (T.dear.n), a company or nobody the form for everybody (T.dear.x).
+  const MRS = /^(d(ña|ª)\.?|doña|sra\.?|srta\.?|señora|señorita|sig\.?ra\.?|sig\.?na\.?|signora|signorina|mrs\.?|ms\.?|miss|mme\.?|mlle\.?|madame|mademoiselle|frau|fr\.|mevrouw|mevr\.?|mw\.?|pani|paní|doamna|d-na|gđa\.?|gospođa|fru|frøken|fröken|senhora|г-жа|госпожа)\s+/i;
+  const MR = /^(d\.|don|sr\.?|señor|sig\.?|signore?|mr\.?|mister|m\.|monsieur|herrn?|hr\.?|dhr\.?|(de )?heer|pan|pán|domnul|dl\.?|g\.|gosp\.?|gospodin|senhor|г-н|господин)\s+/i;
+  const FIRM = /(^|[\s,])(s\.?\s?r\.?\s?l\.?|s\.?\s?p\.?\s?a\.?|s\.?a\.?s\.?|s\.?n\.?c\.?|s\.?s\.?|s\.?l\.?u?\.?|s\.?a\.?|s\.?a\.?r\.?l\.?|sci|ltd\.?|limited|llc|llp|plc|inc\.?|gmbh|ag|kg|ohg|b\.?v\.?|n\.?v\.?|sp\. z o\.?o\.?|a\.?s\.?|s\.?r\.?o\.?|kft\.?|zrt\.?|d\.o\.o\.?|aps|a\/s|ab|as|lda\.?|ооо|зао|ао)$/i;
+  function greeting(T, name, lang) {
+    const sex = MRS.test(name) ? 'f' : MR.test(name) ? 'm' : '';
+    const words = name.replace(sex === 'f' ? MRS : MR, '').split(/\s+/).filter(Boolean);
+    let dear = T.dear.x;
+    if (sex && T.dear[sex]) {
+      // The surname: from its particle ("De Rossi", "van der Berg"), the only word, the second of two; else the whole name. In
+      // Spanish the first of the two surnames.
+      const at = words.findIndex((w, i) => i > 0 && /^(de|del|della|dello|degli|dei|di|da|dal|dalla|do|dos|das|la|le|lo|li|van|von|vom|zu|ter|ten|af|av)$/i.test(w));
+      const surname = (at > 0 ? words.slice(at) : words.length < 2 ? words : words.length === 2 || lang === 'es' ? words.slice(1, 2) : words).join(' ');
+      // A language pack may give the salutation as a function of the surname (title after the name: zh, hu).
+      dear = typeof T.dear[sex] === 'function' ? T.dear[sex](surname) : [T.dear[sex], surname].filter(Boolean).join(' ');
+    } else if (name && !FIRM.test(name) && T.dear.n) dear = T.dear.n.replace('{}', name);
+    else if (typeof dear === 'function') dear = dear('');
+    return dear + T.dearEnd;
+  }
+
   function pTocLetter(ctx) {
     const { m, s, T, L } = ctx;
     const rows = ctx.sectionPage.summary != null ? [`<div class="toc-row toc-row--plain" data-toc-target="summary"><span class="toc-n">${ctx.sectionPage.summary}</span><span class="toc-no"></span><span class="toc-l">${esc(T.summaryTitle)}</span></div>`] : [];
@@ -644,12 +769,7 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
       if (!sec || ctx.sectionPage[id] == null) return;
       rows.push(`<div class="toc-row" data-toc-target="${id}"><span class="toc-n">${ctx.sectionPage[id]}</span><span class="toc-no">${String(sec.no).padStart(2, '0')}</span><span class="toc-l">${esc(sec.title)}</span></div>`);
     });
-    const name = String((m.client && m.client.name) || '');
-    const sex = /^(d\.|don|sr\.?|sig\.|mr\.?)\s/i.test(name) ? 'm' : /^(d(ña|ª)\.?|doña|sra\.?|sig\.ra|mrs\.?|ms\.?)\s/i.test(name) ? 'f' : 'x';
-    const surname = name.replace(/^(d\.?|dña\.?|dª\.?|don|doña|sr\.?|sra\.?|sig\.?(ra)?|mrs?\.?|ms\.?)\s+/i, '').split(/\s+/).slice(1, 2).join(' ');
-    // A language pack may give the salutation as a function of the surname (title after the name: zh, hu).
-    const dear = T.dear[sex];
-    const greeting = typeof dear === 'function' ? `${dear(sex !== 'x' ? surname : '')}${T.dearEnd}` : `${dear}${sex !== 'x' && surname ? ' ' + surname : ''}${T.dearEnd}`;
+    const name = String((m.client && m.client.name) || '').trim();
     const b = ctx.brand;
     const band = b.showBand !== false ? `<div class="brand-band">${logoHtml(ctx, true, 'band')}<span>${esc(ctx.LD(b.tagline))}</span><span class="bb-web">${esc((m.office && m.office.web) || '')}</span></div>` : '';
     const showToc = ctx.on('toc');
@@ -657,11 +777,11 @@ ${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
     const sig = isRaster(m.advisor && m.advisor.signature) ? `<img class="sign-img sign-img--letter" src="${esc(m.advisor.signature)}" alt="">` : '';
     const letter = !showLetter ? '' : `<div class="letter">
     <div class="letter-meta">${esc(s.municipality || '')}, ${ctx.DATE(m.reportDate)}</div>
-    <div class="letter-to"><strong>${esc(name)}</strong><br>${esc(s.address || '')}${s.floorDoor ? ', ' + esc(s.floorDoor) : ''}<br>${esc([s.postalCode, s.municipality].filter(Boolean).join(' '))}${s.province ? ` (${esc(s.province)})` : ''}</div>
+    ${name ? `<div class="letter-to"><strong>${esc(name)}</strong>${L(m.client.role) ? `<br>${esc(L(m.client.role))}` : ''}</div>` : ''}
     <div class="letter-ref">${esc(T.subjectLine(m.reportNo || ''))}</div>
-    <p>${esc(greeting)}</p>
+    <p>${esc(greeting(T, name, ctx.lang))}</p>
     ${txt(ctx, 'letter')}
-    <div class="letter-sign"><span>${esc(T.regards)}</span>${sig}<strong>${esc(m.advisor && m.advisor.name)}</strong><span>${esc([L(m.advisor && m.advisor.role), m.office && m.office.name].filter(Boolean).join(' · '))}</span></div>
+    <div class="letter-sign"><span>${esc(T.regards)}</span>${sig}<strong>${esc(m.advisor && m.advisor.name)}</strong><span>${esc(ctx.who(m.advisor && m.advisor.role))}</span></div>
   </div>`;
     const toc = showToc ? `<nav class="toc"><div class="toc-title">${esc(T.toc)}</div>${rows.join('')}</nav>` : '';
     const head = showToc ? plainHead(T.tocKicker, T.tocTitle, 'toc') : plainHead(T.letterKicker, T.letterTitle, 'toc');
@@ -676,27 +796,27 @@ ${band}`;
     return `${secHead(ctx, 'scope')}
 <div class="cols-2-1">
   <div>
-    ${h3(T.s11)}${paras(txt(ctx, 'purpose', false))}
-    ${h3(T.s12)}
+    ${h3(sub(ctx, T.s11, 'scope'))}${paras(txt(ctx, 'purpose', false))}
+    ${h3(sub(ctx, T.s12, 'scope'))}
     <blockquote class="def">${esc(T.mvDef)}<cite>${esc(T.mvCite)}</cite></blockquote>
     <p>${esc(T.mvNote(I().currencyName(ctx.lang)))}</p>
-    ${h3(T.s13)}${ul(listItems(txt(ctx, 'scope', false)))}
+    ${h3(sub(ctx, T.s13, 'scope'))}${ul(listItems(txt(ctx, 'scope', false)))}
   </div>
   <aside class="side">
     <div class="facts">
-      <div class="fact"><span>${esc(T.applicant)}</span><strong>${esc(m.client && m.client.name)}</strong><em>${esc(L(m.client && m.client.role))}</em></div>
-      <div class="fact"><span>${esc(T.advisor)}</span><strong>${esc(m.advisor && m.advisor.name)}</strong><em>${esc(office.name || '')}${office.license ? ` · ${esc(T.license)} ${esc(office.license)}` : ''}</em></div>
-      <div class="fact"><span>${esc(T.visitDate)}</span><strong>${ctx.DATE(m.visitDate)}</strong></div>
+      ${(m.client || {}).name ? `<div class="fact"><span>${esc(T.applicant)}</span><strong>${esc(m.client.name)}</strong><em>${esc(L(m.client.role))}</em></div>` : ''}
+      ${(m.advisor || {}).name || ctx.agency ? `<div class="fact"><span>${esc(T.advisor)}</span><strong>${esc((m.advisor || {}).name)}</strong><em>${esc([ctx.agency, office.license ? `${T.license} ${office.license}` : ''].filter(Boolean).join(' · '))}</em></div>` : ''}
+      ${m.visitDate ? `<div class="fact"><span>${esc(T.visitDate)}</span><strong>${ctx.DATE(m.visitDate)}</strong></div>` : ''}
       <div class="fact"><span>${esc(T.valuationDate)}</span><strong>${ctx.DATE(m.valuationDate)}</strong></div>
       <div class="fact"><span>${esc(T.reportDate)}</span><strong>${ctx.DATE(m.reportDate)}</strong></div>
       <div class="fact"><span>${esc(T.validity)}</span><strong>${esc(T.months(st.validityMonths || m.validityMonths || 6))}</strong></div>
-      <div class="fact"><span>${esc(T.reference)}</span><strong>${esc(m.reportNo || '—')}</strong>${m.internalRef ? `<em>${esc(T.internalRef(m.internalRef))}</em>` : ''}</div>
+      ${m.reportNo || m.internalRef ? `<div class="fact"><span>${esc(T.reference)}</span><strong>${esc(m.reportNo || T.internalRef(m.internalRef))}</strong>${m.reportNo && m.internalRef ? `<em>${esc(T.internalRef(m.internalRef))}</em>` : ''}</div>` : ''}
     </div>
   </aside>
 </div>
-${h3(T.s14)}
+${h3(sub(ctx, T.s14, 'scope'))}
 <div class="std-grid">${(ctx.cty.cc === 'ES' ? T.stds : T.stds.slice(0, 3).concat(ctx.cty.std ? [[ctx.cty.std, T.stdNational(ctx.cty.name)]] : [])).map((x) => `<div class="std"><strong>${esc(x[0])}</strong><p>${esc(x[1])}</p></div>`).join('')}</div>
-<div class="callout callout--warn"><strong>${esc(T.natureTitle)}</strong> ${T.nature(esc(ctx.brand.name || ''), { inName: esc(ctx.cty.inName), reserved: esc(ctx.cty.reserved), law: esc(ctx.cty.law) })}</div>`;
+<div class="callout callout--warn"><strong>${esc(T.natureTitle)}</strong> ${T.nature(esc(ctx.network), { inName: esc(ctx.cty.inName), reserved: esc(ctx.cty.reserved), law: esc(ctx.cty.law), sale: ctx.sale })}</div>`;
   }
 
   function pLocation(ctx) {
@@ -711,62 +831,74 @@ ${h3(T.s14)}
     const micro = useEmbedded(A.micro) ? CH().map(A.micro, microPts, microOpts) : (hasLL(s) ? CH().map({ z: mapZoom(ctx, 'micro', 16), center: [s.lat, s.lon], w: 840, h: 560 }, microPts, microOpts) : '');
     const over = useEmbedded(A.overview) ? CH().map(A.overview, pts.filter(hasLL), { title: T.sampleMap, saturate: 0.3, markerScale: 1.55, aspect: 0.6, uiScale: 1.45, ink: ctx.P.deep })
       : (hasLL(s) ? CH().map({ z: mapZoom(ctx, 'overview', 15), center: [s.lat, s.lon], w: 620, h: 1030 }, pts.filter(hasLL), { base: baseMap(ctx), provider: mapProv(ctx), title: T.sampleMap, saturate: 0.3, markerScale: 1.55, aspect: 0.6, uiScale: 1.45, ink: ctx.P.deep }) : '');
-    return `${secHead(ctx, 'location')}
-<div class="lead">${txt(ctx, 'location')}</div>
-<div class="maps">
+    const near = ctx.pois.map((p, i) => (p.d == null ? '' : `<tr><td><span class="poi-n">${i + 1}</span>${esc(p.nameL)}</td><td class="num">${ctx.KM(p.d)}</td></tr>`)).join('');
+    const around = listItems(txt(ctx, 'environment', false));
+    const maps = !micro && !over ? '' : `<div class="maps">
   <div class="maps-left">
     <figure class="map-fig">${micro}<figcaption><strong>${esc(T.situation)}</strong> ${esc(T.situationCap)}</figcaption></figure>
-    ${h3(T.distances, T.straight)}
-    <table class="tbl tbl--compact"><tbody>${ctx.pois.map((p, i) => `<tr><td><span class="poi-n">${i + 1}</span>${esc(p.nameL)}</td><td class="num">${ctx.KM(p.d)}</td></tr>`).join('')}</tbody></table>
+    ${near ? `${h3(T.distances, T.straight)}
+    <table class="tbl tbl--compact"><tbody>${near}</tbody></table>` : ''}
   </div>
   <figure class="map-fig map-fig--tall">${over}<figcaption><strong>${esc(T.sampleMap)}</strong> <i class="dot dot--subject"></i> ${esc(T.property)} · <i class="dot dot--comp"></i> ${esc(T.compsIn)} · <i class="dot dot--ref"></i> ${esc(T.refsOut)}</figcaption></figure>
-</div>
-${h3(T.environment)}${ul(listItems(txt(ctx, 'environment', false)), 'bullets bullets--2col')}`;
+</div>`;
+    return `${secHead(ctx, 'location')}
+<div class="lead">${txt(ctx, 'location')}</div>
+${maps}
+${around.length ? h3(T.environment) + ul(around, 'bullets bullets--2col') : ''}`;
   }
 
   function pDescription(ctx) {
-    const { s, T, L, N } = ctx;
+    const { s, T, N } = ctx;
     const F = T.feats;
     const feats = [[F.lift, s.elevator], [F.exterior, s.exterior], [F.ac, s.ac], [F.heating, s.heating], [F.intercom, s.intercom],
-      [F.terrace, (s.terraceM2 || 0) > 0], [F.gallery, (s.galleryM2 || 0) > 0], [F.parking, s.parking], [F.storage, s.storage], [F.pool, s.pool]];
+      [F.terrace, (MCA().outdoorArea(s) || 0) > (s.galleryM2 || 0) || (known(s.terraceM2) ? false : null)], [F.gallery, (s.galleryM2 || 0) > 0 || (known(s.galleryM2) ? false : null)], [F.parking, s.parking], [F.storage, s.storage], [F.pool, s.pool]]
+      // What there is. What there is not: after a visit, or when somebody said it (null: nobody did).
+      .filter((f, i) => f[1] || (f[1] !== null && (i < 2 || ctx.m.visitDate)));
+    const one = (n, word) => [n, +n === 1 ? T.auto.one(word) : word];
+    const kpis = [one(s.bedrooms, T.miniBed), one(s.bathrooms, T.miniBath), [known(s.floor) ? ctx.floorName(s.floor) : '', T.miniFloor], [s.neighbours, T.miniNeighbours]].filter((k) => k[0] !== '' && k[0] != null);
     const idRows = [
       [T.idAddress, `${s.address || ''}${s.floorDoor ? ', ' + s.floorDoor : ''}`], [T.idTown, `${[s.postalCode, s.municipality].filter(Boolean).join(' ')}${s.province ? ` (${s.province})` : ''}`],
-      [T.idZone, s.zone || '—'], [T.idType, T.typeIn(ctx.typeName || '—')], [T.idUse, L(s.cadastralUse) || '—'], [T.idYear, s.yearBuilt || '—'],
-      [T.idOrient, cap(ctx.orient(s.orientation)) || '—'], [T.idFees, s.communityFee != null ? T.perMonth(N(s.communityFee)) : '—'],
-      [T.idUtilities, [s.electricity ? `${T.electricity} ${s.electricity}` : '', s.gas ? `${T.gas} ${s.gas}` : ''].filter(Boolean).join(' · ') || '—'],
+      [T.idZone, s.zone], [T.idType, ctx.typeLong], [T.idUse, ctx.use], [T.idYear, s.yearBuilt],
+      [T.idOrient, cap(ctx.orient(s.orientation))], [T.idFees, known(s.communityFee) ? T.perMonth(N(s.communityFee)) : ''],
+      [T.idUtilities, [s.electricity ? `${T.electricity} ${s.electricity}` : '', s.gas ? `${T.gas} ${s.gas}` : ''].filter(Boolean).join(' · ')],
       [T.idEnergy, s.energyCert ? T.energyClass(s.energyCert) : T.notProvided],
-    ];
-    const tm = (s.rooms || []).length ? `<figure class="tm-fig">${CH().treemap({ items: (s.rooms || []).map((r) => ({ label: RM().name(r.name, ctx.lang), value: +r.m2 || 0, group: roomGroup(r.name) })), width: 660, height: 132, title: T.programme })}
+    ].filter((r) => String(r[1] || '').trim());
+    const inside = roomsIn(s, 'in');
+    const tm = inside.some((r) => +r.m2 > 0) ? `<figure class="tm-fig">${CH().treemap({ items: inside.map((r) => ({ label: RM().name(r.name, ctx.lang), value: +r.m2 || 0, group: roomGroup(r.name) })), width: 660, height: 132, title: T.programme(ctx.noun) })}
 <figcaption>${esc(T.programme(ctx.noun))} · ${T.groups.map((g, i) => `<i class="sw sw${i}"></i>${esc(g)}`).join(' ')}</figcaption></figure>` : '';
+    ctx.descNo = 0;
+    const part = (label, html) => (html ? `${h3(nth(ctx, label))}${html}` : '');
     return `${secHead(ctx, 'description')}
 <div class="desc-top">
-  <div>${h3(T.s31)}<table class="kv"><tbody>${idRows.map((r) => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
-  <div>${h3(T.equipment)}<div class="feats">${feats.map((f) => `<div class="feat ${f[1] ? 'on' : 'off'}"><i></i>${esc(f[0])}</div>`).join('')}</div>
-    <div class="mini-kpis"><div><strong>${s.bedrooms ?? '—'}</strong><span>${esc(T.miniBed)}</span></div><div><strong>${s.bathrooms ?? '—'}</strong><span>${esc(T.miniBath)}</span></div><div><strong>${esc(ctx.floorName(s.floor))}</strong><span>${esc(T.miniFloor)}</span></div><div><strong>${s.neighbours || '—'}</strong><span>${esc(T.miniNeighbours)}</span></div></div>
-  </div>
+  <div>${h3(nth(ctx, T.s31))}<table class="kv"><tbody>${idRows.map((r) => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
+  ${feats.length || kpis.length ? `<div>${feats.length ? `${h3(T.equipment)}<div class="feats">${feats.map((f) => `<div class="feat ${f[1] ? 'on' : 'off'}"><i></i>${esc(f[0])}</div>`).join('')}</div>` : ''}
+    ${kpis.length ? `<div class="mini-kpis">${kpis.map((k) => `<div><strong>${esc(k[0])}</strong><span>${esc(k[1])}</span></div>`).join('')}</div>` : ''}
+  </div>` : ''}
 </div>
-${h3(T.s32)}${txt(ctx, 'building')}
-${h3(T.s33(ctx.noun))}${txt(ctx, 'dwelling')}
-${tm}
-${h3(T.s34)}${txt(ctx, 'condition')}
-${h3(T.s35)}${txt(ctx, 'annexes')}`;
+${part(T.s32, txt(ctx, 'building'))}
+${part(T.s33(ctx.noun), txt(ctx, 'dwelling') + tm)}
+${part(T.s34, txt(ctx, 'condition'))}
+${part(T.s35, txt(ctx, 'annexes'))}`;
   }
 
   function pSurfaces(ctx) {
     const { s, res, T, L, N, M2 } = ctx;
-    const rooms = s.rooms || [];
+    // Inside, outside and annexes: only the rooms inside make the usable area.
+    const inside = roomsIn(s, 'in');
+    const annex = roomsIn(s, 'annex');
+    const rooms = inside.length ? inside : annex;
+    const open = openRooms(s, ctx.lang);
     const groups = T.groups.map((g) => ({ label: g, value: 0 }));
-    rooms.forEach((r) => { groups[roomGroup(r.name)].value += +r.m2 || 0; });
+    inside.forEach((r) => { groups[roomGroup(r.name)].value += +r.m2 || 0; });
     const useful = res.usefulArea || 0;
-    const outdoor = (s.terraceM2 || 0) + (s.galleryM2 || 0);
+    const outdoor = MCA().outdoorArea(s) || 0;
     const ratio = s.areaBuilt && useful ? s.areaBuilt / (useful + outdoor) : null;
     const refA = M2(res.refArea, res.refArea % 1 ? 2 : 0);
-    const hasCat = s.cadastralParcel || s.cadastralRef;
     // Spanish references have 20 characters: the first 14 name the parcel, the last 6 the unit. Other countries' references
     // are shown whole, and the Spanish source is named only for Spanish properties.
     const isES = ctx.cty.cc === 'ES';
     const unitRef = (r) => (isES && /^[0-9A-Z]{20}$/i.test(String(r || '').replace(/\s+/g, '')) ? String(r).replace(/\s+/g, '').slice(14) : String(r || ''));
-    const cat = hasCat ? `${h3(T.s39, isES ? T.catSource : '')}
+    const cat = () => (ctx.cad ? `${h3(nth(ctx, T.s39), isES ? T.catSource : '')}
 <div class="cat-box">
   <div><span>${esc(T.catParcel)}</span><strong>${esc(s.cadastralParcel || '—')}</strong></div>
   <div><span>${esc(T.catUnit(s.floorDoor || ''))}</span><strong>${esc(unitRef(s.cadastralRef) || '—')}${s.cadastralRefAlt ? ` / ${esc(unitRef(s.cadastralRefAlt))}` : ''}</strong>${s.cadastralRefAlt ? `<em>${esc(T.catStair)}</em>` : ''}</div>
@@ -775,34 +907,41 @@ ${h3(T.s35)}${txt(ctx, 'annexes')}`;
   <div><span>${esc(T.catBuilt)}</span><strong>${M2(s.areaBuiltCommon, 0)}</strong>${s.cadastralPrivate ? `<em>${esc(T.catSplit(M2(s.cadastralPrivate, 0), M2(s.cadastralCommon, 0)))}</em>` : ''}</div>
   <div><span>${esc(T.catShare)}</span><strong>${s.cadastralShare != null ? N(s.cadastralShare, 4) + '%' : '—'}</strong></div>
 </div>
-<p class="note">${esc(T.catNote((s.cadastralAddress || '').split(',')[0] || '—', [s.cadastralRef, s.cadastralRefAlt].filter(Boolean).join(' · ') || '—'))}</p>` : '';
-    return `${secHead(ctx, 'description', true)}
-<div class="surf-grid">
-  <div>${h3(T.s36, T.measured)}
+${s.cadastralAddress && s.cadastralRef ? `<p class="note">${esc(T.catNote(s.cadastralAddress.split(',')[0], [s.cadastralRef, s.cadastralRefAlt].filter(Boolean).join(' · ')))}</p>` : ''}` : '');
+    // Rooms and outdoor spaces, each with its area; without a visit nobody measured them.
+    const row = (r) => `<tr><td><i class="sw sw${roomGroup(r.name)}"></i>${esc(RM().name(r.name, ctx.lang))}</td><td class="num">${+r.m2 > 0 ? N(+r.m2, 2) : '—'}</td></tr>`;
+    const table = !rooms.length && !outdoor ? '' : `<div>${h3(nth(ctx, T.s36), ctx.m.visitDate ? T.measured : '')}
     <table class="tbl rooms"><thead><tr><th>${esc(T.room)}</th><th class="num">m²</th></tr></thead><tbody>
-      ${rooms.map((r) => `<tr><td><i class="sw sw${roomGroup(r.name)}"></i>${esc(RM().name(r.name, ctx.lang))}</td><td class="num">${N(+r.m2, 2)}</td></tr>`).join('')}
-      <tr class="sub"><td>${esc(T.usefulInt)}</td><td class="num">${N(useful, 2)}</td></tr>
-      ${s.terraceM2 ? `<tr><td>${esc(T.terrace)}</td><td class="num">${N(s.terraceM2, 2)}</td></tr>` : ''}
-      ${s.galleryM2 ? `<tr><td>${esc(T.gallery)}</td><td class="num">${N(s.galleryM2, 2)}</td></tr>` : ''}
-      <tr class="tot"><td>${esc(T.usefulTotal)}</td><td class="num">${N(useful + outdoor, 2)}</td></tr>
-    </tbody></table></div>
-  <div>${h3(T.s37)}
+      ${rooms.map(row).join('')}
+      ${useful ? `<tr class="sub"><td>${esc(T.usefulInt)}</td><td class="num">${N(useful, 2)}</td></tr>` : ''}
+      ${(open.length ? open.map((r) => [r.name, r.m2]) : [[T.terrace, s.terraceM2], [T.gallery, s.galleryM2]]).filter((x) => x[1] > 0).map((x) => `<tr><td>${esc(x[0])}</td><td class="num">${N(x[1], 2)}</td></tr>`).join('')}
+      ${useful && outdoor ? `<tr class="tot"><td>${esc(T.usefulTotal)}</td><td class="num">${N(useful + outdoor, 2)}</td></tr>` : ''}
+      ${inside.length ? annex.map(row).join('') : ''}
+    </tbody></table></div>`;
+    // The origin of an area is named when it is known: the measurement of the visit, the cadastre.
+    const from = (label, yes) => esc(yes ? label : noNote(label));
+    const summary = `<div>${h3(nth(ctx, T.s37))}
     <table class="tbl"><tbody>
-      <tr><td>${esc(T.rUseful)}</td><td class="num">${M2(useful)}</td></tr>
-      <tr><td>${esc(T.rUsefulOut)}</td><td class="num">${M2(useful + outdoor)}</td></tr>
-      <tr><td>${esc(T.rBuilt)}</td><td class="num">${M2(s.areaBuilt, 0)}</td></tr>
-      <tr><td>${esc(T.rBuiltCommon)}</td><td class="num">${M2(s.areaBuiltCommon, 0)}</td></tr>
+      ${useful ? `<tr><td>${from(T.rUseful, ctx.m.visitDate)}</td><td class="num">${M2(useful)}</td></tr>` : ''}
+      ${useful && outdoor ? `<tr><td>${esc(T.rUsefulOut)}</td><td class="num">${M2(useful + outdoor)}</td></tr>` : ''}
+      ${s.areaBuilt ? `<tr><td>${from(T.rBuilt, ctx.cad)}</td><td class="num">${M2(s.areaBuilt, 0)}</td></tr>` : ''}
+      ${s.areaBuiltCommon ? `<tr><td>${from(T.rBuiltCommon, ctx.cad)}</td><td class="num">${M2(s.areaBuiltCommon, 0)}</td></tr>` : ''}
       <tr class="tot"><td>${esc(T.rRef)}</td><td class="num">${refA}</td></tr>
     </tbody></table>
     <div class="callout">${T.criterion(esc(T.basis[ctx.st.areaBasis || 'built'] || T.basis.built), esc(refA))}${ratio ? esc(T.ratio(N(ratio, 2))) : ''}</div>
-  </div>
-</div>
-${h3(T.s38)}
-${CH().segBar({ parts: groups, width: 640, title: T.s38 })}
-<div class="seg-legend">${groups.map((g, i) => (g.value > 0 ? `<span><i class="sw sw${i}"></i>${esc(g.label)} · ${M2(g.value)}</span>` : '')).join('')}</div>
-${cat}
+  </div>`;
+    const bar = !groups.some((g) => g.value > 0) ? '' : `${h3(nth(ctx, T.s38))}
+${CH().segBar({ parts: groups, width: 640, title: T.s38.replace(/^[\d.]+\s*/, '') })}
+<div class="seg-legend">${groups.map((g, i) => (g.value > 0 ? `<span><i class="sw sw${i}"></i>${esc(g.label)} · ${M2(g.value)}</span>` : '')).join('')}</div>`;
+    return `${secHead(ctx, 'description', true)}
+${table ? `<div class="surf-grid">
+  ${table}
+  ${summary}
+</div>` : summary}
+${bar}
+${cat()}
 <div class="callout callout--muted defs"><strong>${esc(T.defsTitle)}</strong> ${esc(ctx.cty.cc === 'ES' ? T.defsSrc : T.defsSrcCountry(ctx.cty.area))}
-${T.defs.map((d) => `<span><b>${esc(d[0])}:</b> ${esc(d[1])}</span>`).join('')}</div>`;
+${T.defs.map((d) => `<span><b>${esc(d[0])}:</b> ${esc(typeof d[1] === 'function' ? d[1](ctx.cty.cc === 'ES') : d[1])}</span>`).join('')}</div>`;
   }
 
   function pMarket(ctx) {
@@ -810,30 +949,35 @@ ${T.defs.map((d) => `<span><b>${esc(d[0])}:</b> ${esc(d[1])}</span>`).join('')}<
     const series = (mk.series || []).filter((p) => /^\d{4}-\d{2}/.test(p.m || '')).map((p, i) => ({ label: I().monthShort(+p.m.slice(5, 7) - 1, lang) + (p.m.slice(5, 7) === '01' || i === 0 ? ' ' + p.m.slice(2, 4) : ''), v: p.v }));
     const districts = (mk.districts || []).filter((d) => d.v > 0).slice().sort((a, b) => b.v - a.v);
     const seriesMax = (mk.series || []).length ? Math.max.apply(null, mk.series.map((p) => p.v)) : null;
+    const month = L(mk.month);
     const tiles = [
-      [PM2(mk.cityAvg), T.kAvg, `${ctx.s.municipality || ''} · ${L(mk.month)}`],
-      [PCT(mk.yoy, 1, true), T.kYoy, seriesMax != null && mk.cityAvg >= seriesMax ? T.kSeriesMax : T.kLast12],
-      [PCT(mk.qoq, 1, true), T.kQoq, `${T.mom} ${PCT(mk.mom, 1, true)}`],
+      mk.cityAvg > 0 && [PM2(mk.cityAvg), T.kAvg, [ctx.s.municipality, month].filter(Boolean).join(' · ')],
+      known(mk.yoy) && [PCT(mk.yoy, 1, true), T.kYoy, seriesMax != null && mk.cityAvg >= seriesMax ? T.kSeriesMax : T.kLast12],
+      known(mk.qoq) && [PCT(mk.qoq, 1, true), T.kQoq, known(mk.mom) ? `${T.mom} ${PCT(mk.mom, 1, true)}` : ''],
       [PM2(res.unitTotal), T.kSubject, T.kSubjectSub],
-    ];
+    ].filter(Boolean);
+    // Each panel only with its data: one figure is not a trend.
+    const trend = series.length < 2 ? '' : `<div class="panel">${h3(T.trendTitle(ctx.s.municipality || ''), T.trendSub)}${CH().line({ points: series, unit: CUR() + '/m²', width: 660, height: 190, title: T.trendTitle(ctx.s.municipality || '') })}</div>`;
+    const areas = !districts.length ? '' : `<div class="panel">${h3(T.districtsTitle, [`${CUR()}/m²`, month].filter(Boolean).join(' · '))}${CH().hbars({ items: districts.map((d) => ({ label: d.name, value: d.v })), ref: mk.cityAvg > 0 ? { value: mk.cityAvg, label: T.cityAvgRef(N(mk.cityAvg)) } : null, min: 0, width: 330, labelW: 118, rowH: 21, top: 30, unit: CUR() + '/m²', title: T.districtsTitle })}</div>`;
+    const text = `<div class="mkt-text">${txt(ctx, 'market')}</div>`;
     return `${secHead(ctx, 'market')}
-<div class="kpis kpis--4">${tiles.map((k) => `<div class="kpi"><div class="kpi-v">${esc(k[0])}</div><div class="kpi-l">${esc(k[1])}</div><div class="kpi-s">${esc(k[2])}</div></div>`).join('')}</div>
-<div class="panel">${h3(T.trendTitle(ctx.s.municipality || ''), T.trendSub)}${series.length > 1 ? CH().line({ points: series, unit: CUR() + '/m²', width: 660, height: 190, title: T.trendTitle(ctx.s.municipality || '') }) : ''}</div>
-<div class="mkt-grid">
-  <div class="panel">${h3(T.districtsTitle, `${CUR()}/m² · ${L(mk.month)}`)}${districts.length ? CH().hbars({ items: districts.map((d) => ({ label: d.name, value: d.v })), ref: { value: mk.cityAvg, label: T.cityAvgRef(N(mk.cityAvg)) }, min: 0, width: 330, labelW: 118, rowH: 21, top: 30, unit: CUR() + '/m²', title: T.districtsTitle }) : ''}</div>
-  <div class="mkt-text">${txt(ctx, 'market')}</div>
-</div>
+<div class="kpis kpis--4"${tiles.length < 4 ? ` style="grid-template-columns:repeat(${tiles.length},1fr)"` : ''}>${tiles.map((k) => `<div class="kpi"><div class="kpi-v">${esc(k[0])}</div><div class="kpi-l">${esc(k[1])}</div><div class="kpi-s">${esc(k[2])}</div></div>`).join('')}</div>
+${trend}
+${areas ? `<div class="mkt-grid">
+  ${areas}
+  ${text}
+</div>` : text}
 ${(mk.references || []).length ? `<table class="tbl tbl--compact refs"><thead><tr><th>${esc(T.otherRefs)}</th><th class="num">${esc(T.value)}</th></tr></thead><tbody>${mk.references.map((r) => `<tr><td>${esc(L(r.label))}</td><td class="num">${esc(L(r.value))}</td></tr>`).join('')}</tbody></table>` : ''}
-<p class="note">${esc(T.mainSource(L(mk.source), shortUrl(mk.sourceUrl)))}</p>`;
+${L(mk.source) ? `<p class="note">${esc(T.mainSource(L(mk.source), shortUrl(mk.sourceUrl)))}</p>` : ''}`;
   }
 
   function pMethod(ctx) {
     const { st, T, N, PCT } = ctx;
     const uniform = st.scalePreset === 'uniform10';
     const neg = MCA().negotiationDefault(st);
-    const formulas = ['', 'P′ = P × K<sub>neg</sub> × K<sub>t</sub> − V<sub>anejos</sub>', 'p<sub>i</sub> = P′<sub>i</sub> / S<sub>i</sub>',
+    const formulas = ['', 'P′ = P × K<sub>neg</sub> × K<sub>t</sub> − V<sub>a</sub>', 'p<sub>i</sub> = P′<sub>i</sub> / S<sub>i</sub>',
       'p<sub>h,i</sub> = p<sub>i</sub> × ∏<sub>j</sub> k<sub>ij</sub> ; k<sub>ij</sub> = 1 + n<sub>ij</sub> · δ<sub>j</sub>',
-      'w<sub>i</sub> = f<sub>i</sub> × max(0.2, 1 − Σ<sub>j</sub>|k<sub>ij</sub> − 1|)', 'V = p* × S<sub>ref</sub> + V<sub>anejos</sub> ; p* = Σ w<sub>i</sub> p<sub>h,i</sub> / Σ w<sub>i</sub>'];
+      'w<sub>i</sub> = f<sub>i</sub> × max(0.2, 1 − Σ<sub>j</sub>|k<sub>ij</sub> − 1|)', 'V = p* × S<sub>ref</sub> + V<sub>a</sub> ; p* = Σ w<sub>i</sub> p<sub>h,i</sub> / Σ w<sub>i</sub>'];
     const stepText = (x, i) => (typeof x[1] === 'function' ? (i === 1 ? x[1](N(neg, 2), st.timeAdjust !== false ? PCT(st.timeTrendAnnual, 1) : '') : i === 2 ? x[1]((T.compArea || {})[st.areaBasis] || (T.compArea || {}).built || '') : x[1](uniform)) : x[1]);
     const deltaOf = (f) => (uniform ? 0.1 : f.delta);
     const ci = Math.round((ctx.res.stats.ciLevel || 0.95) * 100);
@@ -847,7 +991,7 @@ ${(mk.references || []).length ? `<table class="tbl tbl--compact refs"><thead><t
     </tbody></table></div>
   <div>${h3(T.scaleTitle, T.scaleSub)}
     <table class="tbl tbl--compact scale"><thead><tr><th>${esc(T.level)}</th><th class="num">n</th><th class="num">${esc(T.kAt5)}</th></tr></thead><tbody>
-    ${MCA().LEVELS.map((l, li) => `<tr><td>${esc((ctx.T.engine && ctx.T.engine.levels && ctx.T.engine.levels[li]) || l[ctx.lang] || l.en)}</td><td class="num">${l.v > 0 ? '+' : ''}${l.v}</td><td class="num">${N(1 + l.v * 0.05, 3)}</td></tr>`).join('')}
+    ${MCA().LEVELS.map((l, li) => `<tr><td>${esc((ctx.T.engine && ctx.T.engine.levels && ctx.T.engine.levels[li]) || l[ctx.lang] || l.en)}</td><td class="num">${l.v > 0 ? '+' : l.v < 0 ? '−' : ''}${Math.abs(l.v)}</td><td class="num">${N(1 + l.v * 0.05, 3)}</td></tr>`).join('')}
     </tbody></table>
     <div class="callout">${T.scaleRead}</div>
     <div class="callout callout--muted">${T.controls(ci)}</div>
@@ -928,14 +1072,17 @@ ${methodTable(ctx, methodRows(ctx, F, rob), [0, 1, 4, 5])}
 <p class="note">${esc(X.ref(ctx.DATE(F.doc.date)))}</p>`;
   }
 
+  // Distances need the coordinates of the property and of a comparable.
+  const far = (ctx) => ctx.comps.some((x) => x.r.distanceKm != null);
+
   function compRowCells(ctx, x) {
     const { T, N } = ctx;
     const c = x.c;
     const r = x.r;
     return `<td><span class="badge${r.include ? '' : ' badge--ref'}">${esc(c.id)}</span></td><td><strong>${esc(c.address)}</strong><span class="sub">${esc(c.zone)}</span></td>` +
-      `<td class="num">${ctx.KM(r.distanceKm)}</td><td class="num">${N(c.price)}</td><td class="num">${N(c.areaBuilt)}</td><td class="num">${N(r.unitAsk)}</td>` +
-      `<td class="c">${c.bedrooms ?? '—'}/${c.bathrooms ?? '—'}</td><td class="c">${esc(ctx.floorName(c.floor))}${c.elevator ? ' · ' + T.lift : ''}</td><td class="c">${c.newBuild ? esc(T.newBuild) : c.yearBuilt || '—'}</td>` +
-      `<td>${esc(ctx.cond(c.condition))}</td><td class="c">${[c.parking ? T.annexP : '', c.storage ? T.annexT : ''].filter(Boolean).join('+') || '—'}</td>`;
+      `${far(ctx) ? `<td class="num">${ctx.KM(r.distanceKm)}</td>` : ''}<td class="num">${N(c.price)}</td><td class="num">${N(c.areaBuilt)}</td><td class="num">${N(r.unitAsk)}</td>` +
+      `<td class="c">${known(c.bedrooms) || known(c.bathrooms) ? `${c.bedrooms ?? '—'}/${c.bathrooms ?? '—'}` : '—'}</td><td class="c">${esc(ctx.floorName(c.floor))}${c.elevator ? ' · ' + T.lift : ''}</td><td class="c">${c.newBuild ? esc(T.newBuild) : c.yearBuilt || '—'}</td>` +
+      `<td>${esc(ctx.cond(c.condition) || '—')}</td><td class="c">${[c.parking ? T.annexP : '', c.storage ? T.annexT : ''].filter(Boolean).join('+') || '—'}</td>`;
   }
 
   function pSample(ctx) {
@@ -943,12 +1090,12 @@ ${methodTable(ctx, methodRows(ctx, F, rob), [0, 1, 4, 5])}
     const H = T.th;
     return `${secHead(ctx, 'sample')}
 <div class="lead">${txt(ctx, 'sample')}</div>
-<table class="tbl sample"><thead><tr><th>${H.id}</th><th>${esc(H.loc)}</th><th class="num">${esc(H.dist)}</th><th class="num">${esc(H.price)}</th><th class="num">${H.m2}</th><th class="num">${H.pm2}</th><th class="c">${esc(H.db)}</th><th class="c">${esc(H.floor)}</th><th class="c">${esc(H.year)}</th><th>${esc(H.state)}</th><th class="c">${esc(H.annex)}</th></tr></thead>
+<table class="tbl sample"><thead><tr><th>${H.id}</th><th>${esc(H.loc)}</th>${far(ctx) ? `<th class="num">${esc(H.dist)}</th>` : ''}<th class="num">${esc(H.price)}</th><th class="num">${H.m2}</th><th class="num">${H.pm2}</th><th class="c">${esc(H.db)}</th><th class="c">${esc(H.floor)}</th><th class="c">${esc(H.year)}</th><th>${esc(H.state)}</th><th class="c">${esc(H.annex)}</th></tr></thead>
 <tbody>${ctx.used.map((x) => `<tr>${compRowCells(ctx, x)}</tr>`).join('')}
-${ctx.excluded.length ? `<tr class="grp"><td colspan="11">${esc(T.excludedGroup)}</td></tr>${ctx.excluded.map((x) => `<tr class="ref">${compRowCells(ctx, x)}</tr>`).join('')}` : ''}</tbody></table>
-<p class="note">${esc(T.sampleNote(ctx.DATE(ctx.m.valuationDate), ctx.comps.some((x) => x.c.approxLocation), ctx.priceKind))}</p>
+${ctx.excluded.length ? `<tr class="grp"><td colspan="${far(ctx) ? 11 : 10}">${esc(T.excludedGroup)}</td></tr>${ctx.excluded.map((x) => `<tr class="ref">${compRowCells(ctx, x)}</tr>`).join('')}` : ''}</tbody></table>
+<p class="note">${esc(T.sampleNote(ctx.DATE(ctx.m.valuationDate), ctx.comps.some((x) => x.c.approxLocation), ctx.priceKind, far(ctx)))}</p>
 ${ctx.excluded.length ? `<div class="callout callout--muted"><h4>${esc(T.exclusionReasons)}</h4>${ctx.excluded.map((x) => `<p><span class="badge badge--ref">${esc(x.c.id)}</span> <strong>${esc(x.c.address)}.</strong> ${esc(L(x.c.excludeReason) || T.excludedByValuer)}</p>`).join('')}</div>` : ''}
-<div class="callout">${T.selection(esc(ctx.s.zone || ctx.s.municipality || ''))}</div>`;
+<div class="callout">${T.selection(esc(ctx.s.zone || ''), ctx.flat)}</div>`;
   }
 
   function compCard(ctx, x) {
@@ -956,19 +1103,22 @@ ${ctx.excluded.length ? `<div class="callout callout--muted"><h4>${esc(T.exclusi
     const c = x.c;
     const r = x.r;
     const C = T.card;
+    // Yes, no or a dash: the listing did not say it.
+    const said = (v) => (v == null ? '—' : ctx.yes(v));
+    const pair = (a, b) => (a == null && b == null ? '—' : `${said(a)} / ${said(b)}`);
     const data = [
-      [C.db, `${c.bedrooms ?? '—'} / ${c.bathrooms ?? '—'}`], [C.floor, ctx.floorName(c.floor)], [C.lift, ctx.yes(c.elevator)],
-      [C.year, c.newBuild ? T.newBuildLong : c.yearBuilt || '—'], [C.state, ctx.cond(c.condition)], [C.orient, c.orientation ? cap(ctx.orient(c.orientation)) : '—'],
-      [C.outdoor, (c.terraceM2 || 0) + (c.gardenM2 || 0) ? M2((c.terraceM2 || 0) + (c.gardenM2 || 0), 0) : '—'], [C.ps, `${ctx.yes(c.parking)} / ${ctx.yes(c.storage)}`],
-      [C.pg, `${ctx.yes(c.pool)} / ${ctx.yes(c.garden)}`], [C.energy, c.energyCert ? T.energyClass(c.energyCert) : c.energyKwh ? T.kwh(N(c.energyKwh)) : '—'],
+      [C.db, known(c.bedrooms) || known(c.bathrooms) ? `${c.bedrooms ?? '—'} / ${c.bathrooms ?? '—'}` : '—'], [C.floor, ctx.floorName(c.floor)], [C.lift, said(c.elevator)],
+      [C.year, c.newBuild ? T.newBuildLong : c.yearBuilt || '—'], [C.state, ctx.cond(c.condition) || '—'], [C.orient, c.orientation ? cap(ctx.orient(c.orientation)) : '—'],
+      [C.outdoor, (c.terraceM2 || 0) + (c.gardenM2 || 0) ? M2((c.terraceM2 || 0) + (c.gardenM2 || 0), 0) : '—'], [C.ps, pair(c.parking, c.storage)],
+      [C.pg, pair(c.pool, c.garden)], [C.energy, c.energyCert ? T.energyClass(c.energyCert) : c.energyKwh ? T.kwh(N(c.energyKwh)) : '—'],
     ];
     return `<article class="comp-card${r.include ? '' : ' comp-card--ref'}">
-  <header><span class="badge${r.include ? '' : ' badge--ref'}">${esc(c.id)}</span><div class="cc-t"><strong>${esc(c.address)}</strong><span>${esc(c.zone)} · ${ctx.KM(r.distanceKm)}</span></div><span class="chip ${r.include ? 'chip--in' : 'chip--out'}">${esc(r.include ? T.inCalc : T.reference)}</span></header>
+  <header><span class="badge${r.include ? '' : ' badge--ref'}">${esc(c.id)}</span><div class="cc-t"><strong>${esc(c.address)}</strong><span>${esc([c.zone, r.distanceKm != null ? ctx.KM(r.distanceKm) : ''].filter(Boolean).join(' · '))}</span></div><span class="chip ${r.include ? 'chip--in' : 'chip--out'}">${esc(r.include ? T.inCalc : T.reference)}</span></header>
   <div class="cc-price"><strong>${EUR(c.price)}</strong><span>${ctx.PM2(r.unitAsk)} · ${M2(c.areaBuilt, 0)}${c.areaUseful ? ` (${esc(T.usefulAbbr(M2(c.areaUseful, 0)))})` : ''}</span></div>
   <dl class="cc-data">${data.map((d) => `<div><dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd></div>`).join('')}</dl>
   <p class="cc-desc">${esc(L(c.description))}</p>
   ${r.include ? `<div class="cc-res"><span>${esc(T.homogenized)}</span><strong>${ctx.PM2(r.unitHomog)}</strong><span>${esc(T.kWeight(N(r.kTotal, 3), N(r.weight, 2)))}</span></div>` : `<div class="cc-res cc-res--ref">${esc(L(c.excludeReason))}</div>`}
-  <footer>${esc(c.sourceName || '')}${c.url ? ` · ${esc(shortUrl(c.url))}` : ''}</footer>
+  <footer>${esc([c.sourceName, shortUrl(c.url)].filter(Boolean).join(' · '))}</footer>
 </article>`;
   }
 
@@ -1018,9 +1168,6 @@ ${h3(T.justification)}
 <div class="jnotes">${notes.join('') || `<p>${esc(T.justFallback)}</p>`}</div>
 <div class="callout callout--muted">${T.objective}</div>`;
   }
-
-  // "8.1 Statistics" → numbered after the result chapter actually printed (chapters can be switched off).
-  const sub = (ctx, label) => String(label).replace(/^\d+\./, `${ctx.sections.result.no}.`);
 
   function pResult(ctx) {
     const { res, st, s, T, N, EUR, PM2, PCT, M2 } = ctx;
@@ -1198,7 +1345,7 @@ ${b.advice.length ? `<div class="cr-col"><div class="cr-h">${esc(b.adviceTitle)}
   function pHypotheses(ctx) {
     const { m, T, L } = ctx;
     const items = listItems(txt(ctx, 'hypotheses', false));
-    const sources = (ctx.cty.cc === 'ES' ? [[T.catastro, T.catastroUrl, '']] : []).concat([[L(ctx.mk.source), shortUrl(ctx.mk.sourceUrl), '']])
+    const sources = (ctx.cty.cc === 'ES' && ctx.cad ? [[T.catastro, T.catastroUrl, '']] : []).concat([[L(ctx.mk.source), shortUrl(ctx.mk.sourceUrl), '']])
       .concat((ctx.mk.references || []).map((r) => [L(r.label), shortUrl(r.url), '']))
       .concat(ctx.comps.map((x) => [[x.c.id, x.c.address].filter(Boolean).join(' · ') + (x.c.zone && !String(x.c.address).includes(x.c.zone) ? ` (${x.c.zone})` : ''), shortUrl(x.c.url), x.c.sourceName]));
     return `${secHead(ctx, 'hypotheses', !!ctx.checksBlock || !!ctx.techBlock)}
@@ -1226,6 +1373,16 @@ ${h3(X.title)}
 <p class="note">${esc(X.note)}</p>`;
   }
 
+  // The words of the glossary that this report uses, in the order of T.glossary: market value, comparable, adjustment,
+  // negotiation coefficient, gross adjustment, weighted mean, coefficient of variation, confidence interval, built area, annex,
+  // NPL / CDR, listing price.
+  function usedWords(ctx) {
+    const { res, st, s } = ctx;
+    const said = JSON.stringify(ctx.comps.map((x) => [x.c.excludeReason, x.c.description]));
+    return [true, true, true, ctx.priceKind !== 'closed', true, (res.estimator || 'weighted') === 'weighted', res.stats.cv != null, res.stats.ciLow != null, true,
+      !!(s.parking || s.storage || ctx.comps.some((x) => x.c.parking || x.c.storage)), /\b(NPL|CDR)\b/.test(said), st.showListingPrice !== false];
+  }
+
   function pCertification(ctx) {
     const { m, T, L } = ctx;
     const office = m.office || {};
@@ -1234,10 +1391,10 @@ ${h3(X.title)}
 ${(() => { const ai = AR() ? AR().statement(ctx.state.aiLog, ctx.lang, ctx.T.aiUse) : null; return ai ? `<div class="ai-use">${h3(ai.title)}<p>${esc(ai.text)}</p></div>` : ''; })()}
 <div class="sign-grid">
   <div class="sign"><span class="lbl">${esc(T.signAdvisor)}</span>${isRaster(m.advisor && m.advisor.signature) ? `<img class="sign-img" src="${esc(m.advisor.signature)}" alt="">` : ''}<div class="sign-line"></div><strong>${esc(m.advisor && m.advisor.name)}</strong><span>${esc(L(m.advisor && m.advisor.role))}</span><span>${esc(ctx.s.municipality || '')}, ${ctx.DATE(m.reportDate)}</span></div>
-  <div class="sign"><span class="lbl">${esc(T.agency)}</span><div class="stamp">${logoHtml(ctx, false, 'stamp')}<span>${esc(T.stamp)}</span></div><strong>${esc(office.name || '')}</strong>${[office.company, office.address, office.phone, office.email, office.web, office.license ? `${T.license} ${office.license}` : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+  ${!ctx.agency ? '' : `<div class="sign"><span class="lbl">${esc(T.agency)}</span><div class="stamp">${ctx.network || ctx.brand.logoMode === 'custom' ? logoHtml(ctx, false, 'stamp') : ''}<span>${esc(T.stamp)}</span></div><strong>${esc(ctx.agency)}</strong>${[office.company === ctx.agency ? '' : office.company, office.address, office.phone, office.email, office.web, office.license ? `${T.license} ${office.license}` : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`}
 </div>
 ${ctx.on('glossary') ? `${h3(T.glossaryTitle)}
-<dl class="glossary">${T.glossary.map((g) => `<div><dt>${esc(g[0])}</dt><dd>${esc(g[1])}</dd></div>`).join('')}</dl>` : ''}
+<dl class="glossary">${T.glossary.filter((g, i) => usedWords(ctx)[i]).map((g) => `<div><dt>${esc(g[0])}</dt><dd>${esc(g[1])}</dd></div>`).join('')}</dl>` : ''}
 <div class="callout callout--warn">${T.privacy}</div>`;
   }
 
@@ -1343,13 +1500,15 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
       const s = ctx.s;
       const m = ctx.m;
       const head = `${ctx.T.reportTitle} · ${s.address || ''}${s.floorDoor ? ', ' + s.floorDoor : ''} · ${s.municipality || ''}`;
-      const foot = `${ctx.T.ref} ${m.reportNo || ''} · ${ctx.DATE(m.reportDate)}`;
+      const foot = [m.reportNo && `${ctx.T.ref} ${m.reportNo}`, ctx.DATE(m.reportDate)].filter(Boolean).join(' · ');
       const D = ctx.D;
       const wmText = D.watermark === 'draft' ? ctx.T.wmDraft : D.watermark === 'confidential' ? ctx.T.wmConfidential : D.watermark === 'custom' ? ctx.L(D.watermarkText) : '';
       const wm = wmText ? `<div class="watermark" aria-hidden="true"><span>${esc(wmText)}</span></div>` : '';
       const note = ctx.L(D.footerNote).trim() || ctx.T.confidential;
       const fit = opts.fit || {};
-      return withCurrency(pages.map((p) => {
+      // The symbols of the whole report: ¤ is the currency of the valuation, and Russian writes m² in its own letters.
+      const symbols = (html) => (ctx.lang === 'ru' ? withCurrency(html).replace(/m²/g, 'м²') : withCurrency(html));
+      return symbols(pages.map((p) => {
         const body = p.fn(ctx);
         const attrs = `class="page ${p.cls || ''}" data-page="${p.n}" data-sections="${p.sections.join(' ')}" lang="${ctx.lang}"`;
         if (p.sections[0] === 'cover') return `<section ${attrs} style="${ctx.look.style}">${body}${wm}</section>`;
@@ -1435,6 +1594,6 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
   const dateEs = (iso) => I().dateLong(iso, 'es');
 
   return { render, sensitivityRows, uncertaintyKpis, inlineImages, fileTitle, autoTexts: autoTextsFor, documentHtml, documentTitle, brandCss, palette, numberToWords, dateEs, SECTION_IDS, roomGroup,
-    designOf, usedFonts, filterFontCss, fitPages, FONT_STACKS, EMBEDDED_FONTS, LEGACY_FONTS, SECTION_KEYS, PRESETS, DEFAULT_DESIGN, COVER_STYLES, coverTexts,
+    designOf, usedFonts, filterFontCss, fitPages, FONT_STACKS, EMBEDDED_FONTS, LEGACY_FONTS, SECTION_KEYS, PRESETS, DEFAULT_DESIGN, COVER_STYLES, coverTexts, chapter,
     coverModel, colorOf, contrast, coverInk, COVER_OPTIONS };
 });

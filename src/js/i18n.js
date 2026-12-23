@@ -56,9 +56,10 @@
     });
     const k = keys[keys.length - 1];
     const cur = o[k];
+    // "_": a text of an older file, whose language nobody wrote. A new text has the language it is written in from its first letter.
     if (cur && typeof cur === 'object' && !Array.isArray(cur)) cur[norm(lang)] = value;
-    else if (cur == null || cur === '' || cur === value) o[k] = value;
-    else o[k] = { _: cur, [norm(lang)]: value };
+    else if (cur == null || cur === '') o[k] = value == null || value === '' ? value : { [norm(lang)]: value };
+    else if (cur !== value) o[k] = { _: cur, [norm(lang)]: value };
     return obj;
   }
 

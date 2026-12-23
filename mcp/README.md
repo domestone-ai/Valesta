@@ -40,8 +40,26 @@ Valuation (shared with the in-app assistant, `lib/aitools.js`): `get_valuation`,
 `geocode` (Nominatim), `nearby_places` (Overpass), `cadastre_lookup` (Sede Electrónica del Catastro).
 Prompt: `valesta_assistant`. Resource: `valesta://project/current`.
 
+`project_new` starts from `template: "blank"` or `"example"`. A blank valuation needs the country of the property
+(`country`, for example `IT`): the documents, the rules, the words and the currency of the report follow it. The other
+arguments are optional: `property_type` (default `RES.APARTMENT`), `purpose` (default `sale`), `report_language`,
+`address`, `municipality` and `file`. When a code is wrong or missing, the server changes nothing and answers with the
+codes that it accepts.
+
+## The log of the proposals
+
+Each change that a client makes is a proposal. The web app shows it in the review queue, and the person accepts or rejects
+it. All the changes of one connection are one proposal, until the person decides. The log has the name of the program that
+sent them (`clientInfo` of the `initialize` request) and is part of the project file. The report says how many proposals it
+used and whether a person reviewed them.
+
+Over HTTP the answer to `initialize` has the header `Mcp-Session-Id`. A client that sends it back has a proposal of its own.
+
 ## Live sync and security
 
 The HTTP server binds to 127.0.0.1 only, rejects other Host and Origin headers (DNS rebinding), serves only the files of
 the web app folder, and uses optimistic versioning (`PUT /api/project` with `base` → 409 when stale). The project is saved
 to its JSON file after every change.
+
+The web app joins the changes of the assistant with those of the person: a text that the person writes while the assistant
+works is not lost. When both change the same field, the value of the person stays.

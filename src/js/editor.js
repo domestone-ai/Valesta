@@ -58,9 +58,10 @@
   const TILES_KEY = 'valesta-maptiles'; // tile address set by the user
   const MAPS_KEY = 'valesta-maps-consent'; // outside map tiles allowed on this device (with the date)
   const GEODATA_KEY = 'valesta-geodata';   // public geodata services for the assistant (with the date)
+  const VOICE_KEY = 'valesta-voice';       // who writes what is dictated: { use: 'browser' | 'system' }, with the date (assistant.js)
   const NOTICE_KEY = 'valesta-privacy-notice'; // the privacy window of the first start was answered (date): not shown again
   const hist = { undo: [], redo: [], last: null, timer: null };
-  const LIVE = { on: false, version: 0, timer: null, pushTimer: null, pushing: false, failures: 0 };
+  const LIVE = { on: false, version: 0, timer: null, pushTimer: null, busy: false, failures: 0, synced: null };
   const CURRENT_KEY = 'valesta-current';
   const EXAMPLE_ID = 'vexampledemo01';
   const VERSION = '1.1';
@@ -92,7 +93,7 @@
   const ENERGY = [['', '—'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'E'], ['F', 'F'], ['G', 'G']];
   const orientOpts = () => ['', 'N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO', 'TODAS'].map((k) => [k, t('orient')[k]]);
   const floorOpts = () => [['', t('nd')], [0, t('floorsGround')]].concat(Array.from({ length: 15 }, (_, i) => [i + 1, t('floorsN')(i + 1)]));
-  const conditionOpts = () => Object.keys(MCA.CONDITIONS).map((k) => [k, L3(MCA.CONDITIONS[k])]);
+  const conditionOpts = () => [['', t('nd')]].concat(Object.keys(MCA.CONDITIONS).map((k) => [k, L3(MCA.CONDITIONS[k])]));
   const sourceOpts = () => Object.keys(MCA.SOURCES).map((k) => [k, L3(MCA.SOURCES[k])]);
   const levelOpts = () => MCA.LEVELS.map((l) => [l.v, `${l.short}  ${L3(l)}`]);
   // Factor names: Italian, English and Spanish are in the factor; the other languages from the report language packs.
@@ -155,6 +156,33 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), ms || (actions && actions.length ? 9000 : 4200));
   }
 
+  // ---------- market data on loan (AppCore.settleMarket) ----------
+  // They leave with the town or the country they belong to: the message says it, and one touch puts them back as data of this valuation.
+  function marketLeft(town, market, lead) {
+    const id = state.meta.id;
+    toast([lead, town && t('mkGone')(town)].filter(Boolean).join(' '), town ? [[t('bUndo'), () => {
+      if (state.meta.id !== id) return;
+      state.market = market;
+      AppCore.ownMarket(state);
+      changed(true);
+    }]] : []);
+  }
+  function settleTown(lead) {
+    const market = state.market;
+    const town = AppCore.settleMarket(state);
+    if (!town) return false;
+    marketLeft(town, market, lead);
+    changed(false);
+    return true;
+  }
+  // The valuer works on them: from now on they belong to this valuation.
+  function ownMarket() {
+    if (!(state.market || {}).loan) return;
+    AppCore.ownMarket(state);
+    const n = $('.loan-note');
+    if (n) n.remove();
+  }
+
   // ---------- field builders ----------
   const get = (p) => AppCore.getPath(state, p);
   const fmtIn = (v) => (v == null || v === '' ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v));
@@ -194,6 +222,20 @@
   }
   // def: value shown when the field was never set (e.g. cover blocks shown by default)
   const fChk = (p, label, def) => `<label class="chk"><input type="checkbox" data-bind="${p}" data-kind="bool"${(get(p) === undefined ? def : get(p)) ? ' checked' : ''}><span>${esc(label)}</span></label>`;
+  // A feature that a person may not know: one touch for yes, two for no, three to take the answer back.
+  const said = (v) => (v == null ? 'na' : v ? 'yes' : 'no');
+  const triLabel = (label, v) => `${label}: ${t('tri')[said(v)]}`;
+  const fTri = (p, label) => `<button type="button" class="tri tri-${said(get(p))}" data-action="tri" data-bind="${p}" data-label="${esc(label)}" aria-label="${esc(triLabel(label, get(p)))}"><i aria-hidden="true"></i><span>${esc(label)}</span></button>`;
+  const triRow = (list) => `<div class="pills">${list.map(([p, label]) => fTri(p, label)).join('')}</div><p class="hint">${esc(t('triHint'))}</p>`;
+  function turn(b) {
+    const p = b.dataset.bind;
+    const v = { na: true, yes: false, no: null }[said(get(p))];
+    AppCore.setPath(state, p, v);
+    b.className = `tri tri-${said(v)}`;
+    b.setAttribute('aria-label', triLabel(b.dataset.label, v));
+    aiTouch(p, b);
+    changed(false);
+  }
   function fArea(p, label, o) {
     o = o || {};
     return `<label class="fld${cls(o)}"><span>${esc(label)}</span><textarea data-bind="${p}" data-kind="text" rows="${o.rows || 3}">${esc(get(p) || '')}</textarea></label>`;
@@ -561,7 +603,14 @@
     'subject.lon': 'lon', 'subject.cadastralRef': 'cadRef', 'subject.locationDesc': 'locationDesc', 'subject.environmentDesc': 'environmentDesc', 'subject.buildingDesc': 'buildingDesc',
     'subject.rooms': 'cRooms', 'meta.visitDate': 'visitDate', 'meta.valuationDate': 'valDate', 'meta.reportDate': 'reportDate', 'meta.reportNo': 'reportNo',
     'meta.purpose': 'purpose', 'meta.client.name': 'clientName', 'meta.advisor.name': 'advisorName', 'market.cityAvg': 'cityAvg', 'market.source': 'source',
-    'market.month': 'month', 'market.yoy': 'yoy', 'market.series': 'cSeries', 'market.districts': 'cDistricts', 'market.references': 'cRefs', 'settings.negotiationDefault': 'negotiation' };
+    'market.month': 'month', 'market.yoy': 'yoy', 'market.series': 'cSeries', 'market.districts': 'cDistricts', 'market.references': 'cRefs', 'settings.negotiationDefault': 'negotiation',
+    'meta.country': 'idCountry', 'meta.purposeCode': 'idPurpose', 'meta.reportLang': 'reportLang', 'subject.propertyType': 'idType', 'subject.propertyType.code': 'idType',
+    'meta.client.role': 'role', 'meta.advisor.role': 'role', 'subject.floorDoor': 'floorDoor', 'subject.region': 'region', 'subject.orientation': 'orientation', 'subject.terraceM2': 'terrace',
+    'subject.galleryM2': 'gallery', 'subject.communityFee': 'fees', 'subject.neighbours': 'neighbours', 'subject.annexDesc': 'annexDesc', 'subject.notes': 'notes', 'market.zoneNote': 'zoneNote' };
+  // Values that are codes: the words that the editor shows for them.
+  const named = (opts) => (v) => (opts().find((o) => String(o[0]) === String(v)) || [])[1];
+  const CODE_WORDS = { 'meta.country': (v) => Taxonomy.countryName(v, uiLang), 'meta.purposeCode': (v) => Taxonomy.purposeLabel(v, uiLang), 'meta.reportLang': (v) => langName(v),
+    'subject.propertyType.code': (v) => L3((Taxonomy.typeByCode(v) || {}).label), 'subject.condition': named(() => conditionOpts()), 'subject.orientation': named(() => orientOpts()), 'subject.floor': named(() => floorOpts()) };
   const clip = (x) => (x.length > 70 ? x.slice(0, 67) + '…' : x);
   function pathLabel(c) {
     if (/^comp-/.test(c.kind)) return `${t('tabs').comparabili} ${c.id}`;
@@ -569,11 +618,15 @@
     const k = PATH_LABELS[c.path];
     const l = k && UI_I18N[uiLang] && UI_I18N[uiLang][k];
     if (typeof l === 'string') return curText(l);
+    const eq = /^subject\.(\w+)$/.exec(c.path);
+    if (eq && t('eq')[eq[1]]) return t('eq')[eq[1]];
     return c.path.split('.').pop().replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (x) => x.toUpperCase());
   }
-  function valueText(v) {
+  function valueText(v, path) {
     if (v === undefined || v === null || v === '') return '—';
-    if (typeof v === 'boolean') return v ? '✓' : '✗';
+    const word = CODE_WORDS[path] && CODE_WORDS[path](v);
+    if (word) return String(word);
+    if (typeof v === 'boolean') return t('tri')[v ? 'yes' : 'no'];
     if (typeof v === 'number') return N(v, v % 1 ? 2 : 0);
     if (Array.isArray(v)) return t('aiqItems')(v.length);
     if (typeof v === 'object') return clip(I18N.loc(v, RL()) || '…');
@@ -584,7 +637,7 @@
     if (c.kind === 'comp-remove') return `${esc(pathLabel(c))}: <b>${esc(t('aiqRemoved'))}</b>`;
     if (c.kind === 'comp-replace' || c.big) return `${esc(pathLabel(c))}: <b>${esc(t('aiqChanged'))}</b>`;
     const had = !(c.before === undefined || c.before === null || c.before === '');
-    return `${esc(pathLabel(c))}: ${had ? `<s>${esc(valueText(c.before))}</s> → ` : ''}<b>${esc(valueText(c.after))}</b>`;
+    return `${esc(pathLabel(c))}: ${had ? `<s>${esc(valueText(c.before, c.path))}</s> → ` : ''}<b>${esc(valueText(c.after, c.path))}</b>`;
   }
   // Called by the assistant at the end of a turn that changed the valuation: the changes become a proposal to review.
   function aiProposal(info) {
@@ -606,7 +659,7 @@
     el.innerHTML = `<div class="aiq-h">${ic('sparkle')}<b>${esc(t('aiqTitle'))}</b>${open.length ? `<span class="cnt ai">${open.length}</span>` : ''}<span class="grow"></span>${open.length > 1 ? btn('aiq-accept-all', esc(t('aiqAcceptAll')), { cls: 'btn-primary' }) : ''}</div>` +
       (open.length ? open.slice().reverse().map((e) => {
         const ch = e.changes.filter((x) => x.state === 'open');
-        return `<article class="aip"><div class="aip-h"><span>${esc(clip(e.request || e.summary || t('aiqProposal')))}</span><small>${esc(fmtDate(e.at))}</small></div>
+        return `<article class="aip"><div class="aip-h"><span>${esc(clip(e.request || e.summary || t('mcpProposal')))}</span><small>${esc([e.provider, fmtDate(e.at)].filter(Boolean).join(' · '))}</small></div>
           <ul class="aip-ch">${ch.slice(0, 6).map((x) => `<li>${changeLine(x)}</li>`).join('')}${ch.length > 6 ? `<li class="muted">${esc(t('aiqMore')(ch.length - 6))}</li>` : ''}</ul>
           ${e.sources.length ? `<div class="aip-src">${esc(t('aiqSources'))}: ${e.sources.slice(0, 3).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title || x.url)}</a>`).join(' · ')}</div>` : ''}
           <div class="aip-a">${btn('aiq-accept', esc(t('aiqAccept')), { id: e.id, cls: 'btn-primary' })}${btn('aiq-edit', esc(t('aiqEdit')), { id: e.id })}${btn('aiq-reject', esc(t('aiqReject')), { id: e.id })}</div></article>`;
@@ -619,11 +672,11 @@
       if (p.startsWith('comparables#')) { const d = $(`.comp[data-i="${state.comparables.findIndex((c) => String(c.id) === p.slice(12))}"]`); if (d) d.classList.add('is-ai'); return; }
       if (p.startsWith('texts.')) { const ta = $(`textarea[data-kind="textov"][data-key="${p.slice(6)}"]`); const blk = ta && ta.closest('.txt-block'); if (blk) blk.classList.add('is-ai'); return; }
       $$(`[data-bind="${p}"], [data-bind^="${p}."]`).forEach((el) => {
-        const f = el.closest('.fld') || el.closest('td');
+        const f = el.closest('.fld') || el.closest('td') || el.closest('.tri');
         if (!f || f.classList.contains('is-ai')) return;
         f.classList.add('is-ai');
         const lab = f.querySelector(':scope > span');
-        if (lab) lab.insertAdjacentHTML('beforeend', `<em class="aitag">✦ ${esc(t('aiqToReview'))}</em>`);
+        if (lab) lab.insertAdjacentHTML('beforeend', `<em class="aitag">✦${f.matches('.tri') ? '' : ` ${esc(t('aiqToReview'))}`}</em>`);
       });
     });
   }
@@ -632,7 +685,7 @@
     const open = AIReview.openPaths(state.aiLog);
     if (!Array.from(open).some((x) => x === path || path.startsWith(x + '.'))) return;
     AIReview.touch(state.aiLog, path);
-    const f = el && (el.closest('.fld') || el.closest('td') || el.closest('.txt-block'));
+    const f = el && (el.closest('.fld') || el.closest('td') || el.closest('.txt-block') || el.closest('.tri'));
     if (f) { f.classList.remove('is-ai'); const tag = f.querySelector('.aitag'); if (tag) tag.remove(); }
     renderAiQueue();
     renderCtxTabs();
@@ -1093,8 +1146,8 @@
       ${fText('meta.reportNo', t('reportNo'))}${fText('meta.internalRef', t('internalRef'))}
       ${fDate('meta.visitDate', t('visitDate'))}${fDate('meta.valuationDate', t('valDate'))}
       ${fDate('meta.reportDate', t('reportDate'))}${fNum('meta.validityMonths', t('validity'), { int: true, unit: t('months') })}
-      ${fLText('meta.purpose', t('purpose'), { cls: 'span-all', area: true, rows: 3 })}</div>`) +
-      card(t('cClient'), `<div class="grid">${fText('meta.client.name', t('clientName'), { ph: t('clientNamePh') })}${fLText('meta.client.role', t('role'))}</div>`) +
+      ${fLText('meta.purpose', t('purpose'), { cls: 'span-all', area: true, rows: 3, ph: Report.autoTexts(state, res).purpose })}</div>`) +
+      card(t('cClient'), `<div class="grid">${fText('meta.client.name', t('clientName'), { ph: t('clientNamePh') })}${fLText('meta.client.role', t('role'), { ph: t('rolePh') })}</div>`) +
       card(t('cAdvisor'), `<div class="grid">${fText('meta.advisor.name', t('advisorName'))}${fLText('meta.advisor.role', t('role'))}</div>`, t('advisorNote'));
   }
 
@@ -1222,8 +1275,9 @@
     geoUi.view = { key: viewKey(), lat: r.lat, lon: r.lon, zoom: id === 'subject' ? 18 : 17 };
     setPos(id, r.lat, r.lon);
     if (filled.length) {
-      changed(true);
-      return toast(t('fieldsFilled')(filled.map((f) => t(FIELD_LABEL[f])).join(', ')));
+      const said = t('fieldsFilled')(filled.map((f) => t(FIELD_LABEL[f])).join(', '));
+      if (!settleTown(said)) toast(said);
+      return changed(true);
     }
     paintGeo();
     if (mapView) { mapView.setMarkers(mapMarkers()); mapView.setView(r.lat, r.lon, geoUi.view.zoom); }
@@ -1308,6 +1362,9 @@
     const geo = geocoderCfg();
     const geodata = readJson(GEODATA_KEY);
     const geoOn = geocoderOn(geo);
+    // The dictation of the browser is asked at the first use (assistant.js); the Windows app does not have it.
+    const hears = !window.ValestaDesktop && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    const voice = ((v) => (v && v.use === 'browser' ? v : null))(readJson(VOICE_KEY));
     const status = (on, when) => `<b class="priv-st${on ? ' on' : ''}">${esc(on ? t('privOn')(when ? fmtDate(when) : '—') : t('privOff'))}</b>`;
     const row = (title, desc, st, actions) => `<section class="priv-row"><div class="priv-h"><h3>${esc(title)}</h3>${st}</div><p>${esc(desc)}</p>${actions ? `<div class="row-actions">${actions}</div>` : ''}</section>`;
     const use = (key, on) => `<label class="chk"><input type="checkbox" data-priv="${key}"${on ? ' checked' : ''}><span>${esc(t('privUse'))}</span></label>`;
@@ -1317,7 +1374,8 @@
         + row(t('privGeodata'), t('privGeodataDesc'), '', use('geodata', !!geodata))
       : row(t('privMaps'), t('privMapsDesc')(svc, place), status(!!maps, maps && maps.accepted), btn('priv-maps', esc(maps ? t('privTurnOff') : t('privTurnOn')), { key: maps ? 'off' : 'on', cls: maps ? '' : 'btn-primary' }))
         + row(t('privGeo'), t('privGeoDesc'), status(geoOn, geo && geo.accepted), geoOn ? btn('priv-geo-off', esc(t('privTurnOff'))) : `<span class="hint">${esc(t('privGeoHow'))}</span>`)
-        + row(t('privGeodata'), t('privGeodataDesc'), status(!!geodata, geodata && geodata.accepted), btn('priv-geodata', esc(geodata ? t('privTurnOff') : t('privTurnOn')), { key: geodata ? 'off' : 'on' }));
+        + row(t('privGeodata'), t('privGeodataDesc'), status(!!geodata, geodata && geodata.accepted), btn('priv-geodata', esc(geodata ? t('privTurnOff') : t('privTurnOn')), { key: geodata ? 'off' : 'on' }))
+        + (hears ? row(t('privVoice'), t('privVoiceDesc'), status(voice, voice && voice.accepted), btn('priv-voice', esc(voice ? t('privTurnOff') : t('privTurnOn')), { key: voice ? 'off' : 'on' })) : '');
     if (first) dlg.dataset.first = '1'; else delete dlg.dataset.first;
     dlg.classList.toggle('priv-first', !!first);
     dlg.setAttribute('aria-labelledby', 'dlg-title');
@@ -1377,7 +1435,7 @@
     // Location in three groups: the address (and the search from it), the position on the map (the map has its own zoom,
     // centre and "my position" controls, so they are not repeated under it), the coordinates for whoever needs them.
     return card(t('cLocation'), `<div class="grid">
-      ${fText(s + '.address', t('address'), { cls: 'span-all' })}${fText(s + '.floorDoor', t('floorDoor'), { ph: '3º 1ª' })}${fText(s + '.zone', t('zone'))}
+      ${fText(s + '.address', t('address'), { cls: 'span-all' })}${fText(s + '.floorDoor', t('floorDoor'), { ph: state.meta.country === 'ES' ? '3º 1ª' : '' })}${fText(s + '.zone', t('zone'))}
       ${fText(s + '.postalCode', t('postal'), { type: 'numeric' })}${fText(s + '.municipality', t('town'))}${fText(s + '.province', t('province'))}${fText(s + '.region', t('region'))}</div>
       <div class="loc-find">${btn('geo-search', esc(t('geoFind')), { cls: 'btn-primary' })}${geoSvcHtml()}</div>
       <div id="geo-panel" aria-live="polite">${geoPanelHtml()}</div>
@@ -1393,13 +1451,13 @@
       card(t('cPois'), `<div class="tscroll"><table class="edt poi-t"><thead><tr><th></th><th>${esc(t('poiName'))} ${langTag()}</th><th class="num">${esc(t('lat'))}</th><th class="num">${esc(t('lon'))}</th><th class="num">${esc(t('dist'))}</th><th></th></tr></thead><tbody>${pois}</tbody></table></div>
       <div class="row-actions">${btn('poi-add', esc(t('addPoi')))}</div>`, t('poisNote')) +
       card(t('cFeatures'), `<div class="grid grid-3">
-      ${fLText(s + '.type', t('type'), { ph: 'Piso' })}${fSel(s + '.floor', t('floor'), floorOpts())}${fNum(s + '.yearBuilt', t('year'), { int: true })}
+      ${fLText(s + '.type', t('type'), { ph: Taxonomy.typeLabel((state.subject.propertyType || {}).code, RL()) })}${fSel(s + '.floor', t('floor'), floorOpts())}${fNum(s + '.yearBuilt', t('year'), { int: true })}
       ${fSel(s + '.condition', t('condition'), conditionOpts())}${fSel(s + '.orientation', t('orientation'), orientOpts())}${fNum(s + '.bedrooms', resi ? t('bedrooms') : t('roomsN'), { int: true })}
       ${fNum(s + '.bathrooms', resi ? t('bathrooms') : t('wcN'), { int: true })}${fNum(s + '.terraceM2', t('terrace'), { unit: 'm²' })}${fNum(s + '.galleryM2', t('gallery'), { unit: 'm²' })}
       ${fNum(s + '.communityFee', t('fees'), { unit: t('feesUnit') })}${fNum(s + '.neighbours', t('neighbours'), { int: true })}${fSel(s + '.energyCert', t('energy'), ENERGY)}
-      ${fNum(s + '.energyKwh', t('consumption'), { unit: 'kWh' })}${fText(s + '.electricity', t('electricity'), { ph: '220 V' })}${fText(s + '.gas', t('gas'))}
+      ${fNum(s + '.energyKwh', t('consumption'), { unit: 'kWh' })}${fText(s + '.electricity', t('electricity'), { ph: '230 V' })}${fText(s + '.gas', t('gas'))}
       ${fLText(s + '.buildingDesc', t('buildingDesc'), { cls: 'span-all', area: true, rows: 2 })}</div>`) +
-      card(t('cEquip'), `<div class="checks">${Object.keys(t('eq')).map((k) => fChk(`${s}.${k}`, t('eq')[k])).join('')}</div>
+      card(t('cEquip'), `${triRow(Object.keys(t('eq')).map((k) => [`${s}.${k}`, t('eq')[k]]))}
       ${fLText(s + '.annexDesc', t('annexDesc'), { area: true, rows: 2, cls: 'mt' })}`, t('equipNote')) +
       card(t('cNotes'), fArea(s + '.notes', t('notes'), { rows: 2 }));
   }
@@ -1419,7 +1477,7 @@
       card(t('cCadastre'), `<div class="grid">
       ${fText(s + '.cadastralRef', t('cadRef'))}${fText(s + '.cadastralRefAlt', t('cadAlt'))}${fText(s + '.cadastralParcel', t('parcel'))}${fText(s + '.cadastralAddress', t('cadAddress'))}
       ${fLText(s + '.cadastralUse', t('use'))}${fNum(s + '.cadastralYear', t('cadYear'), { int: true })}${fNum(s + '.cadastralPrivate', t('cadPrivate'), { unit: 'm²' })}
-      ${fNum(s + '.cadastralCommon', t('cadCommon'), { unit: 'm²' })}${fNum(s + '.cadastralShare', t('cadShare'), { unit: '%' })}</div>`, 'Catastro');
+      ${fNum(s + '.cadastralCommon', t('cadCommon'), { unit: 'm²' })}${fNum(s + '.cadastralShare', t('cadShare'), { unit: '%' })}</div>`, state.meta.country === 'ES' && t('cCadastre') !== 'Catastro' ? 'Catastro' : '');
   }
 
   function compSummary(c, r) {
@@ -1491,11 +1549,7 @@
           ${fNum(p + '.terraceM2', t('terraces'), { unit: 'm²' })}${fNum(p + '.gardenM2', t('privGarden'), { unit: 'm²' })}${fSel(p + '.energyCert', t('energy'), ENERGY)}
           ${fNum(p + '.energyKwh', t('consumption'), { unit: 'kWh' })}${fNum(p + '.communityFee', t('feesShort'), { unit: CURS() })}
         </div>
-        <div class="checks" style="margin-top:8px">
-          ${fChk(p + '.elevator', t('eq').elevator)}${fChk(p + '.parking', t('parkingInc'))}${fChk(p + '.storage', t('storageInc'))}
-          ${fChk(p + '.ac', t('eq').ac)}${fChk(p + '.heating', t('eq').heating)}${fChk(p + '.pool', t('eq').pool)}
-          ${fChk(p + '.garden', t('eq').garden)}${fChk(p + '.newBuild', t('newBuild'))}
-        </div>
+        <div class="mt">${triRow(['elevator', 'parking', 'storage', 'ac', 'heating', 'pool', 'garden'].map((k) => [`${p}.${k}`, k === 'parking' ? t('parkingInc') : k === 'storage' ? t('storageInc') : t('eq')[k]]))}${fChk(p + '.newBuild', t('newBuild'))}</div>
         <div class="sec-t">${esc(t('secDesc'))}</div>
         ${fLText(p + '.description', t('description'), { area: true, rows: 2 })}
       </div></details>`;
@@ -1553,7 +1607,7 @@
     const ser = (mk.series || []).map((p, i) => `<tr><td><input data-bind="${m}.series.${i}.m" aria-label="${esc(t('monthCol'))}" data-kind="text" value="${esc(p.m)}" placeholder="2026-10"></td><td class="num"><input data-bind="${m}.series.${i}.v" aria-label="${esc(CURS() + '/m² ' + (p.m || ''))}" data-kind="num" inputmode="decimal" value="${esc(fmtIn(p.v))}"></td><td class="x">${btn('ser-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
     const dis = (mk.districts || []).map((d, i) => `<tr><td><input data-bind="${m}.districts.${i}.name" aria-label="${esc(t('district'))}" data-kind="text" value="${esc(d.name)}"></td><td class="num"><input data-bind="${m}.districts.${i}.v" aria-label="${esc(CURS() + '/m² ' + (d.name || ''))}" data-kind="num" inputmode="decimal" value="${esc(fmtIn(d.v))}"></td><td class="num"><input data-bind="${m}.districts.${i}.yoy" aria-label="${esc(t('yoyCol') + ' ' + (d.name || ''))}" data-kind="pct" inputmode="decimal" value="${esc(d.yoy == null ? '' : fmtIn(Math.round(d.yoy * 1000) / 10))}"></td><td class="x">${btn('dis-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
     const refs = (mk.references || []).map((r, i) => `<tr><td><input data-bind="${m}.references.${i}.label" aria-label="${esc(t('refLabel'))}" data-kind="ltext" value="${esc(I18N.loc(r.label, RL()))}"></td><td><input data-bind="${m}.references.${i}.value" aria-label="${esc(t('refValue'))}" data-kind="ltext" value="${esc(I18N.loc(r.value, RL()))}"></td><td class="x">${btn('ref-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
-    const all = [card(t('cIndex'), `<div class="grid">
+    const all = [card(t('cIndex'), `${(mk.loan || {}).town ? `<p class="note-warn loan-note">${esc(t('mkLoan')(mk.loan.town))}</p>` : ''}<div class="grid">
       ${fLText(m + '.source', t('source'), { cls: 'span-all' })}${fText(m + '.sourceUrl', t('sourceUrl'), { cls: 'span-all', type: 'url' })}
       ${fLText(m + '.month', t('month'), { ph: t('monthPh') })}${fNum(m + '.cityAvg', t('cityAvg'), { unit: CURS() + '/m²' })}
       ${fPct(m + '.mom', t('mom'))}${fPct(m + '.qoq', t('qoq'))}${fPct(m + '.yoy', t('yoy'))}</div>`),
@@ -1805,20 +1859,6 @@
   const SEC_TREE = [['summary'], ['toc'], ['letter'], ['scope'], ['location'], ['description', ['surfaces']], ['market'], ['method', ['methodDetail']], ['sample', ['cards']],
     ['homog', ['homogChart']], ['result', ['sensitivity', 'uncertainty']], ['photos'], ['hypotheses', ['sources']], ['certification', ['glossary']]];
   const CS_ANCHORS = ['start', 'scope', 'location', 'description', 'market', 'method', 'sample', 'homog', 'result', 'photos', 'hypotheses', 'certification', 'end'];
-  const CS_TEMPLATES = {
-    about: (b) => ({ title: { it: 'Chi siamo', en: 'About us', es: 'Quiénes somos' }, body: {
-      it: `**${b}** offre consulenza immobiliare completa: valutazione, commercializzazione, assistenza alla trattativa e alla stipula.\n\n- Conoscenza diretta del mercato locale\n- Rete di uffici e acquirenti qualificati\n- Assistenza dalla valutazione al rogito`,
-      en: `**${b}** provides full real estate advice: valuation, marketing, negotiation and completion support.\n\n- First-hand knowledge of the local market\n- Network of offices and qualified buyers\n- Support from valuation to completion`,
-      es: `**${b}** ofrece asesoramiento inmobiliario integral: valoración, comercialización, negociación y acompañamiento hasta la firma.\n\n- Conocimiento directo del mercado local\n- Red de oficinas y compradores cualificados\n- Acompañamiento desde la valoración hasta la escritura` } }),
-    planning: () => ({ title: { it: 'Situazione urbanistica', en: 'Planning status', es: 'Situación urbanística' }, body: {
-      it: 'Classificazione del suolo: **urbano consolidato** (da verificare nel piano comunale).\n\n- Destinazione urbanistica: …\n- Certificato di abitabilità / licenza di prima occupazione: …\n- Procedimenti di disciplina urbanistica: non risultano (da verificare)',
-      en: 'Land classification: **consolidated urban land** (to be checked in the municipal plan).\n\n- Zoning: …\n- Certificate of occupancy (cédula de habitabilidad): …\n- Planning enforcement proceedings: none recorded (to be verified)',
-      es: 'Clasificación del suelo: **urbano consolidado** (a verificar en el planeamiento municipal).\n\n- Calificación urbanística: …\n- Cédula de habitabilidad / licencia de primera ocupación: …\n- Expedientes de disciplina urbanística: no constan (pendiente de verificación)' } }),
-    legal: () => ({ title: { it: 'Note legali', en: 'Legal notes', es: 'Notas legales' }, body: {
-      it: 'Questo documento è una **valutazione di mercato** a fini di consulenza e non costituisce una perizia ufficiale ai sensi dell’Orden ECO/805/2003.\n\n- L’uso è limitato alla finalità indicata.\n- Non è consentita la riproduzione totale o parziale senza autorizzazione.\n- I dati di terzi sono trattati ai sensi del GDPR (UE) 2016/679.',
-      en: 'This document is a **market valuation** for advisory purposes and is not an official appraisal under Orden ECO/805/2003.\n\n- Its use is limited to the stated purpose.\n- It may not be reproduced in whole or in part without permission.\n- Third-party data are processed in accordance with the GDPR (EU) 2016/679.',
-      es: 'Este documento es una **valoración de mercado** con fines de asesoramiento y no constituye una tasación oficial a efectos de la Orden ECO/805/2003.\n\n- Su uso queda limitado a la finalidad indicada.\n- No se permite su reproducción total o parcial sin autorización.\n- Los datos de terceros se tratan conforme al RGPD (UE) 2016/679.' } }),
-  };
   // ---------- style step: six sections ----------
   // Profile · Report model · Brand · Cover · Type and spacing · Pages, as tabs (arrow keys, Home and End move between
   // them). The open section is kept on this device; the preview shows the page that the section changes.
@@ -2320,9 +2360,13 @@
     const ops = Sync.diff(state, next);
     if (link) held = Object.assign({}, held, link);
     if (!ops.length) return link ? saveNow() : Promise.resolve(true);
-    const shown = viewHtml();
     settleHistory();
     remote.push(ops);
+    return adopt(next);
+  }
+  // Draws the open valuation as somebody else left it, only where it is different, and saves it.
+  function adopt(next) {
+    const shown = viewHtml();
     state = next;
     if (!state.comparables.some((c) => c.id === selComp)) selComp = state.comparables[0] && state.comparables[0].id;
     hist.last = snap();
@@ -2331,6 +2375,7 @@
     if (viewHtml() !== shown) renderTab(); else refreshLive();
     PHOTOS.refresh();
     renderPreview();
+    updateUndoButtons();
     return saveNow();
   }
   // The name of a value for the person, from its place in the valuation (a path of sync.js).
@@ -2421,6 +2466,7 @@
     }
     const p = el.dataset.bind;
     if (!p) return;
+    if (p.startsWith('market.')) ownMarket();
     const kind = el.dataset.kind;
     let v;
     if (kind === 'num' || kind === 'int' || kind === 'pct') {
@@ -2480,8 +2526,10 @@
     const M = state.market;
     if (a !== 'menu') closeMenu();
     if (LINK.act(a, b) || PHOTOS.act(a, b) || VISIT.act(a, b)) return;
+    if (/^(ser|dis|ref)-(add|del)$/.test(a)) ownMarket();
     switch (a) {
       case 'visit': return goVisit();
+      case 'tri': return turn(b);
       case 'menu': return toggleMenu();
       case 'phone': return LINK.open();
       case 'dlg-pick': { const w = nameWait; nameWait = null; closeDialog(); if (w) w(b.dataset.v); return; }
@@ -2515,19 +2563,19 @@
       case 'pop-country': case 'pop-type': case 'pop-lang': case 'pop-purpose': return openPop(a.slice(4), b.closest('#menu') ? $('#menu-btn') : b, b.dataset.key);
       case 'set-country': {
         closePop();
-        const curBefore = Taxonomy.currencyOf(state);
-        const prevCC = state.meta.country;
-        state.meta.country = b.dataset.key;
-        if (+state.settings.rounding === AppCore.roundingFor(prevCC)) state.settings.rounding = AppCore.roundingFor(b.dataset.key);
-        const curAfter = Taxonomy.currencyOf(state);
-        toast(curAfter !== curBefore ? t('toastCountryCur')(Taxonomy.countryName(b.dataset.key, uiLang), curAfter) : t('toastCountry')(Taxonomy.countryName(b.dataset.key, uiLang)));
+        const was = Taxonomy.currencyOf(state);
+        const market = state.market;
+        const town = AppCore.setCountry(state, b.dataset.key);
+        const now = Taxonomy.currencyOf(state);
+        const name = Taxonomy.countryName(b.dataset.key, uiLang);
+        marketLeft(town, market, now !== was ? t('toastCountryCur')(name, now) : t('toastCountry')(name));
         return changed(true);
       }
       case 'set-type': {
         closePop();
         const ty = Taxonomy.typeByCode(b.dataset.key);
         if (!ty) return;
-        AppCore.setPropertyType(state, ty.code, ty.label);
+        AppCore.setPropertyType(state, ty.code);
         toast(t('toastType')(L3(ty.label)), [[t('bUndo'), undo]]);
         return changed(true);
       }
@@ -2652,6 +2700,9 @@
       case 'priv-geodata':
         if (b.dataset.key === 'on') writeJson(GEODATA_KEY, { accepted: new Date().toISOString() }); else { try { localStorage.removeItem(GEODATA_KEY); } catch (e) { /* ignore */ } }
         return openPrivacy();
+      case 'priv-voice':
+        if (b.dataset.key === 'on') writeJson(VOICE_KEY, { use: 'browser', accepted: new Date().toISOString() }); else { try { localStorage.removeItem(VOICE_KEY); } catch (e) { /* ignore */ } }
+        return openPrivacy();
       case 'geo-service': geoUi.panel = 'consent'; geoUi.after = null; return paintGeo(true);
       case 'geo-place': return startPick({ kind: 'subject' });
       case 'geo-locate': return locateMe();
@@ -2724,10 +2775,9 @@
         (state.customSections = state.customSections || []).push({ id: 'cs' + Date.now().toString(36), enabled: true, after: 'end', title: { [RL()]: t('csNew') }, kicker: '', body: '' });
         return changed(true);
       case 'cs-tpl': {
-        const tp = CS_TEMPLATES[b.dataset.key];
-        if (!tp) return;
-        const c = tp(state.brand && state.brand.name ? state.brand.name : 'Valesta');
-        (state.customSections = state.customSections || []).push({ id: 'cs' + Date.now().toString(36), enabled: true, after: b.dataset.key === 'about' ? 'certification' : b.dataset.key === 'planning' ? 'description' : 'end', title: c.title, kicker: '', body: c.body });
+        const c = Report.chapter(b.dataset.key, state);
+        if (!c) return;
+        (state.customSections = state.customSections || []).push({ id: 'cs' + Date.now().toString(36), enabled: true, after: b.dataset.key === 'about' ? 'certification' : b.dataset.key === 'planning' ? 'description' : 'end', title: { [RL()]: c.title }, kicker: '', body: { [RL()]: c.body } });
         return changed(true);
       }
       case 'cs-up': if (swap(state.customSections, i, i - 1)) changed(true); return;
@@ -3126,6 +3176,8 @@
   }
 
   // ---------- live link with the Valesta MCP server (app served by it on localhost) ----------
+  // LIVE.synced: the valuation as this window and the server had it together the last time. What changed since then on the two
+  // sides is joined (sync.js); where both changed the same field, the person who writes here is right.
   async function liveDetect() {
     if (!/^https?:$/.test(location.protocol) || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
     try {
@@ -3140,49 +3192,68 @@
     } catch (e) { /* not served by the MCP server */ }
   }
   async function livePoll() {
-    if (!LIVE.on || LIVE.pushing) return;
+    if (!LIVE.on || LIVE.busy) return;
     try {
       const r = await fetch('api/version', { cache: 'no-store' });
       const v = await r.json();
       if (LIVE.failures >= 3) { $('#live-badge').hidden = false; }
       LIVE.failures = 0;
-      if (v.version > LIVE.version && !LIVE.pushTimer) await livePull(false);
+      if (v.version !== LIVE.version && !LIVE.pushTimer) await livePull(false);
     } catch (e) {
       LIVE.failures++;
       if (LIVE.failures === 3) { $('#live-badge').hidden = true; toast(t('liveLost')); }
     }
   }
   async function livePull(initial) {
-    const r = await fetch('api/project', { cache: 'no-store' });
-    const data = await r.json();
-    const v = data && AppCore.validateState(data.state, DEFAULT_STATE);
-    if (!v || !v.ok) return;
-    LIVE.version = data.version;
-    const synced = LIVE.synced ? JSON.parse(LIVE.synced) : null;
-    LIVE.synced = JSON.stringify(Object.assign({}, v.state, { photos: [], attachments: [] }));
-    if (initial) return loadState(v.state);
-    const prop = synced ? AIReview.fromExternal(synced, v.state, { provider: 'MCP', summary: t('mcpProposal') }) : null;
-    if (prop) v.state.aiLog = (v.state.aiLog || []).concat([prop]);
-    settleHistory();
-    hist.undo.push(snap());
-    hist.redo = [];
-    state = v.state;
-    afterRestore();
-    toast(t('liveUpdated'));
+    LIVE.busy = true;
+    try {
+      if (!initial) await quiet();
+      const r = await fetch('api/project', { cache: 'no-store' });
+      const data = await r.json();
+      const v = data && AppCore.validateState(data.state, DEFAULT_STATE);
+      if (!v || !v.ok) return;
+      const base = LIVE.synced;
+      LIVE.version = data.version;
+      LIVE.synced = Sync.copy(v.state);
+      if (initial || !base) return loadState(v.state);
+      // Another valuation, opened by the assistant: it takes the place of the open one, which stays in the archive.
+      if (v.state.meta.id && v.state.meta.id !== state.meta.id) return await replaceOpen(() => loadState(v.state, t('liveUpdated')));
+      if (!data.logged) { // an older server does not write the AI log
+        const prop = AIReview.fromExternal(base, v.state, { provider: 'MCP', summary: t('mcpProposal') });
+        if (prop) v.state.aiLog = (v.state.aiLog || []).concat([prop]);
+      }
+      const next = Sync.merge(base, state, v.state, { prefer: 'mine' }).state;
+      // A proposal that grew while the person was deciding it is still to review.
+      const log = (st, id) => (st.aiLog || []).find((e) => e.id === id);
+      next.aiLog = (next.aiLog || []).map((e) => { const s = log(v.state, e.id), b = log(base, e.id); return s && b && s.status === 'open' && !Sync.same(s.changes, b.changes) ? s : e; });
+      const ai = !Sync.same(v.state.aiLog || [], base.aiLog || []);
+      settleHistory();
+      hist.undo.push(snap());
+      hist.redo = [];
+      adopt(next);
+      if (ai) toast(t('liveUpdated'));
+      liveSchedulePush();
+    } finally { LIVE.busy = false; }
   }
   function liveSchedulePush() {
     if (!LIVE.on) return;
     clearTimeout(LIVE.pushTimer);
     LIVE.pushTimer = setTimeout(() => { LIVE.pushTimer = null; livePush(); }, 600);
   }
+  // Sends the valuation when the server has another one. What is typed during the sending goes with the next one.
   async function livePush() {
-    LIVE.pushing = true;
+    if (LIVE.busy) return liveSchedulePush();
+    if (LIVE.synced && !Sync.diff(LIVE.synced, state).length) return;
+    LIVE.busy = true;
+    let late = false;
     try {
-      const r = await fetch('api/project', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base: LIVE.version, state }) });
+      const sent = Sync.copy(state);
+      const r = await fetch('api/project', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base: LIVE.version, state: sent }) });
       const d = await r.json().catch(() => null);
-      if (r.status === 409) { LIVE.pushing = false; return livePull(false); }
-      if (d && d.version) { LIVE.version = d.version; LIVE.synced = JSON.stringify(Object.assign({}, state, { photos: [], attachments: [] })); }
-    } catch (e) { /* offline: next change retries */ } finally { LIVE.pushing = false; }
+      late = r.status === 409;
+      if (r.ok && d && d.version) { LIVE.version = d.version; LIVE.synced = sent; }
+    } catch (e) { /* offline: the next change tries again */ } finally { LIVE.busy = false; }
+    if (late) await livePull(false).catch(() => null);
   }
 
   // ---------- API for the assistant module ----------
@@ -3241,7 +3312,7 @@
     body.addEventListener('input', onField);
     body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.id === 'geo-coord') { e.preventDefault(); applyCoord(); } });
     body.addEventListener('keydown', onStyleTabsKey);
-    body.addEventListener('change', (e) => { if (e.target.matches('select, input[type=checkbox], input[type=date], input[type=color]')) onField(e); });
+    body.addEventListener('change', (e) => { if (e.target.matches('select, input[type=checkbox], input[type=date], input[type=color]')) onField(e); else if (e.target.dataset.bind === 'subject.municipality') settleTown(); });
     const onUi = (e) => {
       const el = e.target;
       if (el.dataset && el.dataset.chk) {
@@ -3374,7 +3445,7 @@
     });
     VISIT.mount({
       t, ic, N, langTag, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
-      fields: { card, fNum, fSel, fDate, fChk, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
+      fields: { card, fNum, fSel, fDate, triRow, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
     });
     LINK.mount({
       t, ic, toast, closeDialog, version: VERSION, example: EXAMPLE_ID, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,

@@ -779,12 +779,14 @@ test('cadastral data: the Spanish source and the 20-character split apply only t
   st.subject.cadastralRef = 'Fg. 12 Part. 345 Sub. 6';
   st.subject.cadastralRefAlt = '';
   const h = Report.render(st, MCA.compute(st));
-  const i = h.indexOf('3.9 Dati catastali');
+  const i = h.search(/3\.\d Dati catastali/);
   assert.ok(i > 0, 'cadastral section present');
   const cat = h.slice(i, i + 1600);
   assert.ok(!cat.includes('Sede Electrónica del Catastro'), 'no Spanish source for an Italian property');
   assert.ok(cat.includes('Fg. 12 Part. 345 Sub. 6'), 'the Italian reference is shown whole');
   const es = fresh();
+  assert.ok(!Report.render(es, MCA.compute(es)).includes('Sede Electrónica del Catastro'), 'no source without a cadastral reference');
+  es.subject.cadastralRef = '9872023VH5797S0001WX';
   assert.ok(Report.render(es, MCA.compute(es)).includes('Sede Electrónica del Catastro'), 'Spanish properties keep the source');
 });
 
@@ -1143,7 +1145,7 @@ test('review fix I1: without a sales-comparison range, the letter, the summary a
   assert.ok(!h.includes('confidence interval of the estimate ('), 'no interval clause in the letter');
   const RI = require('../src/js/report_i18n.js');
   for (const l of ['es', 'it', 'en', 'fr', 'de', 'pt', 'nl', 'pl', 'cs', 'hu', 'ro', 'hr', 'da', 'sv', 'nb', 'ru', 'zh']) {
-    const ctx = { addr: 'A', zone: '', town: 'B', visit: 'C', nAll: 7, nFactors: 12, total: 'T', words: 'W', ci: 80 };
+    const ctx = { noun: RI[l].nouns.residential, addr: 'A', zone: '', town: 'B', visit: 'C', nAll: 7, nFactors: 12, total: 'T', words: 'W', ci: 80 };
     assert.ok(!RI[l].auto.letter(Object.assign({ lo: '', hi: '' }, ctx)).includes('80'), `${l}: no interval without a range`);
     assert.ok(RI[l].auto.letter(Object.assign({ lo: 'L', hi: 'H' }, ctx)).includes('80'), `${l}: interval with a range`);
   }

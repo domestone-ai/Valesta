@@ -35,7 +35,7 @@
     guide: [
       '<b>Compila le schede</b> da sinistra a destra: pratica, immobile, superfici, comparabili (almeno 6), mercato. L’anteprima si aggiorna da sola.',
       '<b>Omogeneizzazione</b>: valuta l’immobile rispetto a ogni comparabile; «Suggerisci» propone i livelli oggettivi dai dati, l’ubicazione resta a tuo giudizio.',
-      '<b>Risultato</b>: controlla avvisi e dispersione; scegli stimatore, coefficiente di trattativa e valori di posto auto e ripostiglio.',
+      '<b>Risultato</b>: controlla avvisi e dispersione; scegli stimatore, coefficiente di trattativa e valori di posto auto e cantina.',
       '<b>Lingua</b> in alto (17 lingue): cambia insieme l’app e il report (dal menu ⋯ puoi sceglierle diverse); i testi automatici cambiano lingua, i testi liberi si scrivono per ogni lingua.',
       '<b>Agenzia</b>: nome, logo, colori e contatti dell’agenzia che firma il report.',
       '<b>Foto</b> e <b>Testi</b> sono facoltativi: senza foto la sezione fotografica non compare.',
@@ -49,25 +49,25 @@
     lat: 'Latitudine', lon: 'Longitudine', coordsHint: 'Le coordinate posizionano l’immobile sulle mappe e calcolano le distanze (dal Catasto o da una mappa online).',
     locationDesc: 'Descrizione della zona', environmentDesc: 'Contesto e collegamenti (una voce per riga)',
     cFeatures: 'Caratteristiche', type: 'Tipologia', floor: 'Piano', year: 'Anno di costruzione', condition: 'Stato di conservazione', orientation: 'Orientamento',
-    bedrooms: 'Camere', bathrooms: 'Bagni', terrace: 'Terrazza', gallery: 'Galleria', fees: 'Spese condominiali', feesUnit: '¤/mese', neighbours: 'N. unità',
+    bedrooms: 'Camere', bathrooms: 'Bagni', terrace: 'Balconi e terrazze', gallery: 'Veranda', fees: 'Spese condominiali', feesUnit: '¤/mese', neighbours: 'N. unità',
     energy: 'Classe energetica', consumption: 'Consumo', electricity: 'Elettricità', gas: 'Gas', buildingDesc: 'Descrizione dell’edificio',
-    cEquip: 'Dotazioni', equipNote: 'posto auto e ripostiglio sono valutati a parte',
-    eq: { exterior: 'Esterno', elevator: 'Ascensore', intercom: 'Citofono', ac: 'Aria condizionata', heating: 'Riscaldamento', pool: 'Piscina comune', garden: 'Giardino comune', parking: 'Posto auto incluso', storage: 'Ripostiglio (trastero)' },
+    cEquip: 'Dotazioni', equipNote: 'posto auto e cantina sono valutati a parte',
+    eq: { exterior: 'Esterno', elevator: 'Ascensore', intercom: 'Citofono', ac: 'Aria condizionata', heating: 'Riscaldamento', pool: 'Piscina comune', garden: 'Giardino comune', parking: 'Posto auto incluso', storage: 'Cantina' },
     annexDesc: 'Descrizione delle pertinenze',
     cPois: 'Punti di interesse', poisNote: 'distanze in linea d’aria nel report', poiName: 'Nome', dist: 'Dist.', addPoi: '+ Aggiungi punto',
     cNotes: 'Note interne', notes: 'Note (non stampate)',
     cRooms: 'Vani (superficie utile)', roomsHint: 'I nomi determinano il colore nel grafico (camera/dormitorio, bagno/baño, cucina/cocina, soggiorno/salón…).',
     room: 'Vano', usefulInt: 'Superficie utile interna', addRoom: '+ Aggiungi vano', newRoom: 'Camera',
-    cBuilt: 'Superfici costruite', built: 'Costruita privata', builtCommon: 'Costruita con parti comuni', refAreaNote: 'La superficie di riferimento si sceglie nella scheda «Risultato». Attuale:',
+    cBuilt: 'Superfici lorde', built: 'Lorda privata', builtCommon: 'Lorda con parti comuni', refAreaNote: 'La superficie di riferimento si sceglie nella scheda «Risultato». Attuale:',
     cCadastre: 'Catasto', cadRef: 'Riferimento catastale', cadAlt: 'Riferimento alternativo', parcel: 'Particella', cadAddress: 'Indirizzo catastale', use: 'Destinazione',
     cadYear: 'Anno', cadPrivate: 'm² unità', cadCommon: 'm² parti comuni', cadShare: 'Quota di partecipazione',
     sampleT: 'Campione di mercato', addComp: '+ Aggiungi comparabile', compsCount: (a, b) => `${a} comparabili · ${b} nel calcolo`,
-    sampleHint: 'Inserisci annunci o compravendite simili per zona, tipologia e superficie (almeno 6). I prezzi d’offerta vengono ridotti con il coefficiente di trattativa; posto auto e ripostiglio inclusi vengono detratti.',
+    sampleHint: 'Inserisci annunci o compravendite simili per zona, tipologia e superficie (almeno 6). I prezzi d’offerta vengono ridotti con il coefficiente di trattativa; posto auto e cantina inclusi vengono detratti.',
     newComp: 'Nuovo comparabile', inCalc: '● Nel calcolo', refOnly: '○ Solo riferimento', suggest: 'Suggerisci livelli', moveUp: 'Sposta su', moveDown: 'Sposta giù',
     duplicate: 'Duplica', del: 'Elimina', excludeReason: 'Motivo dell’esclusione', secId: 'Identificazione e fonte', id: 'ID', sourceType: 'Tipo di fonte',
     sourceName: 'Fonte / agenzia', url: 'URL annuncio', date: 'Data rilevazione', negOpt: 'Coeff. trattativa (opz.)', auto: 'auto', approx: 'Posizione approssimata (a livello di via)',
-    openListing: 'Apri annuncio ↗', secPrice: 'Prezzo e superfici', price: 'Prezzo', builtShort: 'Costruiti', usefulShort: 'Utili', secChar: 'Caratteristiche',
-    terraces: 'Terrazze', privGarden: 'Giardino privato', feesShort: 'Spese cond.', newBuild: 'Nuova costruzione', parkingInc: 'Posto auto incluso', storageInc: 'Ripostiglio incluso',
+    openListing: 'Apri annuncio ↗', secPrice: 'Prezzo e superfici', price: 'Prezzo', builtShort: 'Lordi', usefulShort: 'Utili', secChar: 'Caratteristiche',
+    terraces: 'Balconi e terrazze', privGarden: 'Giardino privato', feesShort: 'Spese cond.', newBuild: 'Nuova costruzione', parkingInc: 'Posto auto incluso', storageInc: 'Cantina inclusa',
     secDesc: 'Descrizione per il report', description: 'Descrizione sintetica', noComps: 'Nessun comparabile. Aggiungine uno per iniziare.',
     scaleT: 'Scala e suggerimenti', scale: 'Scala dei coefficienti', scaleW: 'Ponderata per fattore (consigliata)', scaleU: 'Uniforme ±10% / ±20% (modello Excel)',
     autoLevels: 'Livelli automatici', suggestAll: 'Suggerisci per tutti i comparabili',
@@ -100,8 +100,8 @@
     contribT: 'Contributo dei comparabili', base: 'Base ¤/m²', paramsT: 'Parametri di calcolo', estimator: 'Stimatore',
     est: { weighted: 'Media ponderata (consigliata)', mean: 'Media aritmetica', median: 'Mediana', trimmed: 'Media troncata' },
     ciLevel: 'Livello di confidenza forchetta', areaBasis: 'Superficie di riferimento',
-    basis: { built: 'Costruita privata (consigliata)', builtCommon: 'Costruita con parti comuni', useful: 'Utile' },
-    ratio: 'Rapporto costruita / utile', negotiation: 'Coefficiente di trattativa', rounding: 'Arrotondamento', parkingValue: 'Valore posto auto', storageValue: 'Valore ripostiglio',
+    basis: { built: 'Lorda privata (consigliata)', builtCommon: 'Lorda con parti comuni', useful: 'Utile' },
+    ratio: 'Rapporto lorda / utile', negotiation: 'Coefficiente di trattativa', rounding: 'Arrotondamento', parkingValue: 'Valore posto auto', storageValue: 'Valore cantina',
     trim: 'Troncamento media troncata', trend: 'Trend annuo (aggiorn. temporale)', margin: 'Margine prezzo di uscita', options: 'Opzioni',
     timeAdjust: 'Aggiornamento temporale', showListing: 'Mostra prezzo di uscita', weightsT: 'Affidabilità delle fonti (peso)',
     photosT: 'Documentazione fotografica', dropzone: '<b>Trascina qui le foto</b> o tocca per sceglierle', dropSub: 'JPG / PNG · ridimensionate automaticamente a 1800 px',
@@ -159,7 +159,7 @@
     lat: 'Latitude', lon: 'Longitude', coordsHint: 'Coordinates place the property on the maps and compute distances (from the Catastro or an online map).',
     locationDesc: 'Area description', environmentDesc: 'Surroundings and transport (one item per line)',
     cFeatures: 'Features', type: 'Property type', floor: 'Floor', year: 'Year built', condition: 'Condition', orientation: 'Orientation',
-    bedrooms: 'Bedrooms', bathrooms: 'Bathrooms', terrace: 'Terrace', gallery: 'Gallery', fees: 'Service charges', feesUnit: '¤/month', neighbours: 'No. of units',
+    bedrooms: 'Bedrooms', bathrooms: 'Bathrooms', terrace: 'Balconies and terraces', gallery: 'Enclosed balcony', fees: 'Service charges', feesUnit: '¤/month', neighbours: 'No. of units',
     energy: 'Energy rating', consumption: 'Consumption', electricity: 'Electricity', gas: 'Gas', buildingDesc: 'Building description',
     cEquip: 'Amenities', equipNote: 'parking and storage are valued separately',
     eq: { exterior: 'Exterior', elevator: 'Lift', intercom: 'Intercom', ac: 'Air conditioning', heating: 'Heating', pool: 'Communal pool', garden: 'Communal garden', parking: 'Parking included', storage: 'Storage room included' },
@@ -177,7 +177,7 @@
     duplicate: 'Duplicate', del: 'Delete', excludeReason: 'Reason for exclusion', secId: 'Identification and source', id: 'ID', sourceType: 'Source type',
     sourceName: 'Source / agency', url: 'Listing URL', date: 'Date observed', negOpt: 'Negotiation coeff. (opt.)', auto: 'auto', approx: 'Approximate location (street level)',
     openListing: 'Open listing ↗', secPrice: 'Price and areas', price: 'Price', builtShort: 'Built', usefulShort: 'Usable', secChar: 'Features',
-    terraces: 'Terraces', privGarden: 'Private garden', feesShort: 'Charges', newBuild: 'New build', parkingInc: 'Parking included', storageInc: 'Storage included',
+    terraces: 'Balconies and terraces', privGarden: 'Private garden', feesShort: 'Charges', newBuild: 'New build', parkingInc: 'Parking included', storageInc: 'Storage included',
     secDesc: 'Description for the report', description: 'Short description', noComps: 'No comparables yet. Add one to start.',
     scaleT: 'Scale and suggestions', scale: 'Coefficient scale', scaleW: 'Weighted by factor (recommended)', scaleU: 'Uniform ±10% / ±20% (Excel model)',
     autoLevels: 'Automatic levels', suggestAll: 'Suggest for all comparables',
@@ -400,7 +400,7 @@
     aiEmpty: 'Configura un fornitore per iniziare.',
     aiWelcome: 'Ciao! Posso compilare la valutazione da documenti, foto, testo o voce, cercare comparabili e statistiche sul web e, alla fine, rivedere il report con te. Da dove partiamo?',
     aiPlaceholder: 'Scrivi, detta o allega un documento…', aiSend: 'Invia', aiStop: 'Interrompi', aiAttach: 'Allega file (PDF, immagini, testo, Word)', aiMic: 'Dettatura vocale',
-    aiMicNo: 'Dettatura non supportata da questo browser.', aiListening: 'Sto ascoltando…', aiThinking: 'Sto lavorando…', aiNewChat: 'Nuova conversazione',
+    aiListening: 'Sto ascoltando…', aiThinking: 'Sto lavorando…', aiNewChat: 'Nuova conversazione',
     aiUndoTurn: 'Annulla queste modifiche', aiChanges: (n) => `${n} modifiche applicate`,
     aiQuick: [['Compila dai documenti', 'Ti allego dei documenti: estrai i dati dell’immobile e compila la valutazione.'], ['Trova comparabili', 'Cerca sul web 6–8 comparabili simili nella stessa zona e aggiungili con URL e data di rilevazione.'], ['Servizi e catasto', 'Completa coordinate, dati catastali e punti di interesse vicini.'], ['Rivedi il report', 'Rivedi tutta la valutazione: coerenza, dati mancanti, comparabili deboli e testi. Dammi i consigli più importanti.'], ['Migliora i testi', 'Migliora i testi del report nella lingua del report, con tono professionale e sintetico.'], ['Spiega il risultato', 'Spiegami il valore ottenuto e come lo presenteresti al proprietario.']],
     aiTools: { get_valuation: 'Lettura della valutazione', update_fields: 'Campi aggiornati', add_comparable: 'Comparabile aggiunto', update_comparable: 'Comparabile modificato', remove_comparable: 'Comparabile eliminato', set_rooms: 'Vani aggiornati', set_report_text: 'Testo del report', compute_valuation: 'Ricalcolo', review_valuation: 'Controllo di qualità', geocode: 'Geocodifica', nearby_places: 'Servizi vicini', cadastre_lookup: 'Catasto', web_search: 'Ricerca web' },
@@ -460,7 +460,7 @@
     aiEmpty: 'Set up a provider to start.',
     aiWelcome: 'Hi! I can fill in the valuation from documents, photos, text or voice, look for comparables and statistics on the web and, at the end, review the report with you. Where shall we start?',
     aiPlaceholder: 'Type, dictate or attach a document…', aiSend: 'Send', aiStop: 'Stop', aiAttach: 'Attach files (PDF, images, text, Word)', aiMic: 'Voice dictation',
-    aiMicNo: 'Dictation is not supported by this browser.', aiListening: 'Listening…', aiThinking: 'Working…', aiNewChat: 'New conversation',
+    aiListening: 'Listening…', aiThinking: 'Working…', aiNewChat: 'New conversation',
     aiUndoTurn: 'Undo these changes', aiChanges: (n) => `${n} changes applied`,
     aiQuick: [['Fill from documents', 'I am attaching documents: extract the property data and fill in the valuation.'], ['Find comparables', 'Search the web for 6–8 similar comparables in the same area and add them with URL and observation date.'], ['Services and cadastre', 'Complete coordinates, cadastral data and nearby points of interest.'], ['Review the report', 'Review the whole valuation: consistency, missing data, weak comparables and texts. Give me the most important advice.'], ['Improve the texts', 'Improve the report texts in the report language, in a professional and concise tone.'], ['Explain the result', 'Explain the value obtained and how you would present it to the owner.']],
     aiTools: { get_valuation: 'Read valuation', update_fields: 'Fields updated', add_comparable: 'Comparable added', update_comparable: 'Comparable edited', remove_comparable: 'Comparable removed', set_rooms: 'Rooms updated', set_report_text: 'Report text', compute_valuation: 'Recalculation', review_valuation: 'Quality check', geocode: 'Geocoding', nearby_places: 'Nearby services', cadastre_lookup: 'Cadastre', web_search: 'Web search' },
@@ -520,7 +520,7 @@
     aiEmpty: 'Configura un proveedor para empezar.',
     aiWelcome: '¡Hola! Puedo rellenar la valoración a partir de documentos, fotos, texto o voz, buscar testigos y estadísticas en la web y, al final, revisar el informe contigo. ¿Por dónde empezamos?',
     aiPlaceholder: 'Escribe, dicta o adjunta un documento…', aiSend: 'Enviar', aiStop: 'Detener', aiAttach: 'Adjuntar archivos (PDF, imágenes, texto, Word)', aiMic: 'Dictado por voz',
-    aiMicNo: 'Este navegador no admite el dictado.', aiListening: 'Escuchando…', aiThinking: 'Trabajando…', aiNewChat: 'Nueva conversación',
+    aiListening: 'Escuchando…', aiThinking: 'Trabajando…', aiNewChat: 'Nueva conversación',
     aiUndoTurn: 'Deshacer estos cambios', aiChanges: (n) => `${n} cambios aplicados`,
     aiQuick: [['Rellenar desde documentos', 'Te adjunto documentos: extrae los datos del inmueble y rellena la valoración.'], ['Buscar testigos', 'Busca en la web 6–8 testigos semejantes en la misma zona y añádelos con URL y fecha de consulta.'], ['Servicios y catastro', 'Completa coordenadas, datos catastrales y puntos de interés cercanos.'], ['Revisar el informe', 'Revisa toda la valoración: coherencia, datos que faltan, testigos débiles y textos. Dame los consejos más importantes.'], ['Mejorar los textos', 'Mejora los textos del informe en el idioma del informe, con un tono profesional y conciso.'], ['Explicar el resultado', 'Explícame el valor obtenido y cómo se lo presentarías al propietario.']],
     aiTools: { get_valuation: 'Lectura de la valoración', update_fields: 'Campos actualizados', add_comparable: 'Testigo añadido', update_comparable: 'Testigo modificado', remove_comparable: 'Testigo eliminado', set_rooms: 'Estancias actualizadas', set_report_text: 'Texto del informe', compute_valuation: 'Recálculo', review_valuation: 'Control de calidad', geocode: 'Geocodificación', nearby_places: 'Servicios cercanos', cadastre_lookup: 'Catastro', web_search: 'Búsqueda web' },
@@ -1197,6 +1197,20 @@
     apMarket: 'Comparación de mercado', apReconciled: 'Valor conciliado', apReconNone: 'Activa al menos un método y asígnale un peso.',
   });
   // ---------- MCP proposals ----------
+  // ---------- dictation ----------
+  Object.assign(it, { privVoice: 'Dettatura vocale', privVoiceDesc: 'Se il browser non riconosce la voce da solo, può inviare l’audio a un servizio online del suo produttore (Google per Chrome, Microsoft per Edge, Apple per Safari). Valesta non riceve l’audio e non lo conserva. La dettatura del sistema segue invece le impostazioni del dispositivo.',
+    aiVoiceBrowser: 'Usa la dettatura del browser', aiVoiceSystem: 'Uso quella del sistema',
+    aiMicHow: { win: 'Per dettare premi Windows + H e parla: il testo entra nel campo.', mac: 'Per dettare scegli Modifica → Avvia dettatura e parla: il testo entra nel campo.', phone: 'Per dettare tocca il microfono sulla tastiera e parla: il testo entra nel campo.', other: 'Usa la dettatura del tuo sistema, se c’è, oppure scrivi nel campo.' },
+    aiMicSilent: 'Non ho sentito nulla: controlla il microfono e riprova.', aiMicDenied: 'Il browser non può usare il microfono: puoi consentirlo dall’icona accanto all’indirizzo.', aiMicFail: 'La dettatura del browser non risponde.' });
+  Object.assign(en, { privVoice: 'Voice dictation', privVoiceDesc: 'If the browser cannot recognise speech by itself, it can send the audio to an online service of its maker (Google for Chrome, Microsoft for Edge, Apple for Safari). Valesta does not receive the audio and does not keep it. The dictation of the system follows the settings of the device.',
+    aiVoiceBrowser: 'Use the browser’s dictation', aiVoiceSystem: 'I use the system’s',
+    aiMicHow: { win: 'To dictate, press Windows + H and speak: the text goes into the field.', mac: 'To dictate, choose Edit → Start Dictation and speak: the text goes into the field.', phone: 'To dictate, tap the microphone on the keyboard and speak: the text goes into the field.', other: 'Use the dictation of your system, if there is one, or type in the field.' },
+    aiMicSilent: 'Nothing was heard: check the microphone and try again.', aiMicDenied: 'The browser may not use the microphone: you can allow it from the icon beside the address.', aiMicFail: 'The browser’s dictation does not answer.' });
+  Object.assign(es, { privVoice: 'Dictado por voz', privVoiceDesc: 'Si el navegador no reconoce la voz por sí solo, puede enviar el audio a un servicio en línea de su fabricante (Google en Chrome, Microsoft en Edge, Apple en Safari). Valesta no recibe el audio ni lo conserva. El dictado del sistema sigue los ajustes del dispositivo.',
+    aiVoiceBrowser: 'Usar el dictado del navegador', aiVoiceSystem: 'Uso el del sistema',
+    aiMicHow: { win: 'Para dictar pulsa Windows + H y habla: el texto entra en el campo.', mac: 'Para dictar elige Edición → Iniciar dictado y habla: el texto entra en el campo.', phone: 'Para dictar toca el micrófono del teclado y habla: el texto entra en el campo.', other: 'Usa el dictado de tu sistema, si lo hay, o escribe en el campo.' },
+    aiMicSilent: 'No se ha oído nada: comprueba el micrófono e inténtalo de nuevo.', aiMicDenied: 'El navegador no puede usar el micrófono: puedes permitirlo desde el icono junto a la dirección.', aiMicFail: 'El dictado del navegador no responde.' });
+
   Object.assign(it, { mcpProposal: 'Modifiche arrivate dall’assistente collegato tramite MCP: da rivedere.' });
   Object.assign(en, { mcpProposal: 'Changes from the assistant connected through MCP: to review.' });
   Object.assign(es, { mcpProposal: 'Cambios del asistente conectado mediante MCP: por revisar.' });
@@ -1442,6 +1456,17 @@
   Object.assign(it, { fileT: 'Questa valutazione è già in archivio', fileLead: (n, d) => `In archivio c’è un’altra versione di «${n}», modificata ${d}. Vuoi tenere tutte e due le versioni?`, fileCopy: 'Tieni entrambe', fileReplace: 'Sostituisci con il file' });
   Object.assign(en, { fileT: 'This valuation is already in the archive', fileLead: (n, d) => `The archive has another version of “${n}”, edited ${d}. Do you want to keep both versions?`, fileCopy: 'Keep both', fileReplace: 'Replace with the file' });
   Object.assign(es, { fileT: 'Esta valoración ya está en el archivo', fileLead: (n, d) => `En el archivo hay otra versión de «${n}», modificada ${d}. ¿Quieres conservar las dos versiones?`, fileCopy: 'Conservar las dos', fileReplace: 'Sustituir por el archivo guardado' });
+
+  // ---------- what is not known, and market data on loan ----------
+  Object.assign(it, { tri: { yes: 'sì', no: 'no', na: 'non indicato' }, triHint: 'Un tocco per sì, due per no. Quello che non indichi non entra nel confronto, e il rapporto non lo afferma.',
+    mkLoan: (c) => `Questi dati vengono dalla valutazione precedente e valgono per ${c}. Se l’immobile è in un altro comune, Valesta li toglie da sola.`,
+    mkGone: (c) => `Tolti i dati di mercato di ${c}: non valgono qui.`, rolePh: 'Proprietario, acquirente, erede…' });
+  Object.assign(en, { tri: { yes: 'yes', no: 'no', na: 'not stated' }, triHint: 'One touch for yes, two for no. What you do not state stays out of the comparison, and the report does not claim it.',
+    mkLoan: (c) => `These data come from the previous valuation and hold for ${c}. If the property is in another town, Valesta takes them away by itself.`,
+    mkGone: (c) => `The market data of ${c} are gone: they do not hold here.`, rolePh: 'Owner, buyer, heir…' });
+  Object.assign(es, { tri: { yes: 'sí', no: 'no', na: 'sin indicar' }, triHint: 'Un toque para sí, dos para no. Lo que no indicas no entra en la comparación, y el informe no lo afirma.',
+    mkLoan: (c) => `Estos datos vienen de la valoración anterior y valen para ${c}. Si el inmueble está en otro municipio, Valesta los quita sola.`,
+    mkGone: (c) => `Quitados los datos de mercado de ${c}: no valen aquí.`, rolePh: 'Propietario, comprador, heredero…' });
 
   // ---------- the other languages of the report: packs in src/js/lang-ui (drafts) ----------
   // A pack gives { strings, labels }: strings with the keys of English (a missing one stays in English); labels translate

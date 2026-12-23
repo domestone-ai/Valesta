@@ -307,3 +307,30 @@ test('set_rooms: a room that is still there keeps its id and its measures', asyn
   assert.deepEqual(st.subject.rooms.slice(0, 2), [{ id: 'r2', name: { it: 'Bagno' }, m2: 5.5 }, { id: 'r1', name: { it: 'cucina', en: 'Kitchen' }, m2: 10, l: 4, w: 2.5 }]);
   assert.ok(st.subject.rooms[2].id && !['r1', 'r2'].includes(st.subject.rooms[2].id));
 });
+
+test('a yes or a no that nobody stated is unknown: null is accepted, for the features only', async () => {
+  const s = fresh();
+  const paths = ['exterior', 'elevator', 'intercom', 'ac', 'heating', 'pool', 'garden', 'parking', 'storage'].map((k) => `subject.${k}`)
+    .concat(['elevator', 'ac', 'heating', 'pool', 'garden', 'parking', 'storage'].map((k) => `comparables.0.${k}`));
+  const more = [{ path: 'subject.condition', value: '' }, { path: 'comparables.0.condition', value: '' }, { path: 'subject.terraceM2', value: null }];
+  const out = await run('update_fields', { updates: paths.map((path) => ({ path, value: null })).concat(more) }, env(s));
+  assert.deepEqual(out.result.rejected, []);
+  for (const p of paths) assert.equal(AppCore.getPath(s, p), null, p);
+  assert.deepEqual([s.subject.condition, s.comparables[0].condition, s.subject.terraceM2], ['', '', null]);
+  const no = await run('update_fields', { updates: [{ path: 'comparables.0.include', value: null }, { path: 'comparables.0.newBuild', value: null }] }, env(s));
+  assert.equal(no.result.rejected.length, 2);
+  // A wrong code of the condition is still refused, with the right ones.
+  const bad = await run('update_fields', { updates: [{ path: 'subject.condition', value: 'bello' }] }, env(s));
+  assert.match(bad.result.rejected[0].error, /buen_estado/);
+});
+
+test('add_comparable: what the listing does not state stays unknown; words become yes and no', async () => {
+  const s = fresh();
+  const r = await run('add_comparable', { comparable: { price: 200000, areaBuilt: 90, parking: 'sì', storage: 'no', ac: null, heating: 'forse', condition: '' } }, env(s));
+  const c = s.comparables.at(-1);
+  assert.deepEqual([c.parking, c.storage, c.ac, c.heating, c.pool, c.elevator, c.terraceM2, c.condition], [true, false, null, null, null, null, null, '']);
+  assert.deepEqual(r.result.ignored.map((x) => x.field), ['heating']);
+  const tool = (n) => JSON.stringify(AITools.TOOLS.find((t) => t.name === n));
+  assert.match(tool('add_comparable'), /[Ll]eave out/);
+  assert.match(tool('set_rooms'), /[Bb]alcon/);
+});

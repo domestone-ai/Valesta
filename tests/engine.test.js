@@ -177,6 +177,17 @@ test('suggestRatings: lift +2 for a 3rd floor without lift', () => {
   assert.equal(r.lift, 2);
 });
 
+test('suggestRatings: an unknown lift is no difference', () => {
+  const s = baseState();
+  const lift = (subject, c) => MCA.suggestRatings(Object.assign({}, s.subject, subject), comp(c), s.settings).lift;
+  assert.equal(lift({ floor: 3, elevator: true }, { floor: 3, elevator: null }), 0);
+  assert.equal(lift({ floor: 3, elevator: null }, { floor: 3, elevator: true }), 0);
+  assert.equal(lift({ floor: 3, elevator: null }, { floor: 3, elevator: false }), 0);
+  // On the ground floor nobody needs one.
+  assert.equal(lift({ floor: 0, elevator: null }, { floor: 3, elevator: false }), 2);
+  assert.equal(lift({ floor: 3, elevator: false }, { floor: 0, elevator: null }), -2);
+});
+
 test('suggestRatings: size rating follows the area ratio', () => {
   const s = baseState();
   assert.equal(MCA.suggestRatings(s.subject, comp({ areaBuilt: 94 }), s.settings).size, -1);
@@ -429,4 +440,39 @@ test('F-09: the small-sample warning names the Spanish rule as such', () => {
   s.comparables.forEach((c, i) => { if (i > 2) c.include = false; });
   const w = MCA.compute(s).warnings.find((x) => x.code === 'small_sample');
   assert.ok(w && !/best practice \(ECO\/805\)/.test(w.en) && /Orden ECO\/805\/2003/.test(w.en), w && w.en);
+});
+
+test('suggestRatings: what nobody said about a comparable makes no difference', () => {
+  const s = baseState();
+  const own = { ac: true, heating: true, pool: true, garden: true, terraceM2: 40, galleryM2: 0, gardenM2: 0, condition: 'nuevo', bedrooms: 4, bathrooms: 2 };
+  const rate = (subject, c) => MCA.suggestRatings(Object.assign({}, s.subject, own, subject), comp(Object.assign({ ac: null, heating: null, pool: null, garden: null, terraceM2: null, gardenM2: null, condition: '', bedrooms: 4, bathrooms: null }, c)), s.settings);
+  const r = rate({}, {});
+  assert.deepEqual([r.clim, r.common, r.terr, r.cond, r.dist], [0, 0, 0, undefined, 0]);
+  assert.equal(rate({}, { ac: false }).clim, 1, 'only the air conditioning is compared');
+  assert.equal(rate({}, { ac: false, heating: false }).clim, 2);
+  assert.equal(rate({ ac: null, heating: null }, { ac: true, heating: true }).clim, 0, 'nor does the property count what nobody said');
+  assert.equal(rate({}, { pool: false, garden: false }).common, 2);
+  assert.equal(rate({ pool: null, garden: true }, { pool: false, garden: false }).common, 1, 'a garden at least');
+  assert.equal(rate({}, { pool: null, garden: true }).common, 0, 'a pool may be there');
+  assert.equal(rate({}, { terraceM2: 0 }).terr, 2);
+  assert.equal(rate({ terraceM2: null, galleryM2: null, gardenM2: null }, { terraceM2: 40 }).terr, 0);
+  assert.equal(rate({}, { bathrooms: 1 }).dist, 1);
+  // A file of an earlier version keeps its "no".
+  assert.equal(rate({}, { ac: false, heating: false, pool: false, garden: false, terraceM2: 0, gardenM2: 0 }).terr, 2);
+});
+
+test('the balconies and the annexes among the rooms are not usable area', () => {
+  const rooms = [{ name: 'Living room', m2: 30 }, { name: { it: 'Terrazza coperta' }, m2: 12 }, { name: 'Balkon', m2: 5 }, { name: 'Garage', m2: 18 }, { name: 'Cantina', m2: 6 }, { name: 'Kitchen', m2: 10.5 }];
+  assert.equal(MCA.usefulArea({ rooms }), 40.5);
+  assert.equal(MCA.outdoorArea({ rooms }), 17);
+  assert.equal(MCA.outdoorArea({ rooms, terraceM2: 17 }), 17, 'the same ones, written twice');
+  assert.equal(MCA.outdoorArea({ rooms, terraceM2: 20, galleryM2: 4 }), 24);
+  assert.equal(MCA.outdoorArea({ terraceM2: 4, galleryM2: 4 }), 8);
+  assert.equal(MCA.outdoorArea({}), null);
+  assert.equal(MCA.outdoorArea({ terraceM2: 0 }), 0);
+  assert.equal(MCA.usefulArea({ rooms: [{ name: 'Balcony', m2: 5 }], areaUseful: 60 }), 60);
+  // The outdoor areas of the rooms count in the comparison too.
+  const s = baseState();
+  const of = (subject) => MCA.suggestRatings(Object.assign({}, s.subject, { terraceM2: null, galleryM2: null, gardenM2: null }, subject), comp({ terraceM2: 0, gardenM2: 0 }), s.settings).terr;
+  assert.deepEqual([of({ rooms: [] }), of({ rooms })], [0, 1]);
 });
