@@ -259,7 +259,9 @@ svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linec
 .step-nav svg.i { width: 17px; height: 17px; }
 /* While a screen comes in from the side it does not make the page wider. */
 .main:has(> .entering) { overflow-x: hidden; }
-.app[data-screen="step"] .main { padding-bottom: 0; scroll-padding-block: 12px 76px; }
+.app[data-screen="step"] .main { padding-bottom: 0; }
+/* What comes in view stays above the bar at the foot, also when the keyboard takes its part of the screen. */
+.app:is([data-screen="step"], [data-screen="quick"]) .main { scroll-padding-block: 12px calc(80px + var(--safe-b)); }
 .card { background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 20px 24px; margin-bottom: 24px; }
 .card h3, .card h2.c-t { margin: 0 0 16px; font-size: 15px; line-height: 21px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .card h3 .sub { font-weight: 500; color: var(--ui-muted); font-size: 13px; }
@@ -1034,7 +1036,7 @@ body.pv-full .ctx-tabs { display: none; }
 /* Above the bar with the value and the next step. */
 body:has(:is(.q-bar, .step-nav)) > .toast { bottom: calc(82px + var(--safe-b)); }
 /* A low window (a phone on its side, the keyboard on the screen): the bars at the foot go with the page. */
-@media (max-height: 520px) { .main :is(.q-bar, .step-nav) { position: static; } .app[data-screen="step"] .main { scroll-padding-block: 0; } }
+@media (max-height: 520px) { .main :is(.q-bar, .step-nav) { position: static; } .app:is([data-screen="step"], [data-screen="quick"]) .main { scroll-padding-block: 0; } }
 .toast.show { opacity: 1; transform: none; pointer-events: auto; transition: opacity var(--ui-dur-3) var(--ui-ease-out), transform var(--ui-dur-4) var(--ui-ease-out); }
 .toast button { background: color-mix(in srgb, currentColor 16%, transparent); border: 0; color: inherit; border-radius: 7px; padding: 5px 10px; font-weight: 600; }
 .bottomnav { display: none; }

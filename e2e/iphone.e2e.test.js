@@ -148,6 +148,16 @@ test('iphone: with the keyboard open the header stays, the field is in sight and
     await whole();
     assert.equal((await look()).bar, 0, 'the bar is back');
   }
+  // In the short path the bar with the value stays at the foot: the field is above it.
+  await p.page.evaluate(() => window.__valesta.goQuick(2));
+  await p.page.waitForFunction(() => !document.querySelector('.entering'));
+  await p.page.evaluate(() => { const f = document.querySelector('[data-bind="comparables.1.price"]'); document.querySelector('#main').scrollTop += f.getBoundingClientRect().bottom - 570; f.focus({ preventScroll: true }); });
+  await p.page.setViewportSize({ width: 440, height: 580 });
+  await soon(() => p.page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return [r.top + 2, r.bottom - 2].every((y) => document.elementFromPoint(r.left + 20, y) === document.activeElement); }), 'the price is above the bar');
+  await p.page.setViewportSize({ width: 440, height: 956 });
+  await whole();
+  await p.page.evaluate(() => window.__valesta.goStep('features'));
+  await p.page.waitForFunction(() => !document.querySelector('.entering'));
   // On its side little is left between the header and the keyboard: enough for the field.
   await p.page.setViewportSize({ width: 956, height: 440 });
   await p.page.evaluate(() => { const f = document.querySelector('[data-bind="subject.notes"]'); f.scrollIntoView({ block: 'end' }); f.focus({ preventScroll: true }); });

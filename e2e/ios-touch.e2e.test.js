@@ -43,11 +43,15 @@ const see = async (p, name, id) => {
 };
 
 // ---------- the keyboard and the clipboard ----------
-const field = () => { const r = document.activeElement.getBoundingClientRect(); return { name: document.activeElement.dataset.bind, top: r.top, bottom: r.bottom, from: document.querySelector('.top').getBoundingClientRect().bottom, to: innerHeight }; };
-const inSight = async (p, what) => {
+const field = () => {
+  const el = document.activeElement;
+  const r = el.getBoundingClientRect();
+  return { name: el.dataset.bind, top: r.top, bottom: r.bottom, from: document.querySelector('.top').getBoundingClientRect().bottom, to: innerHeight, free: [r.top + 2, r.bottom - 2].every((y) => document.elementFromPoint(r.left + 20, y) === el) };
+};
+const inSight = async (p, what, name = 'subject.notes') => {
   await soon(async () => (await p.look()).keyboard > 100, 'the keyboard');
   assert.equal(await show(p, () => visualViewport.scale), 1, 'iOS does not enlarge the page');
-  await soon(async () => { const f = await show(p, field); return f.name === 'subject.notes' && f.bottom <= f.to && f.top >= f.from; }, `the field is in sight ${what}: ${JSON.stringify(await show(p, field))}`);
+  await soon(async () => { const f = await show(p, field); return f.name === name && f.free && f.bottom <= f.to && f.top >= f.from; }, `the field is in sight ${what}: ${JSON.stringify(await show(p, field))}`);
 };
 
 test('touch: one writes with the keyboard of iOS, also with the device on its side', { skip }, async (t) => {
@@ -78,7 +82,7 @@ test('touch: a touch in an amount chooses it whole, and what is written takes it
   await show(p, () => window.__valesta.goQuick(2));
   assert.equal(await p.state((s) => s.comparables[0].price), 245000);
   await touch.tap(p.page, '[data-bind="comparables.0.price"]');
-  await soon(async () => (await p.look()).keyboard > 100, 'the keyboard');
+  await inSight(p, 'above the bar with the value', 'comparables.0.price');
   await touch.type('310500');
   await until(p, (s) => s.comparables[0].price === 310500, null, 'the new price');
   await p.page.screenshot('62-amount');
