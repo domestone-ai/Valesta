@@ -17,5 +17,13 @@
 import Foundation
 
 public enum AppFiles {
-    public static func file(_ address: String?, in folder: URL) -> URL? { nil }
+    /// The file that the page names, only if it is in the given folder of the app.
+    public static func file(_ address: String?, in folder: URL) -> URL? {
+        guard let address, let url = URL(string: address), url.isFileURL else { return nil }
+        let file = url.resolvingSymlinksInPath().standardizedFileURL
+        let inside = folder.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+        var isFolder: ObjCBool = false
+        guard file.path.hasPrefix(inside), FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder), !isFolder.boolValue else { return nil }
+        return file
+    }
 }
