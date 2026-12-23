@@ -76,6 +76,7 @@
     return `<section class="hm-hero"><div class="hm-tx"><h1>${esc(t('hmT'))}</h1><p class="hm-l">${esc(t('hmLead'))}</p>
       <div class="hm-a">${button('new', '', t('hmTry'), ' btn-primary btn-lg')}${button('home-demo', '', t('hmDemo'), ' btn-lg')}</div>
       <div class="hm-b"><button type="button" class="link" data-action="open">${esc(t('hmFile'))}</button>
+      ${ed.web.offered() ? `<button type="button" class="link" data-action="install">${ed.ic('download')}${esc(t('wbGet'))}</button>` : ''}
       <button type="button" class="link" data-action="pop-lang" data-key="both" aria-haspopup="listbox" aria-label="${esc(`${t('langBoth')}: ${ed.langName(lang)}`)}">${ed.ic('globe')}${esc(ed.langName(lang))}</button></div></div>
       <div class="hm-pic" aria-hidden="true"></div></section>
       <h2 class="hm-how">${esc(t('hmHow'))}</h2><ol class="hm-s">${t('hmSteps').map((x, i) => `<li><b>${esc(t('qkParts')[i])}</b><span>${esc(x)}</span></li>`).join('')}</ol>${foot()}`;
@@ -131,7 +132,7 @@
       <div class="home-acts">${button('new', 'plus', t('newValuation'), ' btn-primary btn-lg')}${button('open', 'upload', t('homeOpenFile'), ' btn-lg')}</div></div>
       ${n > 1 ? `<input type="search" class="home-search" id="home-q" value="${esc(q)}" placeholder="${esc(t('archSearch'))}" aria-label="${esc(t('archSearch'))}">` : ''}
       <ul class="hlist" id="home-list">${painted}</ul>
-      <div class="hm-more">${ed.phone() ? also('phone', 'phone', t('hmPhoneT'), t('hmPhone'), t(ed.phone())) : ''}${also('home-demo', 'file', t('hmEx'), t('hmExLead'), t('hmDemo'))}</div>${foot()}`;
+      <div class="hm-more">${ed.web.offered() ? also('install', 'download', t('wbGet'), t(ed.web.clears ? 'wbClears' : 'wbText'), t('wbGo')) : ''}${also('phone', 'phone', t('hmPhoneT'), t('hmPhone'), t(ed.phone()))}${also('home-demo', 'file', t('hmEx'), t('hmExLead'), t('hmDemo'))}</div>${foot()}`;
   }
 
   // ---------- for the editor ----------

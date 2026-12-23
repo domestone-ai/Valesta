@@ -72,16 +72,16 @@
   const NATIVE = !!(CAP && typeof CAP.isNativePlatform === 'function' && CAP.isNativePlatform());
   // The link between the phone and the computer: the phone's side (mobile.js) or the computer's (phone.js).
   const LINK = window.ValestaMobile.on ? window.ValestaMobile : window.ValestaPhone;
-  // The phone and the computer together, as the label of the button: in the app of the phone the link to the computer, on a computer
-  // the link to the phone. The browser of a phone has neither.
-  const linkLabel = () => (LINK === window.ValestaMobile ? 'mtLink' : !(window.ValestaDesktop && window.ValestaDesktop.link) && window.matchMedia('(pointer: coarse)').matches ? '' : 'phLink');
+  // The phone and the computer together, as the label of the button: on a phone the link to the computer, on a computer the link to
+  // the phone. The browser of a phone only says how it is done: the short path does not offer it there.
+  const linkLabel = () => (LINK === window.ValestaPhone && LINK.label === 'mtLink' ? '' : LINK.label);
   // The page that the computer gives to a phone: one valuation, nothing kept on the phone.
   const GUEST = LINK.guest();
   // The photos, the site visit, the first screen and the short path: modules of their own.
   const PHOTOS = window.ValestaPhotos;
   const PHOTOGRID = window.ValestaPhotoGrid;
   const VISIT = window.ValestaVisit;
-  const HOME = window.ValestaHome;
+  const [HOME, WEB] = [window.ValestaHome, window.ValestaWebApp];
   const QUICK = window.ValestaQuick;
   const PASTE = window.ValestaPasteBox;
   const nativePlugin = (name) => { if (!CAP) return null; try { return (CAP.Plugins && CAP.Plugins[name]) || (CAP.registerPlugin ? CAP.registerPlugin(name) : null); } catch (e) { return null; } };
@@ -135,7 +135,7 @@
     const archived = storeOk ? ValestaStore.put(record()).then(() => true, () => false) : Promise.resolve(false);
     return archived.then((ok) => {
       const saved = AppCore.saveLocal(storage(), STORE_KEY, ok ? Object.assign({}, state, { photos: [], attachments: [] }) : state);
-      if (!ok && !saved && !storageWarned) { storageWarned = true; toast(t('toastStorage')); }
+      if (ok) WEB.keep(); else if (!saved && !storageWarned) { storageWarned = true; toast(t('toastStorage')); }
       return ok || saved;
     });
   }
@@ -368,7 +368,7 @@
     const labels = { new: ['bNew', 'tNew'], open: ['bOpen', 'tOpen'], save: ['bSave', 'tSave'], 'export-html': ['bHtml', 'tHtml'], print: ['bPdf', 'tPdf'],
       undo: ['bUndo', 'tUndo'], redo: ['bRedo', 'tRedo'], archive: ['bArchive', 'tArchive'], share: ['bShare', 'tShare'],
       privacy: ['bPrivacy', 'tPrivacy'], 'profile-export': ['profileExport', 'profileHint'], 'profile-import': ['profileImport', 'profileHint'], 'zoom-in': ['zoomIn', 'zoomIn'], 'zoom-out': ['zoomOut', 'zoomOut'],
-      'layout-reset': ['layoutReset', 'layoutReset'], phone: LINK === window.ValestaMobile ? ['mtLink', 'mtLead'] : ['phLink', 'phLead'] };
+      'layout-reset': ['layoutReset', 'layoutReset'], install: ['wbGet', 'wbText'], phone: LINK.label === 'mtLink' ? ['mtLink', 'mtLead'] : ['phLink', 'phLead'] };
     $$('#menu [data-action], .top [data-action], .pv-toolbar [data-action]').forEach((b) => {
       const l = labels[b.dataset.action];
       if (!l) return;
@@ -2904,7 +2904,7 @@
     const S = state.subject;
     const M = state.market;
     if (a !== 'menu') closeMenu();
-    if (LINK.act(a, b) || PHOTOS.act(a, b) || PHOTOGRID.act(a, b) || VISIT.act(a, b) || QUICK.act(a, b) || PASTE.act(a, b)) return;
+    if (LINK.act(a, b) || WEB.act(a) || PHOTOS.act(a, b) || PHOTOGRID.act(a, b) || VISIT.act(a, b) || QUICK.act(a, b) || PASTE.act(a, b)) return;
     if (/^(ser|dis|ref)-(add|del)$/.test(a)) ownMarket();
     switch (a) {
       case 'visit': return goVisit();
@@ -3646,21 +3646,6 @@
     };
   }
 
-  // ---------- PWA (only when served over http/https) ----------
-  function setupPwa() {
-    // Only the PWA bundle (Web/index.html, also served by the MCP server) has a manifest and a service worker.
-    if (NATIVE || !/^https?:$/.test(location.protocol) || !/\/(index\.html)?$/.test(location.pathname)) return;
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = 'manifest.webmanifest';
-    document.head.appendChild(link);
-    const icon = document.createElement('link');
-    icon.rel = 'apple-touch-icon';
-    icon.href = 'icons/apple-touch-icon.png';
-    document.head.appendChild(icon);
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
-
   // ---------- init ----------
   function bindGlobal() {
     document.addEventListener('click', (e) => {
@@ -3834,7 +3819,7 @@
     try { ul = localStorage.getItem(UILANG_KEY); } catch (e) { ul = null; }
     uiLang = AppCore.uiLangFor(ul, [].concat(navigator.languages || [], navigator.language || []));
     HOME.mount({
-      t, ic, state: () => state, result: () => res, untouched: () => bare, record, ui: () => uiLang, langName, money: moneyOf, date: fmtDate, chip: LINK.chip, archive: () => storeOk, phone: linkLabel,
+      t, ic, state: () => state, result: () => res, untouched: () => bare, record, ui: () => uiLang, langName, money: moneyOf, date: fmtDate, chip: LINK.chip, archive: () => storeOk, phone: () => LINK.label, web: WEB,
       saveRest, draw: renderTab, outside: servicesOn, toolNote,
     });
     QUICK.mount({
@@ -3892,9 +3877,9 @@
     renderChrome();
     renderTab();
     setCtx('preview');
-    if (!GUEST) setupPwa();
+    WEB.mount({ t, toast, ui: () => uiLang, save: saveRest, changed: () => { if (screen === 'home') renderTab(); } }, NATIVE || GUEST);
     if (window.ValestaAI) window.ValestaAI.init();
-    if (!GUEST) liveDetect();
+    if (!GUEST) liveDetect().then(() => WEB.known(LIVE.on));
     $('#dlg').addEventListener('close', HOME.services); // the privacy window can have changed them
     $('#dlg').addEventListener('close', nameClosed);
     $('#dlg').addEventListener('close', () => { if ($('#dlg #toast')) toastBox(); }); // the message goes on without the window

@@ -29,8 +29,8 @@
   const KEEP_KEY = 'valesta-link-keep'; // the key of the code, while the computer remembers its phones
   const HELP_AFTER = 25000;
   const FAREWELL = 900; // the phones read that the link is closed before the server goes
-  const DOWNLOADS = 'https://github.com/domestone-ai/Valesta/releases/latest';
-  const WEB_APP = 'https://domestone-ai.github.io/Valesta/';
+  const web = window.ValestaWebApp;
+  const label = !bridge && web.phone ? 'mtLink' : 'phLink'; // the browser of a phone: the code is on the computer
   let ed = null; // the functions of the editor (mount)
   let t = (k) => k;
   const stored = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
@@ -179,7 +179,7 @@
     const on = peers.length > 0 && !again;
     const body = !bridge ? noServer() : failed ? broken() : on ? linked() : waiting();
     const focus = document.activeElement && dlg().contains(document.activeElement) ? document.activeElement.id : '';
-    dlg().innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t('phLink'))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>${body}`;
+    dlg().innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t(label))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>${body}`;
     if (focus && $(`#${focus}`)) $(`#${focus}`).focus();
     const d = $('#ph-help');
     if (d) d.addEventListener('toggle', () => { help = d.open; });
@@ -210,16 +210,24 @@
       <div class="dlg-foot">${btn('ph-stop', t('phStop'), 'btn-danger')}<span class="grow"></span>${btn('ph-again', t('phAnother'))}${btn('dlg-close', t('phDone'), 'btn-primary')}</div>`;
   }
   const broken = () => `<div class="dlg-body ph"><p class="ph-lead" id="ph-state" role="status">${esc(t('phFail'))}</p><div class="row-actions">${btn('ph-retry', t('lkRetry'), 'btn-primary')}</div></div>`;
-  // The web app and the single file have no server: what they can do instead.
-  const noServer = () => `<div class="dlg-body ph"><section class="ph-none"><h3>${esc(t('phNoneT'))}</h3><p>${esc(t('phNone'))}</p><div class="row-actions"><a class="btn btn-primary" href="${DOWNLOADS}" target="_blank" rel="noopener noreferrer">${esc(t('phNoneGet'))}</a></div></section>
-      <section class="ph-none ph-web"><div class="ph-qr">${QR.svg(WEB_APP, { title: t('phWebT') })}</div><div><h3>${esc(t('phWebT'))}</h3><p>${esc(t('phWeb'))}</p></div></section></div>`;
+  // The web app and the single file have no server: the code comes from Valesta for Windows. What this device can do.
+  function noServer() {
+    const part = (title, text, href, name, cls) => `<section class="ph-none"><h3>${esc(t(title))}</h3><p>${esc(text)}</p>${href ? `<div class="row-actions"><a class="btn${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(t(name))}</a></div>` : ''}</section>`;
+    const file = part('phFileT', web.windows || web.phone ? t('phFile') : `${t('phFile')} ${t('phFileOnly')}`);
+    if (web.phone) {
+      const steps = t('mtSteps').slice(0, 2).concat(t('phSteps').slice(1));
+      return `<div class="dlg-body ph"><p class="ph-lead">${esc(t('phHere'))}</p><ol class="ph-steps">${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>${part('mtAppT', t('mtAppLead'), web.page(), 'mtAppGet', '')}${file}</div>`;
+    }
+    return `<div class="dlg-body ph">${web.windows ? part('phNoneT', t('phNone'), web.page('windows'), 'phNoneGet', ' btn-primary') : ''}
+      <section class="ph-none ph-web"><div class="ph-qr">${QR.svg(web.code, { title: t('phWebT') })}</div><div><h3>${esc(t('phWebT'))}</h3><p>${esc(t('phWeb'))}</p></div></section>${file}</div>`;
+  }
   function paint() {
     const b = $('#tb-phone');
     if (b) {
       const on = peers.some((p) => p.on);
       b.classList.toggle('on', on);
       b.classList.toggle('away', !on && peers.length > 0);
-      const tip = !peers.length ? t('phLink') : on ? t('phOn')(names()) : t('phAway')(names());
+      const tip = !peers.length ? t(label) : on ? t('phOn')(names()) : t('phAway')(names());
       b.dataset.tip = tip;
       b.setAttribute('aria-label', tip);
     }
@@ -277,6 +285,7 @@
   };
   let soon = null;
   window.ValestaPhone = {
+    label,
     guest: () => false,
     mount(functions) {
       ed = functions;

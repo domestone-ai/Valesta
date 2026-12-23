@@ -8,7 +8,7 @@
   "scripts": {
     "test": "node --test tests/",
     "e2e": "node --test e2e/*.test.js",
-    "lint": "eslint src/js desktop mcp tests e2e"
+    "lint": "eslint src/js src/install desktop mcp tests e2e"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

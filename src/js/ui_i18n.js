@@ -1328,7 +1328,10 @@
     mtBarHere: 'Questa valutazione è solo sul telefono.', mtBarBoth: 'Questa valutazione è anche sul computer.', mtChipDone: (c) => `Allineata con ${c}`, mtChipTodo: (c) => `Da allineare con ${c}`,
     phPhotos: (n) => (n === 1 ? '1 foto arrivata dal telefono' : `${n} foto arrivate dal telefono`),
     phNoneT: 'Con Valesta per Windows', phNone: 'Il collegamento con il codice QR passa da Valesta per Windows. Installala su questo computer, apri la valutazione e premi «Collega il telefono».', phNoneGet: 'Scarica Valesta per Windows',
-    phWebT: 'Solo sul telefono', phWeb: 'Inquadra il codice: si apre l’app web di Valesta, che funziona anche senza rete. Per spostare una valutazione da un dispositivo all’altro usa «Salva» nel menu ⋯.',
+    phWebT: 'Valesta sul telefono', phWeb: 'Inquadra il codice: si apre la pagina che la installa.', phFileT: 'Con un file', phFile: 'Premi «Salva» nel menu ⋯ e apri il file sull’altro dispositivo.', phFileOnly: 'Il collegamento diretto, con il codice QR, c’è solo in Valesta per Windows.',
+    phHere: 'Apri qui la valutazione che hai sul computer: foto, misure e note arrivano là mentre le inserisci.',
+    wbGet: 'Installa Valesta', wbGo: 'Installa', wbText: 'Con la sua icona si apre come un’app, anche senza rete.', wbClears: 'Safari può cancellare le valutazioni se non apri Valesta per 7 giorni. Installala, oppure mettile in un file con «Salva».',
+    wbDone: 'Valesta è installata: la trovi tra le app, con la sua icona.', wbNew: 'È pronta una nuova versione di Valesta.', wbReload: 'Ricarica',
     cfT: (n) => (n === 1 ? 'Un valore è cambiato da entrambe le parti' : `${n} valori sono cambiati da entrambe le parti`),
     cfLead: 'Mentre il telefono era scollegato, questi valori sono cambiati anche sul computer. Resta il più recente; una copia della valutazione com’era prima è in archivio.',
     cfSee: 'Vedi', cfUse: 'Usa l’altro', cfBack: 'Rimetti il primo', cfCopy: (d) => `Copia prima dell’unione con il telefono, ${d}`,
@@ -1349,7 +1352,7 @@
     svL: 'Lunghezza', svW: 'Larghezza', svM2: 'Superficie', svName: 'Nome', svDel: 'Elimina ambiente', svDelDone: (v) => `Eliminato: ${v}`, svPlaces: 'Edificio ed esterni', svToday: 'Oggi',
     pwN: (a, b) => `Foto ${a} di ${b}`, pwWhere: 'Dove l’hai scattata?', pwNew: 'Nuovo ambiente', pwDel: 'Elimina foto', pwDelDone: 'Foto eliminata.', pwAll: 'Tutte le foto hanno il loro posto.',
     pwPrev: 'Foto precedente', pwNext: 'Foto successiva',
-    mtAppT: 'Vai dove non c’è rete?', mtAppLead: 'Con l’app Valesta le valutazioni restano sul telefono e si allineano quando torni.', mtAppOpen: 'Apri nell’app Valesta',
+    mtAppT: 'Vai dove non c’è rete?', mtAppLead: 'Con l’app Valesta le valutazioni restano sul telefono e si allineano quando torni.', mtAppOpen: 'Apri nell’app Valesta', mtAppGet: 'Come si installa l’app',
     lkRetry: 'Riprova', lkHere: 'Continua qui', lkReload: 'Ricarica la pagina',
   });
   Object.assign(en, {
@@ -1382,7 +1385,10 @@
     mtBarHere: 'This valuation is only on the phone.', mtBarBoth: 'This valuation is on the computer too.', mtChipDone: (c) => `Aligned with ${c}`, mtChipTodo: (c) => `To align with ${c}`,
     phPhotos: (n) => (n === 1 ? '1 photo arrived from the phone' : `${n} photos arrived from the phone`),
     phNoneT: 'With Valesta for Windows', phNone: 'The connection with the QR code goes through Valesta for Windows. Install it on this computer, open the valuation and press “Connect the phone”.', phNoneGet: 'Download Valesta for Windows',
-    phWebT: 'On the phone only', phWeb: 'Scan the code: the Valesta web app opens, and it works without a network too. To move a valuation from one device to another use “Save” in the ⋯ menu.',
+    phWebT: 'Valesta on the phone', phWeb: 'Scan the code: the page that installs it opens.', phFileT: 'With a file', phFile: 'Press “Save” in the ⋯ menu and open the file on the other device.', phFileOnly: 'The direct connection, with the QR code, is only in Valesta for Windows.',
+    phHere: 'Open here the valuation that you have on the computer: photos, measurements and notes arrive there while you enter them.',
+    wbGet: 'Install Valesta', wbGo: 'Install', wbText: 'With its own icon it opens like an app, without a network too.', wbClears: 'Safari can delete the valuations if you do not open Valesta for 7 days. Install it, or put them in a file with “Save”.',
+    wbDone: 'Valesta is installed: you find it among the apps, with its icon.', wbNew: 'A new version of Valesta is ready.', wbReload: 'Reload',
     cfT: (n) => (n === 1 ? 'One value changed on both sides' : `${n} values changed on both sides`),
     cfLead: 'While the phone was away, these values changed on the computer too. The most recent one stays; a copy of the valuation as it was before is in the archive.',
     cfSee: 'See', cfUse: 'Use the other', cfBack: 'Put the first back', cfCopy: (d) => `Copy before joining with the phone, ${d}`,
@@ -1403,7 +1409,7 @@
     svL: 'Length', svW: 'Width', svM2: 'Area', svName: 'Name', svDel: 'Delete room', svDelDone: (v) => `Deleted: ${v}`, svPlaces: 'Building and outdoors', svToday: 'Today',
     pwN: (a, b) => `Photo ${a} of ${b}`, pwWhere: 'Where did you take it?', pwNew: 'New room', pwDel: 'Delete photo', pwDelDone: 'Photo deleted.', pwAll: 'Every photo has its place.',
     pwPrev: 'Previous photo', pwNext: 'Next photo',
-    mtAppT: 'Going where there is no network?', mtAppLead: 'With the Valesta app the valuations stay on the phone and are joined when you come back.', mtAppOpen: 'Open in the Valesta app',
+    mtAppT: 'Going where there is no network?', mtAppLead: 'With the Valesta app the valuations stay on the phone and are joined when you come back.', mtAppOpen: 'Open in the Valesta app', mtAppGet: 'How to install the app',
     lkRetry: 'Try again', lkHere: 'Continue here', lkReload: 'Reload the page',
   });
   Object.assign(es, {
@@ -1436,7 +1442,10 @@
     mtBarHere: 'Esta valoración está solo en el teléfono.', mtBarBoth: 'Esta valoración también está en el ordenador.', mtChipDone: (c) => `Alineada con ${c}`, mtChipTodo: (c) => `Por alinear con ${c}`,
     phPhotos: (n) => (n === 1 ? 'Ha llegado 1 foto del teléfono' : `Han llegado ${n} fotos del teléfono`),
     phNoneT: 'Con Valesta para Windows', phNone: 'La conexión con el código QR pasa por Valesta para Windows. Instálala en este ordenador, abre la valoración y pulsa «Conectar el teléfono».', phNoneGet: 'Descargar Valesta para Windows',
-    phWebT: 'Solo en el teléfono', phWeb: 'Escanea el código: se abre la aplicación web de Valesta, que también funciona sin red. Para pasar una valoración de un dispositivo a otro usa «Guardar» en el menú ⋯.',
+    phWebT: 'Valesta en el teléfono', phWeb: 'Escanea el código: se abre la página que la instala.', phFileT: 'Con un archivo', phFile: 'Pulsa «Guardar» en el menú ⋯ y abre el archivo en el otro dispositivo.', phFileOnly: 'La conexión directa, con el código QR, solo está en Valesta para Windows.',
+    phHere: 'Abre aquí la valoración que tienes en el ordenador: las fotos, las medidas y las notas llegan allí mientras las introduces.',
+    wbGet: 'Instalar Valesta', wbGo: 'Instalar', wbText: 'Con su propio icono se abre como una app, también sin red.', wbClears: 'Safari puede borrar las valoraciones si no abres Valesta durante 7 días. Instálala, o ponlas en un archivo con «Guardar».',
+    wbDone: 'Valesta está instalada: la encuentras entre las apps, con su icono.', wbNew: 'Hay una nueva versión de Valesta lista.', wbReload: 'Recargar',
     cfT: (n) => (n === 1 ? 'Un valor ha cambiado en los dos lados' : `${n} valores han cambiado en los dos lados`),
     cfLead: 'Mientras el teléfono estaba desconectado, estos valores cambiaron también en el ordenador. Se queda el más reciente; una copia de la valoración como estaba antes está en el archivo.',
     cfSee: 'Ver', cfUse: 'Usar el otro', cfBack: 'Volver al primero', cfCopy: (d) => `Copia antes de unir con el teléfono, ${d}`,
@@ -1457,7 +1466,7 @@
     svL: 'Largo', svW: 'Ancho', svM2: 'Superficie', svName: 'Nombre', svDel: 'Eliminar estancia', svDelDone: (v) => `Eliminado: ${v}`, svPlaces: 'Edificio y exteriores', svToday: 'Hoy',
     pwN: (a, b) => `Foto ${a} de ${b}`, pwWhere: '¿Dónde la hiciste?', pwNew: 'Nueva estancia', pwDel: 'Eliminar foto', pwDelDone: 'Foto eliminada.', pwAll: 'Todas las fotos tienen su sitio.',
     pwPrev: 'Foto anterior', pwNext: 'Foto siguiente',
-    mtAppT: '¿Vas donde no hay red?', mtAppLead: 'Con la app Valesta las valoraciones se quedan en el teléfono y se alinean cuando vuelves.', mtAppOpen: 'Abrir en la app Valesta',
+    mtAppT: '¿Vas donde no hay red?', mtAppLead: 'Con la app Valesta las valoraciones se quedan en el teléfono y se alinean cuando vuelves.', mtAppOpen: 'Abrir en la app Valesta', mtAppGet: 'Cómo se instala la app',
     lkRetry: 'Reintentar', lkHere: 'Continuar aquí', lkReload: 'Recargar la página',
   });
 

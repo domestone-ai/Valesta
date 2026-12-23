@@ -162,7 +162,7 @@ mortgage lending.
 python -I build.py                                    # dist/: single-file app, web app (PWA), MCP server
 for f in tests/*.test.js; do node --test "$f"; done   # unit tests
 npm ci --ignore-scripts                               # development tools: ESLint, playwright-core
-npx eslint src/js desktop mcp tests e2e               # lint
+npx eslint src/js src/install desktop mcp tests e2e   # lint
 node --test e2e/*.test.js                             # end-to-end tests in the installed Chrome or Edge
 node .github/scripts/compliance-check.mjs             # licences, headers, secrets, data
 ```

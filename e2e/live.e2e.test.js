@@ -131,6 +131,15 @@ test('a person who writes in the app while the assistant works loses nothing', a
   await soon(async () => { const st = await s.project(); return read(st) === words && st.subject.yearBuilt === 1969; }, 'both on the server');
 });
 
+test('the page of the assistants is no app to install', async (t) => {
+  const { base } = await served(t);
+  const { page } = await open(t, base);
+  await page.evaluate(() => window.__valesta.goHome());
+  await page.waitForSelector('#home-list');
+  await page.waitForTimeout(300);
+  assert.equal(await page.$$eval('[data-action="install"]', (l) => l.filter((x) => !x.hidden).length), 0);
+});
+
 test('what a person writes in another window is not a proposal of the assistant', async (t) => {
   const s = await served(t);
   const one = await open(t, s.base);
