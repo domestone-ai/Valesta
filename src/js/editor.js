@@ -425,7 +425,7 @@
     const c = $('#ctx');
     if (document.body.classList.contains('pv-full')) return setFullPreview(false);
     c.classList.toggle('open');
-    if (c.classList.contains('open') && ctxTab === 'preview') requestAnimationFrame(applyZoom);
+    if (!c.classList.contains('open')) { if (c.contains(document.activeElement)) $('#ctx-toggle').focus({ preventScroll: true }); } else if (ctxTab === 'preview') requestAnimationFrame(applyZoom);
   }
   function setFullPreview(on) {
     document.body.classList.toggle('pv-full', !!on);
@@ -2199,8 +2199,8 @@
       `<button type="button" class="tq tb-tip g-${rv.grade}" data-action="goto-step" data-key="checks" aria-label="${esc(t('qualityAria')(rv.score, rv.grade))}" data-tip="${esc(t('qualityT'))}"><span class="tkpi-l">${esc(t('quality'))}</span><span class="tq-v"><b>${rv.score}</b><small>/100</small><i>${rv.grade}</i></span></button>` : '';
     $('#tb-export').hidden = !onStep;
     renderSide();
-    // The strip of the phase's steps (phones, steps in a drawer) shows the same states as the sidebar, also after a change.
-    $$('.step-strip [data-step]').forEach((b) => { const s = b.querySelector('svg.st'); if (s) s.outerHTML = stepIcon(b.dataset.step); });
+    // The strip (phones, steps in a drawer) shows the states of the sidebar. An icon changes in its place: a strip that loses one is scrolled back by WebKit.
+    $$('.step-strip [data-step]').forEach((b) => { const s = b.querySelector('svg.st'), x = stepState(b.dataset.step); if (s && !s.classList.contains(`st-${x}`)) { s.setAttribute('class', `st st-${x}`); s.innerHTML = ST_SVG[x] || ST_SVG.todo; } });
     renderCtxTabs();
     if (ctxTab === 'issues') renderIssues();
     renderAiQueue();

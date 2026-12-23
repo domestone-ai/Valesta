@@ -32,6 +32,8 @@ const ONLY_CHROME = {
     (document.elementFromPoint(a, b) || document.body).dispatchEvent(new PointerEvent(name, { bubbles: true, pointerType: 'touch', isPrimary: true, clientX: a, clientY: b }));
   }, [{ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[type], at ? at.x : null, at ? at.y : null]),
 };
+const chrome = chromium.launch.bind(chromium);
+chromium.chrome = () => chrome({ channel: 'chrome', headless: true });
 chromium.launch = async () => {
   const browser = await webkit.launch();
   const create = browser.newContext.bind(browser);

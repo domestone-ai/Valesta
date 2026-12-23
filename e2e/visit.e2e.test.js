@@ -80,7 +80,7 @@ test('visit: on a small phone the measures and the messages are whole, and a new
   await make(p, 'vvisita0004', 'Via Prova 10', (x) => { EMPTY(x); x.subject.rooms = [{ id: 'r1', name: 'Soggiorno', m2: 114.55, l: 12.05, w: 9.51 }]; });
   await visit(p);
   await p.page.click('.vs-item[data-id="r1"] [data-action="vs-open"]');
-  const cut = () => p.page.$$eval('.vs-item.open [data-side]', (els) => els.filter((e) => !e.value || e.scrollWidth > e.clientWidth).map((e) => e.dataset.side));
+  const cut = () => p.page.$$eval('.vs-item.open [data-side]', (els) => els.filter((e) => !e.value || e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.side));
   assert.deepEqual(await cut(), [], 'every measure can be read');
   await p.page.click('.vs-add [data-key="garage"]');
   await p.page.waitForFunction(() => document.querySelectorAll('.vs-item').length > 1 && /Garage/.test(document.querySelector('.vs-item.open .vs-t').innerText));

@@ -31,6 +31,7 @@ const { createHub } = require('../desktop/hub.js');
 const APP = path.join(__dirname, '..', 'dist', 'Valesta.html');
 const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 let browser = null;
+let desk = null;
 let page0 = null;
 
 before(async () => {
@@ -40,19 +41,20 @@ before(async () => {
     try { browser = await chromium.launch({ channel, headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }); break; } catch (e) { /* try the next browser */ }
   }
   assert.ok(browser, 'Chrome or Edge not found');
+  desk = process.env.VALESTA_WEBKIT ? await chromium.chrome() : browser; // the Windows app is Chrome also when the phone is Safari
 });
-after(async () => { if (browser) await browser.close(); });
+after(async () => { if (browser) await browser.close(); if (desk && desk !== browser) await desk.close(); });
 
 const watch = (t, page, who) => {
   const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('pageerror', (e) => { if (!/^Fetch API cannot load/.test(e)) errors.push(String(e)); }); // WebKit writes so of a request that ended with its page or its server
   page.setDefaultTimeout(10000); // a step that cannot go on says where it is before the time of the test ends
   t.after(() => assert.deepEqual(errors, [], `no errors in the page of the ${who}`));
 };
 const ready = (page) => page.waitForFunction(() => !!window.__valesta);
 // The computer: the app as the Windows app opens it, with a bridge to the real server.
 async function computer(t) {
-  const context = await browser.newContext({ locale: 'it-IT', viewport: { width: 1440, height: 900 } });
+  const context = await desk.newContext({ locale: 'it-IT', viewport: { width: 1440, height: 900 } });
   const c = { hub: null, port: 0, starts: 0, firewall: 0 };
   t.after(async () => { if (c.hub) await c.hub.stop(); await context.close(); });
   await context.exposeFunction('__start', async () => {
@@ -87,7 +89,7 @@ async function computer(t) {
   return c;
 }
 async function phone(t, url, o) {
-  const context = (o && o.context) || await browser.newContext(PHONE);
+  const context = (o && o.context) || await browser.newContext(Object.assign({}, PHONE, o && o.as));
   if (!(o && o.context)) t.after(() => context.close());
   const page = await context.newPage();
   watch(t, page, 'phone');

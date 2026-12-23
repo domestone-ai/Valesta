@@ -123,9 +123,7 @@ test('iphone: the page of the computer in Safari opens the same valuation in the
   const c = await computer(t);
   await make(c, 'vsafari001', 'Via Safari 3');
   const url = await c.url();
-  const context = await c.page.context().browser().newContext({ locale: 'it-IT', viewport: { width: 402, height: 760 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });
-  t.after(() => context.close());
-  const p = await phone(t, url, { context });
+  const p = await phone(t, url, { as: { viewport: { width: 402, height: 760 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' } });
   await p.page.evaluate(() => window.__valesta.goVisit());
   await p.page.waitForSelector('.vs-app a');
   const links = await p.page.evaluate(() => [...document.querySelectorAll('.vs-app a')].map((a) => a.getAttribute('href')));

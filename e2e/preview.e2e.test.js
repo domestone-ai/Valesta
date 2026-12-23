@@ -63,11 +63,11 @@ const lines = () => {
   });
   return out;
 };
-const same = (a, b, what) => {
+const same = (a, b, what, room) => { // room: how many dots of the page a line can be away; Safari gives the measures of a drawing in whole dots of the screen
   assert.equal(a.length, b.length, `${what}: the pages`);
   a.forEach((x, i) => {
     assert.equal(x.length, b[i].length, `${what}: the lines of page ${i + 1}`);
-    const off = x.find((l, j) => l.some((v, k) => Math.abs(v - b[i][j][k]) > 2));
+    const off = x.find((l, j) => l.some((v, k) => Math.abs(v - b[i][j][k]) > (room || 2)));
     assert.ok(!off, `${what}: page ${i + 1}, a line is at ${off} and not at ${off && b[i][x.indexOf(off)]}`);
   });
 };
@@ -78,7 +78,7 @@ test('preview: on a small screen and at every size the pages have the lines of t
   const at = (z) => page.evaluate((x) => { document.querySelector('#report').classList.remove('spread'); document.querySelector('#report').style.setProperty('--zoom', x); }, z);
   await at(1);
   const paper = await page.evaluate(lines);
-  for (const z of [0.25, 0.45, 0.8, 1.6]) { await at(z); same(await page.evaluate(lines), paper, `at ${z}`); }
+  for (const z of [0.25, 0.45, 0.8, 1.6]) { await at(z); same(await page.evaluate(lines), paper, `at ${z}`, Math.max(2, 1 / z)); }
   await page.setViewportSize(screen);
   await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('#report')).getPropertyValue('--zoom')) < 0.6);
   await page.evaluate(() => document.querySelector('[data-action="ctx-toggle"]').click());

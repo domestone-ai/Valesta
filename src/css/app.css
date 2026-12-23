@@ -958,8 +958,8 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 /* ---------- laptop: the context panel becomes a drawer ---------- */
 @media (max-width: 1240px) {
   .app { grid-template-columns: var(--side-col) minmax(0, 1fr); }
-  .ctx { position: fixed; top: calc(var(--top) + var(--safe-t)); right: 0; bottom: 0; width: min(calc(460px + var(--safe-r)), 94vw); padding-right: var(--safe-r); z-index: 30; transform: translateX(105%); transition: transform var(--ui-dur-2) var(--ui-ease-in); box-shadow: var(--ui-shadow-2); }
-  .ctx.open, body.pv-full .ctx { transform: none; transition: transform var(--ui-dur-4) var(--ui-ease-out); }
+  .ctx { position: fixed; top: calc(var(--top) + var(--safe-t)); right: 0; bottom: 0; width: min(calc(460px + var(--safe-r)), 94vw); padding-right: var(--safe-r); z-index: 30; transform: translateX(105%); visibility: hidden; transition: transform var(--ui-dur-2) var(--ui-ease-in), visibility 0s var(--ui-dur-2); box-shadow: var(--ui-shadow-2); } /* hidden: Safari would draw the pages of the report also when nobody sees them */
+  .ctx.open, body.pv-full .ctx { transform: none; visibility: visible; transition: transform var(--ui-dur-4) var(--ui-ease-out); }
   .top .ctx-toggle, .ctx-tabs .ctx-close { display: inline-flex; }
 }
 @media (max-width: 1080px) {

@@ -272,8 +272,7 @@ test('offline, with two tabs, with damaged or unavailable storage: no invitation
   await noCard(off.page);
   // Two tabs: shown in the first, not in the second.
   const tabs = await session(t, { day: '2026-11-26', prefs: ELIGIBLE('2026-11-25') });
-  const other = await tabs.context.newPage();
-  await other.clock.setFixedTime(day('2026-11-26'));
+  const other = await tabs.context.newPage(); // the clock is the one of the first tab: it belongs to the context
   await other.goto(`${base}/Valesta.html`);
   await other.waitForSelector('#side [data-step]', { state: 'attached' });
   await goStep(tabs.page, 'deliver');
@@ -324,7 +323,7 @@ test('the feedback form checks its fields, shows and lets remove the technical d
   assert.equal(await page.isChecked('#dlg [data-fb="tech"]'), true, 'technical details offered for a technical problem');
   const tech = await page.textContent('#fb-tech');
   const version = fs.readFileSync(path.join(__dirname, '..', 'build.py'), 'utf8').match(/^VERSION = "([^"]+)"$/m)[1];
-  for (const s of ['Versione', `Valesta ${version}`, 'Piattaforma', 'Web · Chrome', 'Lingua dell’app', 'Sezione', 'deliver']) assert.ok(tech.includes(s), s);
+  for (const s of ['Versione', `Valesta ${version}`, 'Piattaforma', `Web · ${process.env.VALESTA_WEBKIT ? 'Safari' : 'Chrome'}`, 'Lingua dell’app', 'Sezione', 'deliver']) assert.ok(tech.includes(s), s);
   await page.fill('#fb-doing', 'Esportare il report');
   await page.fill('#fb-what', 'Il PDF esce senza la mappa.');
   assert.equal(await page.getAttribute('#fb-what', 'aria-invalid'), 'false');

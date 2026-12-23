@@ -107,3 +107,17 @@ test('phone: the bar of the browser has the colour of the header, light and dark
   assert.equal(dark, header2);
   assert.notEqual(dark, light);
 });
+
+test('phone: the closed panel is not there for the keyboard, for a reading voice and for the browser that draws', async (t) => {
+  const page = await phone(t);
+  await page.evaluate(() => window.__valesta.goStep('photos'));
+  const enters = () => page.evaluate(() => { const b = document.querySelector('#ctx .ctx-close'); b.focus(); return document.activeElement === b; });
+  assert.equal(await enters(), false, 'closed');
+  assert.ok(await page.evaluate(() => document.querySelector('#report .page').offsetHeight) > 1000, 'the pages are measured all the same');
+  await page.tap('#ctx-toggle');
+  assert.equal(await enters(), true, 'open');
+  await page.tap('#ctx .ctx-close');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#ctx')).visibility === 'hidden');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ctx-toggle', 'the focus goes back to the button that opens it');
+  assert.equal(await enters(), false, 'closed again');
+});
