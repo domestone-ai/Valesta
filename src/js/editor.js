@@ -1235,8 +1235,7 @@
   // Where the device is: { lat, lon, accuracy }. In the iPhone app iOS says it, with one question only (ValestaSystemPlugin.swift).
   const position = () => (NATIVE && CAP.getPlatform() === 'ios' ? nativePlugin('ValestaSystem').position() : new Promise((resolve, reject) => { navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }), reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); }));
   async function locateMe() {
-    const p = await position().catch(() => null);
-    if (!p) return toast(t('geoMineErr'));
+    let p; try { p = await position(); } catch (e) { return toast(t('geoMineErr')); }
     geoUi.view = { key: viewKey(), lat: p.lat, lon: p.lon, zoom: 18 };
     setPos('subject', p.lat, p.lon);
     if (mapView) { mapView.setMarkers(mapMarkers()); mapView.setView(state.subject.lat, state.subject.lon, 18); }

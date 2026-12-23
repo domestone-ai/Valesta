@@ -35,13 +35,15 @@ end() {
     cp "$HOME"/Library/Logs/DiagnosticReports/App*.ips "$VALESTA_RESULTS/" 2> /dev/null || true
     xcrun simctl spawn "$VALESTA_IOS" log show --last 10m --style compact --predicate 'process == "App"' 2> /dev/null | tail -c 400000 > "$VALESTA_RESULTS/system.log" || true
   fi
-  xcrun simctl shutdown "$VALESTA_IOS" || true
+  xcrun simctl shutdown "$VALESTA_IOS" 2> /dev/null || true
   xcrun simctl delete "$VALESTA_IOS"
 }
 trap 'end $?' EXIT
-settings="$HOME/Library/Developer/CoreSimulator/Devices/$VALESTA_IOS/data/Library/Preferences"
-mkdir -p "$settings"
-/usr/libexec/PlistBuddy -c 'Add :AppleLanguages array' -c 'Add :AppleLanguages:0 string it-IT' -c 'Add :AppleLocale string it_IT' "$settings/.GlobalPreferences.plist" > /dev/null
+settings="$HOME/Library/Developer/CoreSimulator/Devices/$VALESTA_IOS/data/Library/Preferences/.GlobalPreferences.plist"
+mkdir -p "$(dirname "$settings")"
+[ -f "$settings" ] || plutil -create binary1 "$settings"
+plutil -replace AppleLanguages -json '["it-IT"]' "$settings"
+plutil -replace AppleLocale -string it_IT "$settings"
 xcrun simctl boot "$VALESTA_IOS"
 
 if [ -z "${VALESTA_IOS_APP:-}" ]; then
