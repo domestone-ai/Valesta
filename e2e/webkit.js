@@ -25,9 +25,10 @@ process.env.VALESTA_WEBKIT = '1';
 const ONLY_CHROME = {
   // The room of the clock and of the home bar: given as Capacitor does on Android.
   'Emulation.setSafeAreaInsetsOverride': (page, { insets }) => page.evaluate((all) => all.forEach(([side, x]) => document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${x}px`)), ['top', 'right', 'bottom', 'left'].map((side) => [side, insets[side]])),
-  // A finger: the events that the page listens to.
+  // A finger: the events that the page listens to. The browser does not know this finger, so nothing can hold it.
   'Input.dispatchTouchEvent': (page, { type, touchPoints: [at] }) => page.evaluate(([name, x, y]) => {
     if (x !== null) window.__finger = [x, y];
+    Element.prototype.setPointerCapture = () => {};
     const [a, b] = window.__finger;
     (document.elementFromPoint(a, b) || document.body).dispatchEvent(new PointerEvent(name, { bubbles: true, pointerType: 'touch', isPrimary: true, clientX: a, clientY: b }));
   }, [{ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[type], at ? at.x : null, at ? at.y : null]),

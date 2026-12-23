@@ -72,6 +72,17 @@ test('touch: one writes with the keyboard of iOS, also with the device on its si
   await soon(() => show(p, () => innerHeight > innerWidth), 'upright again');
 });
 
+test('touch: a touch in an amount chooses it whole, and what is written takes its place', { skip }, async (t) => {
+  const p = await app(t);
+  await show(p, () => window.__valesta.goQuick(2));
+  assert.equal(await p.state((s) => s.comparables[0].price), 245000);
+  await touch.tap(p.page, '[data-bind="comparables.0.price"]');
+  await soon(async () => (await p.look()).keyboard > 100, 'the keyboard');
+  await touch.type('310500');
+  await until(p, (s) => s.comparables[0].price === 310500, null, 'the new price');
+  await p.page.screenshot('62-amount');
+});
+
 test('touch: the instruction for the chat goes in the clipboard, and the answer comes back from it', { skip }, async (t) => {
   const p = await app(t);
   await show(p, () => { window.__valesta.goQuick(1); document.querySelector('#tab-body [data-action="paste"]').click(); });
@@ -126,6 +137,17 @@ test('touch: the photos of the device go in the valuation, without the place whe
   assert.ok(given.some(placed), 'iOS gives the place too: the check has something to find');
   assert.ok(!kept.some(placed), 'the valuation does not have it');
   await p.page.screenshot('65-photos');
+  // A finger carries a photo to the place of another one.
+  const order = () => p.state((s) => s.photos.map((x) => x.id));
+  const was = await order();
+  const [to, from] = await show(p, () => {
+    const grips = [...document.querySelectorAll('.ft-card .ft-grip')].slice(0, 2);
+    grips[0].scrollIntoView({ block: 'center' });
+    return grips.map((x) => { const r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  });
+  await touch.drag(from, to);
+  await soon(async () => JSON.stringify(await order()) === JSON.stringify([was[1], was[0], ...was.slice(2)]), 'the second photo is the first one');
+  await p.page.screenshot('65-photos-order');
 });
 
 const saved = async (end) => { // what is in Files: «iPhone» or «iPad»

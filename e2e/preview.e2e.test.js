@@ -83,7 +83,7 @@ test('preview: on a small screen and at every size the pages have the lines of t
   await page.setViewportSize(screen);
   await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('#report')).getPropertyValue('--zoom')) < 0.6);
   await page.evaluate(() => document.querySelector('[data-action="ctx-toggle"]').click());
-  await page.waitForFunction(() => document.querySelector('.page--cover').getBoundingClientRect().left >= 0);
+  await page.waitForFunction(() => document.querySelector('.page--cover').getBoundingClientRect().left >= 0 && !document.querySelector('#ctx').getAnimations().length); // the panel has come up
   same(await page.evaluate(lines), paper, 'on a telephone');
   assert.equal(await page.innerText('#pv-ovf'), '', 'no text is too long');
   const [cover, second, box] = await page.evaluate(() => [...[...document.querySelectorAll('#report .page')].slice(0, 2), document.querySelector('#pv-scroll')].map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); }));

@@ -919,8 +919,8 @@
         d.open = true;
         if (d.dataset.fold) folds.set(d.dataset.fold, true);
       }
-      const look = () => { f.scrollIntoView({ block: 'center' }); f.focus(); };
-      if (shut) setTimeout(look, 40); else look(); // a field of a closed part takes the focus once it has been drawn
+      const look = (n) => { f.scrollIntoView({ block: 'center' }); f.focus(); if (n && f.isConnected && document.activeElement !== f) setTimeout(look, 40, n - 1); };
+      look(shut ? 20 : 0); // a field of a closed part takes the focus once it has been drawn: in Safari that is later than in Chrome
       return;
     }
     if (!moved || (document.activeElement && document.activeElement !== document.body)) return;
@@ -3766,7 +3766,10 @@
       el.value = v;
       return true;
     };
-    document.addEventListener('focusin', (e) => { if (amount(e, fmtIn)) e.target.select(); });
+    // An amount is chosen whole when one comes in it. Safari puts the cursor in it after the focus: at the end of the click, once more.
+    let come = null;
+    document.addEventListener('focusin', (e) => { come = amount(e, fmtIn) ? e.target : null; if (come) come.select(); });
+    document.addEventListener('click', (e) => { if (e.target === come && come.selectionStart === come.selectionEnd) come.select(); come = null; });
     document.addEventListener('focusout', (e) => { amount(e, fmtAmount); fieldLeft(e.target); });
     document.addEventListener('pointerdown', (e) => { pressed = !!e.target.closest('button, a, summary, [data-action]'); }, true);
     ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { pressed = false; }); }, true));

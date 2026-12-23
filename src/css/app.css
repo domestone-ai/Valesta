@@ -281,7 +281,7 @@ svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linec
 .fld textarea { resize: vertical; min-height: 72px; height: auto; field-sizing: content; padding: 9px 12px; line-height: 1.5; }
 .fld input:focus, .fld select:focus, .fld textarea:focus { outline: 2px solid var(--ui-focus); outline-offset: 1px; border-color: var(--ui-accent); }
 .fld .unit { position: relative; display: block; }
-.fld .unit input { padding-right: 44px; }
+.fld .unit:has(em) input { padding-right: 44px; } /* without a unit the number has the whole field: a latitude has nine signs */
 .fld .unit em { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 12px; color: var(--ui-faint); pointer-events: none; }
 .fld.invalid input, td.invalid input { border-color: var(--ui-danger) !important; background: var(--ui-danger-50) !important; }
 .fld-err, .fld > small.fld-err { display: block; margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--ui-danger); font-weight: 500; }
@@ -1466,7 +1466,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .pal-in { display: flex; align-items: center; } .pal-in input { flex: 1; min-width: 0; } .pal-x { display: inline-flex; margin-right: 7px; border: 0; }
   .chk input { width: 20px; height: 20px; }
   .step { padding: 10px 10px 10px 14px; }
-  .seg button, .lang-pick { min-height: 36px; }
+  .seg:not(.seg-st) button, .lang-pick { min-height: 36px; }
   .tchip { height: 34px; } .chips { margin-block: -6px; }
   .pv-fitg button { width: 38px; }
   /* Small words and names keep their look, and answer also around them. */
@@ -1678,7 +1678,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
   .vs-top .btn { flex: 1 1 150px; min-height: 52px; padding: 0 10px; }
   .vs-acts .btn { flex: 1 1 130px; }
   .vs-sides { gap: 6px; }
-  .vs-sides .unit input { padding: 0 24px 0 9px; }
+  .vs-sides .unit:has(em) input { padding: 0 24px 0 9px; }
   .vs-sides .unit em { right: 7px; }
   .vs-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1688,7 +1688,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
   .vw-img { height: 40vh; border-radius: 0; }
   .vw-side { padding: 0 16px; }
 }
-@media (max-width: 340px) { .vs-sides .unit em { display: none; } .vs-sides .unit input { padding: 0 6px; } }
+@media (max-width: 340px) { .vs-sides .unit em { display: none; } .vs-sides .unit:has(em) input { padding: 0 6px; } }
 /* style step: six sections as tabs (editor.js styleStep), choices, sliders, cover layers, font pairs */
 /* One line: on a narrow screen it moves sideways, and the chosen part is in view (editor.js tabToCurrent). */
 .st-tabs { display: flex; gap: 4px; margin: 0 0 18px; box-shadow: inset 0 -1px 0 var(--ui-border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }

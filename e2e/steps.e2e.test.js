@@ -55,6 +55,8 @@ for (const [name, o] of [['a small phone', { ...PHONE, viewport: { width: 360, h
       const seen = await page.evaluate(() => {
         const main = document.getElementById('main');
         const out = [];
+        // A place taken from the map has six decimals.
+        document.querySelectorAll('#tab-body .pois [data-bind$=".lon"]').forEach((x) => { x.value = '-70,648270'; });
         if (main.scrollWidth > main.clientWidth) out.push(`the page is ${main.scrollWidth - main.clientWidth} px too wide`);
         // The matrix of the levels has a column for each comparable: it alone may scroll in its own box.
         document.querySelectorAll('#tab-body table').forEach((x) => { const b = x.parentElement; if (!x.matches('.mx') && x.offsetWidth && x.offsetWidth > b.clientWidth + 1) out.push(`${x.className}: ${x.offsetWidth} in ${b.clientWidth}`); });
