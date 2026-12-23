@@ -205,6 +205,30 @@ test('link: two phones and the computer on the same valuation', async (t) => {
   assert.equal(c.peers.length, 2);
 });
 
+test('link: the changes of the other side wait while somebody types, and what is typed stays', async (t) => {
+  let free = null; const pause = () => new Promise((r) => { free = r; });
+  let typing = false;
+  const c = computer({ ready: () => (typing ? pause() : null) }); const p = phone(c, { ready: () => (typing ? pause() : null) }); t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.guest.start(); await on(p);
+  typing = true; free = null;
+  p.edit((s) => { s.photos.push({ id: 'x1', dataUrl: picture('x1'), caption: '', cover: false }); });
+  await until(() => free, 'the computer waits');
+  c.state().subject.zone = 'sto scriv'; await sleep(20);
+  assert.equal(c.state().photos.length, 2, 'not yet');
+  c.edit((s) => { s.subject.zone = 'sto scrivendo'; });
+  typing = false; free();
+  await until(() => c.state().photos.length === 3, 'after the pause');
+  assert.equal(c.state().subject.zone, 'sto scrivendo');
+  await equal(c, p);
+  typing = true; free = null;
+  c.edit((s) => { s.subject.floor = 9; });
+  await until(() => free, 'the phone waits');
+  p.state.subject.notes = 'nota lunga'; assert.equal(p.state.subject.floor, 3);
+  typing = false; free();
+  await until(() => p.state.subject.floor === 9, 'after the pause'); assert.equal(p.state.subject.notes, 'nota lunga');
+  p.guest.changed(); await equal(c, p);
+});
+
 test('link: when the computer opens another valuation the phone stays on its own', async (t) => {
   const c = computer(); c.put(valuation('v2', 'Via Verdi 2')); const p = phone(c); t.after(() => { p.guest.stop(); c.host.stop(); });
   p.guest.start(); await on(p);

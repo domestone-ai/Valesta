@@ -15,14 +15,18 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /* Valesta for Windows: the single-file app (dist/Valesta.html) in its own window, offline.
- * - The page keeps its own Content-Security-Policy and gets no Node.js access (context isolation, sandbox).
+ * - The page keeps its own Content-Security-Policy and gets no Node.js access (context isolation, sandbox). It gets one thing
+ *   from here: the phone link (preload.js, link.js), whose small server runs only while the page asks for it.
  * - Links to outside sites open in the default browser. The window never leaves the app page.
  * - The page gets no permission (camera, microphone, location, notifications), except writing to the clipboard.
  * - Downloads open the usual "Save as" dialog; printing opens the Windows print dialog (Microsoft Print to PDF). */
 'use strict';
-const { app, BrowserWindow, Menu, nativeTheme, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, nativeTheme, session, shell } = require('electron');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { phoneLink } = require('./link.js');
 
 const PAGE = path.join(__dirname, 'app', 'Valesta.html');
 const PAGE_URL = pathToFileURL(PAGE).href;
@@ -32,6 +36,14 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('com.domestone.valesta');
 
 let win = null;
+const link = phoneLink({
+  ipcMain,
+  window: () => win,
+  trusted: (event) => !!event.senderFrame && event.senderFrame.url.startsWith(PAGE_URL),
+  page: () => fs.readFileSync(PAGE),
+  name: os.hostname(),
+  program: process.execPath,
+});
 function createWindow() {
   win = new BrowserWindow({
     width: 1440,
@@ -43,7 +55,7 @@ function createWindow() {
     autoHideMenuBar: true,
     // The colour of the app's canvas, so that no white flash shows before the first paint.
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1C1814' : '#F9F4EA',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, devTools: !app.isPackaged },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, devTools: !app.isPackaged },
   });
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -55,6 +67,9 @@ function createWindow() {
     event.preventDefault();
     if (outside(url)) shell.openExternal(url);
   });
+  // A page that loads again has no key any more: its server goes.
+  win.webContents.on('did-start-navigation', (details) => { if (details.isMainFrame && !details.isSameDocument) link.stop(); });
+  win.on('closed', () => { win = null; link.stop(); });
   win.loadFile(PAGE);
 }
 

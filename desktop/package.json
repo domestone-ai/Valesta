@@ -25,6 +25,9 @@
     },
     "files": [
       "main.js",
+      "preload.js",
+      "link.js",
+      "hub.js",
       "app/**"
     ],
     "extraFiles": [

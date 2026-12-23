@@ -66,7 +66,8 @@
 
   // ---------- the computer ----------
   // o: key, app (version), name, current() → id, title(state), read(id) → { state, updated } or null, write(id, state, info),
-  // keep(id, state) (a copy before a collision), onPeers(list), hold (ms of a quiet `wait`).
+  // keep(id, state) (a copy before a collision), onPeers(list), hold (ms of a quiet `wait`), ready(id) (a promise: the changes
+  // of the phone wait for it, while the person at the computer types).
   function host(o) {
     const hold = o.hold || 10000;
     const guests = new Map();
@@ -165,6 +166,8 @@
             slim.assets.forEach((v, k) => s.pictures.set(k, v));
             return { state: slim.state, updated: r.updated || 0 };
           };
+          if (o.ready && d.ops.length) await o.ready(s.id);
+          // From here to the write nothing else can change the valuation.
           let now = await take();
           const joined = Sync.merge(s.shadow, now.state, phone, { prefer: 'theirs' }).state;
           if (conflicts.length || Sync.diff(now.state, joined).length) {
@@ -235,7 +238,7 @@
 
   // ---------- the phone ----------
   // o: key, app (version), me { id, name }, send(bytes, options), read() → state, write(state, info), onStatus(status),
-  // store { load(id), save(id, record), done(id, { base }) }, want (id of the valuation; else the one open on the computer),
+  // ready() (a promise: the changes of the computer wait for it), store { load(id), save(id, record), done(id, { base }) }, want (id of the valuation; else the one open on the computer),
   // give (true: a valuation that the computer does not have goes there), pace { settle, retry }.
   // status: phase (connecting, loading, on, lost, ended, refused), sending (pictures not on the computer yet), changes (true when
   // something is not there yet), done and total (loading), computer, title, why (refused: key, version, none, busy).
@@ -336,6 +339,7 @@
       }
       alive(mine);
       await fetchPictures(r.state, want, mine, true);
+      if (o.ready && isOpen()) { await o.ready(); alive(mine); }
       const gone = new Set();
       let own;
       let joined;
@@ -386,6 +390,7 @@
       alive(mine);
       if (r.need) { r.need.forEach((a) => there.delete(a)); more = true; return; }
       await fetchPictures(r.ops, id, mine, false);
+      if (o.ready && r.ops.length) { await o.ready(); alive(mine); }
       const agreed = Sync.patch(f.cur, r.ops);
       shadow = agreed;
       x = f.x;
