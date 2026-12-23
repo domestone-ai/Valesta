@@ -23,7 +23,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { app, safari, finger, simctl, results, pause, DEVICE, ID, SAFARI } = require('./ios-kit.js');
-const { make, soon, until } = require('./link-kit.js');
+const { computer, make, phase, soon, until } = require('./link-kit.js');
 
 const skip = process.env.VALESTA_IOS ? false : 'only in a simulator, on a Mac (native/ios/try.sh)';
 const BOARD = 'com.apple.springboard'; // it shows the questions of iOS
@@ -45,6 +45,7 @@ const see = async (p, name, id) => {
 const field = () => { const r = document.activeElement.getBoundingClientRect(); return { name: document.activeElement.dataset.bind, top: r.top, bottom: r.bottom, from: document.querySelector('.top').getBoundingClientRect().bottom, to: innerHeight }; };
 const inSight = async (p, what) => {
   await soon(async () => (await p.look()).keyboard > 100, 'the keyboard');
+  assert.equal(await show(p, () => visualViewport.scale), 1, 'iOS does not enlarge the page');
   await soon(async () => { const f = await show(p, field); return f.name === 'subject.notes' && f.bottom <= f.to && f.top >= f.from; }, `the field is in sight ${what}: ${JSON.stringify(await show(p, field))}`);
 };
 
@@ -82,6 +83,11 @@ test('touch: the instruction for the chat goes in the clipboard, and the answer 
   await touch.press(['Incolla', 'Paste']);
   await soon(() => show(p, () => /Modena/.test(document.querySelector('#pb-in').value)), 'the answer is in the window');
   await p.page.screenshot('63-pasted');
+  await touch.press(['Fine', 'Done', 'Nascondi tastiera', 'Hide keyboard'], { type: 'button', time: 3 }).catch(() => {});
+  await show(p, () => { document.querySelector('#pb-see').open = true; });
+  await touch.tap(p.page, '#pb-text');
+  await pause(1500);
+  assert.equal(await show(p, () => visualViewport.scale), 1, 'iOS does not enlarge the page');
 });
 
 // ---------- the photos and the files of the device ----------
@@ -152,26 +158,41 @@ test('touch: a valuation saved in Files opens again', { skip }, async (t) => {
   const name = path.basename((await saved(p, '.json'))[0]);
   await p.page.waitForFunction((x) => document.querySelector('#toast').innerText.includes(x), name);
   await show(p, () => { window.__valesta.state.subject.address = 'Un’altra via'; window.__valesta.goHome(); });
-  await touch.tap(p.page, '[data-action="open"]');
+  await touch.tap(p.page, '#tab-body [data-action="open"]');
   await pause(3000);
-  await see(p, '67-open', ID);
-  await touch.press([name, name.replace(/\.json$/, '')], { time: 20 });
-  await pause(1500);
-  await see(p, '68-chosen', ID);
-  await touch.press(['Apri', 'Open'], { type: 'button', time: 3 }).catch(() => {}); // where one choice is not enough
+  const file = (await see(p, '67-open', ID)).find((x) => x.type === 75 && (x.id || '').startsWith(name));
+  assert.ok(file, 'the file is in the window of iOS');
+  await touch.at(file.at[0] + file.at[2] / 2, file.at[1] + 50); // its picture: on its name iOS does nothing
+  await p.page.waitForSelector('#dlg [data-action="dlg-pick"][data-v="replace"]'); // the archive has another version of it
+  await p.page.screenshot('68-chosen');
+  await touch.tap(p.page, '#dlg [data-action="dlg-pick"][data-v="replace"]');
   await until(p, (s) => s.meta.id === 'vfile0001' && s.subject.address === 'Via Dei File 5', null, 'the valuation of the file');
 });
 
 // ---------- the questions of iOS ----------
 test('touch: who refuses the position finds the settings of Valesta, and there gives it', { skip }, async (t) => {
   const p = await app(t, { prepare: async () => { await simctl('privacy', DEVICE, 'reset', 'location', ID); await simctl('location', DEVICE, 'set', '45.4642,9.19'); } });
+  const press = (name, time) => touch.press(name, { app: SETTINGS, time }).then(() => true, () => false);
+  const place = ['Posizione', 'Location'];
   await step(p, 'features');
   await touch.tap(p.page, '[data-mv="locate"]');
   await touch.press(['Non consentire', 'Don’t Allow'], { app: BOARD, type: 'button' });
   await p.page.waitForSelector('#toast.show button');
   await p.page.screenshot('69-refused');
   await touch.tap(p.page, '#toast button');
-  await touch.press(['Posizione', 'Location'], { app: SETTINGS, time: 20 });
+  // A device opens the page of Valesta. The settings of a simulator stay where they are: from there, the way of a person.
+  if (!await press(place, 8)) {
+    t.diagnostic('the settings did not go to the page of Valesta');
+    const down = () => touch.drag([200, 650], [200, 250], { app: SETTINGS });
+    for (const name of [['App', 'Apps'], 'Valesta']) {
+      let there = false;
+      for (let i = 0; i < 8 && !there; i++) { there = await press(name, 2); if (!there) await down(); }
+      assert.ok(there, `${name} in the settings`);
+      await pause(1500);
+    }
+    await see(p, '70-valesta', SETTINGS);
+    assert.ok(await press(place, 8), 'the position, in the page of Valesta');
+  }
   await pause(1500);
   await see(p, '70-settings', SETTINGS);
   await touch.press(['Mentre usi l’app', 'Mentre usi l\'app', 'Quando utilizzi l’app', 'While Using the App'], { app: SETTINGS });
@@ -180,18 +201,55 @@ test('touch: who refuses the position finds the settings of Valesta, and there g
   await until(p, (s) => Math.abs(s.subject.lat - 45.4642) < 0.001 && Math.abs(s.subject.lon - 9.19) < 0.001, null, 'the position');
 });
 
+test('touch: an address of the web opens in Safari, and the work stays open in Valesta', { skip }, async (t) => {
+  const p = await app(t);
+  await make(p, 'vlink0001', 'Via Dei Link 3');
+  await show(p, () => document.querySelector('[data-action="support"]').click());
+  await touch.tap(p.page, '#dlg a[target="_blank"]');
+  await soon(async () => (await touch.see(SAFARI).catch(() => [])).some((x) => /github|domestone/i.test(`${x.value} ${x.label}`)), 'Safari has the address');
+  await touch.front(ID);
+  assert.deepEqual(await show(p, () => [window.__valesta.state.meta.id, document.querySelector('#dlg').open]), ['vlink0001', true]);
+});
+
 // ---------- Safari, for a person without the app ----------
+const advice = async () => { // of a new Safari, over the page
+  await touch.press(['Chiudi', 'Close', 'xmark.circle.fill'], { app: SAFARI, type: 'button', time: 4 }).catch(() => {});
+  await pause(1500);
+};
+test('touch: on the page of the computer, where Safari gives no clipboard, the instruction for the chat is copied all the same', { skip }, async (t) => {
+  const c = await computer(t);
+  await make(c, 'vsafari003', 'Via Safari 9');
+  const p = await safari(t, await c.url());
+  await phase(p.page, 'on');
+  await advice();
+  assert.equal(await show(p, () => !!navigator.clipboard), false);
+  execFileSync('xcrun', ['simctl', 'pbcopy', DEVICE], { input: 'empty' });
+  await show(p, () => { window.__valesta.goQuick(1); document.querySelector('#tab-body [data-action="paste"]').click(); });
+  await touch.press(await show(p, () => document.querySelector('[data-action="pb-copy"]').innerText.trim()), { app: SAFARI, type: 'button' });
+  await pause(1500);
+  await p.page.screenshot('76-safari-copied');
+  t.diagnostic(await show(p, () => document.querySelector('#pb-done').textContent));
+  await soon(async () => /Valesta/.test(await simctl('pbpaste', DEVICE)), 'the clipboard has the instruction');
+});
+
 test('touch: Safari prints the report', { skip }, async (t) => {
   const { page } = await safari(t, path.join(__dirname, '..', 'dist', 'Web'));
   const p = { page };
   await step(p, 'deliver');
-  await touch.press(['Chiudi', 'Close', 'xmark.circle.fill'], { app: SAFARI, type: 'button', time: 4 }).catch(() => {}); // the advice of a new Safari
-  await pause(1500);
+  await advice();
   const all = await see(p, '71-safari', SAFARI);
   t.diagnostic(JSON.stringify(all.filter((x) => /PDF/.test(x.label || ''))));
   const pdf = all.find((x) => /^PDF/.test(x.label || '') && x.at[2] > 100);
   await touch.at(pdf.at[0] + pdf.at[2] / 2, pdf.at[1] + pdf.at[3] / 2, { app: SAFARI });
-  await pause(8000);
+  await touch.press(['Continua', 'Continue'], { app: SAFARI, type: 'button' });
+  await pause(12000);
   await see(p, '72-safari-print', SAFARI);
-  await see(p, '73-safari-print-board', BOARD);
+  if (await show(p, () => screen.width) !== 440) return;
+  await touch.at(340, 104, { app: SAFARI });
+  await pause(4000);
+  await see(p, '73-safari-share', SAFARI);
+  await see(p, '74-safari-share-board', BOARD);
+  t.diagnostic(await touch.press(['Salva su File', 'Save to Files'], { app: SAFARI, time: 5 }).then(() => 'pressed', (e) => e.message));
+  await pause(4000);
+  await see(p, '75-safari-files', SAFARI);
 });

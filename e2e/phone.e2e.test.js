@@ -139,3 +139,20 @@ test('on a phone the web version says how it reaches the computer: no code to po
   assert.equal(await page.locator('#dlg .ph-steps li').count(), 4);
   assert.equal(await page.locator('#dlg .ph-qr, #dlg a[href]').count(), 0);
 });
+
+// Safari on an iPhone has no «Save as PDF» in its print window, and the window covers the whole page: what to touch is said before.
+test('on an iPhone the web version says before the print window how the PDF is saved', async (t) => {
+  const page = await phone(t, { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });
+  await page.evaluate(() => { window.__prints = 0; window.print = () => { window.__prints += 1; window.dispatchEvent(new Event('afterprint')); }; window.__valesta.goStep('deliver'); });
+  await page.tap('#main [data-action="print"]');
+  await page.waitForSelector('#dlg[open] .dlg-text');
+  assert.match(await page.innerText('#dlg'), /Condividi.*Salva su File/s);
+  assert.equal(await page.evaluate(() => window.__prints), 0, 'the print window waits');
+  assert.equal(await page.locator('#toast.show').count(), 0, 'and nothing speaks of «Salva come PDF»');
+  await page.tap('#dlg [data-action="dlg-close"]');
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.__prints), 0, 'who closes the window prints nothing');
+  await page.tap('#main [data-action="print"]');
+  await page.tap('#dlg [data-action="dlg-pick"][data-v="go"]');
+  await page.waitForFunction(() => window.__prints === 1);
+});

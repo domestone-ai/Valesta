@@ -72,7 +72,11 @@ test('web: Safari prints the report', { skip }, async (t) => {
   await p.page.evaluate(() => window.__valesta.goStep('deliver'));
   await pause(500);
   await p.page.screenshot('web-42-deliver');
-  await p.page.evaluate(() => { setTimeout(() => document.querySelector('[data-action="print"]').click(), 0); });
+  await p.page.click('#main [data-action="print"]');
+  await p.page.waitForSelector('#dlg [data-action="dlg-pick"]'); // what to touch in the window of iOS
+  await pause(500);
+  await p.page.screenshot('web-43-how');
+  await p.page.evaluate(() => { setTimeout(() => document.querySelector('#dlg [data-action="dlg-pick"]').click(), 0); });
   await pause(6000);
-  await p.page.screenshot('web-43-print'); // to look at: iOS shows its window over Safari, and the page waits
+  await p.page.screenshot('web-44-print'); // to look at: iOS shows its window over Safari, and the page waits
 });

@@ -329,6 +329,7 @@ async function finger() {
     wait: (name, o) => d.step('wait', Object.assign(names(name), o)),
     type: (text, o) => d.step('type', Object.assign({ text }, o)),
     see: (app) => d.step('see', { app }),
+    audit: (app) => d.step('audit', { app }),
     turn: (to) => d.step('turn', { to }),
     home: () => d.step('home'),
     front: (app) => d.step('front', { app }),

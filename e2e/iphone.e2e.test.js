@@ -135,6 +135,7 @@ test('iphone: with the keyboard open the header stays, the field is in sight and
   });
   // What the keyboard leaves: at once, and little by little, as when iOS moves it. With "early" the event of the window comes before the
   // page has its new shape, as in the app on iOS.
+  const whole = () => p.page.evaluate(() => new Promise((done) => { const see = () => (document.querySelector('.app').getBoundingClientRect().height === 956 ? requestAnimationFrame(() => requestAnimationFrame(done)) : requestAnimationFrame(see)); see(); }));
   for (const [heights, early] of [[[580]], [[900, 840, 780, 720, 660, 600, 580]], [[580], true]]) {
     await p.page.evaluate(() => { const f = document.querySelector('[data-bind="subject.notes"]'); f.scrollIntoView({ block: 'end' }); f.focus({ preventScroll: true }); });
     assert.equal((await look()).bar, 0, 'without the keyboard the bar is there');
@@ -144,6 +145,7 @@ test('iphone: with the keyboard open the header stays, the field is in sight and
     assert.deepEqual(await look(), { header: true, field: true, bar: null, room: 0 });
     await p.page.evaluate(() => document.activeElement.blur());
     await p.page.setViewportSize({ width: 440, height: 956 });
+    await whole();
     assert.equal((await look()).bar, 0, 'the bar is back');
   }
 });
@@ -155,9 +157,10 @@ test('iphone: a list that opens while one writes stays there when the keyboard g
   await p.page.tap('#main [data-action="pop-country"]');
   await p.page.waitForSelector('#pop:not([hidden])');
   await p.page.setViewportSize({ width: 440, height: 956 }); // the list has the focus, and nobody writes any more
+  const list = () => p.page.evaluate(() => { const r = document.querySelector('#pop').getBoundingClientRect(); return { open: r.height > 0, inside: r.top >= 0 && r.bottom <= innerHeight, room: r.height > 240 }; });
+  await soon(async () => (await list()).room, 'the list takes the room that is back');
   await p.page.waitForTimeout(400);
-  const list = await p.page.evaluate(() => { const r = document.querySelector('#pop').getBoundingClientRect(); return { open: r.height > 0, inside: r.top >= 0 && r.bottom <= innerHeight, room: r.height > 240 }; });
-  assert.deepEqual(list, { open: true, inside: true, room: true });
+  assert.deepEqual(await list(), { open: true, inside: true, room: true });
   await p.page.setViewportSize({ width: 956, height: 440 }); // on its side the page is another one
   await p.page.waitForSelector('#pop', { state: 'hidden' });
 });
@@ -269,15 +272,18 @@ test('iphone: iOS tells the page the room of the clock, and the printed report d
   }
 });
 
+// The room of the system on the four sides, as in CSS: top, right, bottom, left.
+const room = async (p, [top, right, bottom, left]) => {
+  const chrome = await p.context.newCDPSession(p.page);
+  await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
+};
 for (const [name, width, height, edges] of [
   ['iphone 17 pro max', 440, 956, [62, 0, 34, 0]], ['iphone se', 375, 667, [20, 0, 0, 0]], ['iphone 17 on its side', 874, 402, [0, 62, 20, 62]],
   ['iphone 17 pro max on its side', 956, 440, [0, 62, 20, 62]], ['ipad pro', 1032, 1376, [32, 0, 25, 0]], ['ipad on its side', 1376, 1032, [32, 0, 25, 0]],
 ]) {
   test(`edges: ${name}, no screen and no window goes under the clock or the home bar`, { skip }, async (t) => {
     const p = await app(t, { platform: 'ios', screen: { width, height } });
-    const [top, right, bottom, left] = edges;
-    const chrome = await p.context.newCDPSession(p.page);
-    await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
+    await room(p, edges);
     const see = process.env.VALESTA_SHOTS && ((id) => p.page.screenshot({ path: `${process.env.VALESTA_SHOTS}/${width}-${id}.png` }));
     await p.page.waitForSelector('.hm-hero');
     if (see) await see('00-first');
@@ -285,3 +291,19 @@ for (const [name, width, height, edges] of [
     assert.deepEqual(found.concat(await walk(p.page, edges, see)), []);
   });
 }
+
+// The languages with long words, on a small phone. VALESTA_LANGS=1: every screen in every language, before a release (some minutes).
+test('edges: the texts of the other languages stay in their buttons on a small phone', { skip }, async (t) => {
+  const p = await app(t, { platform: 'ios', screen: { width: 375, height: 667 } });
+  const edges = [20, 0, 0, 0];
+  await room(p, edges);
+  const found = [];
+  const { LANGS } = await p.page.evaluate(() => ({ LANGS: window.I18N.LANGS }));
+  for (const lang of process.env.VALESTA_LANGS ? LANGS : ['de', 'nl', 'ru', 'hu']) {
+    await p.page.evaluate((x) => { window.__valesta.setUiLang(x); window.__valesta.goQuick(1); }, lang);
+    await p.page.waitForFunction((x) => document.documentElement.lang === x && !!document.querySelector('.q-types'), lang);
+    await p.page.waitForTimeout(300); // the fonts and the movements
+    for (const x of process.env.VALESTA_LANGS ? await walk(p.page, edges) : await p.page.evaluate(wrong, edges)) found.push(`${lang} ${x}`);
+  }
+  assert.deepEqual(found, []);
+});

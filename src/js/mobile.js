@@ -550,6 +550,7 @@
   window.ValestaMobile = {
     on: app || !!page || bare, // this page is on a phone that has a side in the link
     guest: () => !!page || bare,
+    apple: () => !app && /^iP/.test(deviceName()), // Safari on an iPhone or iPad
     mount(functions) {
       ed = functions;
       t = ed.t;

@@ -16,7 +16,9 @@
  */
 'use strict';
 // The screens and the windows of the app one after the other, and what is wrong at their edges: under the clock, over the home bar,
-// out of the sides, a text out of its button, a control too small for a finger. For the page in Chrome (iphone.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
+// out of the sides, a text out of its button, a control without a name for a reading voice or too small for a finger, a field that
+// makes iOS enlarge the page.
+// For the page in Chrome (iphone.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
 
 // In the page. edges: the room of the system on the four sides, as in CSS: top, right, bottom, left.
 const wrong = ([top, right, bottom, left]) => {
@@ -71,6 +73,13 @@ const wrong = ([top, right, bottom, left]) => {
       if (over > 1) out.push(`${el.localName} ${el.dataset.action || el.id || el.className}: «${text.data.trim().slice(0, 30)}» goes out of it by ${Math.round(over)}`);
     }
   }
+  // A reading voice says what every control is: with words, not only with a number or a sign.
+  for (const el of on.querySelectorAll('button, summary, a[href], input, select, textarea, [role="button"], [role="tab"]')) {
+    if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('#report, [aria-hidden="true"], [inert]')) continue;
+    const by = (el.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => id && document.getElementById(id)).filter(Boolean).map((x) => x.textContent);
+    const names = [el.getAttribute('aria-label'), ...by, ...[...el.labels || []].map((x) => { const c = x.cloneNode(true); c.querySelectorAll('select').forEach((y) => y.remove()); return x.innerText && c.textContent; }), el.matches('input, select, textarea') ? '' : el.innerText, el.title, el.placeholder, ...[...el.querySelectorAll('img')].map((x) => x.alt)];
+    if (!names.some((x) => /\p{L}/u.test(x || ''))) out.push(`${el.localName} ${el.dataset.action || el.dataset.bind || el.id || el.className}: no name for a reading voice (${names.filter(Boolean).join(' ').trim()})`);
+  }
   // A finger finds every control: what answers, with the room that the style adds around it, is at least 32 dots high and wide.
   const FINGER = 32;
   if (matchMedia('(pointer: coarse)').matches) for (const el of on.querySelectorAll('button:enabled, summary, a[href], input[type="checkbox"], input[type="radio"]')) {
@@ -93,6 +102,11 @@ const wrong = ([top, right, bottom, left]) => {
       if (c.height) [u, h] = [Math.max(u, c.top), Math.min(h, c.bottom)];
     }
     if (r.width && r.height && (w - l < FINGER - 0.5 || h - u < FINGER - 0.5)) out.push(`${el.localName} ${el.dataset.action || el.id || el.className || el.innerText.trim().slice(0, 30)}: ${Math.round(w - l)} x ${Math.round(h - u)}, too small for a finger`);
+  }
+  // iOS enlarges the page around a field with letters smaller than 16 dots.
+  if (matchMedia('(pointer: coarse)').matches) for (const el of on.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea')) {
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < 16 && el.checkVisibility({ visibilityProperty: true })) out.push(`${el.localName} ${el.dataset.bind || el.id || el.className}: letters of ${size}, iOS enlarges the page`);
   }
   for (const el of on.querySelectorAll('.card > *, .card .tscroll')) {
     const [r, card] = [el, el.parentElement.closest('.card')].map((x) => x.getBoundingClientRect());
@@ -125,6 +139,8 @@ const clear = async () => {
 // The movements have ended; one without an end, as a ring that turns, does not count.
 const still = () => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity);
 
+// What the screen keeps folded is opened: how many parts there were.
+const unfold = () => { const all = [...document.querySelectorAll('#main details:not([open]), dialog[open] details:not([open]), #ctx details:not([open])')].filter((x) => x.checkVisibility({ visibilityProperty: true })); all.forEach((x) => { x.open = true; }); return all.length; };
 // see(name): what the test does on every screen, for example a picture.
 async function walk(page, edges, see) {
   const found = [];
@@ -138,6 +154,10 @@ async function walk(page, edges, see) {
     let out = await page.evaluate(wrong, edges);
     if (out.length) { await new Promise((r) => setTimeout(r, 600)); out = await page.evaluate(wrong, edges); } // Safari moves its bars when it wants
     out.forEach((x) => found.push(`${id}: ${x}`));
+    if (!await page.evaluate(unfold)) continue;
+    await new Promise((r) => setTimeout(r, 100));
+    await page.waitForFunction(still);
+    (await page.evaluate(wrong, edges)).filter((x) => !out.includes(x)).forEach((x) => found.push(`${id}, unfolded: ${x}`));
   }
   await page.evaluate(clear);
   return found;

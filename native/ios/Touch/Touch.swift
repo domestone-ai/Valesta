@@ -79,6 +79,14 @@ final class Touch: XCTestCase {
             return try seen(app.snapshot())
         case "wait": // for one of the names
             return try find(step, in: app).label
+        case "audit": // what the accessibility check of Apple finds on the screen: names, sizes, contrast
+            var found: [String] = []
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .contrast, .trait]) { issue in
+                let place = issue.element.map { "\($0.label.prefix(40)) \($0.elementType.rawValue) \($0.frame.integral)" } ?? ""
+                found.append("\(issue.compactDescription): \(place)")
+                return true // the Mac decides
+            }
+            return found
         case "home":
             XCUIDevice.shared.press(.home)
         case "turn":

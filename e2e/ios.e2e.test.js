@@ -200,7 +200,9 @@ test('ios: when iOS stops the page to have its memory back, the app starts it ag
   await note(p.page, 'Scritto un attimo prima');
   await soon(async () => /attimo prima/.test(JSON.stringify(((await filed(p, 'vmemoria01')) || {}).state)), 'in the archive');
   await show(p, () => { window.__before = true; });
-  const all = (await simctl('spawn', DEVICE, 'launchctl', 'list')).split('\n').filter((x) => /com\.apple\.WebKit\.WebContent/.test(x)).map((x) => Number(x.split(/\s+/)[0])).filter(Boolean);
+  const running = execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n').filter((x) => /CoreSimulator/.test(x) && /WebContent/.test(x));
+  const all = running.map((x) => Number(x.trim().split(/\s+/)[0]));
+  t.diagnostic(running.map((x) => x.trim().slice(-120)).join(' | '));
   assert.ok(all.length, 'the process of the page');
   all.forEach((pid) => process.kill(pid, 'SIGKILL'));
   await p.page.waitForFunction(() => !window.__before && !!window.__valesta);

@@ -76,6 +76,7 @@
     a.className = 'pst-hidden';
     dlg().appendChild(a);
     a.select();
+    a.setSelectionRange(0, text.length); // on an iPhone select() leaves out a field that cannot be written
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { /* by hand */ }
     a.remove();
@@ -89,10 +90,12 @@
     if (ok) return;
     $('#pb-text').value = instruction();
     $('#pb-see').open = true;
-    await new Promise((r) => setTimeout(r, 30)); // what has just been opened can take the focus
-    if (!shown()) return;
-    $('#pb-text').focus();
-    $('#pb-text').select();
+    // What has just been opened takes the focus only after it is drawn: in Safari that is later than in Chrome.
+    for (let i = 0; i < 20 && shown() && document.activeElement !== $('#pb-text'); i++) {
+      await new Promise((r) => setTimeout(r, 30));
+      if (shown()) $('#pb-text').focus();
+    }
+    if (shown()) $('#pb-text').setSelectionRange(0, $('#pb-text').value.length);
   }
 
   // ---------- 3. the answer ----------

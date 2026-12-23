@@ -84,6 +84,7 @@ test('the example is in the country of the language, opens on its value and says
   assert.deepEqual([s.subject.address, s.subject.municipality, s.comparables.length, s.market.source, s.meta.advisor.name], ['', '', 0, '', '']);
   const en = await first(t, { locale: 'en-GB' });
   await en.click('.hm-hero [data-action="home-demo"]');
+  await is(en, 'quick 3');
   assert.equal((await state(en)).subject.municipality, 'Castelldefels');
 });
 
@@ -221,6 +222,7 @@ test('the report can be seen from the short path, up to date, and Back returns t
 test('an exported report is the same from every screen: the text of the long pages is made to fit', async (t) => {
   const page = await first(t);
   await page.click('.hm-hero [data-action="home-demo"]');
+  await is(page, 'quick 3');
   const from = async () => page.evaluate(() => (window.__valesta.buildReportHtml().match(/--fit: ?[\d.]+/g) || []).join(' '));
   await page.evaluate(() => window.__valesta.goStep('comps'));
   await soon(page, () => document.querySelectorAll('#report .page').length > 10);
@@ -240,6 +242,7 @@ test('an exported report is the same from every screen: the text of the long pag
 test('the price of a comparable shows its thousands, and is a plain number while it is written; one left out of the calculation says it', async (t) => {
   const page = await first(t, COMPUTER);
   await page.click('.hm-hero [data-action="home-demo"]');
+  await is(page, 'quick 3');
   await page.evaluate(() => window.__valesta.goQuick(2));
   const price = page.locator('[data-bind="comparables.0.price"]');
   assert.equal(await price.inputValue(), '245.000');

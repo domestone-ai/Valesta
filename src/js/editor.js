@@ -1137,10 +1137,10 @@
     if (topic === 'installations') {
       const it = state.meta.country === 'IT';
       const opts = [['', '—'], ['dico', T2('status').dico]].concat(it ? [['diri', T2('status').diri]] : []).concat([['none', T2('status').none], ['na', T2('status').na]]);
-      const rows = AppCore.SYSTEMS.map((k) => `<tr><td>${esc(T2('sysNames')[k])}</td><td>${fSel(`technical.systems.${k}.status`, '', opts, { cls: 'bare' })}</td>
-        <td>${fDate(`technical.systems.${k}.date`, '', { cls: 'bare' })}</td><td>${fText(`technical.systems.${k}.by`, '', { cls: 'bare', ph: T2('byPh') })}</td></tr>`).join('');
-      const ded = ((state.technical || {}).deductions || []).map((d, i) => `<tr><td>${fText(`technical.deductions.${i}.label`, '', { cls: 'bare', ph: T2('dedPh') })}</td>
-        <td>${fNum(`technical.deductions.${i}.amount`, '', { cls: 'bare', unit: CURS() })}</td><td class="x">${btn('ded-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+      const rows = AppCore.SYSTEMS.map((k) => [k, T2('sysNames')[k]]).map(([k, name]) => `<tr><td>${esc(name)}</td><td>${fSel(`technical.systems.${k}.status`, `${name}: ${T2('docCol')}`, opts, { cls: 'bare' })}</td>
+        <td>${fDate(`technical.systems.${k}.date`, `${name}: ${T2('dateCol')}`, { cls: 'bare' })}</td><td>${fText(`technical.systems.${k}.by`, `${name}: ${T2('byCol')}`, { cls: 'bare', ph: T2('byPh') })}</td></tr>`).join('');
+      const ded = ((state.technical || {}).deductions || []).map((d, i) => `<tr><td>${fText(`technical.deductions.${i}.label`, T2('dedT'), { cls: 'bare', ph: T2('dedPh') })}</td>
+        <td>${fNum(`technical.deductions.${i}.amount`, `${T2('dedT')}, ${CURS()}`, { cls: 'bare', unit: CURS() })}</td><td class="x">${btn('ded-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
       return `<div class="tech-p"><div class="tscroll"><table class="edt tech-t"><thead><tr><th>${esc(T2('sysCol'))}</th><th>${esc(T2('docCol'))}</th><th>${esc(T2('dateCol'))}</th><th>${esc(T2('byCol'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
         <p class="hint">${esc(it ? T2('sysHintIt') : T2('sysHint'))}</p>
         <h4 class="tech-h">${esc(T2('dedT'))}</h4><p class="hint">${esc(T2('dedHint'))}</p>
@@ -3136,7 +3136,7 @@
     applyZoom();
   }
   async function printPdf() {
-    if (!NATIVE) toast(t('toastPrint'), null, 7000);
+    if (!NATIVE && !window.ValestaMobile.apple()) toast(t('toastPrint'), null, 7000);
     await pagesReady();
     const over = atFullSize(fitAndCheck);
     if (over.length && !confirm(t('confirmOverflow')(over.join(', ')))) return;
@@ -3148,6 +3148,7 @@
       } else { afterPrint(); toast(t('nativePrintNo')); shareReport(); }
       return;
     }
+    if (window.ValestaMobile.apple() && await askChoice(t('bPdf'), t('mtPdfIos'), [['go', t('mtGoOn'), true]]) !== 'go') return; // its print window hides the page
     beforePrint();
     setTimeout(() => window.print(), 80);
   }
