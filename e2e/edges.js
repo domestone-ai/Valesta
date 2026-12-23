@@ -117,7 +117,8 @@ const wrong = ([top, right, bottom, left]) => {
   }
   for (const el of on.querySelectorAll('.card > *, .card .tscroll')) {
     const [r, card] = [el, el.parentElement.closest('.card')].map((x) => x.getBoundingClientRect());
-    if (el.matches('.tscroll') && el.scrollHeight - el.clientHeight > 0 && el.scrollHeight - el.clientHeight < 40) out.push(`${el.localName}.${el.className}: a table that moves up and down by ${el.scrollHeight - el.clientHeight}`);
+    const more = el.clientHeight && el.scrollHeight - el.clientHeight; // a table without a row has no height
+    if (el.matches('.tscroll') && more > 0 && more < 40) out.push(`${el.localName}.${el.className}: a table that moves up and down by ${more}`);
     if (r.width && (r.left < card.left - 1 || r.right > card.right + 1)) out.push(`${el.localName}.${el.className}: ${Math.round(r.left)} to ${Math.round(r.right)}, its card ${Math.round(card.left)} to ${Math.round(card.right)}`);
   }
   return out;

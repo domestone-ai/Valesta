@@ -6,6 +6,14 @@
     "short": "What a property is worth, and why: comparables, value and a report to sign.",
     "promo": "Describe the property, add a few similar listings, and get a value explained step by step, with an A4 report that you check and sign.",
     "keywords": "appraisal,real estate,valuer,comparables,house price,market value,estimate,surveyor,home,agent",
+    "pictures": [
+      { "screen": "value", "title": "The value, and where it comes from" },
+      { "screen": "report", "title": "An A4 report to check and sign" },
+      { "screen": "visit", "title": "Photos and measurements, room by room" },
+      { "screen": "comparables", "title": "Three similar properties to begin" },
+      { "screen": "style", "title": "With the brand of your agency" },
+      { "screen": "privacy", "title": "Your data stay with you" }
+    ],
     "description": [
       "Valesta works out what a property is worth and says why. Describe the property, add a few similar listings, and you get a value with its range, explained step by step, in a PDF report that you check and sign.",
       "",
@@ -31,7 +39,7 @@
       "• Maps, address search and the AI assistant are off until you turn them on.",
       "",
       "AN AI ASSISTANT, IF YOU WANT ONE",
-      "With the key of your own cloud AI service, or with a local AI, the assistant reads documents, looks for comparables and reviews the texts. You control every change.",
+      "With the chat that you already use: copy the instruction, then paste the answer. Or with the key of your own cloud AI service: the assistant reads documents, looks for comparables and reviews the texts. You control every change.",
       "",
       "Valesta is a support tool and does not replace the property valuer. The valuer must verify, rectify or correct the data adopted and published, and remains responsible for them. The report is a market valuation, not an official appraisal.",
       "",
@@ -44,6 +52,14 @@
     "short": "Quanto vale un immobile, e perché: confronti, valore e report da firmare.",
     "promo": "Descrivi l’immobile, aggiungi qualche annuncio simile e ottieni un valore spiegato passo per passo, con un report A4 che controlli e firmi.",
     "keywords": "stima,casa,perito,agente immobiliare,comparabili,prezzo,valore di mercato,sopralluogo,geometra",
+    "pictures": [
+      { "screen": "value", "title": "Il valore, e da che cosa viene" },
+      { "screen": "report", "title": "Un report in A4 da controllare e firmare" },
+      { "screen": "visit", "title": "Foto e misure, stanza per stanza" },
+      { "screen": "comparables", "title": "Tre immobili simili per cominciare" },
+      { "screen": "style", "title": "Con il marchio della tua agenzia" },
+      { "screen": "privacy", "title": "I tuoi dati restano con te" }
+    ],
     "description": [
       "Valesta calcola quanto vale un immobile e spiega perché. Descrivi l’immobile, aggiungi qualche annuncio simile e ottieni un valore con il suo intervallo, spiegato passo per passo, in un report PDF che controlli e firmi.",
       "",
@@ -69,7 +85,7 @@
       "• Mappe, ricerca dell’indirizzo e assistente IA sono spenti finché non li attivi tu.",
       "",
       "UN ASSISTENTE IA, SE LO VUOI",
-      "Con la chiave del tuo servizio di IA in cloud, o con un’IA locale, l’assistente legge i documenti, cerca confronti e rivede i testi. Ogni modifica la controlli tu.",
+      "Con la chat che usi già: copi l’istruzione, poi incolli la risposta. Oppure con la chiave del tuo servizio di IA in cloud: l’assistente legge i documenti, cerca confronti e rivede i testi. Ogni modifica la controlli tu.",
       "",
       "Valesta è uno strumento di supporto e non sostituisce il valutatore immobiliare. Spetta al valutatore verificare, rettificare o correggere i dati adottati e pubblicati, di cui resta responsabile. Il report è una valutazione di mercato, non una perizia ufficiale.",
       "",

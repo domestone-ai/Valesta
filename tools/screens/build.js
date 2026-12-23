@@ -31,10 +31,11 @@ const W = 880; // of a picture, in its own units: two points of the file for eac
 const DENSITY = 2;
 
 // ---------- the valuation ----------
-// The example, with the sides and the photos of three rooms (drawings, no real house) and with the links of its listings.
+// The example, with the sides and the photos of three rooms (drawings, no real house) and with the links of its listings. own: as the
+// valuation of a person, without the notice that its data are the ones of an example.
 const ROOMS = { living: ['r2', 6.5, 4], kitchen: ['r3', 4.4, 2.5], bedroom: ['r4', 4, 4] };
-async function valuation(browser, lang) {
-  const st = JSON.parse(JSON.stringify(EXAMPLE));
+async function valuation(browser, lang, own) {
+  const st = JSON.parse(own ? JSON.stringify(EXAMPLE).replace(/ \(demo\)/g, '') : JSON.stringify(EXAMPLE));
   st.meta.reportLang = lang;
   st.comparables.forEach((c, i) => { c.url = `https://example.com/${4120 + i * 37}`; });
   st.photos = [];
@@ -78,6 +79,8 @@ const SCREENS = {
   visit: () => window.__valesta.goVisit(),
   room: () => { window.__valesta.goVisit(); document.querySelector('[data-action="vs-open"][data-id="r2"]').click(); },
   report: () => { window.__valesta.goQuick(3); document.querySelector('#ctx-toggle').click(); },
+  style: () => window.__valesta.goStep('style'),
+  privacy: () => { window.__valesta.goQuick(1); document.querySelector('[data-action="privacy"]').click(); },
 };
 
 // ---------- what stands on the ground ----------
@@ -86,9 +89,9 @@ const windowOf = (img, x, y, w, h) => `<div class="win" style="${place(x, y, w, 
 const phoneOf = (img, x, y, k) => `<div class="phone" style="${place(x, y, PHONE.width * k + 12, PHONE.height * k + 12)}"><img src="${img}"></div>`;
 const sheetOf = (img, x, y, w) => `<div class="sheet" style="${place(x, y, w, w * 1123 / 794)}"><img src="${img}"></div>`;
 
-// The contour lines of the cover of the report, on a ground as wide as it is.
-function contour(h) {
-  const [cx, cy] = [W * 0.82, h * 0.3];
+// The contour lines of the cover of the report, on a ground of any size.
+function contour(w, h) {
+  const [cx, cy] = [w * 0.82, h * 0.3];
   let out = '';
   for (let i = 1; i <= 16; i += 1) {
     let d = '';
@@ -99,7 +102,7 @@ function contour(h) {
     }
     out += `<path d="${d}Z" fill="none" stroke="#fff" stroke-width="${i % 4 ? 0.7 : 1.3}" opacity="${(0.4 - i * 0.017).toFixed(3)}"/>`;
   }
-  return `<svg class="lines" viewBox="0 0 ${W} ${h}">${out}</svg>`;
+  return `<svg class="lines" viewBox="0 0 ${w} ${h}">${out}</svg>`;
 }
 const css = (C) => `*{box-sizing:border-box;margin:0}body{background:transparent}
 .stage{position:relative;width:${W}px;overflow:hidden;border-radius:16px;background:radial-gradient(760px 560px at 82% 20%,#0F463D 0%,#0A332D 62%)}
@@ -147,7 +150,7 @@ async function build(browser, names, lang, theme) {
     const [h, make] = PICTURES[name];
     const body = await make(a);
     const page = await browser.newPage({ viewport: { width: W, height: h }, deviceScaleFactor: DENSITY });
-    await page.setContent(`<style>${css(C)}</style><div class="stage" style="height:${h}px">${contour(h)}${body}</div>`);
+    await page.setContent(`<style>${css(C)}</style><div class="stage" style="height:${h}px">${contour(W, h)}${body}</div>`);
     await page.evaluate(() => Promise.all([...document.images].map((x) => x.decode())));
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } }); // the corners
@@ -158,16 +161,19 @@ async function build(browser, names, lang, theme) {
     await page.close();
   }
 }
+// Chrome or Edge, that is there already.
+async function launch() {
+  const { chromium } = require('playwright-core'); // only here: a test reads the list of the pictures without it
+  for (const channel of ['chrome', 'msedge']) { const browser = await chromium.launch({ channel, headless: true }).catch(() => null); if (browser) return browser; }
+  throw new Error('Chrome or Edge not found');
+}
 async function main(names) {
   if (!fs.existsSync(APP)) throw new Error('build the app first: python -I build.py');
   const unknown = names.filter((n) => !PICTURES[n]);
   if (unknown.length) throw new Error(`no picture has the name ${unknown.join(', ')}: ${Object.keys(PICTURES).join(', ')}`);
-  const { chromium } = require('playwright-core'); // only here: a test reads the list of the pictures without it
-  let browser = null;
-  for (const channel of ['chrome', 'msedge']) if (!browser) browser = await chromium.launch({ channel, headless: true }).catch(() => null);
-  if (!browser) throw new Error('Chrome or Edge not found');
+  const browser = await launch();
   try { await Promise.all(LANGS.flatMap((lang) => Object.keys(THEMES).map((theme) => build(browser, names.length ? names : Object.keys(PICTURES), lang, theme)))); } finally { await browser.close(); }
 }
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exitCode = 1; });
 
-module.exports = { DIR, W, DENSITY, PICTURES, files: () => LANGS.flatMap((lang) => Object.keys(PICTURES).flatMap((name) => themesOf(name).map((theme) => ({ file: fileOf(name, lang, theme), w: W * DENSITY, h: PICTURES[name][0] * DENSITY })))) };
+module.exports = { DIR, W, DENSITY, PICTURES, SCREENS, launch, valuation, app, still, picture, contour, files: () => LANGS.flatMap((lang) => Object.keys(PICTURES).flatMap((name) => themesOf(name).map((theme) => ({ file: fileOf(name, lang, theme), w: W * DENSITY, h: PICTURES[name][0] * DENSITY })))) };

@@ -50,22 +50,25 @@ service that the person chooses with a key of their own.
 > **Local network.** The app asks for it only when the person links the phone with Valesta for Windows on their own
 > network. The video shows the link: *add the address of the video*.
 >
-> **AI.** The assistant works only with a key that the person writes. The app says which service gets which data and asks
-> before the first message.
+> **AI.** The person can copy an instruction, give it to a chat of their own and paste the answer: the app sends nothing. The
+> assistant works only with a key that the person writes. The app says which service gets which data and asks before the
+> first message.
 >
 > **Position, camera, photos.** Only when the person presses the button that needs them. A valuation is complete without.
 
 ## The pictures
 
-At least one for each size that App Store Connect asks for: iPhone 1206 × 2622 or 1320 × 2868, iPad 2064 × 2752, PNG or
-JPEG with no transparency ([sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)).
-`native/ios/try.sh` leaves them in `native/ios/App/output`, in Italian. In this order:
+The App Store asks for at least one picture for each size: iPhone 1206 × 2622 or 1320 × 2868, iPad 2064 × 2752, PNG or JPEG with
+no transparency ([sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)).
+`listing.json` has the six screens and the words above each one, in the order of the page, in English and in Italian.
 
-1. `04-quick-3`: the value and what it comes from
-2. `23-report`: the report
-3. `05-visit`: the site visit
-4. `03-quick-2`: the comparables
-5. `18-style`: the brand of the agency
-6. `26-privacy`: what leaves the device
+1. On a Mac, or with the workflow `ios.yml`, take the screens in the simulators of an iPhone 17 Pro Max and of an iPad Pro 13":
+   `native/ios/try.sh "iPhone 17 Pro Max @ 26.2" store.e2e.test.js`. They go to `native/ios/App/output`.
+2. `node tools/screens/store.js <folder>` puts them on the ground of the documents, with their words. The pictures for the store
+   are in `dist/store/<device>/<language>/`.
+3. Look at all of them before you send them.
+
+Without a folder the program makes drafts, with the app in Chrome (`dist/store/draft/`). They show the place of things. Do not send
+them: a picture must come from the app on that device.
 
 No picture shows another mobile system, and no text names one: Apple refuses them.

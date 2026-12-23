@@ -279,7 +279,7 @@ layout. Form grids follow the work area (container queries): 4 columns, then 2, 
 | `e2e/steps.e2e.test.js`, `e2e/languages.e2e.test.js` | sizes on five screens, words in 17 languages |
 | `tests/theme.test.js`, `e2e/app.e2e.test.js` | contrast, layout, header and states |
 | `tools/drawings/*`, `tests/drawings.test.js` | drawings of the documents |
-| `tools/screens/*`, `tests/screens.test.js` | pictures of the app in the documents |
+| `tools/screens/*`, `tests/screens.test.js` | pictures of the app in the documents and in the stores |
 
 ## 11. Drawings of the documents
 
@@ -324,3 +324,5 @@ of the cover of the report.
 - **Look at each new picture.** No text is cut in half at the edge of a window. If one is, change the height of the window in
   `PICTURES`.
 - **Use.** As for a drawing: both themes and the words for a person who does not see the picture. The width is 880.
+- **Stores.** `node tools/screens/store.js` puts the screens of an iPhone and of an iPad on the same green, with a title in
+  Literata: see [native/store/README.md](../native/store/README.md).

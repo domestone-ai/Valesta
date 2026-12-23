@@ -571,8 +571,8 @@
   function openPalette(q) {
     $('#palette').hidden = false;
     const inp = $('#pal-input');
-    inp.value = q || '';
-    renderPal(inp.value);
+    renderPal(inp.value = q || '');
+    roomForPal();
     inp.focus();
   }
   function closePalette() { if (!$('#palette').hidden) $('#palette').hidden = true; }
@@ -2768,6 +2768,12 @@
     pop.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 240)) + 'px';
     pop.style.maxHeight = `max(200px, ${window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16}px - var(--safe-b))`;
   }
+  // Safari, and Chrome on Android, lay the keyboard over the page, and only here they tell what is left of it: the commands that are found
+  // end above the keyboard.
+  function roomForPal() {
+    const v = window.visualViewport, l = $('#pal-list');
+    if (v && !$('#palette').hidden) l.style.maxHeight = v.scale > 1.01 ? '' : `min(52vh, ${Math.max(120, Math.floor(v.offsetTop + v.height - l.offsetTop - 12))}px)`;
+  }
   // The page at the top of the panel, and which part of it is above the edge: the place where a person is reading.
   function placeOfPages() {
     if (!pvSeen()) return null;
@@ -3815,6 +3821,7 @@
       applyZoom(true);
     }, 120));
     window.addEventListener('resize', () => { if (pvStale) showPages(); }); // the panel is back beside the steps
+    if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, roomForPal);
     // The page goes behind another one, or is closed: what has just been typed is saved now.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveRest(); });
     const amount = (e, show) => {

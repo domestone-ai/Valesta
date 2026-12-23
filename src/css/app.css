@@ -1397,7 +1397,6 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 }
 @media (max-width: 900px) {
   .tchip.c-type .lbl { display: none; } .chips .tchip.c-type { min-width: 34px; justify-content: center; }
-  .sum-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root { --ws-pad: 22px; }
   .main { padding-top: 22px; }
 }

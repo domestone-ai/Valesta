@@ -130,6 +130,30 @@ test('phone: the closed panel is not there for the keyboard, for a reading voice
 });
 
 // Safari on an iPhone has no «Save as PDF» in its print window, and the window covers the whole page: what to touch is said before.
+// Safari, and Chrome on Android, lay the keyboard over the page: only visualViewport tells how much of the page is left.
+test('tablet: the commands that are found end above the keyboard, also when it comes over the page', async (t) => {
+  const page = await phone(t, { viewport: { width: 1180, height: 746 }, deviceScaleFactor: 1 });
+  await page.evaluate(() => window.__valesta.goStep('identity'));
+  const keyboard = (height) => page.evaluate((h) => {
+    Object.defineProperty(window.visualViewport, 'height', { get: () => innerHeight - h, configurable: true });
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  }, height);
+  const list = () => page.evaluate(() => { const l = document.querySelector('#pal-list'); return { foot: Math.round(l.offsetTop + l.offsetHeight), height: l.offsetHeight, goesOn: l.scrollHeight > l.clientHeight }; });
+  await page.click('#cmd-btn');
+  const whole = await list();
+  await keyboard(400);
+  const low = await list();
+  assert.ok(low.foot <= 746 - 400, `the list ends at ${low.foot}, the keyboard begins at ${746 - 400}`);
+  assert.ok(low.height >= 120 && low.goesOn, 'there is room for some commands, and the others come with the finger');
+  await keyboard(0);
+  assert.deepEqual(await list(), whole, 'without the keyboard the list is long again');
+  // The window opens when the keyboard is already there.
+  await page.keyboard.press('Escape');
+  await keyboard(400);
+  await page.click('#cmd-btn');
+  assert.ok((await list()).foot <= 746 - 400);
+});
+
 test('on an iPhone the web version says before the print window how the PDF is saved', async (t) => {
   const page = await phone(t, { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });
   await page.evaluate(() => { window.__prints = 0; window.print = () => { window.__prints += 1; window.dispatchEvent(new Event('afterprint')); }; window.__valesta.goStep('deliver'); });
