@@ -1,65 +1,107 @@
 # Valesta MCP server
 
-The Valesta MCP server has no dependencies and needs Node.js 20 or later. It gives a Valesta valuation to any MCP client.
+The Valesta MCP server gives the tools of a valuation to an AI program on the same computer. It uses the Model Context Protocol
+(MCP). It has no dependencies and needs Node.js 20 or later.
 
-Step-by-step instructions for users, with the AI apps that can use this server:
-[AI in Valesta, mode C](../docs/ai/README.md#5-mode-c-the-mcp-server-and-the-ai-app-of-your-subscription).
+[Your AI program, connected to Valesta](https://github.com/domestone-ai/Valesta/blob/main/docs/ai/README.md#6-your-ai-program-connected-to-valesta)
+tells a user which programs can use this server and how to add it to them. This page is the reference: the options, the files,
+the tools, the log of the proposals and the security.
 
+## Start the server
+
+```text
+node valesta-mcp.js                      The AI program starts the server and speaks with it (stdio).
+node valesta-mcp.js --http               The same. The Valesta web app at http://127.0.0.1:8790 shows the changes.
+node valesta-mcp.js --http --no-stdio    Only HTTP: the web app, and MCP over HTTP at http://127.0.0.1:8790/mcp
 ```
-node valesta-mcp.js                 # stdio (Claude Desktop, Claude Code, Gemini CLI, LM Studio, Cursor, VS Code…)
-node valesta-mcp.js --http          # stdio + http://127.0.0.1:8790 (live web app, /api/project, MCP over HTTP at /mcp)
-node valesta-mcp.js --http --no-stdio --port 8790   # HTTP only
-options: --project <file.json>  --projects <folder>  --reports <folder>  --web <app folder>  --lang it|en|es
-         --geocoder nominatim|https://…   address search for the geocode tool (off by default)
-         --maps        outside map tiles in exported reports, embedded in the file (schematic maps by default)
-         --geodata     public geodata services for the assistant: OpenStreetMap Overpass via Private.coffee, Spanish Cadastre
-         --no-redact   let the assistant read the client's name and the agency's contact details
-```
 
-## Client configuration
+| Option | Function | Default |
+|---|---|---|
+| `--http` | Starts the HTTP server for the web app and for MCP over HTTP | Off |
+| `--no-stdio` | Does not use stdio | Off |
+| `--port <number>` | Port of the HTTP server. If a different program uses it, the server takes the next free port, up to nine more | `8790` |
+| `--projects <folder>` | Folder of the valuations | `Projects`, next to the folder of the server |
+| `--project <file.json>` | The valuation that the server opens | The valuation that was used last |
+| `--reports <folder>` | Folder of the reports | `Reports`, next to the folder of the server |
+| `--web <folder>` | Folder of the web app | `Web`, next to the folder of the server |
+| `--lang en\|es\|it` | Language of the names in the answers | `en` |
+| `--geocoder nominatim\|https://…` | Address search for the tool `geocode` | Off |
+| `--geodata` | Public geodata services for the assistant: OpenStreetMap Overpass through Private.coffee, and the Spanish Cadastre | Off |
+| `--maps` | Map tiles in the exported reports, embedded in the file. Without it, the reports have schematic maps | Off |
+| `--no-redact` | Lets the AI read the client's name and the agency's contact details | Off |
 
-Claude Desktop (`claude_desktop_config.json`), Gemini CLI (`~/.gemini/settings.json`), LM Studio (`mcp.json`), Cursor
-(`~/.cursor/mcp.json`):
+Most AI programs start the server with an entry of this form in a JSON file:
 
 ```json
-{ "mcpServers": { "valesta": { "command": "node", "args": ["C:\\path\\to\\valesta\\mcp\\valesta-mcp.js", "--http"] } } }
+{ "mcpServers": { "valesta": { "command": "node", "args": ["C:/Valesta/mcp/valesta-mcp.js", "--http"] } } }
 ```
 
-Claude Code: `claude mcp add valesta -s user -- node /path/to/valesta/mcp/valesta-mcp.js --http`
-or, with the server already running over HTTP: `claude mcp add --transport http valesta http://127.0.0.1:8790/mcp`
+When the AI program closes, the server gives its last answer, saves the valuation and stops. A server that a person started
+with `--http`, and to which no program spoke through stdio, continues.
 
-VS Code (`.vscode/mcp.json`): `{ "servers": { "valesta": { "type": "stdio", "command": "node", "args": ["C:\\path\\to\\valesta\\mcp\\valesta-mcp.js", "--http"] } } }`
+## The files
+
+Each valuation is a JSON file in the folder `Projects`. The server saves it after each change, and it writes only what changed.
+
+- Two AI programs can be open at the same time. Each one starts its own server. When they use the same valuation, each server
+  reads what the other one wrote.
+- When a person opens another valuation in the web app, that valuation has its own file. The first one stays in its file.
+- `project_new` and `project_save` do not write over the file of another valuation. They ask for a different name.
+- If another program holds the file, for example an antivirus or a cloud folder, the server tries again until the change is
+  saved. If the server must end before that, it puts the work in a new file beside the first one.
+- A file that the server cannot read stays as it is. The work goes in a new file.
+- The web app keeps the last version that it had together with the server. If you worked in the web app while the server was
+  closed, it joins your work and the work of the AI when it starts again.
 
 ## Tools
 
-Project: `project_info`, `project_new`, `project_open`, `project_save`, `project_list`, `report_export` (HTML/PDF via
-Chrome or Edge, in the 17 report languages), `open_web_app`. File names and report folders given by a client stay inside
-the `Projects` and `Reports` folders (or the folders given with `--projects` and `--reports`).
-Valuation (shared with the in-app assistant, `lib/aitools.js`): `get_valuation`, `update_fields`, `add_comparable`,
-`update_comparable`, `remove_comparable`, `set_rooms`, `set_report_text`, `compute_valuation`, `review_valuation`,
-`geocode` (Nominatim), `nearby_places` (Overpass), `cadastre_lookup` (Sede Electrónica del Catastro).
-Prompt: `valesta_assistant`. Resource: `valesta://project/current`.
+| Group | Tools |
+|---|---|
+| Files | `project_info`, `project_list`, `project_new`, `project_open`, `project_save` |
+| Data of the valuation | `get_valuation`, `update_fields`, `add_comparable`, `update_comparable`, `remove_comparable`, `set_rooms`, `set_report_text` |
+| Result | `compute_valuation`, `review_valuation` |
+| Report and style | `report_export`, `profile_list`, `profile_apply` |
+| Web app | `open_web_app` |
+| Outside services | `geocode` (needs `--geocoder`), `nearby_places` and `cadastre_lookup` (need `--geodata`) |
 
-`project_new` starts from `template: "blank"` or `"example"`. A blank valuation needs the country of the property
-(`country`, for example `IT`): the documents, the rules, the words and the currency of the report follow it. The other
-arguments are optional: `property_type` (default `RES.APARTMENT`), `purpose` (default `sale`), `report_language`,
-`address`, `municipality` and `file`. When a code is wrong or missing, the server changes nothing and answers with the
-codes that it accepts.
+There is also the prompt `valesta_assistant` and the resource `valesta://project/current` (the valuation that is open). The tools
+for the data and the result are the same as in the assistant of the app (`lib/aitools.js`).
+
+**`project_new`** starts from `template: "blank"` or `"example"`. A blank valuation needs the country of the property (`country`,
+for example `IT`): the documents, the rules, the words and the currency of the report follow it. The other arguments are optional:
+`property_type` (default `RES.APARTMENT`), `purpose` (default `sale`), `report_language`, `address`, `municipality` and `file`.
+When a code is wrong or missing, the server changes nothing and answers with the codes that it accepts.
+
+**`compute_valuation`** gives the value, the range, the statistics and the warnings. `quality` is the reliability of the value.
+`factors_compared` tells for how many of the factors the property and the comparables have data (`on_average`, `of`) and which
+factors most comparables do not have (`missing`).
+
+**`report_export`** writes the report as HTML, as PDF (with Chrome or Edge) or both, in the 17 report languages. If the old report
+is open in another program, the new one gets the next name (`…_EN_2.pdf`). File names and folders that a program gives stay in
+the folders `Projects` and `Reports`.
+
+`compute_valuation` and `report_export` also give `notice`: the text that tells a person that Valesta is a support tool. The
+instructions of the server ask the AI to pass it on with each value and each report.
+
+## What the AI can read
+
+The tools and the resource give no photos, logos and signatures. Without `--no-redact`, they also hide the client's name and the
+agency's address, telephone, email and licence number, and replace these names in the texts of the valuation.
 
 ## The log of the proposals
 
-Each change that a client makes is a proposal. The web app shows it in the review queue, and the person accepts or rejects
+Each change that a program makes is a proposal. The web app shows it in the review queue, and the person accepts it or rejects
 it. All the changes of one connection are one proposal, until the person decides. The log has the name of the program that
 sent them (`clientInfo` of the `initialize` request) and is part of the project file. The report says how many proposals it
 used and whether a person reviewed them.
 
-Over HTTP the answer to `initialize` has the header `Mcp-Session-Id`. A client that sends it back has a proposal of its own.
+Over HTTP the answer to `initialize` has the header `Mcp-Session-Id`. A program that sends it back has a proposal of its own.
 
 ## Live sync and security
 
-The HTTP server binds to 127.0.0.1 only, rejects other Host and Origin headers (DNS rebinding), serves only the files of
-the web app folder, and uses optimistic versioning (`PUT /api/project` with `base` → 409 when stale). The project is saved
-to its JSON file after every change.
+The HTTP server accepts connections only from this computer (127.0.0.1). It rejects other Host and Origin headers (DNS
+rebinding) and serves only the files of the web app folder. Each version of the valuation has a number: `PUT /api/project` with
+an old number (`base`) gets the answer 409, and the web app then reads the new version first.
 
-The web app joins the changes of the assistant with those of the person: a text that the person writes while the assistant
-works is not lost. When both change the same field, the value of the person stays.
+The web app joins the changes of the AI with those of the person. When both change the same field, the value of the person
+stays.

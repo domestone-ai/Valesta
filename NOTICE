@@ -78,5 +78,7 @@ its own licence. The licence texts are in LICENSES/.
    - Geodata for the assistant: OpenStreetMap Overpass through Private.coffee
      (© OpenStreetMap contributors, Open Database License 1.0) and the Sede Electrónica
      del Catastro (Spain).
-   - AI providers chosen by the user, with the user's own account or key, or local
-     models.
+   - Voice dictation of the browser, when the browser does not recognise speech on the
+     device: the online service of its maker, with the terms of that maker.
+   - Cloud AI services chosen by the user, with the user's own key and with the consent
+     of the user; local AI programs on the computer of the user.

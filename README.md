@@ -7,69 +7,65 @@
 
 # Valesta
 
-**Valesta (Value Estate Assistant)** is a property valuation app for professional valuers. It makes A4 valuation
-reports with the sales comparison approach, the uncertainty of the value and an AI assistant that the valuer controls.
+**Valesta (Value Estate Assistant)** is a property valuation app for professional valuers. You describe the property and
+add similar properties from the market. Valesta calculates the market value with the sales comparison approach, shows how
+solid the value is, and makes an A4 report that you check and sign.
 
-We develop and test Valesta for **Windows** and **Android**.
+Valesta works on **Windows**, on **Android** and, as a **web app**, on a Mac, an iPhone, an iPad and every computer with a
+browser. It is free, it needs no account and it works offline.
 
-[Download](#download) · [Screenshots](#screenshots) · [Features](#features) · [Method](#method) · [Build](#build) ·
-[AI assistant](#ai-assistant) · [Documentation](#documentation)
+[Install](#install) · [First valuation](#first-valuation) · [Screenshots](#screenshots) · [Features](#features) ·
+[Phone and computer](#phone-and-computer) · [AI](#ai) · [Method](#method) · [Data and privacy](#data-and-privacy) ·
+[Build](#build) · [Documentation](#documentation)
 
 ![The Valesta workspace: the steps of the valuation, the adjustment of the comparables and the live A4 report](docs/images/valesta-workspace-light.png)
 
-> **Status: version 1.0.0.** Valesta is a support tool. It does not replace the valuer, who stays responsible for the
-> data, the method and the conclusions. These items are still open:
+## A support tool, not a substitute
+
+> **Valesta supports the property valuer. It does not replace the valuer.**
 >
-> - native speakers must review the interface and report texts beyond English, Spanish and Italian;
-> - local professionals must validate the 19 country packs;
-> - check the terms of use of the map and address services for your use.
+> The valuer must verify the data that the valuation uses and the report publishes, and must correct them when necessary.
+> This includes the data that the AI proposes, the comparables, the default coefficients and the rules of each country.
+> A result is a draft until the valuer verifies it. The valuer stays responsible for the data, the method and the conclusions.
+>
+> For the warranty and the liability, read sections 15 and 16 of the [LICENSE](LICENSE).
 
-## Download
+These items are still open:
 
-Get the files from the [latest release](https://github.com/domestone-ai/Valesta/releases/latest).
+- native speakers must review the interface and report texts beyond English, Spanish and Italian;
+- local professionals must validate the rules of the 19 countries;
+- before you use the map and address services for your work, read their terms of use.
 
-| Platform | File | Requirements |
+## Install
+
+Open **[domestone-ai.github.io/Valesta/install](https://domestone-ai.github.io/Valesta/install/)** on the device where you
+want Valesta. The page knows the device and shows the steps for it, in 17 languages.
+
+| Device | What you install | Requirements |
 |---|---|---|
-| Windows | `Valesta-Setup-1.1.0.exe` | Windows 10 or 11, 64-bit |
-| Android | `Valesta-1.1.0.apk` | Android 7.0 or later |
-| AI subscription (optional) | `Valesta-MCP-1.1.0.zip` | Node.js 20 or later. See [AI assistant](#ai-assistant). |
+| Windows | `Valesta-Setup-1.1.0.exe` | Windows 10 or 11, 64-bit. No administrator rights |
+| Android phone or tablet | `Valesta-1.1.0.apk` | Android 7.0 or later |
+| Mac, iPhone, iPad, Linux, Chromebook | The [web app](https://domestone-ai.github.io/Valesta/) | Safari, Chrome, Edge or Firefox |
 
-`SHA256SUMS.txt` in the release gives the checksum of each file.
+The files are also in the [latest release](https://github.com/domestone-ai/Valesta/releases/latest). `SHA256SUMS.txt`
+gives the checksum of each file. `Valesta-MCP-1.1.0.zip` is only for the connection with an AI program: see [AI](#ai).
 
-On a Mac, an iPhone, an iPad or any computer with a browser, use the **web app** at
-[domestone-ai.github.io/Valesta](https://domestone-ai.github.io/Valesta/). See
-[Use on a Mac, iPhone or iPad](#use-on-a-mac-iphone-or-ipad).
+- **Windows shows a notice.** Select **More info**, then **Run anyway**. The notice shows because the installer has no paid
+  digital signature. Do this only for a file from this repository.
+- **On the phone nothing happens.** On Samsung phones, the protection **Auto Blocker** can stop the apps that do not come
+  from a store. The installation page tells you what to do.
+- **The web app keeps the valuations in the browser.** Safari deletes the data of a website that you do not open for 7 days.
+  Thus install the web app, and keep a copy of each valuation with **Save**.
 
-### Install on Windows
+## First valuation
 
-1. Download `Valesta-Setup-1.1.0.exe`.
-2. Open the file.
-3. If Windows shows **Windows protected your PC**, select **More info**, then **Run anyway**. This message shows
-   because the installer has no code-signing certificate. Do this only for a file from this repository.
-4. Follow the steps of the installer.
-5. Open Valesta from the Start menu or from the desktop.
+1. Open Valesta and select **Try it with your property**. To look at a complete valuation first, select **See the example**.
+2. **The property.** Write the address, the type and the area.
+3. **The comparables.** Write the price and the area of three similar properties. With six, the value is more solid.
+4. **Value and PDF.** Read the value and where it comes from. Do the checks. Then select **Create the PDF**.
 
-### Install on Android
-
-1. On the phone or tablet, download `Valesta-1.1.0.apk`.
-2. Open the file.
-3. If Android asks, let your browser or file manager install apps.
-4. Select **Install**.
-
-### Use on a Mac, iPhone or iPad
-
-1. Open [domestone-ai.github.io/Valesta](https://domestone-ai.github.io/Valesta/) in Safari, Chrome, Edge or Firefox.
-2. Install it as an app (optional):
-   - Mac with macOS 14 or later, Safari: select **File** › **Add to Dock**.
-   - iPhone or iPad, Safari: select **Share** › **Add to Home Screen**.
-   - Chrome or Edge: select **Install Valesta** in the address bar or in the menu.
-3. Open Valesta from the Dock, the Home Screen or the browser. After the first start, the web app works offline.
-
-The web app keeps your valuations in the browser of that device. A browser can delete the data of a website that
-you do not open for some time (Safari: after 7 days of use without a visit). Thus install the web app as in step 2,
-and save each valuation to a file with **Save**.
-
-The app works offline. Your valuations stay on your device.
+You can also dictate the data, add a document, take the photos with the phone, or bring the answer of the chat of your AI.
+**All the steps** opens the complete path, with 14 steps, for a full report.
 
 ## Screenshots
 
@@ -81,35 +77,84 @@ The app works offline. Your valuations stay on your device.
 
 <p align="center"><img src="docs/images/valesta-android.png" alt="Valesta on an Android phone: identification, result and report preview" width="760"></p>
 
-The screenshots show the demo valuation. Its persons, addresses and comparables are fictitious.
+The screenshots show an example valuation. Its persons, addresses and comparables are fictitious.
 
 ## Features
 
-- **Guided workflow.** Four phases (property, market, analysis, report) with their steps and states. A live preview
-  shows the page of the report that the step changes.
-- **Comparables.** A comparison view of the sample. Each comparable has its source, date, price, areas and condition.
-  You include or exclude each comparable with one switch.
-- **Adjustment.** Homogenisation factors for each comparable, with their origin and source. Suggested levels come
-  from the data. The location stays your decision.
-- **Value and uncertainty.** Weights from reliability and similarity, a choice of estimators, a confidence interval,
-  a Monte Carlo simulation (P10–P90) and a leave-one-out analysis.
-- **Other approaches.** Income capitalisation, depreciated replacement cost and residual value, with a
-  reconciliation by weights.
-- **Checks.** Document checks (title, easements, planning, cadastre, energy) with the documents of the country, and a
-  quality score from A to E.
-- **Reports.** A4 reports in 17 languages, with automatic page fitting, a technical sheet and attached documents.
-  Two report models: one for the client, one for banks and valuers. Export to PDF, HTML or a digital file (ZIP).
-- **Style and brand.** Agency profiles (white label) that you save, rename, duplicate and move to another device as a
-  file. A cover designer with layers (background, shade, pattern, logo and texts) and a contrast check. Font pairs,
-  text size, spacing and the logo of the page headers.
-- **Countries.** The rules of 19 countries: currency, area basis, standards and typical documents. The packs are
-  drafts until local professionals validate them.
-- **AI assistant.** It reads documents, photos and dictation and fills the fields. Each change is a proposal that you
-  accept or reject. See [AI assistant](#ai-assistant).
-- **Interface.** 17 languages, a light, a dark and an automatic theme, keyboard access, and layouts for computer,
-  tablet and phone.
-- **Privacy.** No account, no server of Domestone, no usage statistics. Outside services work only after you turn
-  them on.
+- **Short path and complete path.** A value and its report in three screens. The 14 steps of the complete valuation are one
+  click away, with a live preview that shows the page of the report that you change.
+- **Site visit.** One room at a time, with the photos and the measurements together. Each photo has its place and its
+  position in the report.
+- **Comparables.** A card for each comparable, with its source, date, price, area and condition. A table compares all of
+  them. You include or exclude each one with one switch.
+- **Adjustment.** Homogenisation factors for each comparable, with their origin and source. The levels follow the data until
+  you set them. A datum that nobody gave has no effect. The location stays your decision.
+- **Value and uncertainty.** Weights from reliability and similarity, a choice of estimators, a confidence interval, a Monte
+  Carlo simulation (P10–P90) and a leave-one-out analysis.
+- **Other approaches.** Income capitalisation, depreciated replacement cost and residual value, with a reconciliation by
+  weights.
+- **Checks.** Document checks (title, easements, planning, cadastre, energy) with the documents of the country, and a quality
+  score from A to E.
+- **Reports.** A4 reports in 17 languages, with automatic page fitting, a technical sheet and attached documents. The report
+  says only what the data say: with few data, it is shorter. Two report models: one for the client, one for banks and
+  valuers. Export to PDF, HTML or a digital file (ZIP).
+- **Style and brand.** Agency profiles (white label) that you save, rename, duplicate and move to another device as a file. A
+  cover designer with layers (background, shade, pattern, logo and texts) and a contrast check. Font pairs, text size,
+  spacing and the logo of the page headers.
+- **Countries.** The rules of 19 countries: currency, area basis, standards and typical documents. The rules are drafts until
+  local professionals validate them.
+- **Phone and computer.** The valuation goes from one to the other with a QR code. See [Phone and computer](#phone-and-computer).
+- **AI, if you want it.** It reads documents, photos and dictation and fills in the fields. Each change is a proposal that you
+  accept, correct or reject. See [AI](#ai).
+- **Interface.** 17 languages, a light, a dark and an automatic theme, keyboard access, and layouts for computer, tablet and
+  phone.
+- **Privacy.** No account, no server of Domestone, no usage statistics. Outside services work only after you turn them on.
+
+## Phone and computer
+
+Take the photos and the measurements on site, and write the report at your desk. There are three ways:
+
+| Way | What you do | Without a network |
+|---|---|---|
+| **The browser of the phone** | In Valesta for Windows, select **Connect the phone**. Point the camera of the phone at the QR code. The valuation opens on the phone, with nothing to install. | No |
+| **The Android app** | In the app, open the menu **⋯**, select **Connect to the computer** and scan the QR code. | Yes: the data go to the computer when the phone finds it again |
+| **A file** | **Save** makes a file with the valuation and its photos. Open the file on the other device. | Yes |
+
+- For the QR code, the phone and the computer must be on the same network (Wi-Fi).
+- The data go directly from one device to the other, encrypted. The key is only in the QR code, and there is no server
+  between them. Show the code only to persons who can see your valuations.
+- When you change the same value on the two devices, the most recent one stays. Valesta shows both values, and keeps a copy
+  of the valuation as it was before.
+- The connection with the QR code goes through Valesta for Windows. In a browser on a Mac, use a file.
+
+## AI
+
+The AI is a help that you can turn on, not a condition: Valesta calculates the value without it. An AI reads your documents,
+photos and notes, fills in the valuation, looks for comparables and reviews the report. Each change is a proposal: you
+accept it, correct it or reject it. The report says that you used AI and how much of it you reviewed.
+
+You choose the AI. There are two groups and three ways:
+
+| | Cloud AI services (e.g. Claude, ChatGPT, Gemini) | Local AI (e.g. Qwen, DeepSeek, Glimmer) |
+|---|---|---|
+| **1. Copy and paste** | With the chat that you already use, a free one too | With the chat of your program |
+| **2. The assistant in Valesta** | With the key of the service. You pay the service for what you use | With a program on your computer. No key and no cost |
+| **3. Your AI program, connected** | With your subscription, when the service allows it | With a program that can use MCP servers |
+| **Where the data go** | To the service, after your consent | They stay on your computer |
+
+1. **Copy and paste.** Select **Prepare with your AI**. Copy the instruction, and give it to the chat with your data. Then
+   paste the answer into Valesta.
+2. **The assistant in Valesta.** Open the **AI assistant** and select **Connect an AI**. Select a service or a program, and
+   follow the steps on the screen.
+3. **Your AI program, connected.** Install [Node.js](https://nodejs.org) 20 or later. Download `Valesta-MCP-1.1.0.zip` from
+   the [latest release](https://github.com/domestone-ai/Valesta/releases/latest). Then add the server to your AI program:
+   the AI program fills in the valuation, and you see the changes in Valesta while they occur. It works on a computer only.
+
+The [AI guide](docs/ai/README.md) gives the steps for each service and each program, the data protection and the solutions to
+problems.
+
+> **CAUTION:** Do not make the MCP server available on the internet. Other persons could then read and change your
+> valuations.
 
 ## Method
 
@@ -148,6 +193,28 @@ mortgage lending.
 - [Methodology](docs/methodology/README.md): formulas, parameters, sources and the rules of the 19 countries.
 - [Technical paper](docs/methodology/paper/valesta-method.en.md): the method as a paper, with a worked example.
 
+## Data and privacy
+
+- Valesta keeps valuations, photos and settings on your device. Domestone receives nothing: no server, no account, no usage
+  statistics, no advertising.
+- All the outside services are off. You turn on each one when you need it, and Valesta tells you before who receives what.
+  **Privacy and outside services**, in the menu **⋯**, shows them and turns them off:
+  - maps, from the national mapping service of the country of the property;
+  - address search, with OpenStreetMap Nominatim or a service that you choose;
+  - public geodata for the assistant (OpenStreetMap Overpass through Private.coffee, Spanish Cadastre);
+  - voice dictation of the browser, when the browser cannot recognise speech by itself;
+  - your cloud AI service, with your own key. Valesta asks for your consent before the first message. The client’s name and
+    the agency’s contact details stay on your device, unless you decide otherwise.
+- With a local AI, the data stay on your computer.
+- Between the phone and the computer, the data go on your network, encrypted.
+- Exported HTML reports contain their maps as images. A person who opens them contacts no outside service.
+- The MCP server has the same defaults.
+- GitHub Pages serves the web app. GitHub records the IP address of each visit for security
+  ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)).
+- The example valuations and the example agencies are fictitious.
+
+The [privacy policy](https://domestone-ai.github.io/Valesta/privacy/) says all this in English and in Italian.
+
 ## Build
 
 ### Requirements
@@ -173,7 +240,7 @@ node .github/scripts/compliance-check.mjs             # licences, headers, secre
 | Web app (PWA) | `python -I build.py` | `dist/Web/`: put it on a web server with HTTPS |
 | MCP server | `python -I build.py` | `dist/mcp/` |
 | Windows app | `npm --prefix desktop ci`, then `npm --prefix desktop run dist` | `dist/windows/Valesta-Setup-1.1.0.exe` |
-| Android app (test) | `.\native\build-android.ps1` | `dist/android/Valesta-1.0.0-debug.apk` |
+| Android app (test) | `.\native\build-android.ps1` | `dist/android/Valesta-1.1.0-debug.apk` |
 | Android app (release) | `.\native\build-android.ps1 -NewKey` once, then `.\native\build-android.ps1 -Release` | `dist/android/Valesta-1.1.0.apk` and `.aab` |
 
 The release key of the Android app stays outside the repository. The build asks for its password and does not write it
@@ -212,103 +279,11 @@ More detail: [docs/architecture.md](docs/architecture.md).
 | `tests/`, `e2e/` | Unit tests (Node.js) and end-to-end tests (Chrome or Edge, playwright-core) |
 | `desktop/` | Valesta for Windows (Electron) |
 | `native/` | Valesta for Android (Capacitor), and the iOS shell (source only) |
-| `mcp/` | The MCP server, for AI apps with a subscription |
+| `mcp/` | The MCP server, for the AI programs that can use one |
 | `docs/` | Methodology, AI guide, design system and other documents |
 | `tools/` | Development tools: fonts, paper, screenshots |
 | `brand/` | Logos and icons (not under AGPL-3.0, see [brand/README.md](brand/README.md)) |
 | `LICENSES/` | Licence texts of third-party components |
-
-## AI assistant
-
-The AI assistant reads your documents, photos and dictation and fills the fields of the valuation. Each change is a
-proposal: you accept it, edit it or reject it. The fields that the AI filled stay marked until you confirm them. The
-report states that you used AI.
-
-You can connect the assistant in three modes:
-
-| | Mode A: API key | Mode B: other services and local models | Mode C: MCP and your AI subscription |
-|---|---|---|---|
-| Provider | Anthropic, OpenAI or Google | OpenAI-compatible services, Ollama, LM Studio | The AI app of your subscription, for example Claude Desktop or Claude Code |
-| Cost | You pay the provider for each use | Each use, or no cost for a local model | Your subscription |
-| Platforms | Windows, Android | Windows; Android with services on the internet | Windows (computer only) |
-
-```mermaid
-flowchart LR
-  V[Valesta] -- "Mode A: API key" --> P[Anthropic, OpenAI, Google]
-  V -- "Mode B: base URL" --> L[OpenAI-compatible service<br/>or local model]
-  S[AI app of your subscription] -- "Mode C: MCP" --> M[Valesta MCP server<br/>on your computer]
-  M -- "live sync" --> V
-```
-
-### Mode A: connect an API key
-
-1. Get an API key from the provider:
-   [Anthropic](https://platform.claude.com/settings/keys), [OpenAI](https://platform.openai.com/api-keys) or
-   [Google](https://aistudio.google.com/apikey). A chat subscription does not include API access.
-2. In Valesta, select **AI**, then **Settings**.
-3. In **Provider**, select the provider.
-4. Paste the key into **API key**.
-5. Select **Test connection**. Make sure that Valesta shows **Connection works.**
-
-Valesta keeps the key in memory only, unless you select **Remember the key on this device**. Valesta never writes the
-key into a project file.
-
-### Mode B: connect another service or a local model
-
-1. In **Settings**, select the provider **OpenAI-compatible / local**.
-2. In **Server address (base URL)**, select or write the address, for example `http://localhost:11434/v1` for Ollama.
-3. In **Model**, write the name of the model. The model must support tool calls.
-4. Select **Test connection**.
-
-A local model keeps all the data on your computer.
-
-### Mode C: connect the MCP server to your AI app
-
-1. Install [Node.js](https://nodejs.org) 20 or later.
-2. Download `Valesta-MCP-1.1.0.zip` from the [latest release](https://github.com/domestone-ai/Valesta/releases/latest)
-   and extract it, for example to `C:\Valesta`. Or build it: `python -I build.py` makes `dist/mcp`.
-3. Add the server to your AI app. For Claude Desktop, add this text to `claude_desktop_config.json`:
-
-   ```json
-   {
-     "mcpServers": {
-       "valesta": { "command": "node", "args": ["C:/Valesta/mcp/valesta-mcp.js", "--http"] }
-     }
-   }
-   ```
-
-   For Claude Code, run this command:
-
-   ```text
-   claude mcp add valesta -s user -- node C:/Valesta/mcp/valesta-mcp.js --http
-   ```
-
-4. Start the AI app again.
-5. Open `http://127.0.0.1:8790` in your browser. The app shows the changes of the AI while they occur.
-
-> **CAUTION:** Do not make the MCP server available on the internet. Other persons could then read and change your
-> valuations.
-
-The [AI guide](docs/ai/README.md) gives the full procedures, the other AI apps (Codex, Gemini CLI, Qwen Code, Kimi
-CLI, Cursor, VS Code, LM Studio), data protection and the solutions to problems.
-
-## Data and privacy
-
-- Valesta keeps valuations, photos and settings on your device. Domestone receives nothing: no server, no account, no
-  usage statistics, no advertising.
-- No data go to an outside service until you turn that service on. At the first start, a window asks which services
-  to use. Nothing is selected before you choose, and to refuse is as easy as to accept. **Privacy and outside
-  services** in the menu shows and changes the choices:
-  - map tiles from the national mapping service of the country of the property;
-  - address search with OpenStreetMap Nominatim or a service that you choose;
-  - public geodata services for the assistant (OpenStreetMap Overpass through Private.coffee, Spanish Cadastre);
-  - the AI assistant, with your own provider account.
-- Exported HTML reports contain their maps as images. A person who opens them contacts no outside service.
-- The MCP server has the same defaults.
-- GitHub Pages serves the web app. GitHub records the IP address of each visit for security
-  ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)). After
-  that, the web app works like the other versions: no data go to an outside service until you turn that service on.
-- The demo valuation and the example agencies are fictitious.
 
 ## Support and feedback
 
@@ -323,7 +298,7 @@ CLI, Cursor, VS Code, LM Studio), data protection and the solutions to problems.
 | Document | Content |
 |---|---|
 | [docs/methodology/](docs/methodology/README.md) | The valuation method, its sources and the country cards |
-| [docs/ai/](docs/ai/README.md) | AI in Valesta: the three modes, step by step |
+| [docs/ai/](docs/ai/README.md) | AI in Valesta: the three ways, step by step |
 | [docs/architecture.md](docs/architecture.md) | Modules, build, platforms and data flows |
 | [docs/design-system.md](docs/design-system.md) | Colours, type, components and layout of the interface |
 | [docs/motion-guidelines.md](docs/motion-guidelines.md) | Motion of the interface |

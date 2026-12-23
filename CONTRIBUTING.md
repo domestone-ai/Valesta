@@ -74,6 +74,9 @@ Rules for tests:
 - `tests/methodology-docs.test.js` checks the code references in [docs/methodology/](docs/methodology/README.md). When
   you move code that a document quotes, the test fails. Then update the line number in the document in the same
   change.
+- `tests/docs.test.js` checks the links between the documents.
+- The browser tests of the languages use six languages. To run them in all 17, set `VALESTA_LANGS=1`. Do this after each
+  change of a text or of the layout.
 
 ## Work on the code
 
@@ -86,11 +89,15 @@ Rules for tests:
 - The app has a Content-Security-Policy. Do not add inline event handlers, `eval` or scripts from other servers.
 - The app sends no data to an outside service until the user turns that service on. A new outside service needs a
   switch in **Privacy and outside services** and an entry in [NOTICE](NOTICE).
+- The app and the documents name the AI in two equal groups: cloud AI services (e.g. Claude, ChatGPT, Gemini) and local AI
+  (e.g. Qwen, DeepSeek, Glimmer). No service comes first. Name one program only where an exact instruction needs it.
 
 ### Interface languages
 
 - English, Spanish and Italian are in `src/js/ui_i18n.js`. The other 14 languages are packs in
-  `src/js/lang-ui/ui.<code>.js`.
+  `src/js/lang-ui/ui.<code>.js`. The texts of the installation page are in `src/install/texts.js`.
+- A new or changed text goes in all 17 languages in the same change. Do not write numbers, prices, percentages or dates by
+  hand: `src/js/i18n.js` writes them as each language does.
 - `node tools/ui_strings.js` prints the English texts to translate. `node tools/ui_strings.js <code>` lists the texts
   that a pack does not have and the labels that the app no longer uses.
 - Keep every key, the arguments of the functions, the placeholders (`{0}`, `{doc}`) and the currency sign `¤`.
@@ -98,7 +105,7 @@ Rules for tests:
 - Plural forms use `h.pl(n, { one, few, many, other })`.
 - A new language needs its report pack first (`src/js/lang/report.<code>.js`).
 - After a change to the Chinese texts, cut the font Noto Sans SC again with `tools/subset_cjk.py`. The script needs
-  fonttools and brotli.
+  fonttools and brotli. `tests/report.test.js` fails when a character is missing.
 
 ## Open a pull request
 

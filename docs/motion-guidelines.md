@@ -24,7 +24,7 @@ What arrives takes more time than what leaves: the user sees where a thing arriv
 | Element | Motion |
 |---|---|
 | Interactive elements | colour only (background, border, text), 100 ms |
-| **Step change** | the content comes in from the side the user comes from: forward from the right, back from the left; 12 px and a fade in 240 ms. Home and the start screen rise 4 px in 200 ms. |
+| **Step change** | the content comes in from the side the user comes from: forward from the right, back from the left; 12 px and a fade in 240 ms. The first screen, the site visit and the list of the valuations rise 4 px in 200 ms. |
 | Mode change | the panel comes in from the right (16 px, 240 ms) when it shows; the form fades in (200 ms) and does not move |
 | Segmented controls (mode, theme, preview fit) | the background of the choice slides under the new option, 200 ms (`motion.js`) |
 | Panel tabs | the line under the tab slides to the selected tab (plum for the AI), 200 ms; the content of the tab shows in 140 ms |
@@ -34,7 +34,9 @@ What arrives takes more time than what leaves: the user sees where a thing arriv
 | Dialogs and command bar | rise 8 px with scale from 0.985 in 200 ms; the backdrop fades with them |
 | Steps drawer | comes in from the left in 240 ms over a light scrim; leaves in 140 ms. When closed it is hidden and gets no focus. |
 | Panel drawer (below 1240 px) and phone sheet | come in in 240 ms, leave in 140 ms; they can be interrupted |
-| Comparable cards, coordinates, guide | open and close in height, 200 ms, where the browser can; the arrow of the guide turns |
+| Comparable cards, closed parts, coordinates, guide | open and close in height, 200 ms, where the browser can; the arrow turns |
+| Pages of the example on the first screen | fade in, 500 ms, once |
+| Link with the phone | a ring turns while the code is made and while photos travel; the dot of a phone that is away becomes pale and full again |
 | Toast | rises 12 px in 240 ms; leaves in 140 ms |
 | Support card (Delivery step) | fades in and rises 4 px in 160 ms, once |
 | Keyboard focus ring | closes on the element in 140 ms |
@@ -58,8 +60,8 @@ What arrives takes more time than what leaves: the user sees where a thing arriv
 
 - Never `transition: all`. Movement uses `opacity` and `transform` only. The one exception is the height of details,
   where the browser can interpolate it.
-- No blur of large surfaces. No decorative or looping animation. The only loop is the "MCP" dot, which shows an active
-  link.
+- No blur of large surfaces. No decorative animation. A loop only shows that a thing is in progress: the "MCP" dot, the
+  assistant that writes, the link with the phone.
 - Every motion can be interrupted: a new click starts from the current state.
 - **Focus after a step change.** When the user selects a step in the sidebar, the focus stays on that item. When the
   step opens from inside the page, the focus goes to the title. When part of the page is redrawn, the focus goes back
