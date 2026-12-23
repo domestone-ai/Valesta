@@ -20,7 +20,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 // Modules of the app, published as globals in the page (and on `global` in Node).
-const APP = Object.fromEntries(['AITools', 'AIReview', 'AppCore', 'ASSETS', 'Charts', 'Checks', 'DEFAULT_STATE', 'Geo', 'Geocode', 'I18N', 'MapView', 'Maps',
+const APP = Object.fromEntries(['AITools', 'AIReview', 'AppCore', 'AppHistory', 'ASSETS', 'Charts', 'Checks', 'DEFAULT_STATE', 'Geo', 'Geocode', 'I18N', 'MapView', 'Maps',
   'MCA', 'Method', 'Profiles', 'Providers', 'References', 'Report', 'Review', 'Taxonomy', 'UI_I18N', 'ValestaStore', 'Workflow', 'Zip'].map((n) => [n, 'readonly']));
 
 export default [

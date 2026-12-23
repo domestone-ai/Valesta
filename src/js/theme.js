@@ -16,7 +16,8 @@
  */
 /* Theme of the interface: light, dark or automatic (follows the system). The choice is kept on the device
    ("valesta-theme"); the page applies it before drawing (index.template.html). This file adds the switch in the menu
-   ("View"). The change is immediate; the browser bar keeps the brand colour. The report pages stay white. */
+   ("View"). The change is immediate, also for the bar of the browser and the bars of the phone, which take the colour of the
+   header. The report pages stay white. */
 (function () {
   'use strict';
   const KEY = 'valesta-theme';
@@ -34,9 +35,22 @@
 
   const mode = () => (choice === 'dark' || (choice === 'auto' && media && media.matches) ? 'dark' : 'light');
 
+  // Around the page: the browser reads <meta name="theme-color">, the Android app its own plug-in (ValestaSystemPlugin.java).
+  function bars(dark) {
+    const color = getComputedStyle(root).getPropertyValue('--ui-panel').trim();
+    if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', color);
+    const cap = window.Capacitor;
+    if (!cap || typeof cap.getPlatform !== 'function' || cap.getPlatform() !== 'android') return;
+    const sys = (cap.Plugins && cap.Plugins.ValestaSystem) || (cap.registerPlugin && cap.registerPlugin('ValestaSystem'));
+    if (sys) sys.theme({ color, dark }).catch(() => {});
+  }
+
   function paint() {
     const m = mode();
     root.setAttribute('data-theme', m);
+    bars(m === 'dark');
     document.querySelectorAll('[data-theme-choice]').forEach((b) => {
       const on = b.dataset.themeChoice === choice;
       b.classList.toggle('on', on);

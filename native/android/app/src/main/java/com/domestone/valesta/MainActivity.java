@@ -21,12 +21,25 @@ package com.domestone.valesta;
 
 import android.os.Bundle;
 
+import androidx.activity.OnBackPressedCallback;
+
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    /** The page goes back (closes a window, returns to the previous step) and answers true, or answers false: nothing to go back to. */
+    private static final String BACK_IN_PAGE = "!!(window.ValestaBack && window.ValestaBack())";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ValestaPrintPlugin.class);
+        registerPlugin(ValestaSystemPlugin.class);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() == null || getBridge().getWebView() == null) { moveTaskToBack(true); return; }
+                getBridge().getWebView().evaluateJavascript(BACK_IN_PAGE, (done) -> { if (!"true".equals(done)) moveTaskToBack(true); });
+            }
+        });
     }
 }

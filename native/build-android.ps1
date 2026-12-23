@@ -34,6 +34,26 @@ $env:Path = (Join-Path $env:JAVA_HOME 'bin') + ';' + $env:Path
 if (-not $Keystore) { $Keystore = if ($env:VALESTA_KEYSTORE) { $env:VALESTA_KEYSTORE } else { Join-Path $repo '..\..\private\valesta-release.jks' } }
 $Keystore = [System.IO.Path]::GetFullPath($Keystore)
 
+# Runs a program and stops the build when it fails: PowerShell goes on by itself.
+function Invoke-Step([string]$Title, [scriptblock]$Command) {
+  Write-Host "== $Title"
+  & $Command
+  if ($LASTEXITCODE -ne 0) { throw "$Title failed (exit code $LASTEXITCODE)" }
+}
+# On Windows "python" can be only a link to the Microsoft Store: take the first one that answers.
+function Find-Python {
+  $list = @()
+  if ($env:VALESTA_PYTHON) { $list += , @($env:VALESTA_PYTHON) }
+  $list += , @('py', '-3'); $list += , @('python3'); $list += , @('python')
+  foreach ($c in $list) {
+    if (-not (Get-Command $c[0] -ErrorAction SilentlyContinue)) { continue }
+    $rest = @($c | Select-Object -Skip 1)
+    $answer = try { (& $c[0] @rest -I -c 'print(6*7)' 2>$null) } catch { '' }
+    if ("$answer".Trim() -eq '42') { return , $c }
+  }
+  throw 'Python 3 not found. Install it from https://www.python.org, or put its path in $env:VALESTA_PYTHON.'
+}
+
 if ($NewKey) {
   if (Test-Path $Keystore) { throw "$Keystore already exists. Apps signed with it can be updated only with it: keep it." }
   New-Item -ItemType Directory -Force (Split-Path $Keystore) | Out-Null
@@ -48,6 +68,8 @@ $version = [regex]::Match((Get-Content (Join-Path $here 'android\app\build.gradl
 if (-not $version) { throw 'versionName not found in android\app\build.gradle' }
 $name = 'Valesta'
 
+$python = Find-Python
+
 if ($Release -and -not (Test-Path (Join-Path $here 'keystore.properties'))) {
   if (-not (Test-Path $Keystore)) { throw "Release key not found: $Keystore. Create it once with .\build-android.ps1 -NewKey" }
   $secure = Read-Host 'Password of the release key' -AsSecureString
@@ -59,16 +81,20 @@ if ($Release -and -not (Test-Path (Join-Path $here 'keystore.properties'))) {
   $env:VALESTA_KEY_PASSWORD = $plain
 }
 
+$start = Get-Location
 try {
-  Push-Location $repo; python -I build.py; Pop-Location
-  Push-Location $here
-  node prepare-www.js
-  npx cap sync android
-  Push-Location android
-  if ($Release) { .\gradlew.bat assembleRelease bundleRelease --no-daemon --console=plain } else { .\gradlew.bat assembleDebug --no-daemon --console=plain }
-  if ($LASTEXITCODE -ne 0) { throw 'Gradle build failed' }
-  Pop-Location; Pop-Location
+  $pyArgs = @($python | Select-Object -Skip 1)
+  Set-Location $repo
+  Invoke-Step 'Web app (build.py)' { & $python[0] @pyArgs -I build.py }
+  Set-Location $here
+  Invoke-Step 'Files for the app (prepare-www.js)' { node prepare-www.js }
+  Invoke-Step 'Android project (capacitor sync android)' { node node_modules/@capacitor/cli/bin/capacitor sync android }
+  Set-Location (Join-Path $here 'android')
+  # "clean" first: the files of an earlier build of another type can stop this one.
+  $tasks = if ($Release) { 'assembleRelease', 'bundleRelease' } else { , 'assembleDebug' }
+  Invoke-Step 'Android build (gradlew.bat)' { .\gradlew.bat ':app:clean' @tasks --no-daemon --console=plain }
 } finally {
+  Set-Location $start
   foreach ($v in 'VALESTA_KEYSTORE_PASSWORD', 'VALESTA_KEY_PASSWORD') { Remove-Item "Env:$v" -ErrorAction SilentlyContinue }
 }
 

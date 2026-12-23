@@ -316,7 +316,9 @@
     label();
     paint();
   }
-  window.ValestaLayout = { reset, setMode };
+  // Back: closes the drawer of the steps, true if it was open.
+  function closeNav() { const was = navOpen(); if (was) setNav(false, true); return was; }
+  window.ValestaLayout = { reset, setMode, closeNav };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

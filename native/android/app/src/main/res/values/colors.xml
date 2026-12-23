@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "window" is the header colour of the app (the ui-panel token of src/css/app.css), light and dark: tests/android.test.js -->
+<resources>
+    <color name="window">#FFFDFA</color>
+</resources>

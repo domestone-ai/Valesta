@@ -1,0 +1,109 @@
+/*
+ * Copyright (C) 2026 Domestone S.r.l.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+'use strict';
+// The app on a phone, in Chrome with the screen and the touch of a phone: Back, the first start, the site visit.
+// Run: node --test e2e/   (after a build: python -I build.py)
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright-core');
+
+const DIST = path.join(__dirname, '..', 'dist');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true };
+let server = null;
+let browser = null;
+let base = '';
+
+before(async () => {
+  assert.ok(fs.existsSync(path.join(DIST, 'Web', 'index.html')), 'build first: python -I build.py');
+  server = http.createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, 'http://local').pathname).replace(/^\/+/, '') || 'index.html';
+    const file = path.resolve(DIST, 'Web', rel);
+    if (!file.startsWith(path.join(DIST, 'Web') + path.sep) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  for (const channel of ['chrome', 'msedge']) {
+    try { browser = await chromium.launch({ channel, headless: true }); break; } catch (e) { /* try the next browser */ }
+  }
+  assert.ok(browser, 'Chrome or Edge not found');
+});
+after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+// A phone after the privacy window of the first start (every service off), with outside requests stopped and recorded.
+async function phone(t, o) {
+  const context = await browser.newContext(Object.assign({}, PHONE, o));
+  t.after(() => context.close());
+  const outside = [];
+  await context.route((u) => /^https?:$/.test(u.protocol) && !u.href.startsWith(base), (r) => { outside.push(r.request().url()); return r.abort(); });
+  await context.addInitScript(() => { if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })); });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(base);
+  await page.waitForFunction(() => !!window.__valesta);
+  t.after(() => { assert.deepEqual(errors, [], 'no errors in the page'); assert.deepEqual(outside, [], 'nothing leaves the phone'); });
+  return page;
+}
+const at = (page) => page.evaluate(() => (window.__valesta.screen === 'step' ? window.__valesta.step : window.__valesta.screen));
+const settled = (page) => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 60)));
+
+test('phone: Back closes what is open, then returns to the screens seen before', async (t) => {
+  const page = await phone(t);
+  const back = async () => { await page.goBack({ waitUntil: 'commit' }).catch(() => null); await settled(page); };
+  await page.evaluate(() => window.__valesta.goHome());
+  await page.evaluate(() => window.__valesta.goStep('photos'));
+  await page.evaluate(() => window.__valesta.goStep('result'));
+  await page.tap('#menu-btn');
+  assert.equal(await page.locator('#menu.open').count(), 1);
+  await back();
+  assert.equal(await page.locator('#menu.open').count(), 0, 'the menu closes');
+  assert.equal(await at(page), 'result', 'the step stays');
+  await back();
+  assert.equal(await at(page), 'photos');
+  await back();
+  assert.equal(await at(page), 'home');
+});
+
+test('phone: Back in the Android app (ValestaBack) leaves only from the list of valuations', async (t) => {
+  const page = await phone(t);
+  await page.evaluate(() => window.__valesta.goStep('photos'));
+  await page.tap('#ctx-toggle');
+  assert.equal(await page.evaluate(() => window.ValestaBack()), true);
+  await settled(page);
+  assert.equal(await page.locator('#ctx.open').count(), 0, 'the panel closes');
+  for (let i = 0; i < 6 && await at(page) !== 'home'; i++) { assert.equal(await page.evaluate(() => window.ValestaBack()), true); await settled(page); }
+  assert.equal(await at(page), 'home');
+  assert.equal(await page.evaluate(() => window.ValestaBack()), false);
+});
+
+test('phone: the bar of the browser has the colour of the header, light and dark', async (t) => {
+  const page = await phone(t);
+  const colours = () => page.evaluate(() => [document.querySelector('meta[name="theme-color"]').content, getComputedStyle(document.documentElement).getPropertyValue('--ui-panel').trim()]);
+  const [light, header] = await colours();
+  assert.equal(light, header);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await settled(page);
+  const [dark, header2] = await colours();
+  assert.equal(dark, header2);
+  assert.notEqual(dark, light);
+});

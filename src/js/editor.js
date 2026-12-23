@@ -627,6 +627,7 @@
     // The width of the workspace follows the task (app.css: forms, comparison and analysis). Not "data-step": that attribute
     // makes a click go to a step.
     body.dataset.view = screen === 'step' ? step : screen;
+    trail.went();
     if (screen === 'home') { body.innerHTML = homeView(); refreshTop(); loadHome(); return; }
     if (screen === 'start') { body.innerHTML = startView(); main.scrollTop = top; refreshTop(); return; }
     const keep = focusKey(body);
@@ -703,6 +704,31 @@
     $('#main').scrollTop = 0;
     enter('in');
   }
+
+  // ---------- Back (browser, web app, Android app): history.js ----------
+  // Closes what is on top of the screen (dialog, search, list, menu, steps, whole preview, panel): true if there was something.
+  function closeTop() {
+    if ($('#dlg').open) { closeDialog(); return true; }
+    if (!$('#palette').hidden) { closePalette(); return true; }
+    if (!$('#pop').hidden) { closePop(); return true; }
+    if ($('#menu').classList.contains('open')) { closeMenu(); return true; }
+    if (window.ValestaLayout && window.ValestaLayout.closeNav()) return true;
+    if (document.body.classList.contains('pv-full')) { setFullPreview(false); return true; }
+    if (drawerMode() && $('#ctx').classList.contains('open')) { $('#ctx').classList.remove('open'); return true; }
+    return false;
+  }
+  // The step of another valuation: it is opened from the archive first; if it is no longer there, the list.
+  async function showView(v) {
+    if (v.screen === 'start') return goStart();
+    if (v.screen !== 'step') return goHome();
+    if (v.id && v.id !== state.meta.id && !(await archiveLoad(v.id))) return goHome();
+    goStep(v.step);
+  }
+  const trail = AppHistory.create({
+    win: window, home: { screen: 'home' }, close: closeTop, show: showView, passing: (v) => v.screen === 'start',
+    view: () => (screen === 'step' ? { screen, step, id: state.meta.id } : { screen }),
+    scroll: { get: () => Math.round($('#main').scrollTop), set: (y) => { $('#main').scrollTop = y; } },
+  });
 
   // ---------- home: the valuations on this device ----------
   function homeView() {
@@ -2642,18 +2668,41 @@
 
   // ---------- files ----------
   const blobToBase64 = (blob) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = reject; r.readAsDataURL(blob); });
-  async function nativeShareFile(blob, name, title) {
+  async function nativeFile(blob, name) {
     const fs = nativePlugin('Filesystem');
+    if (!fs) throw new Error('Filesystem plugin missing');
+    return fs.writeFile({ path: name, data: await blobToBase64(blob), directory: 'CACHE' });
+  }
+  // Android: the system asks where to save the file (Downloads, Drive, …). iOS has only the share sheet ("Save to Files").
+  async function nativeSaveFile(blob, name) {
+    if (CAP.getPlatform() !== 'android') return nativeShareFile(blob, name);
+    const w = await nativeFile(blob, name);
+    return !!(await nativePlugin('ValestaSystem').saveAs({ path: w.uri, name, type: String(blob.type || 'application/octet-stream').split(';')[0] })).saved;
+  }
+  // A file or a link opened with Valesta from another app: at the start, and while the app is running.
+  async function nativeOpened() {
+    const sys = CAP.getPlatform() === 'android' ? nativePlugin('ValestaSystem') : null;
+    if (!sys) return;
+    const take = async () => {
+      try {
+        const x = await sys.opened();
+        if (x && x.path) { const r = await fetch(CAP.convertFileSrc(x.path)); openProject(new File([await r.blob()], x.name || 'valesta.json')); }
+      } catch (e) { toast(t('invalidProject')); }
+    };
+    sys.addListener('opened', take);
+    await take();
+  }
+  async function nativeShareFile(blob, name, title) {
     const sh = nativePlugin('Share');
-    if (!fs || !sh) throw new Error('Filesystem / Share plugin missing');
-    const w = await fs.writeFile({ path: name, data: await blobToBase64(blob), directory: 'CACHE' });
+    if (!sh) throw new Error('Share plugin missing');
+    const w = await nativeFile(blob, name);
     // true once shared, false if the user cancelled the share sheet
     try { await sh.share({ title: title || name, dialogTitle: title || name, files: [w.uri] }); return true; } catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; return false; }
   }
   // Hands the file over. Resolves to true when the browser received the download (it does not tell whether the file
   // was then saved) or, in the Android and iOS apps, when the share sheet completed; false when cancelled or failed.
   function download(blob, name) {
-    if (NATIVE) return nativeShareFile(blob, name).then((shared) => { toast(t('nativeSaved')(name)); return shared; }, (e) => { toast(t('aiError')(e.message || e)); return false; });
+    if (NATIVE) return nativeSaveFile(blob, name).then((saved) => { if (saved) toast(t('nativeSaved')(name)); return saved; }, (e) => { toast(t('aiError')(e.message || e)); return false; });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -2666,7 +2715,7 @@
   const reportExported = (done) => { if (window.ValestaSupport) window.ValestaSupport.exported(done); return done; };
   function saveProject() {
     download(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }), AppCore.fileName(state, 'json'));
-    toast(t('toastSaved'));
+    if (!NATIVE) toast(t('toastSaved'));
   }
   const reportName = (ext) => `${Report.fileTitle(RL())}_${AppCore.fileName(state, ext)}`;
   // Standalone report: only the fonts it uses, fit factors measured at 100 %, no scripts.
@@ -2863,15 +2912,22 @@
   // ---------- archive (IndexedDB) ----------
   const fmtDate = (iso) => { try { return new Date(iso).toLocaleString(I18N.LOCALE[uiLang] || 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso || ''; } };
   function closeDialog() { const d = $('#dlg'); privacyNoticeDone(); if (d.open && d.close) d.close(); else d.removeAttribute('open'); }
-  async function archiveOpen(id) {
+  // Loads a valuation of the archive in place of the open one (saved first); null when it cannot be read.
+  async function archiveLoad(id) {
     await saveNow();
-    const rec = await ValestaStore.get(id).catch(() => null);
+    const rec = storeOk ? await ValestaStore.get(id).catch(() => null) : null;
     const v = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
-    if (!v || !v.ok) return toast(t('archUnavailable'));
-    closeDialog();
+    if (!v || !v.ok) return null;
     screen = 'step';
     step = 'identity';
-    loadState(v.state, t('toastOpened')(rec.title));
+    loadState(v.state);
+    return rec;
+  }
+  async function archiveOpen(id) {
+    const rec = await archiveLoad(id);
+    if (!rec) return toast(t('archUnavailable'));
+    closeDialog();
+    toast(t('toastOpened')(rec.title));
     $('#main').scrollTop = 0;
   }
   async function archiveDuplicate(id) {
@@ -3149,6 +3205,9 @@
     $('#dlg').addEventListener('close', nameClosed);
     $('#dlg').addEventListener('submit', nameSubmit);
     if (!readJson(NOTICE_KEY)) openPrivacy(true);
+    trail.start();
+    window.ValestaBack = trail.back; // the Back button of the Android app (MainActivity.java)
+    if (NATIVE) nativeOpened();
     window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goHome, goStart, openPalette };
   }
 

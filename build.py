@@ -47,6 +47,7 @@ PARTS = {
 PARTS["THEME_JS"] = "src/js/theme.js"  # light, dark or automatic theme of the interface (menu "View")
 PARTS["LAYOUT_JS"] = "src/js/layout.js"  # workspace modes (Form, Form + document, Document review) and the preview divider
 PARTS["MOTION_JS"] = "src/js/motion.js"  # sliding indicators of segmented controls and tabs
+PARTS["HISTORY_JS"] = "src/js/history.js"  # the Back button: entries of the browser history for the screens
 MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js"]
 # Brand files (not under AGPL-3.0, see brand/README.md): app icons, favicon and the name in the header.
 BRAND = os.path.join(ROOT, "brand")
@@ -289,7 +290,7 @@ def pwa(web, html):
     manifest = {
         "name": "Valesta — Property valuation", "short_name": "Valesta", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
         "description": "Valesta (Value Estate Assistant): property valuation with A4 reports in 17 languages and an AI assistant.",
-        "background_color": "#F9F4EA", "theme_color": "#0B4F47", "lang": "en", "categories": ["business", "productivity", "finance"],
+        "background_color": "#F9F4EA", "theme_color": "#FFFDFA", "lang": "en", "categories": ["business", "productivity", "finance"],
         "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                   {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                   {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],

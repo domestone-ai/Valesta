@@ -95,6 +95,8 @@ a { color: var(--ui-accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+/* A title that receives the focus from the app (a new step, for screen readers) is not a control: no ring around it. */
+h1[tabindex="-1"]:focus { outline: none; }
 svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .grow { flex: 1; }
 .muted { color: var(--ui-muted); }
