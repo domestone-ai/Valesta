@@ -124,6 +124,23 @@ test('the page loaded again shows the same screen with its data; a new start sho
   assert.match(await other.innerText('#home-list li:first-child'), /Via dei Tigli 4/);
 });
 
+for (const [where, screen, room] of [['computer', COMPUTER, 860], ['phone', PHONE, 452]]) test(`on a ${where} the types that are found are in sight while one writes: not behind the bar, not under the keyboard`, async (t) => {
+  const page = await first(t, screen);
+  await page.click('.hm-hero [data-action="new"]');
+  await soon(page, () => !!document.querySelector('.q-types') && !document.querySelector('.entering')); // as a person, who presses what stands still
+  await page.click('[data-action="q-types"]');
+  const hidden = (y) => ['#q-find', '#q-found [data-action="q-type"]'].filter((s) => {
+    const el = document.querySelector(s);
+    const r = el.getBoundingClientRect();
+    return r.bottom > y || ![r.top + 4, r.bottom - 4].every((at) => el.contains(document.elementFromPoint(r.left + r.width / 2, at)));
+  });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'q-find', 'one writes at once');
+  assert.deepEqual(await page.evaluate(hidden, room), []);
+  await page.keyboard.type('negozio con vetrina', { delay: 5 });
+  await soon(page, () => /negozio/i.test(document.querySelector('#q-found [data-action="q-type"]').innerText));
+  assert.deepEqual(await page.evaluate(hidden, room), []);
+});
+
 test('the type of the property is found by writing what it is, with one click', async (t) => {
   const page = await first(t);
   await page.click('.hm-hero [data-action="new"]');

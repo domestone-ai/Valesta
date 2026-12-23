@@ -544,7 +544,7 @@
   // the window comes before the page has its new shape: so it is the page that is watched.
   function shorter() {
     const el = document.activeElement;
-    if (el && el.matches('input, textarea, [contenteditable]')) el.scrollIntoView({ block: 'nearest' });
+    if (el && el.matches('input, textarea, [contenteditable]')) (el.closest('.q-finder') || el).scrollIntoView({ block: 'nearest' }); // the search of the type with what is found
   }
   let last = null; // the valuation that was open the last time
   window.ValestaMobile = {

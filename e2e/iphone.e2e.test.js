@@ -45,9 +45,9 @@ test('iphone: when iOS keeps the local network closed the window says it and ope
   assert.doesNotMatch(await p.page.innerText('#dlg'), /stesso Wi-Fi/, 'the usual advice would lead away');
   await p.page.click('#dlg [data-action="mt-settings"]');
   assert.equal((await p.calls('settings')).length, 1);
-  // The person allows it and comes back.
+  // The person allows it and comes back. The app tries again by itself too: the button can go away before it is pressed.
   p.side.closed = false;
-  await p.page.click('#dlg [data-action="mt-retry"]');
+  await p.page.click('#dlg [data-action="mt-retry"]', { timeout: 2000 }).catch(() => {});
   await p.page.waitForSelector('#dlg .mt-now, #dlg #mt-list');
 });
 
@@ -165,6 +165,28 @@ test('iphone: with the keyboard open the header stays, the field is in sight and
   await soon(async () => (await look()).field, 'the field is above the keyboard, on its side');
 });
 
+test('iphone: the types that are found are above the keyboard, also when it opens again', { skip }, async (t) => {
+  const p = await app(t, { platform: 'ios', screen: { width: 375, height: 667 } });
+  await p.page.evaluate(() => window.__valesta.goQuick(1));
+  await p.page.waitForFunction(() => !document.querySelector('.entering'));
+  await p.page.tap('[data-action="q-types"]');
+  const seen = () => p.page.evaluate(() => ['#q-find', '#q-found [data-action="q-type"]'].every((s) => {
+    const el = document.querySelector(s);
+    const r = el.getBoundingClientRect();
+    return [r.top + 4, r.bottom - 4].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+  }));
+  await p.page.setViewportSize({ width: 375, height: 365 });
+  await soon(seen, 'all the types, under the field');
+  await p.page.keyboard.type('negozio con vetrina', { delay: 5 });
+  await soon(seen, 'what is found');
+  await p.page.evaluate(() => document.activeElement.blur());
+  await p.page.setViewportSize({ width: 375, height: 667 });
+  await p.page.evaluate(() => { document.querySelector('#main').scrollTop = 0; });
+  await p.page.evaluate(() => document.querySelector('#q-find').focus({ preventScroll: true }));
+  await p.page.setViewportSize({ width: 375, height: 365 });
+  await soon(seen, 'what was found, when one goes back to the field');
+});
+
 test('iphone: a list that opens while one writes stays there when the keyboard goes', { skip }, async (t) => {
   const p = await app(t, { platform: 'ios', screen: { width: 440, height: 956 } });
   await p.page.evaluate(() => { window.__valesta.goStep('identity'); document.querySelector('#main input[type="text"]').focus({ preventScroll: true }); });
@@ -178,6 +200,15 @@ test('iphone: a list that opens while one writes stays there when the keyboard g
   assert.deepEqual(await list(), { open: true, inside: true, room: true });
   await p.page.setViewportSize({ width: 956, height: 440 }); // on its side the page is another one
   await p.page.waitForSelector('#pop', { state: 'hidden' });
+});
+
+// iOS makes a date that it draws itself wider than its place, over the field beside it: here the page draws it. In the simulator the
+// check of every screen (edges.js) sees the width.
+test('iphone: the page draws the dates as its other fields', { skip }, async (t) => {
+  const p = await app(t, { platform: 'ios' });
+  await p.page.evaluate(() => window.__valesta.goStep('identity'));
+  const dates = await p.page.evaluate(() => [...document.querySelectorAll('#main input[type="date"]')].map((x) => getComputedStyle(x).appearance));
+  assert.deepEqual(dates, ['none', 'none', 'none']);
 });
 
 test('iphone: the feedback window waits for the finger before it opens a list', { skip }, async (t) => {

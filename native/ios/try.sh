@@ -39,13 +39,21 @@ end() {
   xcrun simctl delete "$VALESTA_IOS"
 }
 trap 'end $?' EXIT
-settings="$HOME/Library/Developer/CoreSimulator/Devices/$VALESTA_IOS/data/Library/Preferences/.GlobalPreferences.plist"
-mkdir -p "$(dirname "$settings")"
-[ -f "$settings" ] || plutil -create binary1 "$settings"
-plutil -replace AppleLanguages -json '["it-IT"]' "$settings"
-plutil -replace AppleLocale -string it_IT "$settings"
+preferences="$HOME/Library/Developer/CoreSimulator/Devices/$VALESTA_IOS/data/Library/Preferences"
+mkdir -p "$preferences"
+prefer() { # a file of preferences, a name, its value as plutil wants it
+  [ -f "$preferences/$1.plist" ] || plutil -create binary1 "$preferences/$1.plist"
+  plutil -replace "$2" "$3" "$4" "$preferences/$1.plist"
+}
+prefer .GlobalPreferences AppleLanguages -json '["it-IT"]'
+prefer .GlobalPreferences AppleLocale -string it_IT
+# The keyboard on the screen also on an iPad, that has the one of the Mac too; and not the window that explains it the first time.
+prefer com.apple.Preferences AutomaticMinimizationEnabled -bool NO
+prefer com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool NO
+prefer com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool YES
+prefer com.apple.keyboard.preferences DidShowGestureKeyboardIntroduction -bool YES
 # An address valesta:// from simctl: iOS would ask "Open in Valesta?", and nobody is there to answer.
-/usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->valesta string com.domestone.valesta" "$(dirname "$settings")/com.apple.launchservices.schemeapproval.plist" > /dev/null
+/usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->valesta string com.domestone.valesta" "$preferences/com.apple.launchservices.schemeapproval.plist" > /dev/null
 xcrun simctl boot "$VALESTA_IOS"
 
 if [ -z "${VALESTA_IOS_APP:-}" ]; then

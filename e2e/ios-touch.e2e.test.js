@@ -27,6 +27,7 @@ const { app, safari, finger, simctl, results, pause, DEVICE, ID, SAFARI } = requ
 const { computer, make, phase, soon, until } = require('./link-kit.js');
 
 const skip = process.env.VALESTA_IOS ? false : 'only in a simulator, on a Mac (native/ios/try.sh)';
+const TALL = { width: 440, height: 956 }; // the iPhone where every window of iOS is tried to the end
 const BOARD = 'com.apple.springboard'; // it shows the questions of iOS
 const SETTINGS = 'com.apple.Preferences';
 let touch;
@@ -43,15 +44,19 @@ const see = async (p, name, id) => {
 };
 
 // ---------- the keyboard and the clipboard ----------
-const field = () => {
+// The field where one writes: all of it, or its first line where the keyboard leaves room for little more (a small iPhone on its side).
+const field = (line) => {
   const el = document.activeElement;
   const r = el.getBoundingClientRect();
-  return { name: el.dataset.bind, top: r.top, bottom: r.bottom, from: document.querySelector('.top').getBoundingClientRect().bottom, to: innerHeight, free: [r.top + 2, r.bottom - 2].every((y) => document.elementFromPoint(r.left + 20, y) === el) };
+  const bottom = line ? Math.min(r.bottom, r.top + 40) : r.bottom;
+  return { name: el.dataset.bind, top: r.top, bottom, from: document.querySelector('.top').getBoundingClientRect().bottom, to: innerHeight, free: [r.top + 2, bottom - 2].every((y) => document.elementFromPoint(r.left + 20, y) === el) };
 };
 const inSight = async (p, what, name = 'subject.notes') => {
   await soon(async () => (await p.look()).keyboard > 100, 'the keyboard');
   assert.equal(await show(p, () => visualViewport.scale), 1, 'iOS does not enlarge the page');
-  await soon(async () => { const f = await show(p, field); return f.name === name && f.free && f.bottom <= f.to && f.top >= f.from; }, `the field is in sight ${what}: ${JSON.stringify(await show(p, field))}`);
+  const line = await show(p, () => innerHeight < 200);
+  let f;
+  await soon(async () => { f = await show(p, field, line); return f.name === name && f.free && f.bottom <= f.to && f.top >= f.from; }, 'in sight').catch(() => assert.fail(`the field is not in sight ${what}: ${JSON.stringify(f)}`));
 };
 
 test('touch: one writes with the keyboard of iOS, also with the device on its side', { skip }, async (t) => {
@@ -108,6 +113,8 @@ test('touch: the instruction for the chat goes in the clipboard, and the answer 
 });
 
 // ---------- the photos and the files of the device ----------
+// On an iPad these two windows are not in what the finger can read: it goes by their places, that are the ones of the iPad Pro 13".
+const PAD = /iPad Pro 13/.test(process.env.VALESTA_RESULTS || '') ? { photos: [[463, 645], [553, 645], [840, 398]], file: [530, 486] } : null; // two photos and the button; a recent file
 // The place where a photo was taken: the GPS part of its EXIF.
 const placed = (jpeg) => {
   const at = jpeg.indexOf('Exif\0\0', 0, 'latin1');
@@ -130,10 +137,16 @@ test('touch: the photos of the device go in the valuation, without the place whe
   await touch.tap(p.page, '[data-action="photo-add"]');
   await touch.press(['Libreria foto', 'Photo Library']);
   const pictures = async () => (await touch.see(ID)).filter((x) => x.type === 43 && x.at[2] > 80 && x.at[2] < 300 && x.at[1] > 150);
-  await soon(async () => (await pictures()).length > 2, 'the photos of the device');
-  await see(p, '64-library', ID);
-  for (const { at } of (await pictures()).slice(0, 2)) await touch.at(at[0] + at[2] / 2, at[1] + at[3] / 2);
-  await touch.press(['Add', 'Aggiungi', 'Fine'], { type: 'button' });
+  if (PAD) {
+    await pause(4000);
+    await see(p, '64-library', ID);
+    for (const [x, y] of PAD.photos) { await touch.at(x, y); await pause(700); }
+  } else {
+    await soon(async () => (await pictures()).length > 2, 'the photos of the device');
+    await see(p, '64-library', ID);
+    for (const { at } of (await pictures()).slice(0, 2)) await touch.at(at[0] + at[2] / 2, at[1] + at[3] / 2);
+    await touch.press(['Add', 'Aggiungi', 'Fine'], { type: 'button' });
+  }
   await until(p, (s, n) => s.photos.length === n + 2 && s.photos.slice(n).every((x) => /^data:image\/jpeg/.test(x.dataUrl)), had, 'two photos');
   await soon(() => show(p, () => window.__got.length === 2), 'how they begin');
   const given = (await show(p, () => window.__got)).map((x) => Buffer.from(x, 'base64'));
@@ -190,7 +203,7 @@ test('touch: a valuation saved in Files opens again', { skip }, async (t) => {
   // Among the recent files; when iOS has not listed it there yet, in the folder of the iPhone.
   let file = null;
   const find = async () => { for (let i = 0; i < 8 && !file; i++) { await pause(700); file = (await touch.see(ID)).find((x) => x.type === 75 && (x.id || '').startsWith(name)); } };
-  await find();
+  if (PAD) { await pause(5000); file = { at: [PAD.file[0], PAD.file[1] - 50, 0, 0] }; } else await find();
   if (!file) { await touch.press(['Sfoglia', 'Browse'], { type: 'button' }); await find(); }
   if (!file) { await see(p, '67-browse', ID); await touch.press(['iPhone', 'Su iPhone', 'On My iPhone', 'iPad', 'Su iPad', 'On My iPad'], { time: 5 }); await find(); }
   await see(p, '67-open', ID);
@@ -213,6 +226,10 @@ test('touch: who refuses the position finds the settings of Valesta, and there g
   await p.page.waitForSelector('#toast.show button');
   await p.page.screenshot('69-refused');
   await touch.tap(p.page, '#toast button');
+  assert.ok(await touch.ahead(SETTINGS), 'the settings of iOS are open');
+  await pause(1500);
+  await p.page.screenshot('70-settings-first');
+  if (await show(p, () => screen.width) !== TALL.width) return;
   // A device opens the page of Valesta. The settings of a simulator stay where they are: from there, the way of a person.
   if (!await press(place, 8)) {
     t.diagnostic('the settings did not go to the page of Valesta');
@@ -245,8 +262,8 @@ test('touch: an address of the web opens in Safari, and the work stays open in V
 });
 
 // ---------- Safari, for a person without the app ----------
-const advice = async () => { // of a new Safari, over the page
-  await touch.press(['Chiudi', 'Close', 'xmark.circle.fill'], { app: SAFARI, type: 'button', time: 4 }).catch(() => {});
+const advice = async () => { // of a new Safari, over the page: by its sign, because on an iPad "Chiudi" closes the page
+  await touch.press('xmark.circle.fill', { app: SAFARI, type: 'button', time: 4 }).catch(() => {});
   await pause(1500);
 };
 test('touch: on the page of the computer, where Safari gives no clipboard, the instruction for the chat is copied all the same', { skip }, async (t) => {

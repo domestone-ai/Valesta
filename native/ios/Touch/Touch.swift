@@ -67,7 +67,7 @@ final class Touch: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: step["app"] as? String ?? "com.domestone.valesta")
         switch step["kind"] as? String {
         case "tap":
-            if let at = step["at"] as? [Double] { point(at, of: app).tap() } else { try press(find(step, in: app)) }
+            if let at = step["at"] as? [Double] { point(at, of: app).tap() } else { try press(find(step, in: app), in: app) }
         case "hold":
             if let at = step["at"] as? [Double] { point(at, of: app).press(forDuration: 1.2) } else { try find(step, in: app).press(forDuration: 1.2) }
         case "drag":
@@ -79,6 +79,8 @@ final class Touch: XCTestCase {
             return try seen(app.snapshot())
         case "wait": // for one of the names
             return try find(step, in: app).label
+        case "ahead": // is this app the one that the person sees?
+            return app.wait(for: .runningForeground, timeout: step["time"] as? Double ?? 10)
         case "audit": // what the accessibility check of Apple finds on the screen: names, sizes, contrast
             var found: [String] = []
             try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .contrast, .trait]) { issue in
@@ -120,8 +122,26 @@ final class Touch: XCTestCase {
         return element
     }
 
-    private func press(_ element: XCUIElement) {
+    /// As a person: waits until a window that comes up stands still, and moves the list when the name is lower than the screen.
+    private func press(_ element: XCUIElement, in app: XCUIApplication) {
+        let screen = app.frame
+        for _ in 0..<5 where still(element).midY > screen.maxY - 24 {
+            let x = Double(screen.midX)
+            point([x, Double(screen.maxY) * 0.8], of: app).press(forDuration: 0.05, thenDragTo: point([x, Double(screen.maxY) * 0.35], of: app))
+        }
         if element.isHittable { element.tap() } else { element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+    }
+
+    /// Where the element is, once it has stopped.
+    private func still(_ element: XCUIElement) -> CGRect {
+        var last = CGRect.null
+        for _ in 0..<20 {
+            let now = element.frame
+            if now == last { break }
+            last = now
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+        }
+        return last
     }
 
     private func seen(_ part: any XCUIElementSnapshot) -> [[String: Any]] {

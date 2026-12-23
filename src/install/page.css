@@ -25,7 +25,7 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; font: 16px/1.5 var(--ui-font); color: var(--ui-text); background: var(--ui-bg); -webkit-font-smoothing: antialiased; }
+body { margin: 0; font: 16px/1.5 var(--ui-font); color: var(--ui-text); background: var(--ui-bg); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--ui-accent); text-underline-offset: 2px; }

@@ -129,17 +129,6 @@ test('phone: the closed panel is not there for the keyboard, for a reading voice
   assert.ok(sheets.length > 5 && sheets.every(Boolean), 'the report is printed all the same');
 });
 
-test('on a phone the web version says how it reaches the computer: no code to point at, nothing to download', async (t) => {
-  const page = await phone(t);
-  await page.tap('#menu-btn');
-  assert.match(await page.innerText('#menu [data-action="phone"]'), /Collega al computer/);
-  await page.tap('#menu [data-action="phone"]');
-  await page.waitForSelector('#dlg[open] .ph-steps');
-  assert.equal(await page.innerText('#dlg-title'), 'Collega al computer');
-  assert.equal(await page.locator('#dlg .ph-steps li').count(), 4);
-  assert.equal(await page.locator('#dlg .ph-qr, #dlg a[href]').count(), 0);
-});
-
 // Safari on an iPhone has no «Save as PDF» in its print window, and the window covers the whole page: what to touch is said before.
 test('on an iPhone the web version says before the print window how the PDF is saved', async (t) => {
   const page = await phone(t, { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });

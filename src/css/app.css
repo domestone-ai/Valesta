@@ -281,6 +281,9 @@ svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linec
 .fld input, .fld select, .fld textarea { width: 100%; border: 1px solid var(--ui-line-2); border-radius: 6px; background: var(--ui-field); transition: border-color var(--ui-dur-1) var(--ui-ease), box-shadow var(--ui-dur-2) var(--ui-ease); padding: 0 12px; height: 40px; font-size: 14px; min-width: 0; }
 /* A text box is as high as its text (where the browser cannot do it, as high as its "rows"). */
 .fld textarea { resize: vertical; min-height: 72px; height: auto; field-sizing: content; padding: 9px 12px; line-height: 1.5; }
+/* A date is drawn here as the other fields: one that iOS draws is wider than its place, with the date in the middle. */
+.fld input[type="date"] { appearance: none; }
+.fld input::-webkit-date-and-time-value { text-align: start; }
 .fld input:focus, .fld select:focus, .fld textarea:focus { outline: 2px solid var(--ui-focus); outline-offset: 1px; border-color: var(--ui-accent); }
 .fld .unit { position: relative; display: block; }
 .fld .unit:has(em) input { padding-right: 44px; } /* without a unit the number has the whole field: a latitude has nine signs */

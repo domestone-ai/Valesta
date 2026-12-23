@@ -291,6 +291,7 @@ async function safari(t, from) {
     server.closeAllConnections();
     assert.deepEqual(errors, [], 'no errors in the page');
   });
+  await quiet(simctl('terminate', DEVICE, SAFARI)); // of an earlier test, with another page in front
   const here = d.here();
   // The page of a computer has the address of the computer in the network, where the browser gives it less: no encryption, for example.
   await simctl('openurl', DEVICE, `http://${hub ? lan().address : 'localhost'}:${server.address().port}/${hub ? hub[3] : ''}`);
@@ -329,6 +330,7 @@ async function finger() {
     wait: (name, o) => d.step('wait', Object.assign(names(name), o)),
     type: (text, o) => d.step('type', Object.assign({ text }, o)),
     see: (app) => d.step('see', { app }),
+    ahead: (app, time) => d.step('ahead', { app, time }), // is it the app that the person sees?
     audit: (app) => d.step('audit', { app }),
     turn: (to) => d.step('turn', { to }),
     home: () => d.step('home'),

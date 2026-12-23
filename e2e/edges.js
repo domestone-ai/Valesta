@@ -17,7 +17,7 @@
 'use strict';
 // The screens and the windows of the app one after the other, and what is wrong at their edges: under the clock, over the home bar,
 // out of the sides, a text out of its button, a control without a name for a reading voice or too small for a finger, a field that
-// makes iOS enlarge the page.
+// makes iOS enlarge the page or goes over the one beside it.
 // For the page in Chrome (iphone.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
 
 // In the page. edges: the room of the system on the four sides, as in CSS: top, right, bottom, left.
@@ -108,6 +108,12 @@ const wrong = ([top, right, bottom, left]) => {
   if (matchMedia('(pointer: coarse)').matches) for (const el of on.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea')) {
     const size = parseFloat(getComputedStyle(el).fontSize);
     if (size < 16 && el.checkVisibility({ visibilityProperty: true })) out.push(`${el.localName} ${el.dataset.bind || el.id || el.className}: letters of ${size}, iOS enlarges the page`);
+  }
+  // A field has the room that the page gives it: iOS by itself makes a date wider.
+  for (const el of on.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea')) {
+    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('#report')) continue;
+    const [r, room] = [el, el.parentElement].map((x) => x.getBoundingClientRect());
+    if (r.width && room.width && (r.left < room.left - 1 || r.right > room.right + 1)) out.push(`${el.localName} ${el.dataset.bind || el.id || el.className}: ${Math.round(r.left)} to ${Math.round(r.right)}, its place ${Math.round(room.left)} to ${Math.round(room.right)}`);
   }
   for (const el of on.querySelectorAll('.card > *, .card .tscroll')) {
     const [r, card] = [el, el.parentElement.closest('.card')].map((x) => x.getBoundingClientRect());

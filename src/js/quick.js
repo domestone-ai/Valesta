@@ -301,7 +301,8 @@
     quick: (b) => ed.take(+b.dataset.key || 0),
     'q-steps': () => ed.steps(['features', 'comps', 'result'][part - 1]),
     'q-type': (b) => { find = null; ed.setType(b.dataset.key); },
-    'q-types': () => { find = find === null ? '' : null; ed.draw(); const el = $('#q-find'); if (el) el.focus(); },
+    // The search goes to the top: under it there is room for what is found, also above the keyboard of a phone.
+    'q-types': () => { find = find === null ? '' : null; ed.draw(); const el = $('#q-find'); if (el) { el.focus({ preventScroll: true }); $('.q-finder').scrollIntoView({ block: 'start' }); } },
     'q-more': (b) => {
       const c = comps()[+b.dataset.i];
       if (!c) return;
@@ -352,7 +353,7 @@
     view, bar, live, place, sweep, plot, missing,
     // After the screen is written: the key at the bottom right of the keyboard of a phone goes to the next field.
     drawn(root) { $$('.q-in input', root).forEach((x) => { x.enterKeyHint = 'next'; }); },
-    search(text) { find = text; const el = $('#q-found'); if (el) el.innerHTML = found(); },
+    search(text) { find = text; const el = $('#q-found'); if (el) { el.innerHTML = found(); $('.q-finder').scrollIntoView({ block: 'nearest' }); } },
     // Another valuation is open: nothing of the last one stays chosen.
     reset() { find = null; point = null; open.clear(); },
   };
