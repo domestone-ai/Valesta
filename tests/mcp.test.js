@@ -404,3 +404,19 @@ test('MCP: a new valuation without a language takes that of the country; the exa
     assert.deepEqual([example.subject.municipality, (example.aiLog || []).length], ['Castelldefels', 0]);
   } finally { s.child.kill(); }
 });
+
+test('MCP: the name of the client stays out of the tools and of the resource, unless the user says otherwise', async () => {
+  for (const [extra, seen] of [[[], false], [['--no-redact'], true]]) {
+    const s = startStdio(extra);
+    try {
+      await s.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+      await s.rpc('tools/call', { name: 'update_fields', arguments: { updates: [{ path: 'meta.client.name', value: 'Zeno Prova' }, { path: 'meta.office.phone', value: '0599 123456' }] } });
+      const tool = JSON.stringify(await s.rpc('tools/call', { name: 'get_valuation', arguments: {} }));
+      const resource = JSON.stringify(await s.rpc('resources/read', { uri: 'valesta://project/current' }));
+      for (const [what, text] of [['tool', tool], ['resource', resource]]) {
+        assert.equal(text.includes('Zeno Prova'), seen, `${what} ${extra}`);
+        assert.equal(text.includes('0599 123456'), seen, `${what} ${extra}`);
+      }
+    } finally { s.child.kill(); }
+  }
+});

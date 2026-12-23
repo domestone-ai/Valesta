@@ -436,10 +436,10 @@
   // Not connected: what to do, and why the last time did not work.
   function start(m) {
     const why = m ? (m.phase === 'lost' ? t('mtLost')(m.name) : t(m.why === 'version' ? 'mtVersion' : WHY[m.why] || 'lkEnded')) : '';
-    return `<div class="dlg-body ph">${why ? `<div class="note-warn mt-why" role="status"><b>${esc(why)}</b>${m.phase === 'lost' ? `<ul>${t('mtHelp').map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : `<p class="ph-lead">${esc(t('mtLead'))}</p>`}
-      ${noCamera ? `<p class="note-warn" role="status">${esc(t('mtNoCam'))}</p>` : ''}
-      <ol class="ph-steps">${t('mtSteps').map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
-      <div class="dlg-foot">${m && m.phase === 'lost' ? btn('mt-retry', t('lkRetry')) : ''}<span class="grow"></span><button type="button" class="btn btn-primary btn-lg" data-action="mt-scan">${ed.ic('qr')}${esc(t('mtScan'))}</button></div>`;
+    return `<div class="dlg-body ph">${why ? `<div class="note-warn mt-why" role="status"><b>${esc(why)}</b>${m.phase === 'lost' ? `<ul>${ed.lines(t('mtHelp'))}</ul>` : ''}</div>` : `<p class="ph-lead">${esc(t('mtLead'))}</p>`}
+      ${noCamera ? `<p class="note-warn mt-why" role="status">${esc(t('mtNoCam'))}</p>` : ''}
+      <ol class="ph-steps">${ed.lines(t('mtSteps'))}</ol></div>
+      <div class="dlg-foot mt-foot">${m && m.phase === 'lost' ? btn('mt-retry', t('lkRetry')) : ''}${noCamera ? btn('mt-settings', t('mtSettings')) : ''}<span class="grow"></span><button type="button" class="btn btn-primary btn-lg" data-action="mt-scan">${ed.ic('qr')}${esc(t('mtScan'))}</button></div>`;
   }
   const looking = (m) => `<div class="dlg-body ph mt-look"><span class="lk-ic work">${ed.ic('phone')}</span><p class="ph-lead" role="status">${esc(m.name ? t('mtTry')(m.name) : t('lkConnecting'))}</p></div>`;
   const scanning = () => `<div class="dlg-body ph"><div class="mt-scan"><video id="mt-video" playsinline muted poster="${NOTHING}"></video><i></i></div><p class="ph-lead" id="mt-hint" role="status">${esc(t('mtScanHint'))}</p></div>
@@ -521,6 +521,7 @@
     'lk-here': () => location.reload(),
     'mt-scan': scan,
     'mt-noscan': () => { stopCamera(); draw(); },
+    'mt-settings': () => { ed.plugin('ValestaSystem').settings(); },
     'mt-retry': () => meet(mate),
     'mt-leave': () => { ed.closeDialog(); leave(true); },
     'mt-take': (b) => take(b.dataset.id),

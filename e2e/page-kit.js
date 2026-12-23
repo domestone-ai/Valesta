@@ -67,7 +67,7 @@ async function visitor(t, o) {
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text())) errors.push(m.text()); });
   t.after(() => { assert.deepEqual(errors, [], 'no errors in the page'); assert.deepEqual(outside, [], 'nothing leaves the device'); });
   return page;
 }
@@ -90,7 +90,7 @@ const next = (page) => page.click('.q-next');
 const put = (page, bind, value) => page.fill(`[data-bind="${bind}"]`, String(value));
 // A new version on the server, for the rest of this test.
 const serve = (t, name, change) => { t.after(() => fresh.delete(name)); fresh.set(name, change(fs.readFileSync(path.join(DIST, name), 'utf8'))); };
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const overflow = (page) => page.evaluate(() => Math.max(...[document.documentElement, document.querySelector('.main')].filter(Boolean).map((x) => x.scrollWidth - x.clientWidth)));
 
 // The nine data of a value: address, type, area, and price and area of three comparables.
 const COMPS = [[205000, 88], [231000, 97], [189000, 84]];

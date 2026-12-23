@@ -210,9 +210,12 @@ test('visit: the position of the property is the one of the phone, with one touc
   await p.page.click('[data-action="vs-here"]');
   await says(/Cerco la posizione/);
   await says(/permesso/);
+  await p.page.click('#toast button');
+  assert.equal((await p.calls('settings')).length, 1, 'the way to give the permission');
   await p.page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 3 }); });
   await p.page.click('[data-action="vs-here"]');
   await says(/Posizione non trovata/);
+  assert.equal(await p.page.locator('#toast button').count(), 0);
   assert.deepEqual(await p.state((s) => [s.subject.lat, s.subject.lon]), [null, null]);
 
   // The real one of the browser, twice: the second time in another place.
@@ -228,6 +231,24 @@ test('visit: the position of the property is the one of the phone, with one touc
   await until(p, (s) => s.subject.lat === 44.7, null, 'the second position');
   await p.page.click('#toast button');
   await until(p, (s) => s.subject.lat === 44.647123 && s.subject.lon === 10.925211, null, 'the first position again');
+});
+
+test('visit: a camera that was refused is told when a photo does not come, with the way to its settings; who goes back reads nothing', async (t) => {
+  const p = await app(t);
+  await make(p, 'vvisita0016', 'Via Prova 18', EMPTY);
+  await visit(p);
+  const nothing = () => p.page.dispatchEvent('#file-shot', 'cancel'); // Android gives the page no photo, for the one reason and for the other
+  await nothing();
+  await p.page.waitForFunction(() => window.__calls.some((c) => c[0] === 'camera'));
+  await p.page.waitForTimeout(150);
+  assert.doesNotMatch(await p.page.innerText('#toast'), /fotocamera/);
+  await p.page.evaluate(() => { window.__noCamera = true; });
+  await nothing();
+  await p.page.waitForFunction(() => /permesso di usare la fotocamera[\s\S]*Dalla galleria/.test((document.querySelector('#toast.show') || {}).innerText || ''));
+  const [words, button] = await p.page.evaluate(() => ['#toast > span', '#toast button'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { width: r.width, top: r.top, bottom: r.bottom }; }));
+  assert.ok(words.width > 260 && button.top >= words.bottom, 'the words have the width of the notice, the button is under them');
+  await p.page.click('#toast button');
+  assert.equal((await p.calls('settings')).length, 1);
 });
 
 test('visit: the position of the device is not offered where the system never gives it', async (t) => {

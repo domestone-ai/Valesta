@@ -14,14 +14,14 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-/* Providers — HTTP adapters for language models (no external library; fetch is injected).
- * Anthropic Claude (Messages API), OpenAI (Responses API), Google Gemini (generateContent) and any
- * OpenAI-compatible server (Ollama, LM Studio, OpenRouter, Mistral, Groq…: Chat Completions).
+/* Providers — HTTP adapters for language models (no external library; fetch is injected): AI services in the cloud, each with
+ * its own API or with the Chat Completions API that many share, and AI programs on this computer (the same API; Ollama its own).
  * Neutral message format:
  *   { role:'user', parts:[{type:'text',text} | {type:'image',mime,data} | {type:'file',mime,name,data}] }
  *   { role:'assistant', provider, text, toolCalls:[{id,name,args}], raw }   (raw = native content to send back)
  *   { role:'tool', results:[{id,name,content,isError}] }
  * call(cfg, {system, messages, tools, webSearch}) → { message, stop: 'end'|'tool'|'pause'|'refusal'|'length', usage }
+ * models(cfg) → the models that the service offers to this key; receiver(cfg) → who receives what is sent.
  */
 (function (root, factory) {
   const mod = factory();
@@ -30,21 +30,50 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const PRESETS = {
-    anthropic: { label: 'Anthropic Claude', seat: 'US', model: 'claude-opus-5-5', models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'], keyUrl: 'https://platform.claude.com/settings/keys', search: 'native', files: true },
-    openai: { label: 'OpenAI', seat: 'US', model: 'gpt-5.1', models: ['gpt-5.1', 'gpt-5-mini', 'gpt-4.1'], keyUrl: 'https://platform.openai.com/api-keys', search: 'native', files: true },
-    gemini: { label: 'Google Gemini', seat: 'US', model: 'gemini-2.5-flash', models: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-3-pro-preview'], keyUrl: 'https://aistudio.google.com/apikey', search: 'tool', files: true },
-    compatible: { label: 'OpenAI-compatible / local', model: 'qwen2.5:14b', models: [], keyUrl: '', search: 'none', files: false,
-      // [name, address, seat]: 'local' = on the user's computer.
-      baseUrls: [['Ollama', 'http://localhost:11434/v1', 'local'], ['LM Studio', 'http://localhost:1234/v1', 'local'], ['OpenRouter', 'https://openrouter.ai/api/v1', 'US'], ['Mistral', 'https://api.mistral.ai/v1', 'FR'], ['Groq', 'https://api.groq.com/openai/v1', 'US']] },
+  // Two groups, always shown together and with the same weight: services in the cloud, programs on this computer. Nobody is
+  // chosen for the person, and the names of a group are in alphabetical order. The lists of models come from the page of each
+  // maker (23 Dec 2026): first the one that it advises to start with (where it advises none, the most capable), then from the
+  // most capable to the fastest. "Test connection" reads the list that the service has at that moment.
+  const SERVICES = {
+    openai: { group: 'cloud', api: 'openai', label: 'ChatGPT (OpenAI)', company: 'OpenAI', seat: 'US', keyUrl: 'https://platform.openai.com/api-keys', search: 'native', effort: true,
+      models: ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna'] },
+    anthropic: { group: 'cloud', api: 'anthropic', label: 'Claude (Anthropic)', company: 'Anthropic', seat: 'US', keyUrl: 'https://platform.claude.com/settings/keys', search: 'native', effort: true,
+      models: ['claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-haiku-5-5'] },
+    gemini: { group: 'cloud', api: 'gemini', label: 'Gemini (Google)', company: 'Google', seat: 'US', keyUrl: 'https://aistudio.google.com/apikey', search: 'tool', effort: true,
+      models: ['gemini-4-carbon', 'gemini-4-neon', 'gemini-helium', 'gemini-3.5-flash-lite'] },
+    other: { group: 'cloud', api: 'compatible', label: '', search: 'none', models: [],
+      addresses: [
+        { name: 'Groq', url: 'https://api.groq.com/openai/v1', seat: 'US', keyUrl: 'https://console.groq.com/keys' },
+        { name: 'Mistral', url: 'https://api.mistral.ai/v1', seat: 'FR', keyUrl: 'https://console.mistral.ai/api-keys' },
+        { name: 'OpenRouter', url: 'https://openrouter.ai/api/v1', seat: 'US', keyUrl: 'https://openrouter.ai/settings/keys' },
+      ] },
+    lmstudio: { group: 'local', api: 'compatible', label: 'LM Studio', url: 'http://localhost:1234/v1', search: 'none', models: [] },
+    ollama: { group: 'local', api: 'ollama', label: 'Ollama', url: 'http://localhost:11434', search: 'none', models: [] },
+    local: { group: 'local', api: 'compatible', label: '', url: '', search: 'none', models: [] },
   };
-  const searchMode = (provider) => (PRESETS[provider] || {}).search || 'none';
+  const apiOf = (provider) => (SERVICES[provider] ? SERVICES[provider].api : provider);
+  const firstModel = (provider) => SERVICES[provider].models[0];
+  const searchMode = (provider) => (SERVICES[provider] || {}).search || 'none';
+  const hostOf = (url) => { try { return new URL(String(url)).hostname.replace(/^\[|\]$/g, ''); } catch (e) { return ''; } };
+  const onThisComputer = (host) => host === 'localhost' || /\.localhost$/.test(host) || /^127\.\d+\.\d+\.\d+$/.test(host) || host === '::1';
+  // Who receives what is sent: { id, name, seat }. The seat is a country code, 'local' (nobody: a program on this computer) or ''
+  // (not known). For an address that a person writes, the address decides, not the button pressed.
+  function receiver(cfg) {
+    const s = SERVICES[cfg.provider];
+    if (!s) return null;
+    if (s.company) return { id: cfg.provider, name: s.company, seat: s.seat };
+    const host = hostOf(cfg.baseUrl);
+    if (!host) return null;
+    if (onThisComputer(host)) return { id: 'local', name: s.label || host, seat: 'local' };
+    const known = SERVICES.other.addresses.find((x) => hostOf(x.url) === host);
+    return { id: host, name: known ? known.name : host, seat: known ? known.seat : '' };
+  }
   const trimSlash = (u) => String(u || '').replace(/\/+$/, '');
   const safeJson = (s, d) => { try { return JSON.parse(s); } catch (e) { return d; } };
 
-  async function post(fetch, url, headers, body) {
+  async function ask(fetch, url, init) {
     if (typeof fetch !== 'function') throw new Error('fetch not available');
-    const r = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: JSON.stringify(body) });
+    const r = await fetch(url, init);
     let data;
     try { data = await r.json(); } catch (e) { data = null; }
     if (!r.ok) {
@@ -53,13 +82,16 @@
     }
     return data || {};
   }
+  const post = (fetch, url, headers, body) => ask(fetch, url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: JSON.stringify(body) });
   // Tools that need an app-side backend ("optional") are offered only when that backend exists.
   const fnTools = (tools, keepSearch) => (tools || []).filter((t) => !(t.optional === 'search' && !keepSearch));
 
   // ---------- Anthropic (Messages API, direct browser access) ----------
   const DYNAMIC_SEARCH = /^claude-(fable|mythos|opus-5|opus-4-[678]|sonnet-5|sonnet-4-6)/;
   const EFFORT = /^claude-(fable|mythos|opus-[45]|sonnet-5|sonnet-4-6|haiku-5)/;
-  const FALLBACKS = /^claude-(fable-5-[12]|opus-5|opus-5-5|sonnet-5-5)$/;
+  const FALLBACKS = /^claude-(fable-5-[12]|opus-5(-[56])?|sonnet-5-[56])$/;
+  const anthropicUrl = (cfg) => (trimSlash(cfg.baseUrl) || 'https://api.anthropic.com') + '/v1';
+  const anthropicHeaders = (cfg) => ({ 'x-api-key': cfg.apiKey || '', 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' });
   function anthropicContent(parts) {
     const files = [];
     const rest = [];
@@ -71,7 +103,7 @@
     return files.concat(rest);
   }
   async function anthropic(cfg, req) {
-    const model = cfg.model || PRESETS.anthropic.model;
+    const model = cfg.model || firstModel('anthropic');
     const tools = fnTools(req.tools, false).filter((t) => !(req.webSearch && t.name === 'web_search'))
       .map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters }));
     if (req.webSearch) {
@@ -88,8 +120,8 @@
     const body = { model, max_tokens: 16000, system: req.system, messages };
     if (tools.length) body.tools = tools;
     if (EFFORT.test(model)) body.output_config = { effort: cfg.effort || 'medium' };
-    const headers = { 'x-api-key': cfg.apiKey || '', 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
-    const url = (trimSlash(cfg.baseUrl) || 'https://api.anthropic.com') + '/v1/messages';
+    const headers = anthropicHeaders(cfg);
+    const url = anthropicUrl(cfg) + '/messages';
     let data;
     if (FALLBACKS.test(model)) {
       // Server-side refusal fallbacks (beta): if this account does not accept them, the request is repeated once without.
@@ -111,8 +143,11 @@
   }
 
   // ---------- OpenAI (Responses API, stateless: store=false, replay of output items) ----------
+  const OPENAI_REASONS = /^(o\d|gpt-[56])/;
+  const openaiUrl = (cfg) => trimSlash(cfg.baseUrl) || 'https://api.openai.com/v1';
+  const bearer = (cfg) => (cfg.apiKey ? { Authorization: `Bearer ${cfg.apiKey}` } : {});
   async function openai(cfg, req) {
-    const model = cfg.model || PRESETS.openai.model;
+    const model = cfg.model || firstModel('openai');
     const tools = fnTools(req.tools, false).filter((t) => !(req.webSearch && t.name === 'web_search'))
       .map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.parameters, strict: false }));
     if (req.webSearch) tools.push({ type: 'web_search' });
@@ -130,8 +165,8 @@
     });
     const body = { model, instructions: req.system, input, store: false };
     if (tools.length) body.tools = tools;
-    if (/^(o\d|gpt-5)/.test(model)) body.include = ['reasoning.encrypted_content'];
-    const data = await post(cfg.fetch, (trimSlash(cfg.baseUrl) || 'https://api.openai.com/v1') + '/responses', { Authorization: `Bearer ${cfg.apiKey || ''}` }, body);
+    if (OPENAI_REASONS.test(model)) { body.include = ['reasoning.encrypted_content']; body.reasoning = { effort: cfg.effort || 'medium' }; }
+    const data = await post(cfg.fetch, openaiUrl(cfg) + '/responses', bearer(cfg), body);
     const output = Array.isArray(data.output) ? data.output : [];
     const text = output.filter((o) => o.type === 'message').map((o) => (o.content || []).filter((c) => c.type === 'output_text').map((c) => c.text).join('')).join('\n').trim();
     const toolCalls = output.filter((o) => o.type === 'function_call').map((o) => ({ id: o.call_id, name: o.name, args: safeJson(o.arguments, {}) }));
@@ -159,9 +194,12 @@
     if (s.type === 'array') out.items = geminiSchema(s.items);
     return out;
   }
-  const geminiUrl = (cfg, model, method) => `${trimSlash(cfg.baseUrl) || 'https://generativelanguage.googleapis.com/v1beta'}/models/${model}:${method}`;
+  const geminiBase = (cfg) => trimSlash(cfg.baseUrl) || 'https://generativelanguage.googleapis.com/v1beta';
+  const geminiUrl = (cfg, model, method) => `${geminiBase(cfg)}/models/${model}:${method}`;
+  const geminiHeaders = (cfg) => ({ 'x-goog-api-key': cfg.apiKey || '' });
+  const GEMINI_THINKS = /^gemini-(3|4|helium)/;
   async function gemini(cfg, req) {
-    const model = cfg.model || PRESETS.gemini.model;
+    const model = cfg.model || firstModel('gemini');
     const decl = fnTools(req.tools, !!req.webSearch).map((t) => ({ name: t.name, description: t.description, parameters: geminiSchema(t.parameters) }));
     const contents = [];
     let native = {};
@@ -182,9 +220,11 @@
         }) });
       }
     });
-    const body = { systemInstruction: { parts: [{ text: req.system }] }, contents };
+    // Without "store: false" the service keeps the requests of a new project in its records (its changes of 26 Oct 2026).
+    const body = { systemInstruction: { parts: [{ text: req.system }] }, contents, store: false };
+    if (GEMINI_THINKS.test(model)) body.generationConfig = { thinkingConfig: { thinkingLevel: (cfg.effort || 'medium').toUpperCase() } };
     if (decl.length) body.tools = [{ functionDeclarations: decl }];
-    const data = await post(cfg.fetch, geminiUrl(cfg, model, 'generateContent'), { 'x-goog-api-key': cfg.apiKey || '' }, body);
+    const data = await post(cfg.fetch, geminiUrl(cfg, model, 'generateContent'), geminiHeaders(cfg), body);
     const cand = (data.candidates || [])[0] || {};
     const content = cand.content || { role: 'model', parts: [] };
     const parts = content.parts || [];
@@ -195,18 +235,21 @@
     return { message: { role: 'assistant', provider: 'gemini', text, toolCalls, raw: { role: 'model', parts }, sources: [] }, stop, usage: data.usageMetadata || null };
   }
   async function geminiSearch(cfg, query) {
-    const model = cfg.model || PRESETS.gemini.model;
-    const body = { contents: [{ role: 'user', parts: [{ text: `${query}\n\nAnswer with the facts found (prices, sizes, addresses, dates) and keep the source of each.` }] }], tools: [{ google_search: {} }] };
-    const data = await post(cfg.fetch, geminiUrl(cfg, model, 'generateContent'), { 'x-goog-api-key': cfg.apiKey || '' }, body);
+    const model = cfg.model || firstModel('gemini');
+    const body = { contents: [{ role: 'user', parts: [{ text: `${query}\n\nAnswer with the facts found (prices, sizes, addresses, dates) and keep the source of each.` }] }], tools: [{ google_search: {} }], store: false };
+    const data = await post(cfg.fetch, geminiUrl(cfg, model, 'generateContent'), geminiHeaders(cfg), body);
     const cand = (data.candidates || [])[0] || {};
     const answer = ((cand.content && cand.content.parts) || []).filter((p) => p.text).map((p) => p.text).join('\n').trim();
     const chunks = (cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || [];
     return { answer, sources: chunks.filter((c) => c.web && c.web.uri).map((c) => ({ title: c.web.title || c.web.uri, url: c.web.uri })) };
   }
 
-  // ---------- OpenAI-compatible servers (Chat Completions) ----------
+  // ---------- other services and programs on this computer (Chat Completions) ----------
+  const cannotRead = (p) => `[Attached file "${p.name || 'document'}" (${p.mime}) cannot be read by this model: ask the user to paste its text.]`;
+  // Some programs leave the thoughts of the model in its answer.
+  const answerOf = (text) => String(text || '').replace(/^\s*<think>[\s\S]*?<\/think>/, '').trim();
   async function compatible(cfg, req) {
-    const model = cfg.model || PRESETS.compatible.model;
+    const model = cfg.model || '';
     const tools = fnTools(req.tools, false).map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
     const messages = [{ role: 'system', content: req.system }];
     (req.messages || []).forEach((m) => {
@@ -214,7 +257,7 @@
         const parts = (m.parts || []).map((p) => {
           if (p.type === 'text') return { type: 'text', text: p.text };
           if (p.type === 'image') return { type: 'image_url', image_url: { url: `data:${p.mime};base64,${p.data}` } };
-          if (p.type === 'file') return { type: 'text', text: `[Attached file "${p.name || 'document'}" (${p.mime}) cannot be read by this model: ask the user to paste its text.]` };
+          if (p.type === 'file') return { type: 'text', text: cannotRead(p) };
           return null;
         }).filter(Boolean);
         messages.push({ role: 'user', content: parts.every((p) => p.type === 'text') ? parts.map((p) => p.text).join('\n\n') : parts });
@@ -223,26 +266,77 @@
     });
     const body = { model, messages };
     if (tools.length) { body.tools = tools; body.tool_choice = 'auto'; }
-    const headers = cfg.apiKey ? { Authorization: `Bearer ${cfg.apiKey}` } : {};
-    const data = await post(cfg.fetch, (trimSlash(cfg.baseUrl) || 'http://localhost:11434/v1') + '/chat/completions', headers, body);
+    const data = await post(cfg.fetch, trimSlash(cfg.baseUrl) + '/chat/completions', bearer(cfg), body);
     const ch = (data.choices || [])[0] || {};
     const msg = ch.message || { role: 'assistant', content: '' };
     const toolCalls = (msg.tool_calls || []).map((c) => ({ id: c.id, name: c.function && c.function.name, args: typeof (c.function && c.function.arguments) === 'string' ? safeJson(c.function.arguments, {}) : (c.function && c.function.arguments) || {} }));
     const raw = { role: 'assistant', content: msg.content || '' };
     if (msg.tool_calls && msg.tool_calls.length) raw.tool_calls = msg.tool_calls;
     const stop = toolCalls.length ? 'tool' : ch.finish_reason === 'length' ? 'length' : 'end';
-    return { message: { role: 'assistant', provider: 'compatible', text: String(msg.content || '').trim(), toolCalls, raw, sources: [] }, stop, usage: data.usage || null };
+    return { message: { role: 'assistant', provider: 'compatible', text: answerOf(msg.content), toolCalls, raw, sources: [] }, stop, usage: data.usage || null };
   }
 
+  // ---------- Ollama (its own interface: only there a request can say how much room it needs) ----------
+  // On a computer with little graphic memory Ollama reads 4096 tokens and refuses what is longer: the instructions and the tools
+  // of Valesta alone are more. A token is about three characters; 4096 more are for the answer. The steps are far apart, because
+  // at every change Ollama loads the model again.
+  const ROOMS = [16384, 32768, 65536, 131072];
+  const ollamaUrl = (cfg) => trimSlash(cfg.baseUrl).replace(/\/v1$/, '') + '/api';
+  async function ollama(cfg, req) {
+    const tools = fnTools(req.tools, false).map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
+    const messages = [{ role: 'system', content: req.system }];
+    let pictures = 0;
+    let chars = JSON.stringify(tools).length + String(req.system).length;
+    (req.messages || []).forEach((m) => {
+      const before = messages.length;
+      if (m.role === 'user') {
+        const parts = m.parts || [];
+        const images = parts.filter((p) => p.type === 'image').map((p) => p.data);
+        messages.push({ role: 'user', content: parts.map((p) => (p.type === 'text' ? p.text : p.type === 'file' ? cannotRead(p) : '')).filter(Boolean).join('\n\n') });
+        chars += messages[before].content.length;
+        if (images.length) { messages[before].images = images; pictures += images.length; }
+        return;
+      }
+      if (m.role === 'assistant') messages.push(m.raw || { role: 'assistant', content: m.text || '' });
+      else if (m.role === 'tool') m.results.forEach((r) => messages.push({ role: 'tool', tool_name: r.name, content: String(r.content) }));
+      chars += JSON.stringify(messages.slice(before)).length;
+    });
+    const need = chars / 3 + pictures * 1500 + 4096;
+    const body = { model: cfg.model || '', messages, stream: false, options: { num_ctx: ROOMS.find((x) => x >= need) || ROOMS[ROOMS.length - 1] } };
+    if (tools.length) body.tools = tools;
+    const data = await post(cfg.fetch, ollamaUrl(cfg) + '/chat', bearer(cfg), body);
+    const raw = data.message || { role: 'assistant', content: '' };
+    const toolCalls = (raw.tool_calls || []).map((c, i) => ({ id: c.id || `call_${i + 1}`, name: c.function && c.function.name, args: (c.function && c.function.arguments) || {} }));
+    const stop = toolCalls.length ? 'tool' : data.done_reason === 'length' ? 'length' : 'end';
+    return { message: { role: 'assistant', provider: 'ollama', text: answerOf(raw.content), toolCalls, raw, sources: [] }, stop, usage: { input_tokens: data.prompt_eval_count, output_tokens: data.eval_count } };
+  }
+
+  // ---------- the models of a service ----------
+  // Only the models for a conversation with tools. Two services say little about what a model does: the names do.
+  const NOT_CHAT = /embed|rerank|whisper|tts|moderation|transcri/i;
+  const OTHER_USE = /audio|realtime|image|search|instruct|live|robotics|computer-use/i;
+  const LISTS = {
+    anthropic: async (cfg) => (await ask(cfg.fetch, anthropicUrl(cfg) + '/models?limit=100', { headers: anthropicHeaders(cfg) })).data.map((m) => m.id),
+    openai: async (cfg) => {
+      const all = (await ask(cfg.fetch, openaiUrl(cfg) + '/models', { headers: bearer(cfg) })).data.filter((m) => /^(gpt-|o\d)/.test(m.id) && !OTHER_USE.test(m.id));
+      const names = new Set(all.map((m) => m.id));
+      return all.filter((m) => !names.has(m.id.replace(/-\d{4}-\d{2}-\d{2}$/, '')) || !/-\d{4}-\d{2}-\d{2}$/.test(m.id)).sort((a, b) => (b.created || 0) - (a.created || 0)).map((m) => m.id);
+    },
+    gemini: async (cfg) => (await ask(cfg.fetch, geminiBase(cfg) + '/models?pageSize=1000', { headers: geminiHeaders(cfg) })).models
+      .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => String(m.name).replace(/^models\//, '')).filter((m) => /^gemini-/.test(m) && !OTHER_USE.test(m)),
+    compatible: async (cfg) => (await ask(cfg.fetch, trimSlash(cfg.baseUrl) + '/models', { headers: bearer(cfg) })).data
+      .filter((m) => !(m.supported_parameters && !m.supported_parameters.includes('tools')) && !(m.capabilities && m.capabilities.function_calling === false)).map((m) => m.id),
+    ollama: async (cfg) => (await ask(cfg.fetch, ollamaUrl(cfg) + '/tags', { headers: bearer(cfg) })).models
+      .filter((m) => !m.capabilities || ['completion', 'tools'].every((x) => m.capabilities.includes(x))).map((m) => m.name),
+  };
+  async function models(cfg) { return (await LISTS[apiOf(cfg.provider)](cfg)).filter((id) => id && !NOT_CHAT.test(id)); }
+
+  const CALLS = { anthropic, openai, gemini, compatible, ollama };
   function call(cfg, req) {
-    const p = cfg && cfg.provider;
-    if (p === 'anthropic') return anthropic(cfg, req);
-    if (p === 'openai') return openai(cfg, req);
-    if (p === 'gemini') return gemini(cfg, req);
-    if (p === 'compatible') return compatible(cfg, req);
-    return Promise.reject(new Error('unknown provider ' + p));
+    const api = apiOf(cfg && cfg.provider);
+    return CALLS[api] ? CALLS[api](cfg, req) : Promise.reject(new Error('unknown provider ' + (cfg && cfg.provider)));
   }
   const search = (cfg, query) => (cfg && cfg.provider === 'gemini' ? geminiSearch(cfg, query) : Promise.resolve(null));
 
-  return { PRESETS, call, search, searchMode, geminiSchema };
+  return { SERVICES, call, models, search, searchMode, receiver, geminiSchema };
 });

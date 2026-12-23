@@ -186,6 +186,7 @@ test('network tools fail gracefully without fetch; unknown tools are reported', 
 
 test('system prompt states languages, the data model and the safety rules', () => {
   const p = AITools.systemPrompt({ uiLang: 'it', reportLang: 'es', today: '2026-11-23', search: 'native' });
+  assert.match(p, /\[client name hidden\]/, 'what the mark in the place of a name is');
   assert.match(p, /Italian/);
   assert.match(p, /Spanish/);
   assert.match(p, /update_fields/);
@@ -338,4 +339,29 @@ test('add_comparable: what the listing does not state stays unknown; words becom
   const tool = (n) => JSON.stringify(AITools.TOOLS.find((t) => t.name === n));
   assert.match(tool('add_comparable'), /[Ll]eave out/);
   assert.match(tool('set_rooms'), /[Bb]alcon/);
+});
+
+// "Do not send the client's name or the agency's contact details" is a promise: it holds also where a person has written them
+// in a text of the report, and a text that comes back has the name again.
+test('the name of the client and the contacts of the agency stay on the device, wherever they are written', async () => {
+  const s = fresh();
+  s.meta.client.name = 'Mario Esempio';
+  s.meta.office = { name: 'Agenzia Prova', company: '', address: 'Via Agenzia 9', phone: '0599 123456', email: 'info@prova.example', web: '', license: 'REA 77' };
+  s.texts = Object.assign({}, s.texts, { building: { it: 'Su incarico di Mario Esempio, tel. 0599 123456, si descrive la casa.' } });
+  s.subject.locationDesc = { it: 'La casa di mario esempio è in centro.' };
+  const read = async (redact) => JSON.stringify((await run('get_valuation', {}, env(s, { redact }))).result);
+  const hidden = await read(true);
+  for (const word of ['Mario Esempio', 'mario esempio', '0599 123456', 'info@prova.example', 'Via Agenzia 9', 'REA 77']) assert.ok(!hidden.includes(word), word);
+  assert.match(hidden, /Su incarico di \[client name hidden\]/);
+  assert.match(hidden, /Agenzia Prova/, 'the name of the agency is no contact');
+  assert.match(await read(false), /Mario Esempio.*0599 123456/);
+  const back = await run('update_fields', { updates: [{ path: 'subject.locationDesc', value: 'Casa di [client name hidden], in centro.' }] }, env(s, { redact: true }));
+  assert.equal(back.ok, true);
+  assert.equal(s.subject.locationDesc.it, 'Casa di Mario Esempio, in centro.');
+  // Without a name there is nothing to hide, and a very short one is not looked for inside the words.
+  s.meta.client.name = 'Al';
+  s.meta.office.phone = '';
+  const short = await read(true);
+  assert.match(short, /centro/);
+  assert.match(short, /altitude|Valesta|portal/, 'the other words are whole');
 });

@@ -101,7 +101,7 @@ test('app: a valuation made on the phone goes to the computer when the person sa
   await until(p, (s) => s.photos.length === 1);
   await p.link(await c.url());
   await p.page.waitForSelector('#dlg [data-row="vnuova003"]');
-  assert.match(await row(p, 'vnuova003'), /Solo su questo telefono/);
+  assert.match(await row(p, 'vnuova003'), /Solo su questo dispositivo/);
   await new Promise((r) => setTimeout(r, 800));
   assert.equal(await filed(c, 'vnuova003'), null, 'nothing goes by itself to a computer that does not have it');
   await tap(p, 'mt-join', 'vnuova003');
@@ -129,11 +129,22 @@ test('app: the camera reads the code; one that is not of Valesta is told', async
   assert.equal(await p.page.locator('#mt-video').count(), 0);
 });
 
-test('app: without a camera the window says how to do it with the one of the phone', async (t) => {
+test('app: without a camera the window says how to do it with the one of the phone, and opens the settings', async (t) => {
   const p = await app(t);
   await p.page.evaluate(() => { window.__noCamera = true; window.__valesta.phone.open(); });
   await tap(p, 'mt-scan');
   await p.page.waitForFunction(() => /Apri nell’app Valesta/.test(document.querySelector('#dlg').innerText));
+  assert.equal((await p.calls('settings')).length, 0);
+  // On a phone the main button is as wide as the screen, under the others; the name of the network is on one line.
+  const at = await p.page.evaluate(() => ['.mt-foot [data-action="mt-settings"]', '.mt-foot [data-action="mt-scan"]', '.mt-foot'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width }; }));
+  assert.ok(at[1].top >= at[0].bottom && at[1].width > at[2].width - 40, JSON.stringify(at));
+  assert.deepEqual(await p.page.$$eval('.ph-steps .nowrap', (l) => l.map((x) => [x.textContent, x.getClientRects().length])), [['Wi-Fi', 1]]);
+  await tap(p, 'mt-settings');
+  assert.equal((await p.calls('settings')).length, 1);
+  // The person allows it and comes back.
+  await p.page.evaluate(() => { window.__noCamera = false; });
+  await tap(p, 'mt-scan');
+  await p.page.waitForSelector('#mt-video');
 });
 
 test('app: the computer closes the link and the work stays; the new code joins it', async (t) => {

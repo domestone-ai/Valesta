@@ -97,10 +97,10 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
-the valuer can empty its field (`src/js/editor.js:1912` (`negotiationDefault`)).
+the valuer can empty its field (`src/js/editor.js:1917` (`negotiationDefault`)).
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
-of the report prints: `src/js/editor.js:1917` (`negotiationReason`). The report states only the coefficient applied:
+of the report prints: `src/js/editor.js:1922` (`negotiationReason`). The report states only the coefficient applied:
 `src/js/report_i18n.js:621` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
@@ -140,7 +140,7 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
 The engine also reads `annexOverride` and the per-factor `kOverride` (§1.6). The editor does not offer either, and
-the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:320` (`(kOverride`). A value
+the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:337` (`(kOverride`). A value
 set in a file is marked with an asterisk in the adjustment table of the report (finding F-20, fixed).
 
 ## 1.5 Unit price and area basis
@@ -198,7 +198,7 @@ gives the maximum adjustment ±2δ.
 
 The factor list and its δ values belong to the valuation file. The defaults come from `FACTORS`:
 `src/js/engine.js:227` (`factorList`). In the editor the valuer can change δ factor by factor:
-`src/js/editor.js:1816` (`factors.${j}.delta`).
+`src/js/editor.js:1821` (`factors.${j}.delta`).
 
 ### Rating scale
 

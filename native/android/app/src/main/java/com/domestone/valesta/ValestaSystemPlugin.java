@@ -16,18 +16,22 @@
  */
 package com.domestone.valesta;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
 
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.IntentCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -48,7 +52,7 @@ import java.io.OutputStream;
 
 /**
  * What the page needs from Android: the colours behind the system bars, the files and the valesta:// links that other apps
- * open with Valesta, and a file saved in the folder that the user chooses.
+ * open with Valesta, a file saved in the folder that the user chooses, and the way to the permissions of the app.
  */
 @CapacitorPlugin(name = "ValestaSystem")
 public class ValestaSystemPlugin extends Plugin {
@@ -129,6 +133,19 @@ public class ValestaSystemPlugin extends Plugin {
                 call.reject("The file cannot be read: " + e.getMessage(), e);
             }
         });
+    }
+
+    /** Whether the person lets Valesta use the camera: { allowed }. Without it the button of a photo opens nothing, and the page says why. */
+    @PluginMethod
+    public void camera(PluginCall call) {
+        call.resolve(new JSObject().put("allowed", ContextCompat.checkSelfPermission(getContext(), Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED));
+    }
+
+    /** Opens the page of Valesta in the settings of Android: a permission that was refused is given there. */
+    @PluginMethod
+    public void settings(PluginCall call) {
+        getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null)));
+        call.resolve();
     }
 
     /** Saves a file of the cache where the user chooses (Downloads, Drive, …): { saved: true }, or false when the user goes back. */

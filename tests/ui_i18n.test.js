@@ -107,3 +107,11 @@ test('every language of the report has its interface: one pack per draft languag
   assert.deepEqual(PACKS, [...I18N.DRAFT].sort(), 'one pack per draft language in src/js/lang-ui');
   for (const code of I18N.LANGS) assert.ok(UI[code] && typeof UI[code].newValuation === 'string', `${code}: interface texts loaded`);
 });
+
+test('one is said as one', () => {
+  const say = (l) => ['toastSuggestAll', 'showOk', 'aiqMore', 'aiqItems', 'aiChangesReview', 'geoResults'].map((k) => UI[l][k](1));
+  assert.deepEqual(say('it'), ['Aggiornato 1 livello.', 'Mostra 1 controllo superato', 'e un’altra modifica', '1 elemento', '1 modifica da rivedere nelle proposte qui sopra', '1 risultato: controlla che sia quello giusto']);
+  assert.deepEqual(say('en'), ['1 level updated.', 'Show 1 passed check', 'and 1 more change', '1 item', '1 change to review in the proposals above', '1 result: check that it is the right one']);
+  assert.deepEqual(say('es'), ['1 nivel actualizado.', 'Mostrar 1 control superado', 'y 1 cambio más', '1 elemento', '1 cambio por revisar en las propuestas de arriba', '1 resultado: comprueba que sea el correcto']);
+  assert.equal(UI.it.showOk(12), 'Mostra i 12 controlli superati');
+});

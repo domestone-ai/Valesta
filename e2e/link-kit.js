@@ -136,11 +136,16 @@ async function app(t, o) {
     }));
     await context.addInitScript(() => {
       const heard = {};
+      const calls = window.__calls = [];
+      const does = (name, fn) => async (x) => { calls.push([name, x]); return fn ? fn(x) : {}; };
       window.__fire = (name) => heard[name] && heard[name]();
       window.Capacitor = {
         isNativePlatform: () => true, getPlatform: () => 'android', convertFileSrc: (x) => x,
         Plugins: {
-          ValestaSystem: { theme: async () => ({}), opened: () => window.__opened(), saveAs: async () => ({ saved: true }), addListener: (name, fn) => { heard[name] = fn; } },
+          ValestaSystem: {
+            theme: does('theme'), opened: () => window.__opened(), saveAs: does('saveAs', () => ({ saved: true })), settings: does('settings'), camera: does('camera', () => ({ allowed: !window.__noCamera })),
+            addListener: (name, fn) => { heard[name] = fn; },
+          },
           ValestaLink: { post: (x) => window.__post(x.address, x.body, x.timeout), device: async () => ({ name: 'Telefono di prova' }) },
         },
       };
@@ -167,7 +172,7 @@ async function app(t, o) {
   }
   const page = await context.newPage();
   watch(t, page, 'app');
-  const p = { context, page, side, state: (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`) };
+  const p = { context, page, side, calls: (name) => page.evaluate((x) => window.__calls.filter((c) => c[0] === x).map((c) => c[1]), name), state: (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`) };
   p.link = async (url) => { side.link = url.replace(/^http:\/\/([^/]+)\/#(.+)$/, 'valesta://link/$2?h=$1'); await page.evaluate(() => window.__fire('opened')); };
   p.cut = async () => { side.net = false; side.calls.forEach((r) => r.destroy()); await page.evaluate(() => window.dispatchEvent(new Event('offline'))); };
   p.back = async () => { side.net = true; await page.evaluate(() => window.dispatchEvent(new Event('online'))); };

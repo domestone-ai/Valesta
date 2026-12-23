@@ -656,6 +656,16 @@ test('the country of a new valuation: the last one, else what the browser and th
   assert.equal(of({ langs: ['pt-BR'], zone: 'America/Sao_Paulo', ui: 'pt' }), 'PT');
   assert.equal(of({ langs: ['en-US', 'nl'], zone: 'America/New_York' }), 'NL');
   assert.equal(of({ langs: ['en-US'], zone: 'America/New_York' }), 'GB');
+  // The clock of Windows has one name for many countries (Berlin for Rome, Vienna, Zurich…): the browser says which one.
+  assert.equal(of({ langs: ['en-US', 'en', 'it-IT', 'it'], zone: 'Europe/Berlin' }), 'IT');
+  assert.equal(of({ langs: ['en-US', 'it'], zone: 'Europe/Berlin' }), 'IT');
+  assert.equal(of({ langs: ['en-US', 'de-AT'], zone: 'Europe/Berlin' }), 'AT');
+  assert.equal(of({ langs: ['en-US', 'es-ES'], zone: 'Europe/Paris' }), 'ES');
+  assert.equal(of({ langs: ['en-US', 'cs'], zone: 'Europe/Budapest' }), 'CZ');
+  assert.equal(of({ langs: ['en-IE', 'en'], zone: 'Europe/London' }), 'IE');
+  assert.equal(of({ langs: ['en-US', 'en'], zone: 'Europe/Berlin' }), 'DE', 'nothing else to know');
+  assert.equal(of({ langs: ['en-US', 'es-ES'], zone: 'Europe/Berlin' }), 'DE', 'a language of holidays does not move the clock');
+  assert.equal(of({ langs: ['en-US', 'de-DE'], zone: 'Europe/Rome' }), 'IT', 'Rome is only Rome');
   assert.equal(of({ ui: 'cs' }), 'CZ');
   assert.equal(of({ ui: 'nb' }), 'NO');
   assert.equal(of({ ui: 'ru', langs: ['ru'] }), 'ES');

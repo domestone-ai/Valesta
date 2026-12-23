@@ -189,8 +189,8 @@ test('header and steps: the value has a state, the quality check is named, every
     search: document.getElementById('cmd-btn').getAttribute('aria-label'), ai: document.getElementById('tb-ai').getAttribute('aria-label') }));
   assert.match(head.state, /controll[oi] apert[oi]|Nessun controllo aperto|Dati incompleti/, head.state);
   assert.match(head.quality, /^Controllo di qualità: \d{1,3} su 100, classe [A-E]$/, head.quality);
-  assert.doesNotMatch(head.search, /AI/, 'search and assistant are two different entries');
-  assert.match(head.ai, /assistente AI/);
+  assert.doesNotMatch(head.search, /\bIA\b/, 'search and assistant are two different entries');
+  assert.match(head.ai, /assistente IA/);
   const steps = await page.$$eval('#side .step[data-step]', (els) => els.map((b) => ({ shape: b.querySelector('svg.st').getAttribute('class'), name: b.querySelector('.sr-only').textContent })));
   assert.ok(steps.every((s) => /st-(ok|part|warn|todo|opt)/.test(s.shape) && s.name.trim().length > 3), JSON.stringify(steps));
   assert.ok(steps.some((s) => /st-ok/.test(s.shape)) && steps.some((s) => /st-warn/.test(s.shape)), 'the demo has complete steps and steps with open checks');
@@ -313,14 +313,15 @@ test('outside maps wait for the user’s choice, exported reports keep no outsid
   assert.deepEqual(errors, []);
 });
 
-test('the assistant keeps the geodata services off and shows where the AI provider is based', async (t) => {
+test('the assistant keeps the geodata services off and the names out, and shows where the AI service is based', async (t) => {
   const { page, outside, errors } = await session(t);
   await page.click('[data-ctx="ai"]');
-  await page.click('[data-ai="settings"]');
+  await page.click('.ai-head [data-ai="settings"]');
+  await page.click('#ai-settings [data-ai="use"][data-key="openai"]');
   await page.waitForSelector('#ai-settings [data-set="geodata"]', { state: 'attached' });
   assert.equal(await page.isChecked('#ai-settings [data-set="geodata"]'), false);
   assert.equal(await page.isChecked('#ai-settings [data-set="redact"]'), true);
-  assert.match(await page.textContent('#ai-settings'), /Sede del fornitore: Stati Uniti, fuori dallo Spazio economico europeo/);
+  assert.match(await page.textContent('#ai-settings'), /Sede del servizio: Stati Uniti, fuori dallo Spazio economico europeo/);
   assert.deepEqual(outside, []);
   assert.deepEqual(errors, []);
 });
@@ -651,7 +652,7 @@ async function voice(t, o) {
   await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => route.abort());
   await context.addInitScript((x) => {
     localStorage.setItem('valesta-ui-lang', 'it');
-    localStorage.setItem('valesta-ai', JSON.stringify({ provider: 'compatible', baseUrl: 'http://localhost:11434/v1' }));
+    localStorage.setItem('valesta-ai', JSON.stringify({ provider: 'compatible', baseUrl: 'http://localhost:11434/v1', models: { compatible: 'gemma4:e4b' } }));
     window.heard = [];
     class SR { start() { window.heard.push({ lang: this.lang, local: !!this.processLocally }); window.mic = this; } stop() { this.onend(); } }
     if (x.local != null) SR.available = async (q) => (q.processLocally && q.langs[0] === 'it-IT' ? x.local : 'unavailable');
