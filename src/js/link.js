@@ -21,7 +21,8 @@
  *   hello  who is there, and which valuation is open     open   the valuation, without its pictures
  *   get    one picture                                   put    one picture of the phone, before the change that uses it
  *   sync   the changes of the phone for those of the     wait   an answer when the computer has news, or after `hold`
- *          computer (sync.js)                            give   a valuation made on the phone       bye    the phone leaves
+ *          computer (sync.js)                            give   a valuation made on the phone
+ *   list   the valuations of the computer                bye    the phone leaves one valuation, or goes away
  * Both sides keep the version they last agreed on: each finds its own changes against it, so none is lost, and one that arrives
  * twice counts once. A phone that was away joins its version to the one of the computer: where both changed the same value the
  * newer one stays, the computer keeps a copy of its version, and both sides get the list. */
@@ -65,11 +66,14 @@
   }
 
   // ---------- the computer ----------
-  // o: key, app (version), name, current() → id, title(state), read(id) → { state, updated } or null, write(id, state, info),
-  // keep(id, state) (a copy before a collision), onPeers(list), hold (ms of a quiet `wait`), ready(id) (a promise: the changes
-  // of the phone wait for it, while the person at the computer types).
+  // o: key, app (version), name, device (always the same text for this computer), current() → id, title(state), list() → its
+  // valuations { id, title, updated }, read(id) → { state, updated } or null, write(id, state, info), keep(id, state) (a copy
+  // before a collision), onPeers(list), hold (ms of a quiet `wait`), ready(id) (a promise: the changes of the phone wait for
+  // it, while the person at the computer types), seen { get(key), set(key, value) } (the last exchange with every phone, kept
+  // when the link closes: a phone that never got the answer finds out the next time).
   function host(o) {
     const hold = o.hold || 10000;
+    const seen = o.seen || new Map();
     const guests = new Map();
     const known = new Map();
     const lines = new Map();
@@ -116,8 +120,9 @@
         meet(d);
         const id = o.current();
         const r = id ? await o.read(id) : null;
-        return { app: o.app, name: o.name, current: r ? { id, title: o.title(r.state) } : null };
+        return { app: o.app, name: o.name, device: o.device || '', current: r ? { id, title: o.title(r.state) } : null };
       },
+      list: async (d) => { meet(d); return { items: (o.list ? await o.list() : []).map((r) => ({ id: r.id, title: r.title, updated: r.updated })) }; },
       open: async (d) => {
         const g = meet(d);
         const id = text(d.id, 60) || o.current();
@@ -130,7 +135,7 @@
           if (old && old.wake) old.wake({ news: false });
           const n = hexId();
           // the last exchange of this phone, also when an answer to `open` got lost and it asks again
-          const was = old ? (old.x ? { n: old.n, x: old.x } : old.was) : null;
+          const was = old ? (old.x ? { n: old.n, x: old.x } : old.was) : seen.get(`${g.id} ${id}`) || null;
           if (old) old.pictures.forEach((v, k) => { if (!assets.has(k)) assets.set(k, v); }); // a photo deleted here can come back
           g.sessions.set(id, { id, n, was, x: 0, shadow: state, pictures: assets, dirty: false, last: null, wake: null });
           g.valuation = id;
@@ -188,6 +193,7 @@
             now = await take();
             news(s.id, s);
           } else s.dirty = false;
+          seen.set(`${g.id} ${s.id}`, { n: s.n, x: d.x });
           Sync.assetsOf(d.ops).forEach((a) => g.pictures.delete(a));
           s.shadow = now.state;
           s.x = d.x;
@@ -217,10 +223,12 @@
           return {};
         });
       },
+      // With the number of a session the phone leaves only that valuation.
       bye: async (d) => {
         const g = meet(d);
-        g.sessions.forEach((s) => { if (s.wake) s.wake({ news: false }); });
-        guests.delete(g.id);
+        const one = typeof d.n === 'string';
+        g.sessions.forEach((s, id) => { if (one && (id !== d.id || s.n !== d.n)) return; if (s.wake) s.wake({ news: false }); g.sessions.delete(id); });
+        if (one) g.valuation = [...g.sessions.keys()].pop() || null; else guests.delete(g.id);
         tell();
         return {};
       },
@@ -248,15 +256,36 @@
   }
 
   // ---------- the phone ----------
+  // Who the computer is, when its version goes with this one.
+  async function greet(ask, o) {
+    const h = await ask('hello', { guest: o.me.id, name: o.me.name, app: o.app });
+    if (minor(h.app) !== minor(o.app)) throw Wire.error('version');
+    return { computer: text(h.name, 60), device: text(h.device, 60), current: h.current && h.current.id ? { id: text(h.current.id, 60), title: text(h.current.title, 200) } : null };
+  }
+  // The questions of the app before it opens a valuation. o: key, app, me, send as in guest().
+  function caller(o) {
+    const ask = Wire.client({ box: Sealed.box(o.key), send: o.send });
+    const me = { guest: o.me.id, name: o.me.name };
+    return {
+      hello: () => greet(ask, o),
+      list: async () => (await ask('list', me)).items.filter((r) => r && text(r.id, 60)).map((r) => ({ id: text(r.id, 60), title: text(r.title, 200), updated: Number(r.updated) || 0 })),
+      bye: () => ask('bye', me),
+    };
+  }
+
   // o: key, app (version), me { id, name }, send(bytes, options), read() → state, write(state, info), onStatus(status),
-  // ready() (a promise: the changes of the computer wait for it), store { load(id), save(id, record), done(id, { base }) }, want (id of the valuation; else the one open on the computer),
-  // give (true: a valuation that the computer does not have goes there), pace { settle, retry }.
+  // ready() (a promise: the changes of the computer wait for it), store { load(id, device), save(id, record), done(id, record) },
+  // want (id of the valuation; else the one open on the computer), give (true: a valuation that the computer does not have goes
+  // there), pace { settle, retry }. A record { base, sent, note, state, assets, updated, device } is what the two sides agreed on
+  // and what the phone has; without `state` the valuation is on the screen already and read() gives it. write() gets the first
+  // part of it in info.link: who keeps both writes them together, so that a phone that stops never has one without the other.
   // status: phase (connecting, loading, on, lost, ended, refused), sending (pictures not on the computer yet), changes (true when
   // something is not there yet), done and total (loading), computer, title, why (refused: key, version, none, busy).
   function guest(o) {
     const pace = Object.assign({ settle: 350, retry: [1000, 2000, 4000, 8000] }, o.pace);
     const ask = Wire.client({ box: Sealed.box(o.key), send: o.send });
     const me = { guest: o.me.id, name: o.me.name };
+    let device = ''; // the computer
     const known = new Map(); // picture → its id
     const pictures = new Map(); // id → picture
     const get = (a) => pictures.get(a);
@@ -292,17 +321,18 @@
     // The computer can have the changes of the last message already, when only its answer got lost.
     const sent = () => (flight ? { n, x: flight.x, state: flight.cur } : null);
     const untold = () => (flight && flight.note) || note;
+    const link = () => ({ base: shadow, sent: sent(), note: untold(), device });
     async function save() {
       clearTimeout(saver);
       if (!isOpen()) return;
       const state = local();
       if (!flight && !Sync.diff(shadow, state).length) { await settled(); return; } // a change taken back: an older record would bring it again
       const assets = new Map(Sync.assetsOf(state).filter((a) => !there.has(a)).map((a) => [a, get(a)]));
-      try { await o.store.save(id, { base: shadow, sent: sent(), state, assets, updated, note: untold() }); } catch (e) { /* no room: the changes stay in memory */ }
+      try { await o.store.save(id, Object.assign(link(), { state, assets, updated })); } catch (e) { /* no room: the changes stay in memory */ }
     }
     async function settled() {
       clearTimeout(saver);
-      try { await o.store.done(id, { base: shadow }); } catch (e) { /* the record stays: the next time it joins with no change */ }
+      try { await o.store.done(id, link()); } catch (e) { /* the record stays: the next time it joins with no change */ }
     }
     const alive = (mine) => { if (mine !== life) throw Wire.error('stale'); };
     async function fetchPictures(value, valuation, mine, tell, gone) {
@@ -328,22 +358,28 @@
 
     async function enter(mine) {
       say('connecting');
-      const h = await ask('hello', Object.assign({ app: o.app }, me));
+      const h = await greet(ask, o);
       alive(mine);
-      if (minor(h.app) !== minor(o.app)) throw Wire.error('version');
-      info.computer = text(h.name, 60);
+      info.computer = h.computer;
+      device = h.device;
       const want = id || o.want || (h.current && h.current.id);
       if (!want) throw Wire.error('none');
-      const saved = isOpen() ? null : await o.store.load(want);
+      let saved = isOpen() ? null : await o.store.load(want, device);
+      alive(mine);
+      // What was agreed with another computer says nothing about this one.
+      if (saved && (saved.device || '') !== device) saved = Object.assign({}, saved, { base: null, sent: null, note: null });
       if (saved && saved.assets) saved.assets.forEach((v, k) => pictures.set(k, v));
+      const seen = !!saved && !saved.state; // on the screen already
+      if (seen) local();
       const open = () => ask('open', Object.assign({ id: want }, me));
       let r;
       try { r = await open(); } catch (e) {
         if (e.code !== 'none' || !o.give || !saved) throw e;
         there = new Set();
         for (let i = 0; i < 3; i++) {
-          await sendPictures(saved.state, mine);
-          const g = await ask('give', Object.assign({ id: want, state: saved.state }, me));
+          const state = saved.state || local();
+          await sendPictures(state, mine);
+          const g = await ask('give', Object.assign({ id: want, state }, me));
           if (!g.need) break;
           g.need.forEach((a) => there.delete(a));
         }
@@ -351,13 +387,14 @@
       }
       alive(mine);
       await fetchPictures(r.state, want, mine, true);
-      if (o.ready && isOpen()) { await o.ready(); alive(mine); }
+      if (o.ready && (isOpen() || seen)) { await o.ready(); alive(mine); }
       const gone = new Set();
       let own;
       let joined;
       let arrived;
       for (;;) {
-        own = isOpen() ? { base: shadow, sent: sent(), state: local(), updated, note: untold() } : saved;
+        own = isOpen() ? { base: shadow, sent: sent(), state: local(), updated, note: untold() }
+          : seen ? Object.assign({}, saved, { state: local(), updated: Math.max(saved.updated || 0, updated) }) : saved;
         arrived = own && own.sent && r.was && r.was.n === own.sent.n && r.was.x === own.sent.x;
         joined = own ? Sync.merge(arrived ? own.sent.state : own.base, own.state, r.state, { prefer: own.updated >= r.updated ? 'mine' : 'theirs' }) : { state: r.state, conflicts: [] };
         if (Sync.assetsOf(joined.state).every((a) => pictures.has(a) || gone.has(a))) break;
@@ -376,7 +413,7 @@
       note = ((!arrived && own && own.note) || []).concat(joined.conflicts);
       if (!note.length) note = null;
       info.title = text(r.title, 200);
-      o.write(Sync.fat(joined.state, get), { first: true, conflicts: joined.conflicts });
+      o.write(Sync.fat(joined.state, get), { first: true, conflicts: joined.conflicts, link: link() });
       if (note || Sync.diff(shadow, local()).length) await exchange(mine); else await settled();
     }
 
@@ -423,7 +460,7 @@
         // Changed here too, after the message left: the newer value stays, and the computer is told.
         const joined = Sync.merge(f.cur, now, agreed, { prefer: updated >= (r.updated || 0) ? 'mine' : 'theirs' });
         if (joined.conflicts.length) note = joined.conflicts;
-        if (Sync.diff(now, joined.state).length) o.write(Sync.fat(joined.state, get), { conflicts: joined.conflicts.concat(new Array(r.conflicts || 0).fill(null)), from: info.computer });
+        if (Sync.diff(now, joined.state).length) o.write(Sync.fat(joined.state, get), { conflicts: joined.conflicts.concat(new Array(r.conflicts || 0).fill(null)), from: info.computer, link: link() });
       }
       if (note || Sync.diff(shadow, local()).length) more = true; else await settled();
     }
@@ -472,8 +509,8 @@
       retry() { if (info.phase === 'lost') start(); },
       // The valuation changed on the phone.
       changed() {
-        if (!isOpen()) return;
         updated = Date.now();
+        if (!isOpen()) return;
         clearTimeout(saver);
         // A new picture is kept at once: it cannot be taken again.
         saver = setTimeout(save, Sync.assetsOf(local()).every((a) => there.has(a)) ? pace.settle : 0);
@@ -486,13 +523,14 @@
         }, pace.settle);
       },
       stop() {
-        const open = info.phase === 'on' || info.phase === 'loading';
+        const open = info.phase === 'on' && n;
         life += 1;
         [retryTimer, soon, saver].forEach((x1) => clearTimeout(x1));
-        save();
-        if (open) ask('bye', me).catch(() => {});
+        const kept = save();
+        if (open) ask('bye', Object.assign({ id, n }, me)).catch(() => {});
+        return kept;
       },
     };
   }
-  return { PORT, isLocal, url, appUrl, parse, host, guest };
+  return { PORT, isLocal, url, appUrl, parse, host, caller, guest };
 });

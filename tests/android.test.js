@@ -73,3 +73,13 @@ test('android: the build script finds a real Python and stops at the first comma
   for (const step of ['build.py', 'prepare-www.js', 'capacitor sync android', 'gradlew.bat']) assert.match(ps, new RegExp(`Invoke-Step[^\\n]*${step.replace(/[.]/g, '\\.')}`), step);
   assert.match(ps, /function Invoke-Step[\s\S]*?\$LASTEXITCODE -ne 0[\s\S]*?throw/);
 });
+
+test('android: the phone link speaks only with the local network, and the rest of the app has no unencrypted connection', () => {
+  assert.match(java('MainActivity'), /registerPlugin\(ValestaLinkPlugin\.class\)/);
+  assert.match(manifest, /<uses-permission android:name="android\.permission\.ACCESS_NETWORK_STATE" \/>/, 'to find the network of the computer');
+  assert.doesNotMatch(manifest, /usesCleartextTraffic|networkSecurityConfig/);
+  const plugin = java('ValestaLinkPlugin');
+  assert.match(plugin, /LinkCall\.local\(/);
+  assert.match(plugin, /if \(target == null\) \{ call\.reject\(/);
+  assert.doesNotMatch(plugin + java('LinkCall'), /getByName|HttpURLConnection|new URL\(/, 'no name is looked up');
+});

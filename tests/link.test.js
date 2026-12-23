@@ -426,3 +426,87 @@ test('link: a message of a page that is gone does not count for the page after i
   await assert.rejects(late, { code: 'open' });
   assert.equal(d.state().subject.floor, 3);
 });
+
+test('link: the app of the phone asks who the computer is and which valuations it has', async (t) => {
+  const c = computer({ device: 'pc-1', list: async () => [{ id: 'v1', title: 'Via Roma 1', updated: 5, state: { secret: 1 } }, { id: 'v2', title: 'Via Po 2', updated: 7 }] }); t.after(() => c.host.stop());
+  const caller = (app, key) => Link.caller({ key: key || c.key, app, me: { id: 'app1', name: 'S24' }, send: (b) => c.host.answer(b) });
+  const ask = caller('1.2.3');
+  assert.deepEqual(await ask.hello(), { computer: 'Studio', device: 'pc-1', current: { id: 'v1', title: 'Via Roma 1' } });
+  assert.deepEqual(await ask.list(), [{ id: 'v1', title: 'Via Roma 1', updated: 5 }, { id: 'v2', title: 'Via Po 2', updated: 7 }]);
+  assert.deepEqual(c.peers.map((x) => [x.name, x.on]), [['S24', true]]);
+  await ask.bye();
+  assert.deepEqual(c.peers, [], 'the phone went away');
+  await assert.rejects(caller('1.3.0').hello(), { code: 'version' });
+  await assert.rejects(caller('1.2.0', Sealed.newKey()).hello(), { code: 'key' });
+});
+
+test('link: a phone that leaves one valuation stays on the other', async (t) => {
+  const c = computer(); c.put(valuation('v2', 'Via Po 2')); t.after(() => c.host.stop());
+  const p = phone(c); const q = phone(c, { want: 'v2' }); t.after(() => { p.guest.stop(); q.guest.stop(); });
+  p.guest.start(); await on(p); q.guest.start(); await on(q);
+  assert.equal(c.peers.length, 1, 'one phone');
+  q.guest.stop();
+  await sleep(100);
+  p.edit((s) => { s.subject.zone = 'Centro'; });
+  await equal(c, p);
+  assert.equal(p.log.filter((x) => x === 'lost').length, 0);
+  assert.deepEqual(c.peers.map((x) => [x.on, x.valuation]), [[true, 'v1']]);
+});
+
+test('link: in the app the valuation is on the screen while it joins the one of the computer: what is typed stays', async (t) => {
+  const c = computer({ device: 'pc-1' }); t.after(() => c.host.stop());
+  const base = Sync.slim(c.state()).state;
+  const mine = valuation('v1'); mine.photos.push({ id: 'pn', dataUrl: picture('phone'), caption: 'Bagno', cover: false }); // work done outside
+  c.put(Object.assign(copy(c.state()), { photos: c.state().photos.concat({ id: 'pc', dataUrl: picture('pc'), caption: '', cover: false }) }), Date.now() - 60000);
+  const links = [];
+  const p = phone(c, { store: { load: async (id, device) => { links.push([id, device]); return { base, updated: Date.now() - 30000, device }; }, save: async () => {}, done: async (id, rec) => { links.push(rec); } } });
+  t.after(() => p.guest.stop());
+  p.state = mine;
+  let asked = 0;
+  const answer = c.host.answer;
+  c.host.answer = async (b) => { const r = await answer(b); asked += 1; if (asked === 3) p.edit((s) => { s.subject.notes = 'scritto adesso'; }); return r; }; // while the picture of the computer comes
+  p.guest.start(); await on(p);
+  assert.ok(asked >= 3);
+  await equal(c, p);
+  assert.equal(c.state().subject.notes, 'scritto adesso');
+  assert.deepEqual(p.state.photos.map((x) => x.id), ['pa', 'pb', 'pc', 'pn'].sort((a, b) => p.state.photos.findIndex((x) => x.id === a) - p.state.photos.findIndex((x) => x.id === b)));
+  assert.equal(p.state.photos.length, 4);
+  assert.deepEqual(links[0], ['v1', 'pc-1']);
+  assert.ok(Sync.same(links.at(-1).base, Sync.slim(p.state).state), 'the version on which both agree is kept');
+  assert.equal(c.copies.length, 0, 'nothing was replaced');
+  assert.equal(p.status.total, 1, 'only the picture that the phone did not have');
+});
+
+test('link: what the phone agreed with another computer does not count here', async (t) => {
+  const c = computer({ device: 'pc-2' }); t.after(() => c.host.stop());
+  c.put(Object.assign(copy(c.state()), { subject: Object.assign({}, c.state().subject, { zone: 'vecchia', floor: 2 }) }), 1000); // an old copy, on the second computer
+  const mine = valuation('v1'); mine.subject.zone = 'nuova'; mine.subject.floor = 2;
+  const slim = Sync.slim(mine);
+  const memory = new Map([['v1', { base: slim.state, state: slim.state, assets: slim.assets, updated: 2000, device: 'pc-1' }]]);
+  const p = phone(c, { memory }); t.after(() => p.guest.stop());
+  p.guest.start(); await on(p); await equal(c, p);
+  assert.equal(p.state.subject.zone, 'nuova', 'the old copy of the other computer takes nothing back');
+  assert.equal(c.copies.length, 1, 'the computer keeps a copy of its version');
+});
+
+test('link: an answer lost before the computer shows a new code: the change arrived, and it is not joined twice', async (t) => {
+  const seen = new Map();
+  const memory = new Map();
+  const c = computer({ device: 'pc-1', seen }); t.after(() => c.host.stop());
+  const p = phone(c, { memory }); t.after(() => p.guest.stop());
+  p.guest.start(); await on(p); await equal(c, p);
+  p.net.mute = true; // the message arrives, its answer does not
+  p.edit((s) => { s.comparables.push({ id: 'C10', price: 1 }); });
+  await until(() => c.state().comparables.some((x) => x.id === 'C10'), 'the change on the computer');
+  p.edit((s) => { s.comparables.find((x) => x.id === 'C10').price = 2; });
+  await until(() => memory.get('v1') && memory.get('v1').state.comparables.some((x) => x.price === 2), 'kept on the phone');
+  p.guest.stop(); c.host.stop();
+  // Another day: the computer has its own work on the same valuation, another code, and the page of the phone is new.
+  const d = computer({ device: 'pc-1', seen }); t.after(() => d.host.stop());
+  d.put(Object.assign(copy(c.state()), { subject: Object.assign({}, c.state().subject, { zone: 'Porto' }) }));
+  const q = phone(d, { memory }); t.after(() => q.guest.stop());
+  q.guest.start(); await on(q); await equal(d, q);
+  assert.deepEqual(d.state().comparables.filter((x) => /^C1\d/.test(x.id)).map((x) => [x.id, x.price]), [['C10', 2]]);
+  assert.equal(d.state().subject.zone, 'Porto');
+  assert.equal(d.copies.length, 0, 'no collision');
+});

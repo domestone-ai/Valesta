@@ -67,7 +67,8 @@ async function createHub(o) {
   let port = 0;
 
   const send = (res, status, body, headers) => {
-    res.writeHead(status, Object.assign({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Content-Type': 'text/plain; charset=utf-8' }, headers));
+    res.writeHead(status, Object.assign({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Content-Type': 'text/plain; charset=utf-8' },
+      body === undefined ? {} : { 'Content-Length': Buffer.byteLength(body) }, headers));
     res.end(body);
   };
   const read = (req) => new Promise((resolve, reject) => {

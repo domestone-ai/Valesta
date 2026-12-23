@@ -56,6 +56,7 @@ test('hub: a message goes to the app and its answer comes back', async (t) => {
   const body = Buffer.from([1, 2, 3, 250]);
   const r = await post(port, body);
   assert.equal(r.status, 200); assert.equal(r.headers['content-type'], 'application/octet-stream'); assert.equal(r.headers['cache-control'], 'no-store');
+  assert.equal(r.headers['content-length'], '4', 'the app of the phone knows how much to read (LinkCall.java)');
   assert.deepEqual([...r.body], [254, 253, 252, 5]);
   assert.ok(seen[0] instanceof Uint8Array); assert.deepEqual([...seen[0]], [1, 2, 3, 250]);
   const big = Buffer.alloc(3 * 1024 * 1024, 7);
