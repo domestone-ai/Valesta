@@ -22,11 +22,13 @@ const assert = require('node:assert/strict');
 const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { setTimeout: pause } = require('node:timers/promises');
 const { promisify } = require('node:util');
 
 const ID = 'com.domestone.valesta';
+const SAFARI = 'com.apple.mobilesafari';
 const DEVICE = process.env.VALESTA_IOS;
 const LIMIT = 20000; // for what the app must do before the test ends
 const HOLD = 20000; // a quiet question of the app gets its answer after this time
@@ -139,8 +141,8 @@ const choose = ([sel, files]) => {
 };
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf', '.json': 'application/json' };
 
-// The page in the app, with the calls of Playwright that the tests use.
-function pageOf(d, errors) {
+// The page in the app, or in Safari, with the calls of Playwright that the tests use.
+function pageOf(d, errors, id = ID) {
   const page = {};
   page.evaluate = async (fn, arg) => {
     const code = `const f = ${typeof fn === 'string' ? `() => (${fn})` : `(${fn})`};\nconst r = await f(arg);\nreturn JSON.stringify(r === undefined ? null : r);`;
@@ -176,7 +178,7 @@ function pageOf(d, errors) {
     await page.waitForFunction(() => !window.__before && !!window.__valesta);
   };
   page.errors = async () => { errors.push(...await page.evaluate(() => (window.__trialErrors || []).splice(0))); };
-  page.close = async () => { await page.errors(); await quiet(simctl('terminate', DEVICE, ID)); d.lost('the app is closed'); };
+  page.close = async () => { await page.errors(); await quiet(simctl('terminate', DEVICE, id)); d.lost('the app is closed'); };
   page.screenshot = (name) => simctl('io', DEVICE, 'screenshot', results(`${name}.png`));
   return page;
 }
@@ -226,4 +228,66 @@ async function app(t, o) {
   return p;
 }
 
-module.exports = { app, simctl, results, pause, DEVICE, ID };
+// ---------- the page in the Safari of the device, for a person without the app ----------
+// In the page: asks for the next step and does it, as TrialDriver.swift in the app.
+const steps = async () => {
+  window.__trialErrors = [];
+  addEventListener('error', (e) => window.__trialErrors.push(String((e.error && e.error.stack) || e.message)));
+  addEventListener('unhandledrejection', (e) => window.__trialErrors.push(String((e.reason && e.reason.stack) || e.reason)));
+  const Step = (async () => {}).constructor;
+  for (let result = { id: 0 }; ;) {
+    let step;
+    try { step = await (await fetch('/__trial', { method: 'POST', body: JSON.stringify(result) })).json(); } catch (e) { await new Promise((r) => setTimeout(r, 200)); continue; }
+    result = { id: step.id };
+    if (step.kind !== 'js') continue;
+    try { result.value = await new Step('arg', step.code)(step.args.arg); } catch (e) { result.error = String(e); }
+  }
+};
+// The page of the test: it may run the steps, and nothing else changes.
+const withSteps = (html) => html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, (m) => `${m.replace('script-src ', "script-src 'self' 'unsafe-eval' ")}<script src="/__trial.js"></script>`);
+const lan = () => Object.values(os.networkInterfaces()).flat().find((x) => x.family === 'IPv4' && !x.internal);
+// from: the folder of the web version, or the address that the code of a computer gives. Every page goes through here.
+async function safari(t, from) {
+  const d = await driver();
+  const errors = [];
+  const page = pageOf(d, errors, SAFARI);
+  const hub = /^http:\/\/(127\.0\.0\.1:(\d+))\/(#.+)$/.exec(from);
+  const pass = (req, res, port, headers, change) => {
+    const out = http.request({ host: '127.0.0.1', port, path: req.url, method: req.method, headers: Object.assign({}, req.headers, headers), agent: false }, (a) => {
+      if (!change) { res.writeHead(a.statusCode, a.headers); a.pipe(res); return; }
+      const parts = [];
+      a.on('data', (x) => parts.push(x));
+      a.on('end', () => { res.writeHead(a.statusCode, { 'Content-Type': a.headers['content-type'] }); res.end(change(Buffer.concat(parts).toString('utf8'))); });
+    });
+    out.on('error', () => req.socket.destroy());
+    res.on('close', () => out.destroy());
+    req.pipe(out);
+  };
+  const server = http.createServer((req, res) => {
+    if (req.url === '/__trial') { pass(req, res, d.port); return; }
+    if (req.url === '/__trial.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); res.end(`(${steps})();`); return; }
+    if (hub) { pass(req, res, Number(hub[2]), { host: hub[1], ...(req.headers.origin ? { origin: `http://${hub[1]}` } : {}), 'accept-encoding': 'identity' }, req.method === 'GET' && withSteps); return; }
+    const file = path.join(from, req.url === '/' ? 'index.html' : path.normalize(decodeURIComponent(req.url.split('?')[0])));
+    if (!file.startsWith(from) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' }[path.extname(file)] || 'text/plain; charset=utf-8';
+    res.writeHead(200, { 'Content-Type': type });
+    res.end(file.endsWith('.html') ? withSteps(fs.readFileSync(file, 'utf8')) : fs.readFileSync(file));
+  });
+  await new Promise((resolve) => { server.listen(0, '0.0.0.0', resolve); });
+  t.after(async () => {
+    await Promise.race([quiet(page.errors()), pause(3000)]); // a window of iOS over the page can hold it
+    await quiet(simctl('terminate', DEVICE, SAFARI));
+    d.stop();
+    server.close();
+    server.closeAllConnections();
+    assert.deepEqual(errors, [], 'no errors in the page');
+  });
+  const here = d.here();
+  // The page of a computer has the address of the computer in the network, where the browser gives it less: no encryption, for example.
+  await simctl('openurl', DEVICE, `http://${hub ? lan().address : 'localhost'}:${server.address().port}/${hub ? hub[3] : ''}`);
+  await here;
+  await page.waitForFunction(() => !!window.__valesta);
+  return { page, state: (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`) };
+}
+
+module.exports = { app, safari, simctl, results, pause, DEVICE, ID };

@@ -17,7 +17,7 @@
 # The iPhone and iPad app in a simulator, on a Mac with Xcode and Chrome: builds it, starts a device of its own, in Italian, runs the
 # tests of e2e/ and takes the device away. The page must be there: python3 -I build.py, npm ci --ignore-scripts, and in native/
 # npm ci --ignore-scripts and npm run ios.
-#   native/ios/try.sh "iPhone 17 Pro Max @ 26.2" ios.e2e.test.js app-link.e2e.test.js
+#   native/ios/try.sh "iPhone 17 Pro Max @ 26.2" ios.e2e.test.js app-link.e2e.test.js ios-web.e2e.test.js
 # The pictures and the PDF are in native/ios/App/output. VALESTA_IOS_APP=…/App.app tries an app that is already built.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

@@ -119,19 +119,24 @@ const note = (page, text) => page.evaluate((x) => { const s = window.__valesta; 
 function fakeCamera() {
   MediaDevices.prototype.getUserMedia = async () => { // on the prototype: WebKit does not keep what is written on navigator.mediaDevices
     if (window.__noCamera) throw new DOMException('not allowed', 'NotAllowedError');
-    const canvas = Object.assign(document.createElement('canvas'), { width: 720, height: 1280 });
-    const g = canvas.getContext('2d');
-    setInterval(() => {
+    const [canvas, scene] = [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: 720, height: 1280 }));
+    const g = scene.getContext('2d');
+    const draw = (code) => { // once for every code: a slow machine must have time for the reader
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.fillStyle = '#7d766a';
       g.fillRect(0, 0, 720, 1280);
-      if (!window.__code) return;
-      const q = window.QR.encode(window.__code);
+      if (!code) return;
+      const q = window.QR.encode(code);
       g.setTransform(9.2, 1.1, -0.9, 8.4, 360, 640);
       g.fillStyle = '#f4f2ec';
       g.fillRect(-q.size / 2 - 4, -q.size / 2 - 4, q.size + 8, q.size + 8);
       g.fillStyle = '#26221d';
       for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.get(x, y)) g.fillRect(x - q.size / 2, y - q.size / 2, 1.02, 1.02);
+    };
+    let there;
+    setInterval(() => {
+      if (there !== (window.__code || '')) draw(there = window.__code || '');
+      canvas.getContext('2d').drawImage(scene, 0, 0);
     }, 60);
     return canvas.captureStream(20);
   };

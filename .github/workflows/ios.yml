@@ -14,7 +14,7 @@ on:
         default: iPhone 17 Pro Max @ 26.2
       tests:
         description: Files of the tests (e2e/)
-        default: ios.e2e.test.js app-link.e2e.test.js
+        default: ios.e2e.test.js app-link.e2e.test.js ios-web.e2e.test.js
       built:
         description: Number of a run whose app is used again, with the page of now (when nothing in Swift has changed)
         default: ''
@@ -54,7 +54,7 @@ jobs:
           npm run ios
           git diff --exit-code -- ios
       - name: What the Mac needs
-        run: tar -czf page.tgz dist/Valesta.html node_modules/playwright-core native/node_modules/@capacitor/filesystem native/node_modules/@capacitor/share native/ios/App/App/public native/ios/App/App/capacitor.config.json native/ios/App/App/config.xml
+        run: tar -czf page.tgz dist/Valesta.html dist/Web node_modules/playwright-core native/node_modules/@capacitor/filesystem native/node_modules/@capacitor/share native/ios/App/App/public native/ios/App/App/capacitor.config.json native/ios/App/App/config.xml
       - uses: actions/upload-artifact@v7
         with:
           name: page

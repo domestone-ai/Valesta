@@ -422,11 +422,11 @@
     if (open) $('#ctx').classList.add('open');
   }
   function toggleCtx() {
-    const c = $('#ctx');
     if (document.body.classList.contains('pv-full')) return setFullPreview(false);
-    c.classList.toggle('open');
-    if (!c.classList.contains('open')) { if (c.contains(document.activeElement)) $('#ctx-toggle').focus({ preventScroll: true }); } else if (ctxTab === 'preview') requestAnimationFrame(applyZoom);
+    if ($('#ctx').classList.contains('open')) closeCtx(); else setCtx(ctxTab, true);
   }
+  // The focus does not stay in a closed panel: it goes back to the button that opens it.
+  function closeCtx() { const c = $('#ctx'); if (c.contains(document.activeElement)) $('#ctx-toggle').focus({ preventScroll: true }); c.classList.remove('open'); }
   function setFullPreview(on) {
     document.body.classList.toggle('pv-full', !!on);
     if (on) setCtx('preview');
@@ -838,7 +838,7 @@
     if ($('#menu').classList.contains('open')) { closeMenu(); return true; }
     if (window.ValestaLayout && window.ValestaLayout.closeNav()) return true;
     if (document.body.classList.contains('pv-full')) { setFullPreview(false); return true; }
-    if (drawerMode() && $('#ctx').classList.contains('open')) { $('#ctx').classList.remove('open'); return true; }
+    if (drawerMode() && $('#ctx').classList.contains('open')) { closeCtx(); return true; }
     return false;
   }
   // The step of another valuation: it is opened from the archive first; if it is no longer there, the list.
@@ -3396,7 +3396,7 @@
         closeMenu();
         if (!$('#pop').hidden) return closePop();
         if (document.body.classList.contains('pv-full')) return setFullPreview(false);
-        if (drawerMode()) $('#ctx').classList.remove('open');
+        if (drawerMode()) closeCtx();
       }
     });
   }
@@ -3434,7 +3434,7 @@
     }
     window.ValestaShell = {
       showAI: () => setCtx('ai', true),
-      hideAI: () => { if (ctxTab === 'ai') setCtx('preview'); if (drawerMode()) $('#ctx').classList.remove('open'); },
+      hideAI: () => { if (ctxTab === 'ai') setCtx('preview'); if (drawerMode()) closeCtx(); },
       aiVisible: () => ctxTab === 'ai' && (!drawerMode() || $('#ctx').classList.contains('open')),
     };
     PHOTOS.mount({

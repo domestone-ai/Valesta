@@ -167,7 +167,7 @@ test('visit: in the window of a photo a finger goes to the next one, and a delet
   await p.page.click('.vw-where [data-action="vw-make"][data-key="bathroom"]');
   assert.deepEqual(await p.state((s) => [s.subject.rooms.length, s.photos.find((x) => I18N.loc(x.caption, 'it') === 'Due').room === s.subject.rooms[1].id]), [2, true]);
   await p.page.click('#dlg .dlg-foot [data-action="dlg-close"]');
-  assert.equal(await p.page.evaluate(() => document.querySelector('#toast').parentNode === document.body), true, 'the message goes back to the page');
+  await p.page.waitForFunction(() => document.querySelector('#toast').parentNode === document.body); // after the window the message goes back to the page
 });
 
 test('visit: features, equipment and notes; the numbers of rooms follow the list until a person writes them', async (t) => {

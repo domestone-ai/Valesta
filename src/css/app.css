@@ -1368,7 +1368,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 @media print {
   .top, .vside, .main, .ctx-tabs, .pv-toolbar, .toast, .bottomnav, .menu, .overlay, .pop, .dlg { display: none !important; }
   .app { display: block !important; height: auto !important; }
-  .ctx { position: static !important; transform: none !important; width: auto !important; height: auto !important; border: 0 !important; box-shadow: none !important; display: block !important; }
+  .ctx { position: static !important; visibility: visible !important; transform: none !important; width: auto !important; height: auto !important; border: 0 !important; box-shadow: none !important; display: block !important; }
   .pane-preview, .pv-scroll { display: block !important; visibility: visible !important; position: static !important; overflow: visible !important; padding: 0 !important; background: #fff !important; height: auto !important; }
   .pane-ai, .pane-issues { display: none !important; }
   .report, .report.zoomed, .report.spread { width: auto !important; margin: 0 !important; display: block !important; }

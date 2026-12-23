@@ -116,8 +116,16 @@ test('phone: the closed panel is not there for the keyboard, for a reading voice
   assert.ok(await page.evaluate(() => document.querySelector('#report .page').offsetHeight) > 1000, 'the pages are measured all the same');
   await page.tap('#ctx-toggle');
   assert.equal(await enters(), true, 'open');
+  const closed = async (how) => {
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#ctx')).visibility === 'hidden');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'ctx-toggle', `${how}: the focus goes back to the button that opens it`);
+    assert.equal(await enters(), false, how);
+  };
+  await page.keyboard.press('Escape');
+  await closed('closed with Escape');
+  await page.tap('#ctx-toggle');
   await page.tap('#ctx .ctx-close');
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('#ctx')).visibility === 'hidden');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'ctx-toggle', 'the focus goes back to the button that opens it');
-  assert.equal(await enters(), false, 'closed again');
+  await closed('closed with its button');
+  await page.emulateMedia({ media: 'print' });
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('#report .page')].every((x) => x.checkVisibility({ visibilityProperty: true }))), 'the report is printed all the same');
 });
