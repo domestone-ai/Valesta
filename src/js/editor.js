@@ -3521,13 +3521,14 @@
     loadState(x.state, { at: Date.parse(rec.updated), link: rec.link });
     return rec;
   });
-  async function archiveOpen(id) {
+  // v: the screen where it opens; without it, the way in which the person works.
+  async function archiveOpen(id, v) {
     if (id === state.meta.id) { // it is in memory: on from where it is
       closeDialog();
-      if (way === 'steps') goStep(step); else goQuick(viewOf(state).part);
+      if (v) showView(v); else if (way === 'steps') goStep(step); else goQuick(viewOf(state).part);
       return true;
     }
-    const rec = await archiveLoad(id);
+    const rec = await archiveLoad(id, v);
     if (!rec) { toast(t('archUnavailable')); return false; }
     closeDialog();
     toast(t('toastOpened')(rec.title));

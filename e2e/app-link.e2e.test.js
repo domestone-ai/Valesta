@@ -69,6 +69,22 @@ test('app: the code shows what is open on the computer; opened here, each sees t
   await soon(async () => { const r = await filed(p, 'vcasa0001'); return r && r.state.meta.reportNo === 'VAL-77' && r.state.photos.length === 1; }, 'the archive of the phone has all of it');
 });
 
+test('app: a valuation of the computer opens on the site visit, also one that is already on the phone', async (t) => {
+  const { p } = await pair(t, 'vcasa0001', 'Via Prova 7');
+  const visit = () => p.page.waitForFunction(() => window.__valesta.screen === 'visit' && !document.querySelector('#dlg').open && !!document.querySelector('.vs-add [data-key="living"]'));
+  await visit();
+  // From the list of the phone, the window of the link brings back to it.
+  await list(p);
+  await p.page.evaluate(() => window.__valesta.phone.open());
+  await tap(p, 'mt-take');
+  await visit();
+  // Who is already working on it stays there.
+  await p.page.evaluate(() => { window.__valesta.goStep('photos'); window.__valesta.phone.open(); });
+  await tap(p, 'mt-take');
+  await p.page.waitForFunction(() => !document.querySelector('#dlg').open);
+  assert.deepEqual(await p.page.evaluate(() => [window.__valesta.screen, window.__valesta.step]), ['step', 'photos']);
+});
+
 test('app: a visit without a network, with the app closed in the meantime; at the return the computer has the work by itself', async (t) => {
   const { c, p } = await pair(t, 'vcasa0001', 'Via Prova 7');
   await p.cut();

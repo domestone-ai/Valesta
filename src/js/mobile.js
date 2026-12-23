@@ -334,9 +334,11 @@
   }
   // The person asks: the valuation is on both sides, equal. In the editor it stays on the link.
   const bring = (id) => (isOpen(id) ? follow(true) : align(id, true));
+  // It opens on the site visit, what this device is linked for; who is already working on it stays there.
   async function take(id) {
     const ok = await bring(id);
-    if (!isOpen(id) && ((!ok && !here.some((r) => r.id === id)) || !await ed.openArchived(id))) return;
+    if (!isOpen(id) && !ok && !here.some((r) => r.id === id)) return;
+    if ((!isOpen(id) || !ed.inStep()) && !await ed.openArchived(id, { screen: 'visit' })) return;
     ed.closeDialog();
   }
 

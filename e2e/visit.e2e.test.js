@@ -296,6 +296,20 @@ test('visit: on the page of the computer it is the first screen; the bar brings 
   await p.page.waitForSelector('.vs-rooms');
 });
 
+test('visit: with the computer linked, a new room comes under the bar that says it, not behind', async (t) => {
+  const c = await computer(t);
+  await c.state((s) => { s.subject.rooms = [{ id: 'r1', name: 'Cucina', m2: 10 }, { id: 'r2', name: 'Bagno', m2: 5 }]; s.photos = []; });
+  const p = await phone(t, await c.url());
+  for (const [width, height] of [[360, 640], [440, 894]]) {
+    await p.page.setViewportSize({ width, height });
+    for (const key of ['living', 'bedroom', 'cellar']) {
+      await p.page.click(`.vs-add [data-key="${key}"]`);
+      const [room, bar] = await p.page.evaluate(() => [document.querySelector('.vs-item.open').getBoundingClientRect().top, document.querySelector('#link-bar').getBoundingClientRect().bottom]);
+      assert.ok(room >= bar, `${key} on ${width} × ${height}: the room begins at ${room}, the bar ends at ${bar}`);
+    }
+  }
+});
+
 test('visit: the short path on the computer says what the phone has given, and opens it', async (t) => {
   const c = await computer(t);
   await c.page.evaluate(() => window.__valesta.goNew());

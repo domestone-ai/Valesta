@@ -161,7 +161,8 @@
     'vs-add': (b) => {
       addRoom(b.dataset.key);
       steady(b, () => ed.changed(true));
-      const above = $('.vs-item.open').getBoundingClientRect().top - $('#main').getBoundingClientRect().top - 8;
+      const bar = $('#link-bar'); // it stays over the page that scrolls
+      const above = $('.vs-item.open').getBoundingClientRect().top - (bar.hidden ? $('#main').getBoundingClientRect().top : bar.getBoundingClientRect().bottom) - 8;
       if (above < 0) $('#main').scrollTop += above; // the new room is what comes next: it is on the screen
     },
     'vs-del': (b) => removeRoom(b.dataset.id),
