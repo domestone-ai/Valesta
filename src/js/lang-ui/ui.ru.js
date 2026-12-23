@@ -53,7 +53,7 @@
       ],
       cReport: 'Отчёт', reportNo: '№ отчёта', internalRef: 'Внутренний номер', visitDate: 'Дата осмотра', valDate: 'Дата оценки',
       reportDate: 'Дата отчёта', validity: 'Срок действия', months: 'месяцев', purpose: 'Цель оценки',
-      cClient: 'Заказчик', clientName: 'Имя и фамилия', clientNamePh: 'Г-н Имя Фамилия', role: 'Роль',
+      cClient: 'Заказчик', clientName: 'Имя и фамилия', clientNamePh: 'Имя Фамилия', role: 'Роль',
       cAdvisor: 'Консультант', advisorName: 'Имя консультанта', advisorNote: 'указывается в письме, подписи и на обложке',
       cLocation: 'Местоположение', address: 'Адрес', floorDoor: 'Этаж и квартира', zone: 'Район', postal: 'Почтовый индекс', town: 'Населённый пункт',
       province: 'Область', region: 'Регион', lat: 'Широта', lon: 'Долгота',

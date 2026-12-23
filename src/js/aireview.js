@@ -25,7 +25,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const lng = (lang) => (['en', 'es', 'it'].includes(lang) ? lang : 'en');
-  const IGNORE = /^(aiLog|photos|meta\.id)(\.|$)/;
+  const IGNORE = /^(aiLog|photos|attachments|meta\.id)(\.|$)/; // the photos and the documents are the person's: refusing a proposal leaves them
   const LKEYS = ['it', 'en', 'es', 'fr', 'de', 'pt', 'nl', 'pl', 'cs', 'hu', 'ro', 'hr', 'da', 'sv', 'nb', 'zh', 'ru', '_'];
   const MAX_VALUE = 60000;
 
@@ -89,6 +89,7 @@
       request: String(x.request || '').slice(0, 400), summary: String(x.summary || '').slice(0, 600),
       provider: String(x.provider || '').slice(0, 60), model: String(x.model || '').slice(0, 80),
       sources: (x.sources || []).filter((s) => s && s.url).slice(0, 8).map((s) => ({ title: String(s.title || '').slice(0, 160), url: String(s.url).slice(0, 500) })),
+      missing: (Array.isArray(x.missing) ? x.missing : []).filter((s) => typeof s === 'string' && s.trim()).slice(0, 30).map((s) => s.trim().slice(0, 200)), // what the AI says that the person still has to find
       changes,
     };
   }

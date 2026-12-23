@@ -21,7 +21,6 @@ const assert = require('node:assert/strict');
 const MCA = (global.MCA = require('../src/js/engine.js'));
 const I18N = (global.I18N = require('../src/js/i18n.js'));
 const DEFAULT_STATE = require('../src/js/data.js');
-const EXAMPLE_IT = require('../src/js/data_it.js');
 const AppCore = (global.AppCore = require('../src/js/appcore.js'));
 global.Charts = require('../src/js/charts.js');
 global.ASSETS = require('../src/js/assets.js');
@@ -29,7 +28,7 @@ const Report = require('../src/js/report.js');
 const Review = require('../src/js/review.js');
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
-const all = [['it', EXAMPLE_IT], ['en', DEFAULT_STATE]];
+const all = ['it', 'en'].map((lang) => [lang, AppCore.exampleFor(lang)]);
 const text = (html) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 
 test('example: the Italian one for Italian, the other one for every other language', () => {

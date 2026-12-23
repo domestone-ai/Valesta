@@ -661,3 +661,24 @@ test('the country of a new valuation: the last one, else what the browser and th
   assert.equal(of({ ui: 'ru', langs: ['ru'] }), 'ES');
   assert.equal(AppCore.countryFor(), 'GB');
 });
+
+test('the register of the proposals keeps what the AI says is missing; an old one has none', () => {
+  const st = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  st.aiLog = [{ id: 'a1', status: 'open', changes: [], missing: ['Classe energetica', 7, 'x'.repeat(900)] }, { id: 'a2', status: 'accepted', changes: [] }];
+  const v = AppCore.validateState(st, DEFAULT_STATE).state;
+  assert.deepEqual(v.aiLog[0].missing.map((x) => x.length), [17, 200]);
+  assert.deepEqual(v.aiLog[1].missing, []);
+});
+
+test('a valuation of a person at the address of the Italian example is no example; the older one is known by its address', () => {
+  const it = AppCore.exampleFor('it');
+  const en = AppCore.exampleFor('en');
+  assert.ok(AppCore.isExample(it));
+  assert.ok(AppCore.isExample(en));
+  const own = AppCore.newValuation(DEFAULT_STATE, null, { country: 'IT' });
+  own.meta.id = 'vowncase0001';
+  own.subject.address = it.subject.address;
+  assert.equal(AppCore.isExample(own), false);
+  assert.ok(AppCore.isExample(Object.assign({}, en, { meta: Object.assign({}, en.meta, { id: 'voldarchive1' }) })), 'kept by an earlier version, with an id of its own');
+  assert.equal(AppCore.isExample(Object.assign({}, it, { subject: Object.assign({}, it.subject, { address: 'Via Uno 1' }) })), false, 'somebody made a valuation out of it');
+});

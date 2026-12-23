@@ -892,7 +892,10 @@ body.pv-full .ctx-tabs { display: none; }
 .dlg-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--ui-border); position: sticky; top: 0; background: var(--ui-panel); z-index: 1; }
 .dlg-head h2 { margin: 0; font-size: 16px; flex: 1; }
 .dlg-body { padding: 12px 16px 16px; }
-.toast { position: fixed; left: 12px; right: 12px; width: fit-content; margin: 0 auto; bottom: calc(24px + var(--safe-b)); transform: translateY(12px); background: var(--ui-toast-bg); color: var(--ui-toast-text); padding: 11px 16px; border-radius: 10px; font-size: 14px; box-shadow: var(--ui-shadow-2); opacity: 0; pointer-events: none; transition: opacity var(--ui-dur-2) var(--ui-ease-in), transform var(--ui-dur-2) var(--ui-ease-in); z-index: 70; max-width: min(560px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.toast { position: fixed; left: 12px; right: 12px; width: fit-content; margin: 0 auto; bottom: calc(24px + var(--safe-b)); transform: translateY(12px); background: var(--ui-toast-bg); color: var(--ui-toast-text); padding: 11px 16px; border-radius: 10px; font-size: 14px; box-shadow: var(--ui-shadow-2); opacity: 0; pointer-events: none; transition: opacity var(--ui-dur-2) var(--ui-ease-in), transform var(--ui-dur-2) var(--ui-ease-in); z-index: 70; max-width: min(560px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: center; }
+.toast > span { min-width: 0; } .toast > button { flex: none; }
+/* Above the bar with the value and the next step. */
+body:has(.q-bar) > .toast { bottom: calc(82px + var(--safe-b)); }
 .toast.show { opacity: 1; transform: none; pointer-events: auto; transition: opacity var(--ui-dur-3) var(--ui-ease-out), transform var(--ui-dur-4) var(--ui-ease-out); }
 .toast button { background: color-mix(in srgb, currentColor 16%, transparent); border: 0; color: inherit; border-radius: 7px; padding: 5px 10px; font-weight: 600; }
 .bottomnav { display: none; }
@@ -1215,7 +1218,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .qc-more { min-height: 44px; }
   .q-value { font-size: 38px; }
   .q-bar { padding-block: 10px calc(10px + var(--safe-b)); gap: 8px 12px; }
-  .q-sum b { font-size: 17px; line-height: 22px; } .q-sum { font-size: 12px; line-height: 16px; }
+  .q-sum b { font-size: 17px; line-height: 22px; } .q-sum { font-size: 12px; line-height: 16px; } .q-n { display: none; }
   /* On the last screen what is missing is the first box of the page: the bar keeps its buttons only. */
   .q-bar:has(.q-see):has(.q-left) .q-sum { display: none; } .q-bar:has(.q-see):has(.q-left) .q-go { flex: 1; } .q-bar:has(.q-see):has(.q-left) .btn-primary { flex: 1; }
   .q-go { gap: 8px; } .q-go .btn-lg { min-height: 48px; padding: 0 16px; } .q-go .btn-icon { min-width: 48px; padding: 0; }
@@ -1235,6 +1238,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .menu { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); width: auto; top: calc(var(--top) + var(--safe-t)); }
   .dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
   .toast { bottom: calc(76px + var(--safe-b)); }
+  body:has(.q-bar) > .toast { bottom: calc(88px + var(--safe-b)); }
   .result-hero .val { font-size: 28px; }
   .rob-kpis { grid-template-columns: 1fr 1fr; }
   .frow { grid-template-columns: 1fr 1fr 48px; }
@@ -1641,3 +1645,64 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 
 /* The note that Valesta supports the valuer and does not replace them (Result and Delivery steps; never in the report). */
 .tool-note { max-width: 68ch; margin: 4px 0 20px; padding: 10px 14px; border-left: 3px solid var(--ui-line-soft); color: var(--ui-muted); font-size: 13px; line-height: 1.5; }
+
+/* ---------- "Prepare with your AI" (pastebox.js): three numbered steps in one window, then what the answer holds ---------- */
+.pst-lead { margin: 4px 0 20px; font-size: 14px; line-height: 1.55; color: var(--ui-ink-2); }
+.pst-steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 22px; }
+.pst-steps > li { counter-increment: s; position: relative; min-width: 0; padding-left: 42px; }
+.pst-steps > li::before { content: counter(s); position: absolute; left: 0; top: -3px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-accent-50); color: var(--ui-accent-deep); font-weight: 600; font-size: 13px; }
+.pst-steps > li:not(:last-child)::after { content: ''; position: absolute; left: 13.5px; top: 31px; bottom: -16px; width: 1px; background: var(--ui-line-soft); }
+.pst-steps h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.4; text-wrap: balance; }
+.pst-steps p, .pst-steps ul { margin: 0 0 10px; font-size: 13px; line-height: 1.55; color: var(--ui-ink-2); }
+.pst-steps ul { padding-left: 18px; display: grid; gap: 4px; }
+.pst-steps .row-actions { align-items: center; margin-top: 2px; }
+.pst-steps .row-actions .btn { min-height: 40px; }
+.pst-done { font-size: 13px; font-weight: 500; color: var(--ui-green); }
+.pst-done.bad { color: var(--ui-warn); }
+.pst details { margin-top: 10px; font-size: 13px; }
+.pst summary { cursor: pointer; color: var(--ui-accent); font-weight: 600; width: fit-content; }
+.pst-steps textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--ui-line-2); border-radius: 8px; background: var(--ui-field); font-size: 14px; line-height: 1.5; resize: vertical; }
+.pst-steps textarea:focus { outline: 2px solid var(--ui-focus); outline-offset: 1px; border-color: var(--ui-accent); }
+.pst-steps .pst-text { margin-top: 8px; font: 12px/1.5 Consolas, ui-monospace, monospace; color: var(--ui-ink-2); }
+#pb-in { min-height: 96px; }
+.pst-steps .pst-priv { display: flex; gap: 8px; margin: 0; color: var(--ui-muted); }
+.pst-priv svg.i { width: 17px; height: 17px; margin-top: 1px; }
+.pst-hidden { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }
+.pst-steps .pst-bad { display: flex; gap: 8px; padding: 9px 12px; border-radius: 8px; background: var(--ui-warn-50); color: var(--ui-text); }
+.pst-bad svg.i { width: 17px; height: 17px; margin-top: 1px; color: var(--ui-warn); }
+.pst-key { margin-top: 20px; text-align: left; }
+/* What the answer holds takes the place of the steps: the property on two columns, a listing for each line. */
+.has-found .pst-lead, .has-found .pst-key, .has-found .pst-steps > li:not(:last-child), .has-found .pst-steps h3 { display: none; }
+.has-found .pst-steps > li { padding: 0; } .has-found .pst-steps > li::before { content: none; }
+.pst-found { display: grid; gap: 16px; padding: 4px 0 6px; outline: none; }
+.pst-found h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+.pst-found h4 svg.i { color: var(--ui-ai); }
+.pst-found section { padding-top: 14px; border-top: 1px solid var(--ui-border); }
+.pst-found section > b { font-size: 13px; }
+.pst-found ul { list-style: none; margin: 6px 0 0; padding: 0; color: var(--ui-ink-2); overflow-wrap: anywhere; }
+.pst-found ul b { color: var(--ui-text); font-weight: 600; }
+.pst-found s { color: var(--ui-muted); }
+.pst-found .pst-own { display: block; columns: 2; column-gap: 24px; }
+.pst-own li { break-inside: avoid; padding: 2px 0; }
+.pst-found .hint, .pst-found .pst-bad { margin: 6px 0 0; }
+.pst-found em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-weight: 600; color: var(--ui-warn); }
+.pst-found em svg.i { width: 14px; height: 14px; }
+.pst-found details { margin: 0; }
+.pst-found .pst-miss ul { list-style: disc; padding-left: 18px; }
+.pst-who input { max-width: 300px; }
+@media (max-width: 760px) {
+  .pst-steps textarea { font-size: 16px; }
+  .pst-steps .pst-text { font-size: 12px; }
+  .pst-steps .row-actions .btn { min-height: 44px; }
+  .pst-found .pst-own { columns: 1; }
+  .pst-who input { max-width: none; }
+  .dlg-paste .dlg-foot { flex-direction: column-reverse; align-items: stretch; }
+}
+/* The assistant without a service: the two ways to have one. The proposals: all their lines on request. */
+.ai-ways { display: grid; gap: 12px; }
+.ai-ways h3 { margin: 2px 0 0; font-size: 15px; }
+.ai-way { padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: 10px; }
+.ai-way b { font-size: 14px; }
+.ai-way p { margin: 4px 0 12px; font-size: 13px; line-height: 1.55; color: var(--ui-ink-2); }
+.aip-more { margin: 0 0 8px; font-size: 13px; }
+.aip-more summary { cursor: pointer; width: fit-content; color: var(--ui-ai); font-weight: 600; }

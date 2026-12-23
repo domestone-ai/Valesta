@@ -45,7 +45,7 @@
     ],
     cReport: 'Relatório', reportNo: 'N.º do relatório', internalRef: 'Referência interna', visitDate: 'Data da vistoria', valDate: 'Data da avaliação',
     reportDate: 'Data do relatório', validity: 'Validade', months: 'meses', purpose: 'Finalidade da avaliação',
-    cClient: 'Cliente', clientName: 'Nome', clientNamePh: 'Sr. Nome Apelido', role: 'Qualidade',
+    cClient: 'Cliente', clientName: 'Nome', clientNamePh: 'Nome e apelido', role: 'Qualidade',
     cAdvisor: 'Consultor', advisorName: 'Nome do consultor', advisorNote: 'aparece na carta, na assinatura e na capa',
     cLocation: 'Localização', address: 'Morada', floorDoor: 'Andar e porta', zone: 'Bairro', postal: 'Código postal', town: 'Concelho',
     province: 'Distrito', region: 'Região', lat: 'Latitude', lon: 'Longitude',

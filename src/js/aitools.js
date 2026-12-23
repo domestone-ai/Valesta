@@ -119,6 +119,11 @@
     const r = known.find((n) => n.toLowerCase() === k || n.toLowerCase() === bare) || RIGHT_NAME[k] || RIGHT_NAME[bare];
     return r && known.includes(r) ? { error: 'unknown field', use: r } : { error: OTHER_WAY[k] || 'unknown field' };
   };
+  // The name that the app has for a field of the property ('subject') or of a comparable ('comparable'), null when there is none.
+  function nameFor(part, name) {
+    const known = part === 'comparable' ? COMP_FIELDS : knownIn(part) || [];
+    return known.includes(name) ? name : unknown(name, known).use || null;
+  }
   const round = (v, d) => (v == null || !isFinite(v) ? null : Math.round(v * Math.pow(10, d || 0)) / Math.pow(10, d || 0));
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -263,6 +268,17 @@
   }
 
   // ---------- value coercion ----------
+  // A date as the app keeps it (YYYY-MM-DD), also from 22/12/2026, 22.12.2026 or a date with its time; null when it is not a date.
+  const DATE = /^meta\.(visitDate|valuationDate|reportDate)$|^comparables\.\d+\.date$/;
+  function day(value) {
+    const s = String(value).trim();
+    const iso = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:$|[T\s])/.exec(s);
+    const own = !iso && /^(\d{1,2})[-./](\d{1,2})[-./](\d{4})$/.exec(s);
+    if (!iso && !own) return null;
+    const [y, m, d] = iso ? [+iso[1], +iso[2], +iso[3]] : +own[2] > 12 ? [+own[3], +own[1], +own[2]] : [+own[3], +own[2], +own[1]];
+    const at = new Date(Date.UTC(y, m - 1, d));
+    return at.getUTCMonth() === m - 1 && at.getUTCDate() === d ? at.toISOString().slice(0, 10) : null;
+  }
   function coerce(path, value, current) {
     const parse = AppCore().parseNum;
     const numeric = typeof current === 'number' || (current == null && NUMERIC.test(path));
@@ -279,6 +295,10 @@
       if (/^(true|1|yes|sì|si|sí|vero)$/.test(s)) return { ok: true, v: true };
       if (/^(false|0|no|falso)$/.test(s)) return { ok: true, v: false };
       return { ok: false, error: 'not a boolean' };
+    }
+    if (DATE.test(path)) {
+      const d = value === null || value === '' ? '' : day(value);
+      return d === null ? { ok: false, error: 'expected a date YYYY-MM-DD' } : { ok: true, v: d };
     }
     if (current && typeof current === 'object' && typeof value === 'string') {
       try { return { ok: true, v: JSON.parse(value) }; } catch (e) { return { ok: false, error: 'expected JSON' }; }
@@ -414,6 +434,10 @@
             const said = coerce(`comparables.0.${k}`, f[k], null);
             if (said.ok) f[k] = said.v; else { ignored.push({ field: k, error: said.error }); delete f[k]; }
           });
+          if (f.date) {
+            const said = coerce('comparables.0.date', f.date);
+            if (said.ok) f.date = said.v; else { ignored.push({ field: 'date', error: said.error }); delete f.date; }
+          }
           ['price', 'areaBuilt', 'areaUseful', 'terraceM2', 'gardenM2', 'communityFee', 'lat', 'lon', 'floor', 'bedrooms', 'bathrooms', 'yearBuilt', 'energyKwh', 'negotiation']
             .forEach((k) => { if (f[k] != null && typeof f[k] !== 'number') f[k] = AppCore().parseNum(f[k]); });
           // What the model hears about a comparable: the result, what was not used, what is missing.
@@ -430,7 +454,8 @@
           // The same listing sent again (models repeat a call) is updated: counted twice it would move the value.
           const url = f.url ? AppCore().safeUrl(f.url) : '';
           const twin = (state.comparables || []).find((c) => (url && c.url === url) || (f.price > 0 && c.price === f.price
-            && ((f.id && c.id === f.id) || (f.areaBuilt > 0 && c.areaBuilt === f.areaBuilt && (!f.address || !c.address || f.address === c.address)))));
+            && ((f.id && c.id === f.id) || (f.areaBuilt > 0 && c.areaBuilt === f.areaBuilt && (!f.address || !c.address || f.address === c.address))))
+            || (!(f.price > 0) && !!f.address && c.address === f.address && (c.areaBuilt || null) === (f.areaBuilt || null)));
           if (twin) {
             const raw = objArg(args.comparable), fields = {}, was = MCA().compute(state).comps[state.comparables.indexOf(twin)].valid;
             Object.keys(raw).forEach((k) => { if (k !== 'id' && k in f && k !== 'ratings') fields[k] = raw[k]; });
@@ -628,5 +653,5 @@
     ].join('\n\n');
   }
 
-  return { TOOLS: tools(), tools, execute, summarize, systemPrompt, codeOf, TEXT_KEYS, isLtext, ALLOWED };
+  return { TOOLS: tools(), tools, execute, summarize, systemPrompt, codeOf, nameFor, TEXT_KEYS, isLtext, ALLOWED };
 });

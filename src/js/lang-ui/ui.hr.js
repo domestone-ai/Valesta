@@ -51,7 +51,7 @@
       ],
       cReport: 'Izvješće', reportNo: 'Br. izvješća', internalRef: 'Interna oznaka', visitDate: 'Datum očevida', valDate: 'Datum procjene',
       reportDate: 'Datum izvješća', validity: 'Valjanost', months: 'mjeseci', purpose: 'Svrha procjene',
-      cClient: 'Naručitelj', clientName: 'Ime i prezime', clientNamePh: 'Gosp. Ime Prezime', role: 'Uloga',
+      cClient: 'Naručitelj', clientName: 'Ime i prezime', clientNamePh: 'Ime Prezime', role: 'Uloga',
       cAdvisor: 'Savjetnik', advisorName: 'Ime savjetnika', advisorNote: 'prikazuje se u pismu, potpisu i na naslovnici',
       cLocation: 'Lokacija', address: 'Adresa', floorDoor: 'Kat i broj stana', zone: 'Četvrt', postal: 'Poštanski broj', town: 'Općina / grad',
       province: 'Županija', region: 'Regija', lat: 'Zemljopisna širina', lon: 'Zemljopisna dužina',

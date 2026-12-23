@@ -52,7 +52,7 @@
       ],
       cReport: '报告', reportNo: '报告编号', internalRef: '内部编号', visitDate: '查勘日期', valDate: '价值时点',
       reportDate: '报告日期', validity: '有效期', months: '个月', purpose: '估价目的',
-      cClient: '委托人', clientName: '姓名', clientNamePh: '某某先生', role: '身份',
+      cClient: '委托人', clientName: '姓名', clientNamePh: '例如：张三', role: '身份',
       cAdvisor: '顾问', advisorName: '顾问姓名', advisorNote: '显示在函件、签名处和封面上',
       cLocation: '区位', address: '地址', floorDoor: '楼层和门牌', zone: '片区', postal: '邮政编码', town: '城市',
       province: '省', region: '地区', lat: '纬度', lon: '经度',

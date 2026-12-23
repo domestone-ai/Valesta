@@ -18,80 +18,9 @@
 // The start of the app and the short path: the first visit, the example, a value and its report in three screens, the list of
 // the valuations. On a computer and on a phone.
 // Run: node --test e2e/   (after a build: python -I build.py)
-const { test, before, after } = require('node:test');
+const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const http = require('node:http');
-const path = require('node:path');
-const { chromium } = require('playwright-core');
-
-const DIST = path.join(__dirname, '..', 'dist', 'Web');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
-const COMPUTER = { viewport: { width: 1360, height: 860 } };
-const PHONE = { viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true };
-let server = null;
-let browser = null;
-let base = '';
-
-before(async () => {
-  assert.ok(fs.existsSync(path.join(DIST, 'index.html')), 'build first: python -I build.py');
-  server = http.createServer((req, res) => {
-    const rel = decodeURIComponent(new URL(req.url, 'http://local').pathname).replace(/^\/+/, '') || 'index.html';
-    const file = path.resolve(DIST, rel);
-    if (!file.startsWith(DIST + path.sep) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  base = `http://127.0.0.1:${server.address().port}/`;
-  for (const channel of ['chrome', 'msedge']) {
-    try { browser = await chromium.launch({ channel, headless: true }); break; } catch (e) { /* try the next browser */ }
-  }
-  assert.ok(browser, 'Chrome or Edge not found');
-});
-after(async () => { if (browser) await browser.close(); if (server) server.close(); });
-
-// The app as somebody finds it the first time: nothing stored, the language of the browser.
-async function first(t, o) {
-  const context = await browser.newContext(Object.assign({ locale: 'it-IT' }, COMPUTER, o));
-  t.after(() => context.close());
-  const outside = [];
-  await context.route((u) => /^https?:$/.test(u.protocol) && !u.href.startsWith(base), (r) => { outside.push(r.request().url()); return r.abort(); });
-  await context.addInitScript(() => { window.print = () => { window.__printed = document.getElementById('report').textContent; window.dispatchEvent(new Event('afterprint')); }; });
-  const page = await context.newPage();
-  page.setDefaultTimeout(8000);
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  await page.goto(base);
-  await ready(page);
-  t.after(() => { assert.deepEqual(errors, [], 'no errors in the page'); assert.deepEqual(outside, [], 'nothing leaves the device'); });
-  return page;
-}
-const ready = (page) => page.waitForFunction(() => !!window.__valesta);
-const at = (page) => page.evaluate(() => { const v = window.__valesta; return [v.screen, v.screen === 'step' ? v.step : v.screen === 'quick' ? v.part : ''].filter(Boolean).join(' '); });
-// The screen that a click opens: the valuation that leaves is saved first.
-const is = async (page, where, why) => { for (let i = 0; i < 60 && await at(page) !== where; i++) await page.waitForTimeout(50); assert.equal(await at(page), where, why); };
-const state = (page) => page.evaluate(() => window.__valesta.state);
-const kept = (page) => page.evaluate(() => window.ValestaStore.list().then((l) => l.map((r) => r.title)));
-const soon = async (page, f, arg) => { for (let i = 0; i < 60; i++) { if (await page.evaluate(f, arg)) return; await page.waitForTimeout(50); } assert.fail(`not in time: ${f}`); };
-const next = (page) => page.click('.q-next');
-const put = (page, bind, value) => page.fill(`[data-bind="${bind}"]`, String(value));
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-// The nine data of a value: address, type, area, and price and area of three comparables.
-const COMPS = [[205000, 88], [231000, 97], [189000, 84]];
-async function property(page) {
-  await put(page, 'subject.address', 'Via dei Tigli 4');
-  await page.click('[data-action="q-type"][data-key="RES.APARTMENT"]');
-  await put(page, 'subject.areaBuilt', 92);
-}
-async function comparables(page) {
-  for (const [i, [price, area]] of COMPS.entries()) {
-    await put(page, `comparables.${i}.price`, price);
-    await put(page, `comparables.${i}.areaBuilt`, area);
-  }
-}
+const { COMPUTER, PHONE, COMPS, address, first, ready, is, state, kept, soon, next, put, overflow, property, comparables } = require('./page-kit.js');
 
 for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
   test(`first visit on a ${where}: what Valesta is, two ways to begin and the notice; no window on top, nothing kept`, async (t) => {
@@ -122,7 +51,7 @@ for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
     await next(page);
     await is(page, 'quick 2');
     await comparables(page);
-    await soon(page, () => /3/.test(document.querySelector('.q-bar').innerText) && /€/.test(document.querySelector('.q-bar').innerText));
+    await soon(page, () => /3 confronti/.test(document.querySelector('.q-bar').textContent) && /€/.test(document.querySelector('.q-bar').innerText));
     assert.ok(await overflow(page) <= 0, 'nothing wider than the screen');
     await next(page);
     await is(page, 'quick 3');
@@ -188,7 +117,7 @@ test('the page loaded again shows the same screen with its data; a new start sho
   await page.goBack({ waitUntil: 'commit' }).catch(() => null);
   await soon(page, () => window.__valesta.screen === 'quick');
   const other = await page.context().newPage();
-  await other.goto(base);
+  await other.goto(address());
   await ready(other);
   await is(other, 'home');
   assert.match(await other.innerText('#home-list li:first-child'), /Via dei Tigli 4/);
@@ -439,4 +368,65 @@ test('without the place of the cards the list still shows every valuation', asyn
     return (await S.list(() => ({ size: 3 }))).map((x) => [x.title, x.size]);
   });
   assert.deepEqual(out, [['A', 3]]);
+});
+
+test('a number written slowly is one step of Undo, and the value does not jump while it is written', async (t) => {
+  const page = await first(t);
+  await page.click('.hm-hero [data-action="new"]');
+  await is(page, 'quick 1');
+  await property(page);
+  await next(page);
+  await is(page, 'quick 2');
+  await comparables(page);
+  await soon(page, () => /\d{3}\.\d{3}/.test((document.querySelector('.q-sum b') || {}).textContent || ''));
+  const before = await state(page);
+  // Six fields written in a moment are six steps, not one.
+  await page.click('#b-undo');
+  await soon(page, () => window.__valesta.state.comparables[2].areaBuilt === null);
+  assert.equal((await state(page)).comparables[2].price, COMPS[2][0]);
+  await page.click('#b-redo');
+  await soon(page, (area) => window.__valesta.state.comparables[2].areaBuilt === area, COMPS[2][1]);
+  await page.evaluate(() => {
+    window.__seen = [];
+    new MutationObserver(() => { const b = document.querySelector('.q-sum b'); if (b) window.__seen.push(b.textContent); }).observe(document.querySelector('.q-bar'), { childList: true, subtree: true, characterData: true });
+  });
+  await page.click('[data-bind="comparables.0.price"]');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('251000', { delay: 850 });
+  await soon(page, () => window.__seen.length > 0); // it comes without leaving the field
+  const seen = await page.evaluate(() => window.__seen.map((x) => Number(x.replace(/\D/g, ''))));
+  assert.equal(new Set(seen).size, 1, `the values shown: ${seen}`);
+  assert.ok(seen[0] > 150000);
+  await page.click('#b-undo');
+  await soon(page, (price) => window.__valesta.state.comparables[0].price === price, before.comparables[0].price);
+  await page.click('#b-redo');
+  await soon(page, () => window.__valesta.state.comparables[0].price === 251000);
+  // The same field again is another step.
+  await page.click('[data-bind="comparables.0.price"]');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('249000');
+  await page.click('h1, h2');
+  await page.waitForTimeout(900);
+  await page.click('#b-undo');
+  await soon(page, () => window.__valesta.state.comparables[0].price === 251000);
+});
+
+test('what has just been written is in the paper and in the list at once; a button pressed meanwhile does its work', async (t) => {
+  const page = await first(t, { viewport: { width: 1500, height: 900 } });
+  await page.click('.hm-hero [data-action="home-demo"]');
+  await is(page, 'quick 3');
+  await page.evaluate(() => window.__valesta.goQuick(2));
+  await is(page, 'quick 2');
+  await put(page, 'comparables.0.price', 253000);
+  assert.ok(await page.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); const ok = document.querySelector('#report').textContent.includes('253.000'); window.dispatchEvent(new Event('afterprint')); return ok; }), 'Ctrl+P straight after the last figure');
+  await page.click('[data-action="q-steps"]');
+  await is(page, 'step comps');
+  await page.evaluate(() => window.__valesta.goStep('features'));
+  await put(page, 'subject.yearBuilt', 1981);
+  const to = await page.locator('#side [data-step="adjust"]').boundingBox();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1600); // longer than any pause: the lists beside are drawn again after the release
+  await page.mouse.up();
+  await is(page, 'step adjust');
 });

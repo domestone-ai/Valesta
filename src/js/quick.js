@@ -62,10 +62,11 @@
     if (list.length) return `<div class="q-chips">${list.map(chip).join('')}</div>`;
     return (words.length ? `<p class="hint">${esc(t('typeUnsure'))}</p>` : '') + all.map((c) => `<div class="q-cat">${esc(c.name)}</div><div class="q-chips">${c.codes.map(chip).join('')}</div>`).join('');
   }
-  // The other ways to bring in the data: they are said at the start, before the typing.
-  function ways() {
-    const phone = ed.phone();
-    return `<div class="q-ways"><span>${esc(t('qkWays'))}</span>${window.ValestaAI ? `<button type="button" class="btn btn-sm" data-ctx="ai">${ed.ic('sparkle')}${esc(t('qkTell'))}</button>` : ''}${phone ? `<button type="button" class="btn btn-sm" data-action="phone">${ed.ic('phone')}${esc(t(phone === 'phLink' ? 'qkPhone' : phone))}</button>` : ''}</div>`;
+  // The data of the property or of the listings that are already somewhere: in a chat, in a document, on the phone.
+  function ways(question) {
+    const phone = question === 'qkWays' && ed.phone();
+    const way = (what, icon, label) => `<button type="button" class="btn btn-sm" ${what}>${ed.ic(icon)}${esc(label)}</button>`;
+    return `<div class="q-ways"><span>${esc(t(question))}</span>${way('data-action="paste"', 'copy', t('pbT'))}${window.ValestaAI && window.ValestaAI.ready() ? way('data-ctx="ai"', 'sparkle', t('qkTell')) : ''}${phone ? way('data-action="phone"', 'phone', t(phone === 'phLink' ? 'qkPhone' : phone)) : ''}</div>`;
   }
   // Data that make the comparison finer: those that the kind of property has.
   function finer() {
@@ -82,7 +83,7 @@
     const s = 'subject';
     const cc = ed.state().meta.country || 'ES';
     const std = (Taxonomy.country(cc) || {}).area;
-    return ways() + f.card(t('qkWhere'), `<div class="grid">${f.fText(`${s}.address`, t('address'), { cls: 'span-all' })}${f.fText(`${s}.municipality`, t('town'))}
+    return ways('qkWays') + f.card(t('qkWhere'), `<div class="grid">${f.fText(`${s}.address`, t('address'), { cls: 'span-all' })}${f.fText(`${s}.municipality`, t('town'))}
       <label class="fld"><span>${esc(t('tCountry'))}</span><select id="q-country">${Taxonomy.countries(ed.ui()).map((c) => `<option value="${c.code}"${c.code === cc ? ' selected' : ''}>${esc(Taxonomy.countryName(c.code, ed.ui()))}</option>`).join('')}</select></label></div>`)
       + f.card(t('qkWhat'), `${types()}<label class="fld q-m2"><span>${esc(t('qkArea'))}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${s}.areaBuilt" data-kind="num" value="${esc(f.fmtIn(S().areaBuilt))}"><em>m²</em></span>${std ? `<small>${esc(t('qkAreaStd')(std))}</small>` : ''}</label>`)
       + finer();
@@ -128,7 +129,7 @@
       <div class="qc-b"${on ? '' : ' hidden'}>${on ? data(i) : ''}</div></li>`;
   }
   const places = () => Math.max(CARDS, comps().length + 1);
-  const sample = () => `<ol class="q-comps">${Array.from({ length: places() }, (_, i) => item(i)).join('')}</ol>`;
+  const sample = () => `${ways('qkWaysC')}<ol class="q-comps">${Array.from({ length: places() }, (_, i) => item(i)).join('')}</ol>`;
   // The cards have the order of the comparables: every number written in them is the place of the card.
   function number() {
     $$('.qc').forEach((li, i) => {
@@ -230,7 +231,7 @@
   function sum() {
     const need = needs();
     const n = ed.result().comps.filter((c) => c.include && c.valid).length;
-    return need.length ? `<span class="q-left">${esc(`${t('qkNeedT')}: ${need.map(needText).join(', ')}`)}</span>` : `<b>${esc(ed.money(ed.result().total))}</b><span>${esc(`${t('qkNow')} · ${t('qkN')(n)}`)}</span>`;
+    return need.length ? `<span class="q-left">${esc(`${t('qkNeedT')}: ${need.map(needText).join(', ')}`)}</span>` : `<b>${esc(ed.money(ed.result().total))}</b><span>${esc(t(AIReview.counts(ed.state().aiLog).open ? 'pbDraft' : 'qkNow'))}<span class="q-n"> · ${esc(t('qkN')(n))}</span></span>`;
   }
   function bar(n) {
     const pdf = !needs().length;

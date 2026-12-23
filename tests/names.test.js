@@ -128,3 +128,24 @@ test('add_comparable: the same listing sent again is updated, not counted twice'
   await add({ address: 'Via Bozza 24', price: 255000, areaBuilt: 98 });
   assert.equal(st.comparables.length, 4, 'same price and area at another address: two listings');
 });
+
+test('a date is kept in one form, whatever the way it is written; what is not a date is refused', async () => {
+  const st = blank();
+  for (const [given, kept] of [['2026-12-22', '2026-12-22'], ['22/12/2026', '2026-12-22'], ['5.1.2026', '2026-01-05'], ['12/22/2026', '2026-12-22'], ['2026-12-22T10:30:00Z', '2026-12-22'], ['', '']]) {
+    const r = await run('update_fields', { updates: [{ path: 'meta.visitDate', value: given }] }, env(st));
+    assert.equal(r.ok, true, given);
+    assert.equal(st.meta.visitDate, kept, given);
+  }
+  st.meta.visitDate = '2026-12-01';
+  for (const given of ['22 dicembre', '31/02/2026', '2026-13-01']) {
+    const r = await run('update_fields', { updates: [{ path: 'meta.visitDate', value: given }] }, env(st));
+    assert.equal(r.ok, false, given);
+    assert.match(r.result.rejected[0].error, /YYYY-MM-DD/);
+  }
+  assert.equal(st.meta.visitDate, '2026-12-01', 'the date that was there stays');
+  const good = await run('add_comparable', { comparable: { price: 200000, areaBuilt: 80, date: '2/12/2026' } }, env(st));
+  assert.equal(st.comparables.find((c) => c.id === good.result.id).date, '2026-12-02');
+  const odd = await run('add_comparable', { comparable: { price: 210000, areaBuilt: 81, date: 'ieri' } }, env(st));
+  assert.deepEqual(odd.result.ignored.map((x) => x.field), ['date']);
+  assert.match(st.comparables.find((c) => c.id === odd.result.id).date, /^\d{4}-\d{2}-\d{2}$/);
+});

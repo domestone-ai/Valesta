@@ -385,6 +385,7 @@
     st.aiLog = (Array.isArray(obj.aiLog) ? obj.aiLog : []).filter((e) => e && typeof e === 'object' && typeof e.id === 'string' && AI_ST.includes(e.status)).slice(-200).map((e) => {
       const o = { id: e.id.slice(0, 40), at: String(e.at || ''), status: e.status, request: String(e.request || '').slice(0, 400), summary: String(e.summary || '').slice(0, 600),
         provider: String(e.provider || '').slice(0, 60), model: String(e.model || '').slice(0, 80),
+        missing: (Array.isArray(e.missing) ? e.missing : []).filter((x) => typeof x === 'string').slice(0, 30).map((x) => x.slice(0, 200)),
         sources: (Array.isArray(e.sources) ? e.sources : []).filter((x) => x && typeof x.url === 'string' && /^https?:\/\//i.test(x.url)).slice(0, 8).map((x) => ({ title: String(x.title || '').slice(0, 160), url: x.url.slice(0, 500) })),
         changes: (Array.isArray(e.changes) ? e.changes : []).filter((c) => c && typeof c.path === 'string' && c.path.length < 120 && !/__proto__|prototype|constructor/.test(c.path)).slice(0, 300).map((c) => {
           const x = { path: c.path, kind: CH_KIND.includes(c.kind) ? c.kind : 'value', state: CH_ST.includes(c.state) ? c.state : 'open' };
@@ -422,8 +423,9 @@
     return st;
   }
   const isExampleId = (id) => EXAMPLES.some((x) => x.id === id);
-  // The valuation of an example, as long as its property is the invented one.
-  const isExample = (state) => !!(state && state.subject && examples().some((x) => state.subject.address === x.subject.address));
+  // The valuation of an example, as long as its property is the invented one. The first example was kept by earlier versions with an
+  // id of its own: its address is enough.
+  const isExample = (state) => !!(state && state.subject) && EXAMPLES.some((x, i) => x.data() && state.subject.address === x.data().subject.address && (!i || (state.meta || {}).id === x.id));
   const townKey = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^()]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   function lentMarket(current) {
     const m = current && current.market;

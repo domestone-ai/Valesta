@@ -58,7 +58,7 @@
   const MAPS_KEY = 'valesta-maps-consent'; // outside map tiles allowed on this device (with the date)
   const GEODATA_KEY = 'valesta-geodata';   // public geodata services for the assistant (with the date)
   const VOICE_KEY = 'valesta-voice';       // who writes what is dictated: { use: 'browser' | 'system' }, with the date (assistant.js)
-  const hist = { undo: [], redo: [], last: null, timer: null };
+  const hist = { undo: [], redo: [], last: null, timer: null, field: null }; // field: where the last step is being written
   const LIVE = { on: false, version: 0, timer: null, pushTimer: null, busy: false, failures: 0, synced: null };
   const CURRENT_KEY = 'valesta-current';
   const WAY_KEY = 'valesta-way'; // how a valuation opens on this device: 'quick' (the short path) or 'steps'
@@ -81,6 +81,7 @@
   const VISIT = window.ValestaVisit;
   const HOME = window.ValestaHome;
   const QUICK = window.ValestaQuick;
+  const PASTE = window.ValestaPasteBox;
   const nativePlugin = (name) => { if (!CAP) return null; try { return (CAP.Plugins && CAP.Plugins[name]) || (CAP.registerPlugin ? CAP.registerPlugin(name) : null); } catch (e) { return null; } };
 
   // ---------- i18n ----------
@@ -122,7 +123,7 @@
     id: AppCore.ensureId(st), updated: new Date(at).toISOString(), title: titleOf(st), municipality: st.subject.municipality || '', value, reportLang: st.meta.reportLang || 'es',
     brand: st.brand && st.brand.name, ref: st.meta.reportNo || '', country: st.meta.country || '', copy: st.meta.copy || '', state: st, link: link || undefined,
   });
-  const record = () => recordOf(state, res ? res.total : null, editedAt, held);
+  const record = () => recordOf(state, res ? numbers().total : null, editedAt, held);
   let unsaved = true;
   const saveRest = () => (unsaved ? saveNow() : Promise.resolve(true));
   function saveNow() {
@@ -524,7 +525,7 @@
   function closePalette() { if (!$('#palette').hidden) $('#palette').hidden = true; }
   function renderPal(q) {
     const share = NATIVE || (navigator.canShare && typeof File === 'function');
-    const off = GUEST ? ['go:home', 'go:new', 'go:quick', 'act:open', 'act:save', 'act:phone'] : [];
+    const off = GUEST ? ['go:home', 'go:new', 'go:quick', 'act:open', 'act:save', 'act:paste', 'act:phone'] : [];
     palItems = Workflow.commands(q, uiLang).filter((x) => (x.ai ? !!window.ValestaAI && !GUEST : true) && (x.id !== 'act:share' || share) && !off.includes(x.id));
     palIdx = 0;
     paintPal();
@@ -548,6 +549,7 @@
       if (key === 'redo') return redo();
       if (key === 'preview') return setFullPreview(true);
       if (key === 'phone') return LINK.open();
+      if (key === 'paste') return openPaste();
       if (key === 'export-pdf') return printPdf();
       if (key === 'export-html') return exportHtml();
       if (key.startsWith('lang-')) return setLangBoth(key.slice(5));
@@ -628,47 +630,70 @@
   }
 
   // ---------- AI review queue: the AI proposes, the professional decides ----------
-  const PATH_LABELS = { 'subject.yearBuilt': 'year', 'subject.areaBuilt': 'built', 'subject.areaBuiltCommon': 'builtCommon', 'subject.address': 'address',
+  const PATH_LABELS = { 'subject.yearBuilt': 'year', 'subject.areaBuilt': 'qkArea', 'subject.areaUseful': 'usefulShort', 'subject.areaBuiltCommon': 'builtCommon', 'subject.address': 'address',
     'subject.municipality': 'town', 'subject.condition': 'condition', 'subject.bedrooms': 'bedrooms', 'subject.bathrooms': 'bathrooms', 'subject.floor': 'floor',
-    'subject.energyCert': 'energy', 'subject.type': 'type', 'subject.zone': 'zone', 'subject.postalCode': 'postal', 'subject.province': 'province', 'subject.lat': 'lat',
+    'subject.energyCert': 'energy', 'subject.energyKwh': 'consumption', 'subject.type': 'type', 'subject.zone': 'zone', 'subject.postalCode': 'postal', 'subject.province': 'province', 'subject.lat': 'lat',
     'subject.lon': 'lon', 'subject.cadastralRef': 'cadRef', 'subject.locationDesc': 'locationDesc', 'subject.environmentDesc': 'environmentDesc', 'subject.buildingDesc': 'buildingDesc',
     'subject.rooms': 'cRooms', 'meta.visitDate': 'visitDate', 'meta.valuationDate': 'valDate', 'meta.reportDate': 'reportDate', 'meta.reportNo': 'reportNo',
-    'meta.purpose': 'purpose', 'meta.client.name': 'clientName', 'meta.advisor.name': 'advisorName', 'market.cityAvg': 'cityAvg', 'market.source': 'source',
+    'meta.purpose': 'purpose', 'meta.client.name': 'qkClient', 'meta.advisor.name': 'qkSigner', 'market.cityAvg': 'cityAvg', 'market.source': 'source',
     'market.month': 'month', 'market.yoy': 'yoy', 'market.series': 'cSeries', 'market.districts': 'cDistricts', 'market.references': 'cRefs', 'settings.negotiationDefault': 'negotiation',
     'meta.country': 'idCountry', 'meta.purposeCode': 'idPurpose', 'meta.reportLang': 'reportLang', 'subject.propertyType': 'idType', 'subject.propertyType.code': 'idType',
     'meta.client.role': 'role', 'meta.advisor.role': 'role', 'subject.floorDoor': 'floorDoor', 'subject.region': 'region', 'subject.orientation': 'orientation', 'subject.terraceM2': 'terrace',
-    'subject.galleryM2': 'gallery', 'subject.communityFee': 'fees', 'subject.neighbours': 'neighbours', 'subject.annexDesc': 'annexDesc', 'subject.notes': 'notes', 'market.zoneNote': 'zoneNote' };
+    'subject.galleryM2': 'gallery', 'subject.communityFee': 'fees', 'subject.neighbours': 'neighbours', 'subject.annexDesc': 'annexDesc', 'subject.notes': 'notes', 'market.zoneNote': 'zoneNote',
+    'subject.cadastralRefAlt': 'cadAlt', 'subject.cadastralParcel': 'parcel', 'subject.cadastralAddress': 'cadAddress', 'subject.cadastralUse': 'use', 'subject.cadastralYear': 'cadYear', 'subject.cadastralPrivate': 'cadPrivate',
+    'subject.cadastralCommon': 'cadCommon', 'subject.cadastralShare': 'cadShare', 'subject.gas': 'gas', 'subject.electricity': 'electricity', 'subject.pois': 'cPois', 'subject.gardenM2': 'privGarden', 'subject.newBuild': 'newBuild',
+    // Those that only a comparable has: its fields are asked with the names of the property.
+    'subject.price': 'price', 'subject.source': 'sourceType', 'subject.sourceName': 'sourceName', 'subject.url': 'qkLink', 'subject.date': 'date', 'subject.description': 'description', 'subject.negotiation': 'negOpt', 'subject.include': 'inCalc' };
+  const PATH_UNITS = { 'subject.energyKwh': 'kWh/m²' };
+  ['areaBuilt', 'areaBuiltCommon', 'areaUseful', 'terraceM2', 'galleryM2', 'gardenM2', 'cadastralPrivate', 'cadastralCommon'].forEach((k) => { PATH_UNITS[`subject.${k}`] = 'm²'; });
   // Values that are codes: the words that the editor shows for them.
   const named = (opts) => (v) => (opts().find((o) => String(o[0]) === String(v)) || [])[1];
   const CODE_WORDS = { 'meta.country': (v) => Taxonomy.countryName(v, uiLang), 'meta.purposeCode': (v) => Taxonomy.purposeLabel(v, uiLang), 'meta.reportLang': (v) => langName(v),
-    'subject.propertyType.code': (v) => L3((Taxonomy.typeByCode(v) || {}).label), 'subject.condition': named(() => conditionOpts()), 'subject.orientation': named(() => orientOpts()), 'subject.floor': named(() => floorOpts()) };
-  const clip = (x) => (x.length > 70 ? x.slice(0, 67) + '…' : x);
+    'subject.propertyType.code': (v) => L3((Taxonomy.typeByCode(v) || {}).label), 'subject.condition': named(() => conditionOpts()), 'subject.orientation': named(() => orientOpts()), 'subject.floor': named(() => floorOpts()), 'subject.source': named(() => sourceOpts()) };
+  const clip = (x) => { const s = x.trim().replace(/\s*\n\s*/g, ' · '); return s.length > 70 ? `${s.slice(0, 67)}…` : s; };
   function pathLabel(c) {
     if (/^comp-/.test(c.kind)) return `${t('tabs').comparabili} ${c.id}`;
     if (/^texts\./.test(c.path)) return (t('texts') || {})[c.path.slice(6)] || c.path.slice(6);
     const k = PATH_LABELS[c.path];
     const l = k && UI_I18N[uiLang] && UI_I18N[uiLang][k];
-    if (typeof l === 'string') return curText(l);
+    if (typeof l === 'string') return curText(l).replace(/\s*\([^)]*\)$/, ''); // without what a field explains in brackets
     const eq = /^subject\.(\w+)$/.exec(c.path);
     if (eq && t('eq')[eq[1]]) return t('eq')[eq[1]];
     return c.path.split('.').pop().replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (x) => x.toUpperCase());
   }
-  function valueText(v, path) {
-    if (v === undefined || v === null || v === '') return '—';
+  const nothing = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.values(v).some((x) => x));
+  // A value in words. at: where it is, as a path of the review (text) or of sync.js (list).
+  function valueText(v, at) {
+    if (nothing(v)) return '—';
+    const keys = Array.isArray(at) && at.filter((s) => typeof s === 'string');
+    const path = !keys ? at : keys[0] === 'comparables' ? `subject.${keys[keys.length - 1]}` : keys.join('.');
     const word = CODE_WORDS[path] && CODE_WORDS[path](v);
     if (word) return String(word);
     if (typeof v === 'boolean') return t('tri')[v ? 'yes' : 'no'];
-    if (typeof v === 'number') return N(v, v % 1 ? 2 : 0);
+    if (typeof v === 'number' && /^subject\.(price|communityFee)$/.test(path)) return EUR(v);
+    if (typeof v === 'number') return /year/i.test(path) ? String(v) : [N(v, v % 1 ? 2 : 0), PATH_UNITS[path]].filter(Boolean).join(' ');
     if (Array.isArray(v)) return t('aiqItems')(v.length);
     if (typeof v === 'object') return clip(I18N.loc(v, RL()) || '…');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(`${v}T12:00:00Z`).toLocaleDateString(I18N.LOCALE[uiLang] || 'en-GB', { dateStyle: 'medium' });
     return clip(String(v));
   }
+  // A comparable in one line: what it is called, the price asked, the area.
+  function compLine(c, country) {
+    const area = +c.areaBuilt || +c.areaUseful;
+    return [c.id, [c.address || c.zone || c.sourceName, c.municipality].filter(Boolean).join(', '), c.price > 0 && moneyOf(c.price, country), area > 0 && `${N(area, area % 1 ? 1 : 0)} m²`].filter(Boolean).join(' · ');
+  }
   function changeLine(c) {
+    if (/^comp-(add|remove)$/.test(c.kind) && !c.big) return `${esc(compLine(c.after || c.before, state.meta.country))}: <b>${esc(t(c.after ? 'aiqAdded' : 'aiqRemoved'))}</b>`;
     if (c.kind === 'comp-add') return `${esc(pathLabel(c))}: <b>${esc(t('aiqAdded'))}</b>`;
     if (c.kind === 'comp-remove') return `${esc(pathLabel(c))}: <b>${esc(t('aiqRemoved'))}</b>`;
     if (c.kind === 'comp-replace' || c.big) return `${esc(pathLabel(c))}: <b>${esc(t('aiqChanged'))}</b>`;
-    const had = !(c.before === undefined || c.before === null || c.before === '');
-    return `${esc(pathLabel(c))}: ${had ? `<s>${esc(valueText(c.before, c.path))}</s> → ` : ''}<b>${esc(valueText(c.after, c.path))}</b>`;
+    return `${esc(pathLabel(c))}: ${!nothing(c.before) ? `<s>${esc(valueText(c.before, c.path))}</s> → ` : ''}<b>${esc(valueText(c.after, c.path))}</b>`;
+  }
+  // What a person looks for first, then the order of the valuation. The name of the type follows its code: one line says both.
+  const FIRST = ['subject.address', 'subject.municipality', 'subject.zone', 'subject.propertyType.code', 'subject.areaBuilt'];
+  function inOrder(changes) {
+    const at = (c) => (FIRST.indexOf(c.path) + 1 || FIRST.length + (/^meta\./.test(c.path) ? 2 : 1));
+    return changes.filter((c) => c.path !== 'subject.type' || !changes.some((x) => x.path === 'subject.propertyType.code')).map((c, i) => [at(c), i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
   }
   // Called by the assistant at the end of a turn that changed the valuation: the changes become a proposal to review.
   function aiProposal(info) {
@@ -676,8 +701,10 @@
     const changes = AIReview.diff(info.before, JSON.parse(JSON.stringify(Object.assign({}, state, { photos: [] }))));
     if (!changes.length) return;
     if (!Array.isArray(state.aiLog)) state.aiLog = [];
-    state.aiLog.push(AIReview.entry({ request: info.request, summary: info.summary, sources: info.sources, provider: info.provider, model: info.model, changes }));
-    changed(true);
+    state.aiLog.push(AIReview.entry({ request: info.request, summary: info.summary, sources: info.sources, provider: info.provider, model: info.model, missing: info.missing, changes }));
+    // The proposal belongs to the change that it tells: one Undo takes both away.
+    AppCore.followData(state);
+    afterRestore();
   }
   function renderAiQueue() {
     const el = $('#ai-queue');
@@ -686,12 +713,15 @@
     if (!log.length) { el.hidden = true; el.innerHTML = ''; return; }
     const open = log.filter((e) => e.status === 'open');
     const n = AIReview.counts(log);
+    const opened = new Set($$('details[open]', el).map((d) => d.dataset.key)); // they stay open when a field is confirmed
     el.hidden = false;
     el.innerHTML = `<div class="aiq-h">${ic('sparkle')}<b>${esc(t('aiqTitle'))}</b>${open.length ? `<span class="cnt ai">${open.length}</span>` : ''}<span class="grow"></span>${open.length > 1 ? btn('aiq-accept-all', esc(t('aiqAcceptAll')), { cls: 'btn-primary' }) : ''}</div>` +
       (open.length ? open.slice().reverse().map((e) => {
-        const ch = e.changes.filter((x) => x.state === 'open');
+        const ch = inOrder(e.changes.filter((x) => x.state === 'open'));
         return `<article class="aip"><div class="aip-h"><span>${esc(clip(e.request || e.summary || t('mcpProposal')))}</span><small>${esc([e.provider, fmtDate(e.at)].filter(Boolean).join(' · '))}</small></div>
-          <ul class="aip-ch">${ch.slice(0, 6).map((x) => `<li>${changeLine(x)}</li>`).join('')}${ch.length > 6 ? `<li class="muted">${esc(t('aiqMore')(ch.length - 6))}</li>` : ''}</ul>
+          <ul class="aip-ch">${ch.slice(0, 6).map((x) => `<li>${changeLine(x)}</li>`).join('')}</ul>
+          ${ch.length > 6 ? `<details class="aip-more" data-key="${esc(e.id)}"${opened.has(`${e.id}`) ? ' open' : ''}><summary>${esc(t('aiqMore')(ch.length - 6))}</summary><ul class="aip-ch">${ch.slice(6).map((x) => `<li>${changeLine(x)}</li>`).join('')}</ul></details>` : ''}
+          ${(e.missing || []).length ? `<details class="aip-more" data-key="${esc(e.id)} missing"${opened.has(`${e.id} missing`) ? ' open' : ''}><summary>${esc(t('pbMissingT'))} (${e.missing.length})</summary><ul class="aip-ch">${e.missing.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
           ${e.sources.length ? `<div class="aip-src">${esc(t('aiqSources'))}: ${e.sources.slice(0, 3).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title || x.url)}</a>`).join(' · ')}</div>` : ''}
           <div class="aip-a">${btn('aiq-accept', esc(t('aiqAccept')), { id: e.id, cls: 'btn-primary' })}${btn('aiq-edit', esc(t('aiqEdit')), { id: e.id })}${btn('aiq-reject', esc(t('aiqReject')), { id: e.id })}</div></article>`;
       }).join('') : `<p class="hint aiq-none">${esc(t('aiqNone'))}</p>`) +
@@ -817,7 +847,7 @@
   function leave() {
     const swept = screen === 'quick' && QUICK.sweep();
     if (swept) recordHistory();
-    if (swept || late) recompute();
+    if (swept) recompute(); else numbers();
     if (swept) { pvStale = true; touched(); }
   }
   // A field that was asked for comes in view with the focus. A screen opened from inside the page (the buttons at its foot) would
@@ -940,6 +970,41 @@
       inCase() && bare && !AppCore.isExample(state) && { fresh: true }),
     scroll: { get: () => Math.round($('#main').scrollTop), set: (y) => { $('#main').scrollTop = y; } },
   });
+
+  // ---------- "Prepare with your AI": the data of a chat (pastebox.js, aipaste.js) ----------
+  // The valuation that they are for: the open one, or a new one when the example is open or none is on the screen.
+  let sheet = null;
+  function openPaste() {
+    sheet = AppCore.isExample(state) || !inCase() ? emptyValuation() : null;
+    PASTE.open();
+  }
+  const noFiles = (st) => JSON.parse(JSON.stringify(Object.assign({}, st, { photos: [], attachments: [] })));
+  // What would change, on a copy. The market data of another town leave by themselves: they are no work of the AI.
+  async function tryAnswer(data) {
+    const st = noFiles(sheet || state);
+    const before = noFiles(st);
+    const out = await AIPaste.apply(data, { state: st });
+    before.market = st.market;
+    return { changes: inOrder(AIReview.diff(before, st)), out, state: st };
+  }
+  // The data enter as one proposal to review, and one Undo takes them away. Then what the valuation needs, or its value.
+  async function useAnswer(seen, who) {
+    const need = Workflow.needs(seen.state, MCA.compute(seen.state));
+    const at = need.length ? need[0].part : 3;
+    const to = way === 'steps' && screen !== 'quick' ? { screen: 'step', step: ['features', 'comps', 'result'][at - 1] } : { screen: 'quick', part: at };
+    if (sheet) {
+      const st = sheet;
+      sheet = null;
+      await replaceOpen(() => { setPlace(to); loadState(st, { fresh: true }); });
+    }
+    const before = JSON.parse(beginChange().json);
+    await AIPaste.apply(seen.data, { state });
+    before.market = state.market;
+    commitChange();
+    aiProposal({ before, request: t('pbT'), provider: who, missing: seen.data.missing });
+    if (to.screen === 'step') goStep(to.step); else goQuick(to.part);
+    toast(t('pbDone'), [[t('bUndo'), undo]]);
+  }
 
   // ---------- a new valuation, the example ----------
   // The example for the language of the app, with the report in that language.
@@ -2237,6 +2302,7 @@
     requestAnimationFrame(() => { applyZoom(); if (pvStep !== step) syncPreview(); });
   }
   function freshPages() {
+    if (late) { recompute(); pvStale = true; }
     if (!pvStale) return;
     pvStale = false;
     const sc = $('#pv-scroll');
@@ -2290,13 +2356,28 @@
     $('#pv-ovf').textContent = over.length ? t('overflow')(over.join(', ')) : '';
     return over;
   }
-  const schedule = debounce(() => { recompute(); renderPreview(); refreshLive(); }, 260);
-  function changed(structural) {
-    recordHistory();
+  // The numbers and the screens follow what is typed after a pause. A number that somebody writes slowly is not a number yet: it
+  // waits longer, or until its field is left.
+  const PAUSE = 260;
+  const NUMBER_PAUSE = 1200;
+  let drawing = 0;     // the timer of the next drawing
+  let pressed = false; // a button is down: what is replaced in this moment would not get the click
+  const schedule = (ms) => { clearTimeout(drawing); drawing = setTimeout(follow, ms); };
+  function follow() {
+    if (pressed) return schedule(50);
+    drawing = 0;
+    recompute(); renderPreview(); refreshLive();
+  }
+  // The numbers of the valuation, with what has just been typed.
+  function numbers() { if (late) recompute(); return res; }
+  // field: the input of one line in which it is being written, if any.
+  function changed(structural, field) {
+    recordHistory(field);
     AppCore.followData(state);
-    if (structural) { recompute(); redraw(); } else { late = true; schedule(); }
+    if (structural) { recompute(); redraw(); } else { late = true; schedule(field && isNumber(field) ? NUMBER_PAUSE : PAUSE); }
     touched();
   }
+  const isNumber = (el) => (el.type === 'date' || ['num', 'int', 'pct', 'amount'].includes(el.dataset.kind)) && !/^(design|brand)\./.test(el.dataset.bind || '');
   // The first word of a person, or of an assistant: from now on the valuation is kept.
   function written() { if (bare && !wordless) { bare = false; trail.went(); } }
   // The valuation changed here: it is saved, and the other places that have it open are told.
@@ -2321,18 +2402,26 @@
     st.attachments = (sn.attachments || []).map((a) => Object.assign({}, a));
     state = remote.length > sn.at ? Sync.patch(st, Sync.copy([].concat(...remote.slice(sn.at)))) : st;
   }
-  function recordHistory() {
+  // One step for a pause of 700 ms, and one for a field of one line as long as it keeps the focus: a number written slowly leaves no
+  // halves of itself.
+  function recordHistory(field) {
     written();
-    if (!hist.timer) {
+    if (field || hist.field ? field !== hist.field : !hist.timer) {
       hist.undo.push(hist.last || snap());
       if (hist.undo.length > 80) hist.undo.shift();
       hist.redo = [];
     }
+    hist.field = field || null;
     clearTimeout(hist.timer);
     hist.timer = setTimeout(() => { hist.timer = null; hist.last = snap(); }, 700);
     updateUndoButtons();
   }
-  function settleHistory() { if (hist.timer) { clearTimeout(hist.timer); hist.timer = null; } }
+  function settleHistory() { clearTimeout(hist.timer); hist.timer = null; hist.field = null; }
+  // The field is left: its step is closed, and the numbers do not wait any longer.
+  function fieldLeft(el) {
+    if (hist.field === el) { if (hist.timer) hist.last = snap(); settleHistory(); }
+    if (drawing) schedule(PAUSE);
+  }
   function updateUndoButtons() {
     const u = $('#b-undo');
     const r = $('#b-redo');
@@ -2490,6 +2579,7 @@
   function onField(e) {
     typedAt = Date.now();
     const el = e.target;
+    const line = el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"])') ? el : null;
     if (el.dataset.kind === 'cover') {
       state.photos.forEach((p, i) => { p.cover = i === +el.dataset.i ? el.checked : false; });
       return changed(true);
@@ -2520,11 +2610,11 @@
       if (v != null && kind === 'pct') v = v / 100;
     } else if (kind === 'bool') v = el.checked;
     else if (kind === 'seln') v = el.value === '' ? null : Number(el.value);
-    else if (kind === 'ltext') { I18N.setLoc(state, p, RL(), el.value); aiTouch(p, el); return changed(false); }
+    else if (kind === 'ltext') { I18N.setLoc(state, p, RL(), el.value); aiTouch(p, el); return changed(false, line); }
     else if (kind === 'ltextx') {
       const cur = get(p);
       AppCore.setPath(state, p, Object.assign(cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {}, { [RL()]: el.value }));
-      return changed(false);
+      return changed(false, line);
     }
     else if (kind === 'color' || kind === 'hex') {
       if (!/^#[0-9a-f]{6}$/i.test(el.value)) return;
@@ -2549,7 +2639,7 @@
     if (/^design\.sections\./.test(p)) state.design.preset = '';
     const structural = /^comparables\.\d+\.(id|include)$/.test(p) || /^(settings\.scalePreset|brand\.logoMode|design\.(watermark|fontHead|fontBody)|design\.sections\.\w+|approaches\.\w+\.on|technical\.systems\.\w+\.status|design\.cover\.show\w+)$/.test(p);
     if (/^comparables\.\d+\.id$/.test(p)) selComp = v;
-    changed(structural);
+    changed(structural, line);
   }
   function clearLoc(obj, k, lang) {
     const cur = obj[k];
@@ -2580,13 +2670,14 @@
     const S = state.subject;
     const M = state.market;
     if (a !== 'menu') closeMenu();
-    if (LINK.act(a, b) || PHOTOS.act(a, b) || VISIT.act(a, b) || QUICK.act(a, b)) return;
+    if (LINK.act(a, b) || PHOTOS.act(a, b) || VISIT.act(a, b) || QUICK.act(a, b) || PASTE.act(a, b)) return;
     if (/^(ser|dis|ref)-(add|del)$/.test(a)) ownMarket();
     switch (a) {
       case 'visit': return goVisit();
       case 'tri': return turn(b);
       case 'menu': return toggleMenu();
       case 'phone': return LINK.open();
+      case 'paste': return openPaste();
       case 'dlg-pick': { const w = nameWait; nameWait = null; closeDialog(); if (w) w(b.dataset.v); return; }
       case 'new': return goNew();
       case 'open': return $('#file-open').click();
@@ -3292,12 +3383,21 @@
   }
 
   // ---------- API for the assistant module ----------
+  // A change that comes from outside the fields (the assistant, the answer of a chat): beginChange keeps what was there for Undo.
+  function beginChange() {
+    settleHistory();
+    const sn = snap();
+    hist.undo.push(sn);
+    if (hist.undo.length > 80) hist.undo.shift();
+    hist.redo = [];
+    return sn;
+  }
+  function commitChange() { written(); afterRestore(); }
   function exposeApi() {
     window.Valesta = {
-      get state() { return state; }, get result() { return res; }, t, uiLang: () => uiLang, reportLang: () => RL(), toast, esc, compressImage, version: VERSION,
+      get state() { return state; }, get result() { return numbers(); }, t, uiLang: () => uiLang, reportLang: () => RL(), toast, esc, compressImage, version: VERSION,
       snapshot: snap,
-      beginChange: () => { settleHistory(); const sn = snap(); hist.undo.push(sn); if (hist.undo.length > 80) hist.undo.shift(); hist.redo = []; return sn; },
-      commitChange: () => { written(); if (!state.comparables.some((c) => c.id === selComp)) selComp = state.comparables[0] && state.comparables[0].id; afterRestore(); },
+      beginChange, commitChange,
       restore: (sn) => { settleHistory(); hist.undo.push(snap()); hist.redo = []; restoreSnap(sn); afterRestore(); },
       openTab: (tab) => { const x = Workflow.stepForTab(tab); if (x) goStep(x); },
       openStep: (x) => goStep(x),
@@ -3414,7 +3514,9 @@
       return true;
     };
     document.addEventListener('focusin', (e) => { if (amount(e, fmtIn)) e.target.select(); });
-    document.addEventListener('focusout', (e) => { amount(e, fmtAmount); });
+    document.addEventListener('focusout', (e) => { amount(e, fmtAmount); fieldLeft(e.target); });
+    document.addEventListener('pointerdown', (e) => { pressed = !!e.target.closest('button, a, summary, [data-action]'); }, true);
+    ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { pressed = false; }); }, true));
     document.addEventListener('keydown', (e) => {
       const mod = e.ctrlKey || e.metaKey;
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
@@ -3514,6 +3616,13 @@
       hideAI: () => { if (ctxTab === 'ai') setCtx('preview'); if (drawerMode()) $('#ctx').classList.remove('open'); },
       aiVisible: () => ctxTab === 'ai' && (!drawerMode() || $('#ctx').classList.contains('open')),
     };
+    PASTE.mount({
+      t, ic, state: () => sheet || state, ui: () => uiLang, native: NATIVE, closeDialog, pathName: (path) => pathLabel({ path }), changeLine, compLine, valueText, tryAnswer, useAnswer,
+      settings: () => window.ValestaAI.settings(),
+      // The list of the apps of the phone: the chat is one of them.
+      canShare: () => (NATIVE ? !!nativePlugin('Share') : !!navigator.share && window.matchMedia('(pointer: coarse)').matches),
+      shareText: (text) => (NATIVE ? nativePlugin('Share').share({ text, dialogTitle: t('pbShare') }) : navigator.share({ text })).then(() => true, (e) => /abort|cancel/i.test(`${e && e.name} ${e && e.message}`)),
+    });
     PHOTOS.mount({
       t, ic, langTag, toast, closeDialog, changed, state: () => state, lang: RL, category, compress: compressImage, addRoom: VISIT.addRoom,
       // A photo is in: on the screen and saved at once, without drawing the report.
@@ -3544,7 +3653,7 @@
     trail.start();
     window.ValestaBack = trail.back; // the Back button of the Android app (MainActivity.java)
     if (NATIVE) nativeOpened();
-    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get part() { return part; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goQuick, goVisit, goHome, goNew: () => goNew(), openPalette, phone: LINK };
+    window.__valesta = { get state() { return state; }, get result() { return numbers(); }, get fit() { return lastFit; }, get step() { return step; }, get part() { return part; }, get screen() { return screen; }, checkOverflow, fitAndCheck, nameOf: (path) => pathLabel({ path }), setView, setUiLang, undo, redo, buildReportHtml, goStep, goQuick, goVisit, goHome, goNew: () => goNew(), openPalette, phone: LINK };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

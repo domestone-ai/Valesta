@@ -183,3 +183,23 @@ test('changes made by an assistant through MCP become a proposal to review', () 
   own.aiLog = [{ id: 'x', status: 'open', changes: [] }];
   assert.equal(AIReview.fromExternal(synced, own, {}), null, 'the review log itself is not a change');
 });
+
+test('the documents of the valuation are no change of an assistant: refusing its proposal does not touch them', () => {
+  const doc = { id: 'd1', name: 'visura.pdf', data: 'data:application/pdf;base64,AAAA' };
+  const before = { subject: { address: '' }, attachments: [] }; // the snapshot has none (editor.js snap)
+  const state = { subject: { address: 'Via Uno 1' }, attachments: [doc], aiLog: [] };
+  const changes = AIReview.diff(before, state);
+  assert.deepEqual(changes.map((c) => c.path), ['subject.address']);
+  state.aiLog.push(AIReview.entry({ changes }));
+  AIReview.reject(state, state.aiLog, state.aiLog[0].id);
+  assert.equal(state.subject.address, '');
+  assert.deepEqual(state.attachments, [doc]);
+});
+
+test('a proposal keeps what the AI says is missing, in short lines', () => {
+  const e = AIReview.entry({ changes: [], missing: ['Superficie catastale', '', null, 'x'.repeat(900)].concat(Array(60).fill('altro')) });
+  assert.equal(e.missing[0], 'Superficie catastale');
+  assert.equal(e.missing[1].length, 200);
+  assert.equal(e.missing.length, 30);
+  assert.deepEqual(AIReview.entry({ changes: [] }).missing, []);
+});

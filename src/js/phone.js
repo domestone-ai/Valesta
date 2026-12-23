@@ -254,7 +254,7 @@
     return true;
   }
   function drawClash() {
-    const rows = clash.list.map((c, i) => `<li><b>${esc(c.name)}</b><span class="cf-v"><span class="${c.used ? 'cf-out' : 'cf-in'}">${esc(ed.valueText(c.kept))}</span><span class="${c.used ? 'cf-in' : 'cf-out'}">${esc(ed.valueText(c.other))}</span></span>
+    const rows = clash.list.map((c, i) => `<li><b>${esc(c.name)}</b><span class="cf-v"><span class="${c.used ? 'cf-out' : 'cf-in'}">${esc(ed.valueText(c.kept, c.path))}</span><span class="${c.used ? 'cf-in' : 'cf-out'}">${esc(ed.valueText(c.other, c.path))}</span></span>
       <button type="button" class="btn btn-sm" data-action="ph-use" data-i="${i}">${esc(c.used ? t('cfBack') : t('cfUse'))}</button></li>`).join('');
     dlg().setAttribute('aria-labelledby', 'dlg-title');
     dlg().innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t('cfT')(clash.list.length))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>

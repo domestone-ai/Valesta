@@ -45,7 +45,7 @@
     ],
     cReport: 'Rapport', reportNo: 'N° du rapport', internalRef: 'Référence interne', visitDate: 'Date de visite', valDate: 'Date d’évaluation',
     reportDate: 'Date du rapport', validity: 'Validité', months: 'mois', purpose: 'Objet de l’évaluation',
-    cClient: 'Client', clientName: 'Nom', clientNamePh: 'M. Prénom Nom', role: 'Qualité',
+    cClient: 'Client', clientName: 'Nom', clientNamePh: 'Prénom et nom', role: 'Qualité',
     cAdvisor: 'Conseiller', advisorName: 'Nom du conseiller', advisorNote: 'figure dans la lettre, la signature et la couverture',
     cLocation: 'Situation', address: 'Adresse', floorDoor: 'Étage et porte', zone: 'Quartier', postal: 'Code postal', town: 'Commune',
     province: 'Province', region: 'Région', lat: 'Latitude', lon: 'Longitude',

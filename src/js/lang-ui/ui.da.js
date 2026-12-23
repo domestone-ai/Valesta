@@ -45,7 +45,7 @@
     ],
     cReport: 'Rapport', reportNo: 'Rapportnr.', internalRef: 'Intern reference', visitDate: 'Besigtigelsesdato', valDate: 'Vurderingsdato',
     reportDate: 'Rapportdato', validity: 'Gyldighed', months: 'måneder', purpose: 'Formål med vurderingen',
-    cClient: 'Rekvirent', clientName: 'Navn', clientNamePh: 'Hr. Fornavn Efternavn', role: 'Rolle',
+    cClient: 'Rekvirent', clientName: 'Navn', clientNamePh: 'Fornavn og efternavn', role: 'Rolle',
     cAdvisor: 'Rådgiver', advisorName: 'Rådgiverens navn', advisorNote: 'vises i brevet, underskriften og på forsiden',
     cLocation: 'Beliggenhed', address: 'Adresse', floorDoor: 'Etage og dør', zone: 'Kvarter', postal: 'Postnummer', town: 'Kommune',
     province: 'Region/amt', region: 'Region', lat: 'Breddegrad', lon: 'Længdegrad',

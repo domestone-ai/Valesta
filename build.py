@@ -55,6 +55,8 @@ PARTS["VISIT_JS"] = "src/js/visit.js"  # the screen of the site visit: room by r
 PARTS["VALUEPLOT_JS"] = "src/js/valueplot.js"  # the comparables, the range and the value on one line
 PARTS["HOME_JS"] = "src/js/home.js"  # the first screen: what Valesta is, then the valuations of this device
 PARTS["QUICK_JS"] = "src/js/quick.js"  # the short path: a value and its report in three screens
+PARTS["AIPASTE_JS"] = "src/js/aipaste.js"  # the data of a valuation through any chat: the instruction to copy, the answer to read
+PARTS["PASTEBOX_JS"] = "src/js/pastebox.js"  # its window: "Prepare with your AI"
 # The phone and the computer on one valuation: QR code, sealed boxes, union of the changes, messages, session, page.
 PARTS.update({"QR_JS": "src/js/qr.js", "QRREAD_JS": "src/js/qrread.js", "SEALED_JS": "src/js/sealed.js", "SYNC_JS": "src/js/sync.js", "WIRE_JS": "src/js/wire.js", "LINK_JS": "src/js/link.js",
               "PHONE_JS": "src/js/phone.js", "MOBILE_JS": "src/js/mobile.js"})

@@ -45,7 +45,7 @@
     ],
     cReport: 'Bericht', reportNo: 'Bericht Nr.', internalRef: 'Interne Referenz', visitDate: 'Besichtigungsdatum', valDate: 'Bewertungsstichtag',
     reportDate: 'Berichtsdatum', validity: 'Gültigkeit', months: 'Monate', purpose: 'Zweck der Bewertung',
-    cClient: 'Auftraggeber', clientName: 'Name', clientNamePh: 'Herr Vorname Nachname', role: 'Funktion',
+    cClient: 'Auftraggeber', clientName: 'Name', clientNamePh: 'Vor- und Nachname', role: 'Funktion',
     cAdvisor: 'Berater', advisorName: 'Name des Beraters', advisorNote: 'erscheint im Anschreiben, in der Unterschrift und auf dem Deckblatt',
     cLocation: 'Lage', address: 'Adresse', floorDoor: 'Etage und Tür', zone: 'Stadtteil', postal: 'Postleitzahl', town: 'Gemeinde',
     province: 'Provinz', region: 'Region', lat: 'Breitengrad', lon: 'Längengrad',

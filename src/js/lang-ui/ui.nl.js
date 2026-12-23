@@ -45,7 +45,7 @@
     ],
     cReport: 'Rapport', reportNo: 'Rapportnr.', internalRef: 'Interne referentie', visitDate: 'Datum opname', valDate: 'Waardepeildatum',
     reportDate: 'Rapportdatum', validity: 'Geldigheid', months: 'maanden', purpose: 'Doel van de taxatie',
-    cClient: 'Opdrachtgever', clientName: 'Naam', clientNamePh: 'Dhr. Voornaam Achternaam', role: 'Hoedanigheid',
+    cClient: 'Opdrachtgever', clientName: 'Naam', clientNamePh: 'Voor- en achternaam', role: 'Hoedanigheid',
     cAdvisor: 'Adviseur', advisorName: 'Naam van de adviseur', advisorNote: 'staat in de brief, de ondertekening en op het voorblad',
     cLocation: 'Ligging', address: 'Adres', floorDoor: 'Verdieping en deur', zone: 'Wijk', postal: 'Postcode', town: 'Gemeente',
     province: 'Provincie', region: 'Regio', lat: 'Breedtegraad', lon: 'Lengtegraad',

@@ -52,7 +52,7 @@
       ],
       cReport: 'Raport', reportNo: 'Nr. raport', internalRef: 'Referință internă', visitDate: 'Data inspecției', valDate: 'Data evaluării',
       reportDate: 'Data raportului', validity: 'Valabilitate', months: 'luni', purpose: 'Scopul evaluării',
-      cClient: 'Client', clientName: 'Nume și prenume', clientNamePh: 'Dl Prenume Nume', role: 'Rol',
+      cClient: 'Client', clientName: 'Nume și prenume', clientNamePh: 'Prenume Nume', role: 'Rol',
       cAdvisor: 'Consultant', advisorName: 'Numele consultantului', advisorNote: 'apare în scrisoare, la semnătură și pe copertă',
       cLocation: 'Amplasament', address: 'Adresă', floorDoor: 'Etaj și apartament', zone: 'Cartier', postal: 'Cod poștal', town: 'Localitate',
       province: 'Județ', region: 'Regiune', lat: 'Latitudine', lon: 'Longitudine',
