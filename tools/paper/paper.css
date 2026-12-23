@@ -117,7 +117,8 @@ h1, h2, h3 { white-space: pre-wrap; }
 .tbl tbody tr:hover td:not(.gap) { background: var(--tint); }
 
 .fig { margin: 34px 0 38px; }
-.fig svg { display: block; width: 100%; height: auto; }
+.fig svg { display: block; width: calc(100% - var(--side)); max-width: 736px; height: auto; margin-left: var(--side); font-family: var(--sans); }
+.fig .strong { font-weight: 600; }
 .fig figcaption { margin: 14px 0 0 var(--side); max-width: 736px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
 
 /* ===== Front matter: abstract, keywords, contents, colophon ===== */
@@ -234,6 +235,7 @@ h1, h2, h3 { white-space: pre-wrap; }
   .tbl tbody tr:last-child td { border-bottom-width: .5mm; }
   .tbl .gap { width: 5mm; }
   .fig { margin: 5mm 0 6mm; break-inside: avoid; }
+  .fig svg { max-width: 120mm; }
   .fig figcaption { margin-top: 2.6mm; font-size: 8.1pt; }
   .refs { font-size: 8.2pt; line-height: 1.5; }
   .doc .refs > li { margin-bottom: 2.2mm; break-inside: avoid; }

@@ -15,16 +15,19 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 'use strict';
-// The drawings of the documents (tools/drawings → docs/images): the files are the ones that the program makes, every text has its place
-// and can be read, and no AI service has a place of its own.
+// The drawings of the documents (tools/drawings → docs/images) and the figures of the paper (tools/paper): the files are the ones that the
+// programs make, every text has its place and can be read, and no AI service has a place of its own.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { files, DIR } = require('../tools/drawings/build.js');
 const { THEMES, width } = require('../tools/drawings/kit.js');
+const { figures } = require('../tools/paper/figures.js');
+const { html } = require('../tools/paper/build.js');
 
 const made = files();
+const figs = ['en', 'it'].flatMap((lang) => figures(lang).map((f) => ({ file: f.file, svg: f.own })));
 const plain = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const themeOf = (file) => THEMES[/\.dark\.svg$/.test(file) ? 'dark' : 'light'];
 const langOf = (file) => /\.(\w\w)\.(?:dark\.)?svg$/.exec(file)[1];
@@ -45,8 +48,17 @@ test('drawings: the files of the documents are the ones that the program makes',
   assert.deepEqual(fs.readdirSync(DIR).filter((f) => /\.\w\w(\.dark)?\.svg$/.test(f)).sort(), made.map((m) => m.file).sort(), 'no file is left from a drawing that is gone');
 });
 
+test('drawings: the figures and the page of the paper are the ones that the program makes', () => {
+  const dir = path.join(__dirname, '..', 'docs', 'methodology', 'paper');
+  const read = (...name) => fs.readFileSync(path.join(dir, ...name), 'utf8').replace(/\r\n/g, '\n');
+  for (const lang of fs.readdirSync(dir).map((f) => /^valesta-method\.(\w\w)\.md$/.exec(f)).filter(Boolean).map((m) => m[1])) {
+    for (const { file, svg } of figs.filter((f) => langOf(f.file) === lang)) assert.ok(read('figures', file) === svg, `${file} is old: node tools/paper/build.js`);
+    assert.ok(read(`valesta-method.${lang}.html`) === html(read(`valesta-method.${lang}.md`), lang), `valesta-method.${lang}.html is old: node tools/paper/build.js`);
+  }
+});
+
 test('drawings: every text is inside the paper, and none covers another', () => {
-  for (const { file, svg } of made) {
+  for (const { file, svg } of made.concat(figs)) {
     const [, w, h] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg).map(Number);
     const all = texts(svg);
     assert.ok(all.length > 8, file);
@@ -59,7 +71,7 @@ test('drawings: every text is inside the paper, and none covers another', () => 
 });
 
 test('drawings: a text can be read on what is behind it, in the light and in the dark theme', () => {
-  for (const { file, svg } of made) {
+  for (const { file, svg } of made.concat(figs)) {
     const C = themeOf(file);
     const boxes = Array.from(svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="(#\w+)"/g), (m) => ({ at: m.index, x: +m[1], y: +m[2], w: +m[3], h: +m[4], fill: m[5] }));
     for (const t of texts(svg)) {

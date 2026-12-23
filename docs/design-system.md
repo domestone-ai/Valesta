@@ -240,6 +240,8 @@ One program makes the drawings of the README and of the other documents: `docs/i
   smaller: 15.5 units of 680 is the smallest size that a person can read on a phone.
 - **Numbers.** They come from the calculation of the Italian example, not from the hand.
 - **AI services.** Only the two groups: cloud AI services (e.g. Claude, ChatGPT, Gemini) and local AI (e.g. Qwen, DeepSeek, Glimmer).
+- **Figures of the paper.** `tools/paper/figures.js` makes the four figures with the same pieces. Run `node tools/paper/build.js` after a
+  change. The numbers come from the calculation of the example of the paper.
 - **Use.** Give both themes and the words for a person who does not see the drawing:
 
   ```html

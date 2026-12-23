@@ -37,7 +37,7 @@ const face = (name) => FONTS.find((f) => f.family === FACES[name][0] && f.style 
 const SMALLEST = 15.5; // of 680: on a phone the drawing is half as large
 function width(s, size, name) {
   const { widths } = face(name || 'plain');
-  return Array.from(String(s)).reduce((sum, c) => {
+  return Array.from(String(s).replace(/\u00a0/g, ' ')).reduce((sum, c) => {
     if (widths[c] === undefined) throw new Error(`the letters of the drawings have no «${c}» (in «${s}»): tools/drawings/fonts.py`);
     return sum + widths[c];
   }, 0) * size;
@@ -48,9 +48,9 @@ function text(x, y, s, o) {
   if (size < SMALLEST) throw new Error(`«${s}»: ${size} is too small for a phone`);
   const w = width(s, size, name);
   if (max && w > max) throw new Error(`«${s}» is ${Math.ceil(w)} wide, its place is ${Math.floor(max)}`);
-  return `<text class="${name}" x="${r1(x)}" y="${r1(y)}" font-size="${size}" fill="${fill}"${anchor === 'start' ? '' : ` text-anchor="${anchor}"`}>${esc(s)}</text>`;
+  return `<text class="${name}" x="${r1(x)}" y="${r1(y)}" font-size="${size}" fill="${fill}"${anchor === 'start' ? '' : ` text-anchor="${anchor}"`}>${esc(s).replace(/\u00a0/g, ' ')}</text>`;
 }
-// The words in lines that fit the room; the last line never has one short word alone when the one before can give one.
+// The words in lines that fit the room (a no-break space keeps two together); the last line never has one short word alone when the one before can give one.
 function wrap(s, size, name, max) {
   const lines = [];
   for (const word of String(s).split(' ')) {
@@ -116,14 +116,16 @@ function stones(x, y, k) {
 }
 
 // ---------- the picture ----------
-// { name, w, h, title, desc, body, faces } → the file. Only the letters that it uses go in it.
-function picture(C, p) {
-  const used = Object.keys(FACES).filter((f) => new RegExp(`class="${f}"`).test(p.body));
+// { w, h, title, desc, body } → the file, with the letters that it uses. o.id: goes before the names inside it, when several drawings are in
+// one page; o.fonts false: that page has the letters.
+function picture(C, p, o = {}) {
+  const id = o.id ? `${o.id}-` : '';
+  const used = o.fonts === false ? [] : Object.keys(FACES).filter((f) => new RegExp(`class="${f}"`).test(p.body));
   const css = used.map((f) => { const x = face(f); return `@font-face{font-family:'V ${x.family}';font-style:${x.style};font-weight:${x.weight};src:url(data:font/woff2;base64,${x.woff2}) format('woff2')}`; }).join('')
     + used.map((f) => `.${f}{font-family:'V ${FACES[f][0]}',${FACES[f][0] === 'Inter' ? "Inter,'Segoe UI','Helvetica Neue',Arial,sans-serif" : "Literata,Georgia,'Times New Roman',serif"};font-style:${FACES[f][1]};font-weight:${FACES[f][2]}}`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${p.w} ${p.h}" width="${p.w}" height="${p.h}" role="img" aria-labelledby="t d">`
-    + `<title id="t">${esc(p.title)}</title><desc id="d">${esc(p.desc)}</desc><style>${css}</style><defs>${head('arrow', C.line)}${head('arrow-accent', C.accent)}${head('arrow-ai', C.ai)}${head('arrow-ok', C.ok)}</defs>`
-    + `<rect x=".75" y=".75" width="${p.w - 1.5}" height="${p.h - 1.5}" rx="16" fill="${C.ground}" stroke="${C.edge}" stroke-width="1.5"/>${p.body}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${p.w} ${p.h}" width="${p.w}" height="${p.h}" role="img" aria-labelledby="${id}t ${id}d">`
+    + `<title id="${id}t">${esc(p.title)}</title><desc id="${id}d">${esc(p.desc)}</desc>${css ? `<style>${css}</style>` : ''}<defs>${[['arrow', C.line], ['arrow-accent', C.accent], ['arrow-ai', C.ai], ['arrow-ok', C.ok]].map(([n, ink]) => head(id + n, ink)).join('')}</defs>`
+    + `<rect x=".75" y=".75" width="${p.w - 1.5}" height="${p.h - 1.5}" rx="16" fill="${C.ground}" stroke="${C.edge}" stroke-width="1.5"/>${id ? p.body.replace(/url\(#/g, `url(#${id}`) : p.body}</svg>\n`;
 }
 
 module.exports = { THEMES, FACES, SMALLEST, esc, r1, width, wrap, text, lines, title, box, way, dot, stones, picture };

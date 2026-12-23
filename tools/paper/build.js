@@ -305,7 +305,7 @@ async function main() {
   for (const lang of langs) {
     if (!UI[lang]) throw new Error(`no interface texts for ${lang}`);
     const md = fs.readFileSync(path.join(DIR, `valesta-method.${lang}.md`), 'utf8');
-    for (const f of figures(lang)) fs.writeFileSync(path.join(DIR, 'figures', f.file), f.svg + '\n');
+    for (const f of figures(lang)) fs.writeFileSync(path.join(DIR, 'figures', f.file), f.own);
     const out = path.join(DIR, `valesta-method.${lang}.html`);
     const page = html(md, lang);
     fs.writeFileSync(out, page);

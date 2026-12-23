@@ -183,8 +183,11 @@ test('the typeset paper: MathML equations, figures from the engine, the logo and
     const figs = [...md.matchAll(/!\[[^\]]+\]\((figures\/fig-\d+\.[a-z]+\.svg)\)/g)].map((m) => m[1]);
     assert.ok(figs.length >= 1, `${lang}: figures`);
     for (const f of figs) {
-      const svg = read(path.join('paper', f));
-      assert.ok(html.includes(svg.trim().replace(/ width="\d+" height="\d+"/, '')), `${lang}: ${f} is the figure of the HTML`);
+      // the same drawing: the file carries its letters, the page has them already and puts the number of the figure in its names
+      const id = /fig-\d+/.exec(f)[0];
+      const drawn = (svg) => svg.trim().replace(/<style>.*?<\/style>/s, '').replace(/^(<svg[^>]*?) width="\d+" height="\d+"/, '$1').split(`${id}-`).join('');
+      const inPage = new RegExp(`<figure class="fig" id="figura-${id.slice(4)}">(<svg[\\s\\S]*?</svg>)`).exec(html);
+      assert.ok(inPage && drawn(inPage[1]) === drawn(read(path.join('paper', f))), `${lang}: ${f} is the figure of the HTML`);
     }
     assert.match(html, /<svg class="cover-logo"[^>]*aria-label="Valesta"/, `${lang}: logo on the cover`);
     assert.match(md, /TRADEMARK_POLICY\.md/, `${lang}: the notice on the name and the logo`);
