@@ -211,12 +211,13 @@ test('iphone: what was written a moment before is saved when the app goes behind
 test('iphone: iOS tells the page the room of the clock, and the printed report does not have it', { skip }, async (t) => {
   const p = await app(t, { platform: 'ios', screen: { width: 874, height: 402 } });
   await p.page.evaluate(() => { for (const [side, x] of [['top', 8], ['right', 62], ['bottom', 21], ['left', 62]]) document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${x}px`); });
-  const place = () => p.page.evaluate(() => { const [a, b] = ['.top', '#report .page'].map((s) => document.querySelector(s).getBoundingClientRect()); const s = getComputedStyle(document.querySelector('.top')); return { header: [s.paddingTop, s.paddingLeft], page: [b.left, b.top], top: a.height }; });
-  assert.deepEqual((await place()).header, ['8px', '76px']);
+  assert.deepEqual(await p.page.evaluate(() => { const s = getComputedStyle(document.querySelector('.top')); return [s.paddingTop, s.paddingLeft]; }), ['8px', '76px']);
+  const corner = () => p.page.evaluate(() => { const r = document.querySelector('#report .page').getBoundingClientRect(); return [r.left, r.top]; });
+  await p.page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
   for (const full of [false, true]) {
     await p.page.evaluate((on) => document.body.classList.toggle('pv-full', on), full);
     await p.page.emulateMedia({ media: 'print' });
-    assert.deepEqual((await place()).page, [0, 0], `the first page is in the corner, ${full ? 'the report is open' : 'the panel is closed'}`);
+    assert.deepEqual(await corner(), [0, 0], `the first page is in the corner, ${full ? 'the report is open' : 'the panel is closed'}`);
     await p.page.emulateMedia({ media: null });
   }
 });
@@ -225,12 +226,12 @@ for (const [name, width, height, edges] of [
   ['iphone 17 pro max', 440, 956, [62, 0, 34, 0]], ['iphone se', 375, 667, [20, 0, 0, 0]], ['iphone 17 on its side', 874, 402, [0, 62, 20, 62]], ['ipad pro', 1032, 1376, [32, 0, 25, 0]], ['ipad on its side', 1376, 1032, [32, 0, 25, 0]],
 ]) {
   test(`edges: ${name}, no screen and no window goes under the clock or the home bar`, { skip }, async (t) => {
-    const p = await app(t, { platform: 'ios', screen: { width, height }, first: true });
+    const p = await app(t, { platform: 'ios', screen: { width, height } });
     const [top, right, bottom, left] = edges;
     const chrome = await p.context.newCDPSession(p.page);
     await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
     const see = process.env.VALESTA_SHOTS && ((id) => p.page.screenshot({ path: `${process.env.VALESTA_SHOTS}/${width}-${id}.png` }));
-    await p.page.waitForSelector('#dlg.priv-first');
+    await p.page.waitForSelector('.hm-hero');
     if (see) await see('00-first');
     const found = (await p.page.evaluate(wrong, edges)).map((x) => `00-first: ${x}`);
     assert.deepEqual(found.concat(await walk(p.page, edges, see)), []);

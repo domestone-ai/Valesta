@@ -1,0 +1,96 @@
+/*
+ * Copyright (C) 2026 Domestone S.r.l.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+'use strict';
+// The plot of a value (src/js/valueplot.js): one point for each comparable, the range and the adopted value on one line of prices.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const MCA = (global.MCA = require('../src/js/engine.js'));
+const DEFAULT_STATE = require('../src/js/data.js');
+const EXAMPLE_IT = require('../src/js/data_it.js');
+const AppCore = require('../src/js/appcore.js');
+const ValuePlot = require('../src/js/valueplot.js');
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const plot = (st) => ValuePlot.model(st, MCA.compute(st));
+const few = (prices, o) => {
+  const st = AppCore.newValuation(DEFAULT_STATE, null, { country: 'IT' });
+  st.subject.areaBuilt = 100;
+  prices.forEach((price) => st.comparables.push(Object.assign(AppCore.newComparable(st), { price, areaBuilt: 100 })));
+  return Object.assign(st, o);
+};
+
+test('value plot: a point is the value that the property would have from that comparable alone', () => {
+  for (const ex of [DEFAULT_STATE, EXAMPLE_IT]) {
+    const st = clone(ex);
+    const r = MCA.compute(st);
+    const m = plot(st);
+    assert.equal(m.points.length, r.comps.filter((c) => c.include && c.valid).length);
+    for (const p of m.points) {
+      const c = r.comps.find((x) => x.id === p.id);
+      assert.ok(Math.abs(p.v - (c.unitHomog * r.refArea + r.annexValue - (r.deductions || 0))) < 1, p.id);
+      assert.equal(st.comparables[p.i].id, p.id);
+    }
+    assert.deepEqual([m.value.v, m.low.v, m.high.v], [r.total, r.rangeLow, r.rangeHigh]);
+    const [min, max] = [Math.min(...m.points.map((p) => p.v)), Math.max(...m.points.map((p) => p.v))];
+    assert.ok(min <= r.marketTotal && r.marketTotal <= max, 'the value is among its comparables');
+  }
+});
+
+test('value plot: everything is inside the drawing, in the order of the values, and no point covers another', () => {
+  for (const st of [clone(DEFAULT_STATE), clone(EXAMPLE_IT), few([200000, 200000, 200000, 200500, 201000, 260000]), few([200000]), few([150000, 400000])]) {
+    const m = plot(st);
+    const xs = [m.value.x, m.low.x, m.high.x].concat(m.points.map((p) => p.x), m.ticks.map((k) => k.x));
+    assert.ok(xs.every((x) => x >= 0 && x <= 100), JSON.stringify(xs));
+    const byV = m.points.slice().sort((a, b) => a.v - b.v);
+    byV.forEach((p, i) => { if (i) assert.ok(p.x >= byV[i - 1].x); });
+    m.points.forEach((p, i) => m.points.slice(i + 1).forEach((q) => assert.ok(p.lane !== q.lane || Math.abs(p.x - q.x) >= m.gap, `${p.id} ${q.id}`)));
+    assert.ok(m.points.every((p) => Number.isInteger(p.lane) && p.lane >= -m.above && p.lane <= m.below));
+    assert.ok(m.points.some((p) => p.lane === 0));
+  }
+});
+
+test('value plot: the prices on the line are round, two to five, in order', () => {
+  for (const st of [clone(DEFAULT_STATE), clone(EXAMPLE_IT), few([200000]), few([150000, 400000]), few([19000000, 21000000, 24500000])]) {
+    const k = plot(st).ticks;
+    assert.ok(k.length >= 2 && k.length <= 5, JSON.stringify(k));
+    const step = k[1].v - k[0].v;
+    assert.ok(k.every((t, i) => !i || Math.abs(t.v - k[i - 1].v - step) < 1e-6));
+    assert.match(String(step).replace(/0+$/, ''), /^(1|2|25|5)$/);
+  }
+});
+
+test('value plot: the drawing names each point and lets no text of a listing become markup', () => {
+  const st = few([200000, 210000, 220000]);
+  const m = plot(st);
+  const html = ValuePlot.html(m, { action: 'q-dot', on: 1, label: '<b>"a"</b>', money: (v) => `${v} €`, name: (p) => `${p.id} <script>` });
+  assert.equal((html.match(/data-action="q-dot"/g) || []).length, 3);
+  assert.doesNotMatch(html, /<script>|<b>/);
+  assert.match(html, /aria-label="&lt;b&gt;&quot;a&quot;&lt;\/b&gt;"/);
+  assert.equal((html.match(/aria-pressed="true"/g) || []).length, 1);
+  assert.doesNotMatch(html, /NaN|undefined|null/);
+});
+
+test('value plot: comparables that do not count are not points; without a value there is no plot', () => {
+  const st = few([200000, 210000, 220000]);
+  st.comparables[1].include = false;
+  st.comparables.push(AppCore.newComparable(st));
+  assert.deepEqual(plot(st).points.map((p) => p.id), ['T1', 'T3']);
+  assert.equal(plot(few([])), null);
+  const none = few([200000]);
+  none.subject.areaBuilt = null;
+  assert.equal(plot(none), null);
+});

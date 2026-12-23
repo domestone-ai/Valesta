@@ -103,7 +103,7 @@
   };
   // Italy: the street map from afar, the cadastral map (parcels and buildings) from zoom 17.
   PROVIDERS['it-hybrid'] = {
-    label: { it: 'Mappa + Catasto da vicino', en: 'Street map + cadastre close up', es: 'Mapa + catastro de cerca' }, role: 'hybrid', countries: ['IT'],
+    label: { it: 'Mappa + Catasto da vicino', en: 'Street map + cadastre close up', es: 'Mapa + catastro de cerca' }, role: 'hybrid', countries: ['IT'], parts: ['eu-topplus', 'it-cadastre'],
     minZoom: 3, maxZoom: 20, report: { micro: 16, overview: 15 },
     tile: (z, x, y) => (z >= 17 ? PROVIDERS['it-cadastre'].tile(z, x, y) : PROVIDERS['eu-topplus'].tile(z, x, y)),
     get attribution() { return `${PROVIDERS['eu-topplus'].attribution} · ${PROVIDERS['it-cadastre'].attribution}`; },
@@ -125,6 +125,8 @@
 
   const get = (id) => PROVIDERS[id] || null;
   const labelOf = (id, lang) => { const l = (PROVIDERS[id] || {}).label; return l && typeof l === 'object' ? l[lang] || l.en : l || id; };
+  // The services that receive the requests of a map: a map made of two names them both.
+  const servicesOf = (id) => (PROVIDERS[id] || {}).parts || [id];
   // Maps offered for a country: its national service, the European street map, then its cadastral map.
   const ofRole = (cc, role) => Object.keys(PROVIDERS).filter((id) => PROVIDERS[id].role === role && PROVIDERS[id].countries.includes(cc));
   const forCountry = (cc) => ofRole(cc, 'national').concat(ofRole(cc, 'hybrid'), ['eu-topplus'], ofRole(cc, 'cadastre'));
@@ -148,5 +150,5 @@
     return get(m.base) || get(defaultFor(cc)) || NONE;
   }
 
-  return { TILE, project, unproject, tileOf, PROVIDERS, NONE, get, labelOf, forCountry, defaultFor, custom, resolve, setAllowed, isAllowed };
+  return { TILE, project, unproject, tileOf, PROVIDERS, NONE, get, labelOf, servicesOf, forCountry, defaultFor, custom, resolve, setAllowed, isAllowed };
 });

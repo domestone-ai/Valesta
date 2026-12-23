@@ -40,7 +40,7 @@ function phoneLink(o) {
   let hub = null; // the promise of the server
   const ask = (bytes) => new Promise((resolve) => {
     const win = o.window();
-    if (!win) { resolve(null); return; }
+    if (!win) { resolve(undefined); return; } // null would say that the phone has a wrong code, and the phone would forget this computer
     const id = ++last;
     const timer = setTimeout(() => waiting.delete(id), ANSWER);
     waiting.set(id, (answer) => { clearTimeout(timer); waiting.delete(id); resolve(answer); });

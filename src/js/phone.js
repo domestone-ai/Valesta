@@ -28,6 +28,7 @@
   const SEEN_KEY = 'valesta-link-seen'; // the last exchange with every phone (link.js), kept when the link closes
   const KEEP_KEY = 'valesta-link-keep'; // the key of the code, while the computer remembers its phones
   const HELP_AFTER = 25000;
+  const HERE = !bridge && window.matchMedia('(pointer: coarse)').matches; // the web version, on the phone itself
   const FAREWELL = 900; // the phones read that the link is closed before the server goes
   const DOWNLOADS = 'https://github.com/domestone-ai/Valesta/releases/latest';
   const WEB_APP = 'https://domestone-ai.github.io/Valesta/';
@@ -74,7 +75,7 @@
   async function list() {
     await ed.settled();
     const now = { id: ed.state().meta.id, title: ed.title(ed.state()), updated: ed.edited() };
-    const all = (await ed.archive.list()).filter((r) => r.id !== now.id && r.id !== ed.example && !r.copy);
+    const all = (await ed.archive.list()).filter((r) => r.id !== now.id && !AppCore.isExampleId(r.id) && !r.copy);
     return [now].concat(all.map((r) => ({ id: r.id, title: r.title, updated: Date.parse(r.updated) || 0 })));
   }
   async function write(id, state, info) {
@@ -177,9 +178,9 @@
   const btn = (action, label, cls, id) => `<button type="button" class="btn${cls ? ` ${cls}` : ''}" data-action="${action}"${id ? ` data-id="${esc(id)}"` : ''}>${esc(label)}</button>`;
   function draw() {
     const on = peers.length > 0 && !again;
-    const body = !bridge ? noServer() : failed ? broken() : on ? linked() : waiting();
+    const body = HERE ? atPhone() : !bridge ? noServer() : failed ? broken() : on ? linked() : waiting();
     const focus = document.activeElement && dlg().contains(document.activeElement) ? document.activeElement.id : '';
-    dlg().innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t('phLink'))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>${body}`;
+    dlg().innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t(HERE ? 'mtLink' : 'phLink'))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>${body}`;
     if (focus && $(`#${focus}`)) $(`#${focus}`).focus();
     const d = $('#ph-help');
     if (d) d.addEventListener('toggle', () => { help = d.open; });
@@ -210,6 +211,7 @@
       <div class="dlg-foot">${btn('ph-stop', t('phStop'), 'btn-danger')}<span class="grow"></span>${btn('ph-again', t('phAnother'))}${btn('dlg-close', t('phDone'), 'btn-primary')}</div>`;
   }
   const broken = () => `<div class="dlg-body ph"><p class="ph-lead" id="ph-state" role="status">${esc(t('phFail'))}</p><div class="row-actions">${btn('ph-retry', t('lkRetry'), 'btn-primary')}</div></div>`;
+  const atPhone = () => `<div class="dlg-body ph"><ol class="ph-steps">${[...t('mtSteps').slice(0, 2), ...t('phSteps').slice(1)].map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
   // The web app and the single file have no server: what they can do instead.
   const noServer = () => `<div class="dlg-body ph"><section class="ph-none"><h3>${esc(t('phNoneT'))}</h3><p>${esc(t('phNone'))}</p><div class="row-actions"><a class="btn btn-primary" href="${DOWNLOADS}" target="_blank" rel="noopener noreferrer">${esc(t('phNoneGet'))}</a></div></section>
       <section class="ph-none ph-web"><div class="ph-qr">${QR.svg(WEB_APP, { title: t('phWebT') })}</div><div><h3>${esc(t('phWebT'))}</h3><p>${esc(t('phWeb'))}</p></div></section></div>`;
@@ -228,7 +230,9 @@
 
   // ---------- values changed on both sides while the phone was away ----------
   let clash = null; // { id, list }
-  function collisions(id, state, all) {
+  function collisions(id, state, found) {
+    const all = found.filter((c) => !AppCore.derived(state, c.path)); // every device works these out by itself
+    if (!all.length) return;
     const next = { id, list: all.map((c) => ({ path: c.path, name: ed.pathName(c.path, state), kept: c.kept === 'mine' ? c.mine : c.theirs, other: c.kept === 'mine' ? c.theirs : c.mine, used: false })) };
     const d = dlg();
     const show = () => {
@@ -252,7 +256,7 @@
     return true;
   }
   function drawClash() {
-    const rows = clash.list.map((c, i) => `<li><b>${esc(c.name)}</b><span class="cf-v"><span class="${c.used ? 'cf-out' : 'cf-in'}">${esc(ed.valueText(c.kept))}</span><span class="${c.used ? 'cf-in' : 'cf-out'}">${esc(ed.valueText(c.other))}</span></span>
+    const rows = clash.list.map((c, i) => `<li><b>${esc(c.name)}</b><span class="cf-v"><span class="${c.used ? 'cf-out' : 'cf-in'}">${esc(ed.valueText(c.kept, c.path))}</span><span class="${c.used ? 'cf-in' : 'cf-out'}">${esc(ed.valueText(c.other, c.path))}</span></span>
       <button type="button" class="btn btn-sm" data-action="ph-use" data-i="${i}">${esc(c.used ? t('cfBack') : t('cfUse'))}</button></li>`).join('');
     dlg().setAttribute('aria-labelledby', 'dlg-title');
     dlg().innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t('cfT')(clash.list.length))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>

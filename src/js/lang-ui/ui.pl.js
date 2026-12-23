@@ -51,7 +51,7 @@
       ],
       cReport: 'Raport', reportNo: 'Nr raportu', internalRef: 'Numer wewnętrzny', visitDate: 'Data oględzin', valDate: 'Data wyceny',
       reportDate: 'Data raportu', validity: 'Ważność', months: 'miesięcy', purpose: 'Cel wyceny',
-      cClient: 'Zleceniodawca', clientName: 'Imię i nazwisko', clientNamePh: 'Pan Imię Nazwisko', role: 'Rola',
+      cClient: 'Zleceniodawca', clientName: 'Imię i nazwisko', clientNamePh: 'Imię Nazwisko', role: 'Rola',
       cAdvisor: 'Doradca', advisorName: 'Imię i nazwisko doradcy', advisorNote: 'widoczne w piśmie, podpisie i na okładce',
       cLocation: 'Lokalizacja', address: 'Adres', floorDoor: 'Piętro i numer lokalu', zone: 'Dzielnica', postal: 'Kod pocztowy', town: 'Gmina',
       province: 'Województwo', region: 'Region', lat: 'Szerokość geograficzna', lon: 'Długość geograficzna',
@@ -491,7 +491,6 @@
       fbGhPaste: '(Wklej tutaj tekst skopiowany z Valesty.)',
       fbSecurity: 'Luki lub problemy z bezpieczeństwem: nie używaj tego formularza ani publicznych zgłoszeń i nie publikuj szczegółów.',
       fbSecurityLink: 'Prywatne zgłoszenie na GitHubie', fbDiscard: 'Zamknąć formularz? Wpisany tekst zostanie utracony.',
-      toolNote: 'Valesta to narzędzie pomocnicze: nie zastępuje rzeczoznawcy, który pozostaje odpowiedzialny za dane, metodę i wnioski.',
     },
     labels: {
       ' ({doc})': ' ({doc})', ', with the {doc}': ', z dokumentem {doc}', 'ANEVAR authorised valuers': 'rzeczoznawcy uprawnieni przez ANEVAR', 'Accessory units': 'Budynki pomocnicze',

@@ -45,7 +45,7 @@
     ],
     cReport: 'Rapport', reportNo: 'N° du rapport', internalRef: 'Référence interne', visitDate: 'Date de visite', valDate: 'Date d’évaluation',
     reportDate: 'Date du rapport', validity: 'Validité', months: 'mois', purpose: 'Objet de l’évaluation',
-    cClient: 'Client', clientName: 'Nom', clientNamePh: 'M. Prénom Nom', role: 'Qualité',
+    cClient: 'Client', clientName: 'Nom', clientNamePh: 'Prénom et nom', role: 'Qualité',
     cAdvisor: 'Conseiller', advisorName: 'Nom du conseiller', advisorNote: 'figure dans la lettre, la signature et la couverture',
     cLocation: 'Situation', address: 'Adresse', floorDoor: 'Étage et porte', zone: 'Quartier', postal: 'Code postal', town: 'Commune',
     province: 'Province', region: 'Région', lat: 'Latitude', lon: 'Longitude',
@@ -485,7 +485,6 @@
     fbGhPaste: '(Collez ici le texte copié depuis Valesta.)',
     fbSecurity: 'Vulnérabilités ou problèmes de sécurité : n’utilisez ni ce formulaire ni les signalements publics, et ne publiez aucun détail.',
     fbSecurityLink: 'Signalement privé sur GitHub', fbDiscard: 'Fermer le formulaire ? Le texte saisi sera perdu.',
-    toolNote: 'Valesta est un outil d’aide : il ne remplace pas l’évaluateur, qui reste responsable des données, de la méthode et des conclusions.',
   },
   labels: {
     ' ({doc})': ' ({doc})', ', with the {doc}': ', avec {doc}', 'ANEVAR authorised valuers': 'évaluateurs agréés ANEVAR', 'Accessory units': 'Locaux annexes',

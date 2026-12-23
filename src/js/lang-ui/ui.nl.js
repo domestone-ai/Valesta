@@ -45,7 +45,7 @@
     ],
     cReport: 'Rapport', reportNo: 'Rapportnr.', internalRef: 'Interne referentie', visitDate: 'Datum opname', valDate: 'Waardepeildatum',
     reportDate: 'Rapportdatum', validity: 'Geldigheid', months: 'maanden', purpose: 'Doel van de taxatie',
-    cClient: 'Opdrachtgever', clientName: 'Naam', clientNamePh: 'Dhr. Voornaam Achternaam', role: 'Hoedanigheid',
+    cClient: 'Opdrachtgever', clientName: 'Naam', clientNamePh: 'Voor- en achternaam', role: 'Hoedanigheid',
     cAdvisor: 'Adviseur', advisorName: 'Naam van de adviseur', advisorNote: 'staat in de brief, de ondertekening en op het voorblad',
     cLocation: 'Ligging', address: 'Adres', floorDoor: 'Verdieping en deur', zone: 'Wijk', postal: 'Postcode', town: 'Gemeente',
     province: 'Provincie', region: 'Regio', lat: 'Breedtegraad', lon: 'Lengtegraad',
@@ -485,7 +485,6 @@
     fbGhPaste: '(Plak hier de uit Valesta gekopieerde tekst.)',
     fbSecurity: 'Kwetsbaarheden of beveiligingsproblemen: gebruik dit formulier en openbare meldingen niet, en publiceer geen details.',
     fbSecurityLink: 'Privémelding op GitHub', fbDiscard: 'Formulier sluiten? De geschreven tekst gaat verloren.',
-    toolNote: 'Valesta is een hulpmiddel: het vervangt de taxateur niet, die verantwoordelijk blijft voor de gegevens, de methode en de conclusies.',
   },
   labels: {
     ' ({doc})': ' ({doc})', ', with the {doc}': ', met {doc}', 'ANEVAR authorised valuers': 'door ANEVAR erkende taxateurs', 'Accessory units': 'Bijgebouwen',

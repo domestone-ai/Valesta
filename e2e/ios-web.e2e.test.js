@@ -41,7 +41,7 @@ test('web: in Safari all is inside the edges, at the first start and on every sc
   const p = await safari(t, WEB);
   const edges = await p.page.evaluate(room);
   t.diagnostic(JSON.stringify(Object.assign({ edges }, await p.page.evaluate(about))));
-  await p.page.waitForSelector('#dlg.priv-first');
+  await p.page.waitForSelector('.hm-hero');
   await pause(1500); // the bars of Safari have taken their place
   await p.page.screenshot('web-00-first');
   const found = (await p.page.evaluate(wrong, edges)).map((x) => `00-first: ${x}`);
@@ -69,8 +69,6 @@ test('web: the page of the computer, opened in Safari with its code, gives notes
 
 test('web: Safari prints the report', { skip }, async (t) => {
   const p = await safari(t, WEB);
-  await p.page.evaluate(() => { localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })); });
-  await p.page.reload();
   await p.page.evaluate(() => window.__valesta.goStep('deliver'));
   await pause(500);
   await p.page.screenshot('web-42-deliver');

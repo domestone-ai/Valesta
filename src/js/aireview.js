@@ -25,7 +25,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const lng = (lang) => (['en', 'es', 'it'].includes(lang) ? lang : 'en');
-  const IGNORE = /^(aiLog|photos|meta\.id)(\.|$)/;
+  const IGNORE = /^(aiLog|photos|attachments|meta\.id)(\.|$)/; // the photos and the documents are the person's: refusing a proposal leaves them
   const LKEYS = ['it', 'en', 'es', 'fr', 'de', 'pt', 'nl', 'pl', 'cs', 'hu', 'ro', 'hr', 'da', 'sv', 'nb', 'zh', 'ru', '_'];
   const MAX_VALUE = 60000;
 
@@ -40,6 +40,15 @@
   const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   const isLtext = (v) => isObj(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => LKEYS.includes(k) && (v[k] == null || typeof v[k] !== 'object'));
+
+  // The levels that follow the data (AppCore.followData) are worked out, not written: by themselves they are no change.
+  function bare(c) {
+    if (!isObj(c) || !isObj(c.follow)) return c;
+    const ratings = Object.assign({}, c.ratings);
+    Object.keys(c.follow).forEach((f) => { if (c.follow[f]) delete ratings[f]; });
+    return Object.assign({}, c, { ratings });
+  }
+  const sameComp = (a, b) => same(bare(a), bare(b));
 
   function diff(before, after) {
     const out = [];
@@ -60,7 +69,7 @@
         if (!c || c.id == null) return;
         const prev = ida.get(String(c.id));
         if (!prev) out.push({ path: 'comparables', kind: 'comp-add', id: String(c.id), after: clone(c) });
-        else if (!same(prev, c)) out.push({ path: `comparables#${c.id}`, kind: 'comp-replace', id: String(c.id), before: clone(prev), after: clone(c) });
+        else if (!sameComp(prev, c)) out.push({ path: `comparables#${c.id}`, kind: 'comp-replace', id: String(c.id), before: clone(prev), after: clone(c) });
       });
     };
     walk(before || {}, after || {}, '');
@@ -80,6 +89,7 @@
       request: String(x.request || '').slice(0, 400), summary: String(x.summary || '').slice(0, 600),
       provider: String(x.provider || '').slice(0, 60), model: String(x.model || '').slice(0, 80),
       sources: (x.sources || []).filter((s) => s && s.url).slice(0, 8).map((s) => ({ title: String(s.title || '').slice(0, 160), url: String(s.url).slice(0, 500) })),
+      missing: (Array.isArray(x.missing) ? x.missing : []).filter((s) => typeof s === 'string' && s.trim()).slice(0, 30).map((s) => s.trim().slice(0, 200)), // what the AI says that the person still has to find
       changes,
     };
   }
@@ -135,9 +145,9 @@
     if (c.big) return false;
     const list = Array.isArray(state.comparables) ? state.comparables : (state.comparables = []);
     const at = list.findIndex((x) => x && String(x.id) === c.id);
-    if (c.kind === 'comp-add') { if (at < 0) return true; if (!same(list[at], c.after)) return false; list.splice(at, 1); return true; }
+    if (c.kind === 'comp-add') { if (at < 0) return true; if (!sameComp(list[at], c.after)) return false; list.splice(at, 1); return true; }
     if (c.kind === 'comp-remove') { if (at >= 0) return false; list.splice(Math.min(c.index, list.length), 0, clone(c.before)); return true; }
-    if (c.kind === 'comp-replace') { if (at < 0 || !same(list[at], c.after)) return false; list[at] = clone(c.before); return true; }
+    if (c.kind === 'comp-replace') { if (at < 0 || !sameComp(list[at], c.after)) return false; list[at] = clone(c.before); return true; }
     if (!same(getPath(state, c.path), c.after)) return false;
     setPath(state, c.path, c.before);
     return true;

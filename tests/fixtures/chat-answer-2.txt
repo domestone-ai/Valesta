@@ -1,0 +1,192 @@
+```json
+{
+  "valesta": 1,
+  "fields": {
+    "subject.address": "Via delle Magnolie 12",
+    "subject.municipality": "Modena",
+    "subject.zone": "San Faustino",
+    "subject.areaBuilt": 92,
+    "subject.floor": 2,
+    "subject.elevator": true,
+    "subject.yearBuilt": 1978,
+    "subject.condition": "reformado",
+    "subject.energyCert": "D",
+    "subject.energyKwh": 142,
+    "subject.bedrooms": 2,
+    "subject.bathrooms": 1,
+    "subject.terraceM2": 8,
+    "subject.orientation": "SO",
+    "subject.parking": true,
+    "subject.storage": true,
+    "subject.ac": true,
+    "subject.heating": true,
+    "subject.communityFee": 75,
+    "meta.visitDate": "2026-12-22",
+    "meta.client.name": "Sig. Rossi",
+    "subject.environmentDesc": "Zona San Faustino, affaccio interno silenzioso. Fermata dell'autobus sotto casa, scuola elementare a 300 m e supermercato a 200 m.",
+    "subject.buildingDesc": "Trilocale al secondo piano di una palazzina di quattro piani del 1978 con ascensore. Appartamento ristrutturato nel 2019, con ingresso, soggiorno, cucina abitabile, camera matrimoniale, cameretta, bagno finestrato, ripostiglio e balcone di 8 m² esposto a sud-ovest. Cantina e garage. Riscaldamento autonomo, climatizzatore in soggiorno e in camera, infissi in PVC con doppio vetro del 2019, pavimenti in gres e parquet nelle camere. Immobile libero. Spese condominiali di 75 euro al mese. Valutazione finalizzata alla vendita."
+  },
+  "rooms": [
+    {
+      "name": "Soggiorno",
+      "m2": 26
+    },
+    {
+      "name": "Cucina abitabile",
+      "m2": 11
+    },
+    {
+      "name": "Camera matrimoniale",
+      "m2": 16
+    },
+    {
+      "name": "Cameretta",
+      "m2": 12
+    },
+    {
+      "name": "Bagno finestrato",
+      "m2": 6
+    },
+    {
+      "name": "Ripostiglio",
+      "m2": 3
+    },
+    {
+      "name": "Balcone",
+      "m2": 8
+    }
+  ],
+  "comparables": [
+    {
+      "address": "Via dei Tigli",
+      "zone": "San Faustino",
+      "municipality": "Modena",
+      "price": 238000,
+      "areaBuilt": 95,
+      "floor": 3,
+      "elevator": true,
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "yearBuilt": 1980,
+      "condition": "reformado",
+      "energyCert": "D",
+      "parking": true,
+      "storage": true,
+      "source": "portal",
+      "url": "https://annunci.example/1",
+      "date": "2026-12-02",
+      "description": "Trilocale di 95 m² commerciali, ristrutturato nel 2017, con balcone, garage e cantina."
+    },
+    {
+      "address": "Via Olmo",
+      "zone": "San Faustino",
+      "municipality": "Modena",
+      "price": 199000,
+      "areaBuilt": 90,
+      "floor": 1,
+      "elevator": false,
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "yearBuilt": 1972,
+      "condition": "buen_estado",
+      "energyCert": "F",
+      "parking": false,
+      "storage": true,
+      "source": "portal",
+      "url": "https://annunci.example/2",
+      "date": "2026-11-18",
+      "description": "Trilocale in buono stato, al primo piano senza ascensore, con cantina e senza garage."
+    },
+    {
+      "address": "Via Ginepro",
+      "zone": "San Faustino",
+      "municipality": "Modena",
+      "price": 255000,
+      "areaBuilt": 98,
+      "floor": 2,
+      "elevator": true,
+      "bedrooms": 2,
+      "bathrooms": 2,
+      "yearBuilt": 1982,
+      "condition": "reformado",
+      "energyCert": "C",
+      "parking": true,
+      "source": "portal",
+      "url": "https://annunci.example/3",
+      "date": "2026-12-09",
+      "description": "Appartamento ristrutturato nel 2021, con due camere, due bagni e garage."
+    },
+    {
+      "address": "Via dei Faggi",
+      "zone": "San Faustino",
+      "municipality": "Modena",
+      "price": 215000,
+      "areaBuilt": 88,
+      "floor": 4,
+      "elevator": true,
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "yearBuilt": 1976,
+      "condition": "buen_estado",
+      "energyCert": "E",
+      "parking": true,
+      "source": "portal",
+      "url": "https://annunci.example/4",
+      "date": "2026-10-27",
+      "description": "Trilocale in buono stato, al quarto piano con ascensore e garage."
+    },
+    {
+      "address": "Via Betulla",
+      "zone": "San Faustino",
+      "municipality": "Modena",
+      "price": 229000,
+      "areaBuilt": 93,
+      "floor": 0,
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "yearBuilt": 1979,
+      "condition": "reformado",
+      "energyCert": "D",
+      "parking": true,
+      "storage": true,
+      "garden": true,
+      "source": "portal",
+      "url": "https://annunci.example/5",
+      "date": "2026-11-30",
+      "description": "Trilocale al piano rialzato, ristrutturato nel 2015, con garage, cantina e giardino condominiale."
+    },
+    {
+      "address": "Via Acero",
+      "zone": "San Faustino",
+      "municipality": "Modena",
+      "price": 262000,
+      "areaBuilt": 108,
+      "floor": 3,
+      "elevator": true,
+      "bedrooms": 3,
+      "bathrooms": 2,
+      "yearBuilt": 1984,
+      "condition": "buen_estado",
+      "energyCert": "D",
+      "parking": true,
+      "storage": true,
+      "source": "portal",
+      "url": "https://annunci.example/6",
+      "date": "2026-12-05",
+      "description": "Quadrilocale in buono stato, con tre camere, due bagni, garage e cantina."
+    }
+  ],
+  "missing": [
+    "Immobile oggetto di valutazione: superficie dell'ingresso, della cantina e del garage.",
+    "Committente: nome di battesimo del signor Rossi.",
+    "Tutti gli annunci: numero civico.",
+    "Annuncio 1: superficie del balcone e presenza di giardino.",
+    "Annuncio 2: presenza di giardino e presenza e superficie di balconi o terrazzi.",
+    "Annuncio 3: presenza di cantina, giardino e presenza e superficie di balconi o terrazzi.",
+    "Annuncio 4: presenza di cantina, giardino e presenza e superficie di balconi o terrazzi.",
+    "Annuncio 5: presenza di ascensore e presenza e superficie di balconi o terrazzi.",
+    "Annuncio 6: presenza di giardino e presenza e superficie di balconi o terrazzi.",
+    "Annunci 2, 3, 4, 5 e 6: conferma che la superficie indicata sia commerciale."
+  ]
+}
+```

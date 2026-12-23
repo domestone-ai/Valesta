@@ -483,7 +483,6 @@
     fbGhPaste: '(Lim inn teksten som er kopiert fra Valesta, her.)',
     fbSecurity: 'Sårbarheter eller sikkerhetsproblemer: ikke bruk dette skjemaet eller offentlige saker, og ikke publiser detaljer.',
     fbSecurityLink: 'Privat rapport på GitHub', fbDiscard: 'Lukke skjemaet? Teksten du har skrevet, går tapt.',
-    toolNote: 'Valesta er et støtteverktøy: det erstatter ikke takstmannen, som fortsatt er ansvarlig for data, metode og konklusjoner.',
   },
   labels: {
     ' ({doc})': ' ({doc})', ', with the {doc}': ', med {doc}', 'ANEVAR authorised valuers': 'takstmenn godkjent av ANEVAR', 'Accessory units': 'Tilleggsbygninger',

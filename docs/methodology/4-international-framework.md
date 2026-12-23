@@ -7,8 +7,8 @@ Status: draft for technical review, 24 November 2026. Code references point to t
 The Valesta report refers to the international and European standards in several places:
 
 - **the cover;**
-- **the basis of value:** `src/js/report_i18n.js:485` (`mvDef`), `src/js/report_i18n.js:486` (`mvCite`);
-- **the list of standards:** `src/js/report_i18n.js:491` (`stds`);
+- **the basis of value:** `src/js/report_i18n.js:488` (`mvDef`), `src/js/report_i18n.js:489` (`mvCite`);
+- **the list of standards:** `src/js/report_i18n.js:494` (`stds`);
 - **the methodological references** of the sources chapter, with their verification status:
   `src/js/report.js:1363` (`function pRefs`).
 
@@ -53,10 +53,10 @@ the citation stays «to be verified» (finding F-16).
 
 | Where the app cites it | What it says | Check |
 |---|---|---|
-| Basis of value: `src/js/report_i18n.js:486` (`mvCite`) | «IVS 102» for the market value definition | IVS 102 is Bases of Value: consistent. The definition quoted by the report is substantively the same as the one in art. 4(1)(76) of the CRR [EU-CRR], which is worded for property. |
-| List of standards: `src/js/report_i18n.js:492` (`IVS 102 Bases of Value`) | IVS 102, 103, 104 and 106 with their titles | consistent with the titles |
-| Letter to the client: `src/js/report_i18n.js:609` (`International Valuation Standards (IVS 2025)`) | the valuation follows the principles of IVS 2025, the RICS Red Book and EVS 2025 | editions confirmed; conformity is a claim of the signatory, not checked here |
-| Declaration: `src/js/report_i18n.js:623` (`IVS 2025, the RICS Red Book and EVS 2025`) | the advisor applied the principles of these standards | as above |
+| Basis of value: `src/js/report_i18n.js:489` (`mvCite`) | «IVS 102» for the market value definition | IVS 102 is Bases of Value: consistent. The definition quoted by the report is substantively the same as the one in art. 4(1)(76) of the CRR [EU-CRR], which is worded for property. |
+| List of standards: `src/js/report_i18n.js:495` (`IVS 102 Bases of Value`) | IVS 102, 103, 104 and 106 with their titles | consistent with the titles |
+| Letter to the client: `src/js/report_i18n.js:613` (`International Valuation Standards (IVS 2025)`) | the valuation follows the principles of IVS 2025, the RICS Red Book and EVS 2025 | editions confirmed; conformity is a claim of the signatory, not checked here |
+| Declaration: `src/js/report_i18n.js:627` (`IVS 2025, the RICS Red Book and EVS 2025`) | the advisor applied the principles of these standards | as above |
 
 The pre-release code also cited, without a verified basis in the texts (finding F-16), and this version no longer cites:
 
@@ -83,7 +83,7 @@ meets IVS 105 must be checked against the text.
 The pre-release code cited four Red Book standards by number: VPS 1 (scope), VPS 2 (bases of value), VPS 3 (approaches)
 and VPS 6 (reports). RICS refused automated access to the PDF of the 2025 edition, so the numbering could not be
 checked, and this version cites the Red Book by title and edition:
-`src/js/report_i18n.js:493` (`RICS Valuation – Global Standards, 2025 edition`) (finding F-16). The numbering is to be
+`src/js/report_i18n.js:496` (`RICS Valuation – Global Standards, 2025 edition`) (finding F-16). The numbering is to be
 verified on a copy of the edition.
 
 ## 4.4 European Valuation Standards (EVS)
@@ -159,7 +159,7 @@ the German H below G (finding F-18, fixed; the pre-release code scored A to G on
 ### What this means for Valesta
 
 1. **A Valesta report is a market valuation by an advisor.** It does not claim to be a valuation for loan security,
-   and says so: `src/js/report_i18n.js:499` (`nature`).
+   and says so: `src/js/report_i18n.js:502` (`nature`).
 2. **A valuation for loan security** in the EU needs an independent, qualified valuer under the CRR, the MCD and the
    national rules (see the country cards).
 3. **Valesta does not compute the «property value» of the CRR.** That value is prudently conservative and excludes

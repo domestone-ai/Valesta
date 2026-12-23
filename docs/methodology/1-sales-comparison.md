@@ -33,16 +33,16 @@ price P of each comparable
 The report's basis of value is market value:
 
 - the report quotes the IVS definition and attributes it to «IVS 102 · RICS Red Book · EVS 2025»:
-  `src/js/report_i18n.js:485` (`mvDef`), `src/js/report_i18n.js:486` (`mvCite`);
+  `src/js/report_i18n.js:488` (`mvDef`), `src/js/report_i18n.js:489` (`mvCite`);
 - Part 4 checks those references against the current editions.
 
 The engine computes one figure on this basis. It does not compute the other bases in the code lists of Valesta
 (market rent, investment value, fair value, mortgage lending value).
 
 Every report states that it is not an official appraisal and is not valid for mortgage, court or tax purposes:
-`src/js/report_i18n.js:499` (`nature`).
+`src/js/report_i18n.js:502` (`nature`).
 
-The report's method text rests the approach on the principle of substitution: `src/js/report_i18n.js:618`
+The report's method text rests the approach on the principle of substitution: `src/js/report_i18n.js:622`
 (`principle of substitution`).
 
 ## 1.3 Comparable evidence
@@ -96,11 +96,11 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
-the valuer can empty its field (`src/js/editor.js:1685` (`negotiationDefault`)).
+the valuer can empty its field (`src/js/editor.js:1757` (`negotiationDefault`)).
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
-of the report prints: `src/js/editor.js:1690` (`negotiationReason`). The report states only the coefficient applied:
-`src/js/report_i18n.js:617` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
+of the report prints: `src/js/editor.js:1762` (`negotiationReason`). The report states only the coefficient applied:
+`src/js/report_i18n.js:621` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
 ### Time adjustment K_t
@@ -135,11 +135,11 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 - **Amount.** It is the comparable's `annexOverride`, if numeric. Otherwise it is the parking value (if the comparable
   includes parking) plus the storage value (if it includes storage), both from `settings.annex`.
 - **Demo values.** Parking 18,000 and storage 4,000: `src/js/data.js:162` (`annex`). New valuations start without
-  annex values: `src/js/appcore.js:426` (`annex: { parking: null`) (finding F-02, fixed).
+  annex values: `src/js/appcore.js:475` (`annex: { parking: null`) (finding F-02, fixed).
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
 The engine also reads `annexOverride` and the per-factor `kOverride` (§1.6). The editor does not offer either, and
-the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:294` (`(kOverride`). A value
+the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:314` (`(kOverride`). A value
 set in a file is marked with an asterisk in the adjustment table of the report (finding F-20, fixed).
 
 ## 1.5 Unit price and area basis
@@ -170,7 +170,7 @@ The areas depend on `settings.areaBasis`: `src/js/engine.js:209` (`subjectRefAre
   value.
 
 The report's method chapter names the area on which the unit price is computed:
-`src/js/report_i18n.js:535` (`Cleansed price divided by the`). The pre-release code always said «the built area of the
+`src/js/report_i18n.js:538` (`Cleansed price divided by the`). The pre-release code always said «the built area of the
 comparable» (finding F-06).
 
 ## 1.6 Factors and the coefficient scale
@@ -197,7 +197,7 @@ gives the maximum adjustment ±2δ.
 
 The factor list and its δ values belong to the valuation file. The defaults come from `FACTORS`:
 `src/js/engine.js:227` (`factorList`). In the editor the valuer can change δ factor by factor:
-`src/js/editor.js:1593` (`factors.${j}.delta`).
+`src/js/editor.js:1665` (`factors.${j}.delta`).
 
 ### Rating scale
 
@@ -288,11 +288,17 @@ For every factor except location, the engine can suggest a rating from the data 
 | Energy | class A = 7 … G = 1; A0, A+, A++, A+++ and the Italian A1–A4 = 7; the German H = 0 (finding F-18, fixed). Difference ≥ 4 → +2; ≥ 2 → +1; the same downwards; 0 if either class is missing. | `src/js/engine.js:485` (`ENERGY_SCORE`), `src/js/engine.js:550` (`bucket(se - ce, 2, 4)`) |
 | Location | never suggested: the valuer's judgement | — |
 
-How suggestions are applied: `src/js/appcore.js:67` (`applySuggestions`).
+**When suggestions are applied.** In a new valuation the ratings of a comparable follow the data: when a person or an
+assistant changes the property or a comparable, the app works out the ratings again
+(`src/js/appcore.js:94` (`followData`)). A rating stops following as soon as somebody sets it or writes the note that explains it:
+from then on it is the valuer's (`src/js/appcore.js:105` (`setByHand`)). A valuation made with an earlier version keeps the
+ratings it has, until the valuer asks for the suggestions again.
 
-- **Location** is skipped: `src/js/appcore.js:75` (`'loc'`).
-- **Factors with a justification note** from the valuer keep the valuer's rating: `src/js/appcore.js:76`
-  (`notes[f]`).
+How they are applied: `src/js/appcore.js:77` (`applySuggestions`).
+
+- **Location** never follows: `src/js/appcore.js:73` (`'loc'`).
+- **Factors with a justification note** from the valuer keep the valuer's rating: `src/js/appcore.js:74`
+  (`noted`).
 - **Every other factor that has a suggestion** gets it, replacing the current rating. When data are missing, the
   factors behave differently:
   - size, floor, condition and layout get no suggestion and keep their rating;
@@ -320,7 +326,7 @@ Comparables that need smaller adjustments count more. The Spanish order requires
 justified and that each comparable's weight be stated: art. 22.1.d of [ES-ECO805]. The report prints every weight.
 
 The report's result text calls the similarity the complement of the gross adjustment, as the code computes it:
-`src/js/report_i18n.js:620` (`complement of the gross adjustment`). The pre-release code said «inverse» (finding F-05,
+`src/js/report_i18n.js:624` (`complement of the gross adjustment`). The pre-release code said «inverse» (finding F-05,
 fixed).
 
 ## 1.10 Estimators
@@ -393,7 +399,7 @@ What the interval means, and its approximations:
    called it the «value range» of the property and, in the letter, a «reasonable range» (finding F-22, fixed).
 5. **It does not contain the market value with the stated probability.** In the frequentist sense, the probability
    belongs to the procedure, not to one interval. The report glossary says so:
-   `src/js/report_i18n.js:595` (`Confidence interval of the estimate',`); the pre-release code did not (finding F-12,
+   `src/js/report_i18n.js:598` (`Confidence interval of the estimate',`); the pre-release code did not (finding F-12,
    fixed).
 
 ## 1.12 From unit value to market value
@@ -409,15 +415,15 @@ What the interval means, and its approximations:
 5. **Rounding.** `src/js/engine.js:464` (`roundTo(totalRaw, rounding)`).
    - The step is `settings.rounding` if positive (at least 1); otherwise 1,000: `src/js/engine.js:247` (`1000`).
    - New valuations get a step by country: 100,000 for HU; 10,000 for CZ, DK, NO and SE; 1,000 elsewhere.
-     `src/js/appcore.js:439` (`ROUNDING`).
+     `src/js/appcore.js:488` (`ROUNDING`).
    - The country step replaces the previous one only if that was the previous country's default:
-     `src/js/appcore.js:404` (`roundingFor(state.meta.country)`).
+     `src/js/appcore.js:453` (`roundingFor(state.meta.country)`).
 6. **Unit value of the total.** V ÷ S_ref.
 7. **Listing price.** V × (1 + m/100), rounded to five rounding steps (5,000 with the step of 1,000), where m =
    `settings.listingMarginPct` (5 in the demo): `src/js/engine.js:470` (`listingMarginPct`),
    `src/js/engine.js:249` (`const listingStep`). The pre-release code always rounded to 5,000 (finding F-08, fixed).
    - The listing price is a marketing recommendation, not a value. The report's glossary calls it «listing price»:
-     `src/js/report_i18n.js:599` (`'Listing price'`) (finding F-12, fixed).
+     `src/js/report_i18n.js:602` (`'Listing price'`) (finding F-12, fixed).
 
 ## 1.13 Warnings and quality checks
 

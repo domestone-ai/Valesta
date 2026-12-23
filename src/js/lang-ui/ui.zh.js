@@ -52,7 +52,7 @@
       ],
       cReport: '报告', reportNo: '报告编号', internalRef: '内部编号', visitDate: '查勘日期', valDate: '价值时点',
       reportDate: '报告日期', validity: '有效期', months: '个月', purpose: '估价目的',
-      cClient: '委托人', clientName: '姓名', clientNamePh: '某某先生', role: '身份',
+      cClient: '委托人', clientName: '姓名', clientNamePh: '例如：张三', role: '身份',
       cAdvisor: '顾问', advisorName: '顾问姓名', advisorNote: '显示在函件、签名处和封面上',
       cLocation: '区位', address: '地址', floorDoor: '楼层和门牌', zone: '片区', postal: '邮政编码', town: '城市',
       province: '省', region: '地区', lat: '纬度', lon: '经度',
@@ -478,7 +478,6 @@
       fbGh: '在 GitHub 上创建公开议题', fbGhWarn: '该议题将公开，并且需要 GitHub 账号。', fbGhOpened: 'GitHub 已在新标签页中打开：只有您在那里提交后，议题才会送达我们。',
       fbGhLong: '文本太长，无法直接传给 GitHub：请用“复制反馈”复制文本，再次点击该按钮，然后粘贴到描述中。', fbGhPaste: '（请在此粘贴从 Valesta 复制的文本。）', fbSecurity: '漏洞或安全问题：请勿使用此表单或公开议题，也不要公开细节。',
       fbSecurityLink: '在 GitHub 上私密报告', fbDiscard: '关闭表单？已填写的文本将会丢失。',
-      toolNote: 'Valesta 是辅助工具，不能取代估价师；数据、方法和结论仍由估价师负责。',
     },
     labels: {
       ' ({doc})': '（{doc}）', ', with the {doc}': '，并附{doc}', 'ANEVAR authorised valuers': 'ANEVAR 授权估价师', 'Accessory units': '附属单元',

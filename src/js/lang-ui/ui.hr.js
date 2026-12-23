@@ -51,7 +51,7 @@
       ],
       cReport: 'Izvješće', reportNo: 'Br. izvješća', internalRef: 'Interna oznaka', visitDate: 'Datum očevida', valDate: 'Datum procjene',
       reportDate: 'Datum izvješća', validity: 'Valjanost', months: 'mjeseci', purpose: 'Svrha procjene',
-      cClient: 'Naručitelj', clientName: 'Ime i prezime', clientNamePh: 'Gosp. Ime Prezime', role: 'Uloga',
+      cClient: 'Naručitelj', clientName: 'Ime i prezime', clientNamePh: 'Ime Prezime', role: 'Uloga',
       cAdvisor: 'Savjetnik', advisorName: 'Ime savjetnika', advisorNote: 'prikazuje se u pismu, potpisu i na naslovnici',
       cLocation: 'Lokacija', address: 'Adresa', floorDoor: 'Kat i broj stana', zone: 'Četvrt', postal: 'Poštanski broj', town: 'Općina / grad',
       province: 'Županija', region: 'Regija', lat: 'Zemljopisna širina', lon: 'Zemljopisna dužina',
@@ -489,7 +489,6 @@
       fbGhPaste: '(Ovdje zalijepite tekst kopiran iz Valeste.)',
       fbSecurity: 'Ranjivosti ili sigurnosni problemi: ne koristite ovaj obrazac ni javne prijave i ne objavljujte pojedinosti.',
       fbSecurityLink: 'Privatna prijava na GitHubu', fbDiscard: 'Zatvoriti obrazac? Napisani tekst bit će izgubljen.',
-      toolNote: 'Valesta je pomoćni alat: ne zamjenjuje procjenitelja, koji ostaje odgovoran za podatke, metodu i zaključke.',
     },
     labels: {
       ' ({doc})': ' ({doc})', ', with the {doc}': ', uz dokument {doc}', 'ANEVAR authorised valuers': 'procjenitelji ovlašteni od ANEVAR-a', 'Accessory units': 'Pomoćne građevine',

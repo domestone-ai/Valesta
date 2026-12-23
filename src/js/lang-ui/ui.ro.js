@@ -52,7 +52,7 @@
       ],
       cReport: 'Raport', reportNo: 'Nr. raport', internalRef: 'Referință internă', visitDate: 'Data inspecției', valDate: 'Data evaluării',
       reportDate: 'Data raportului', validity: 'Valabilitate', months: 'luni', purpose: 'Scopul evaluării',
-      cClient: 'Client', clientName: 'Nume și prenume', clientNamePh: 'Dl Prenume Nume', role: 'Rol',
+      cClient: 'Client', clientName: 'Nume și prenume', clientNamePh: 'Prenume Nume', role: 'Rol',
       cAdvisor: 'Consultant', advisorName: 'Numele consultantului', advisorNote: 'apare în scrisoare, la semnătură și pe copertă',
       cLocation: 'Amplasament', address: 'Adresă', floorDoor: 'Etaj și apartament', zone: 'Cartier', postal: 'Cod poștal', town: 'Localitate',
       province: 'Județ', region: 'Regiune', lat: 'Latitudine', lon: 'Longitudine',
@@ -491,7 +491,6 @@
       fbGhPaste: '(Lipiți aici textul copiat din Valesta.)',
       fbSecurity: 'Vulnerabilități sau probleme de securitate: nu folosiți acest formular sau sesizările publice și nu publicați detalii.',
       fbSecurityLink: 'Raportare privată pe GitHub', fbDiscard: 'Închideți formularul? Textul scris se va pierde.',
-      toolNote: 'Valesta este un instrument de sprijin: nu înlocuiește evaluatorul, care rămâne responsabil pentru date, metodă și concluzii.',
     },
     labels: {
       ' ({doc})': ' ({doc})', ', with the {doc}': ', cu {doc}', 'ANEVAR authorised valuers': 'evaluatori autorizați ANEVAR', 'Accessory units': 'Unități anexe',

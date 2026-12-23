@@ -451,7 +451,7 @@
       <div class="dlg-foot"><span class="grow"></span>${btn('mt-noscan', t('cancel'))}</div>`;
   // The valuation open on the computer, those of this phone, the others of the computer.
   function list(m) {
-    const mine = new Map(here.filter((r) => r.id !== ed.example || known(r.id)).map((r) => [r.id, r]));
+    const mine = new Map(here.filter((r) => !AppCore.isExampleId(r.id) || known(r.id)).map((r) => [r.id, r]));
     const kind = (id) => (!mine.has(id) ? 'there' : !known(id) ? 'here' : (mine.get(id).link || {})[m.device] || (live && live.id === id) ? 'joined' : 'both');
     const doing = (id) => (live && live.id === id && !over(live.status) ? (still(live.status) ? 'done' : 'work') : work.get(id));
     const text = (id) => ({ work: t('mtWork'), lost: t('mtFail') }[doing(id)] || { here: t('mtOnlyHere'), both: t('mtBoth'), there: t('mtOnlyThere'), joined: t(doing(id) === 'done' ? 'mtDone' : 'mtTodo') }[kind(id)]);
@@ -487,7 +487,7 @@
     if (!app) return started ? { phase: status.phase, text: words(status), busy: status.changes || status.sending, button: action(status) } : null;
     if (live) return live.lost && Date.now() - live.lost >= HIDE ? null : { phase: live.status.phase, text: words(live.status), busy: live.status.changes || live.status.sending, button: action(live.status) };
     const id = ed.state().meta.id;
-    if (!mate || mate.phase !== 'on' || !ed.inStep() || (id === ed.example && !known(id))) return null;
+    if (!mate || mate.phase !== 'on' || !ed.inStep() || (AppCore.isExampleId(id) && !known(id))) return null;
     return { phase: 'on', text: [t(known(id) ? 'mtBarBoth' : 'mtBarHere'), ''], button: ['mt-join', t(known(id) ? 'mtJoin' : 'mtSend'), id] };
   }
   function bar() {

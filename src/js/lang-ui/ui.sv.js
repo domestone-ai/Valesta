@@ -483,7 +483,6 @@
     fbGhPaste: '(Klistra in texten som kopierats från Valesta här.)',
     fbSecurity: 'Sårbarheter eller säkerhetsproblem: använd inte det här formuläret eller offentliga ärenden, och publicera inga detaljer.',
     fbSecurityLink: 'Privat rapport på GitHub', fbDiscard: 'Stänga formuläret? Texten du har skrivit går förlorad.',
-    toolNote: 'Valesta är ett stödverktyg: det ersätter inte värderaren, som fortsatt ansvarar för data, metod och slutsatser.',
   },
   labels: {
     ' ({doc})': ' ({doc})', ', with the {doc}': ', med {doc}', 'ANEVAR authorised valuers': 'värderare godkända av ANEVAR', 'Accessory units': 'Komplementbyggnader',

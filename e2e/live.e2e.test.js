@@ -73,7 +73,7 @@ async function served(t) {
   };
   await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-ai', version: '1' } });
   const call = async (name, args) => { const r = await rpc('tools/call', { name, arguments: args }); assert.equal(r.isError, false, r.content[0].text); return JSON.parse(r.content[0].text); };
-  await call('project_new', { template: 'blank', country: 'IT', property_type: 'RES.APARTMENT', report_language: 'it', address: 'via delle Magnolie, 12', municipality: 'Modena' });
+  await call('project_new', { template: 'blank', country: 'IT', property_type: 'RES.APARTMENT', report_language: 'it', address: 'Via dei Tigli 4', municipality: 'Carpi' });
   return { base, call, set: (field, value) => call('update_fields', { updates: [{ path: field, value }] }),
     project: async () => (await (await fetch(`${base}api/project`)).json()).state };
 }
@@ -81,14 +81,13 @@ async function open(t, base) {
   const context = await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 } });
   t.after(() => context.close());
   await context.route((u) => /^https?:$/.test(u.protocol) && !u.href.startsWith(base), (r) => r.abort());
-  await context.addInitScript(() => { if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })); });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   t.after(() => assert.deepEqual(errors, []));
   await page.goto(base);
   const has = (field, value) => soon(() => page.evaluate(([f, v]) => { const x = f.split('.').reduce((o, k) => (o == null ? o : o[k]), window.Valesta && window.Valesta.state); return JSON.stringify(x) === JSON.stringify(v); }, [field, value]), `${field} = ${value} in the app`);
-  await has('subject.municipality', 'Modena');
+  await has('subject.municipality', 'Carpi');
   return { page, has, log: () => page.evaluate(() => (window.Valesta.state.aiLog || []).map((e) => [e.provider, e.status, e.changes.length])) };
 }
 
@@ -152,6 +151,6 @@ test('another valuation opened by the assistant takes the place of the open one'
   assert.notEqual(await page.evaluate(() => window.Valesta.state.meta.id), id);
   assert.equal((await log()).length, 1);
   assert.equal(await page.evaluate(() => window.Valesta.state.meta.country), 'FR');
-  // The one of Modena is still in the archive of the app.
+  // The one of Carpi is still in the archive of the app.
   assert.ok(await page.evaluate(async (x) => !!(await window.ValestaStore.get(x)), id));
 });

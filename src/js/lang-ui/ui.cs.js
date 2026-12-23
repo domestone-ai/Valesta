@@ -51,7 +51,7 @@
       ],
       cReport: 'Zpráva', reportNo: 'Č. zprávy', internalRef: 'Interní číslo', visitDate: 'Datum prohlídky', valDate: 'Datum ocenění',
       reportDate: 'Datum zprávy', validity: 'Platnost', months: 'měsíců', purpose: 'Účel ocenění',
-      cClient: 'Objednatel', clientName: 'Jméno', clientNamePh: 'Pan Jméno Příjmení', role: 'Role',
+      cClient: 'Objednatel', clientName: 'Jméno', clientNamePh: 'Jméno a příjmení', role: 'Role',
       cAdvisor: 'Poradce', advisorName: 'Jméno poradce', advisorNote: 'uvádí se v dopise, podpisu a na titulní straně',
       cLocation: 'Poloha', address: 'Adresa', floorDoor: 'Podlaží a číslo bytu', zone: 'Čtvrť', postal: 'PSČ', town: 'Obec',
       province: 'Kraj', region: 'Region', lat: 'Zeměpisná šířka', lon: 'Zeměpisná délka',
@@ -489,7 +489,6 @@
       fbGhPaste: '(Sem vložte text zkopírovaný z Valesty.)',
       fbSecurity: 'Zranitelnosti nebo bezpečnostní problémy: nepoužívejte tento formulář ani veřejná hlášení a nezveřejňujte podrobnosti.',
       fbSecurityLink: 'Soukromé hlášení na GitHubu', fbDiscard: 'Zavřít formulář? Napsaný text bude ztracen.',
-      toolNote: 'Valesta je podpůrný nástroj: nenahrazuje odhadce, který zůstává odpovědný za data, metodu a závěry.',
     },
     labels: {
       ' ({doc})': ' ({doc})', ', with the {doc}': ', s dokumentem {doc}', 'ANEVAR authorised valuers': 'odhadci oprávnění ANEVAR', 'Accessory units': 'Vedlejší stavby',

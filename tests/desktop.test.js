@@ -57,6 +57,12 @@ test('desktop: a message that the page does not open is refused', async (t) => {
   assert.equal((await post(port, Buffer.from([1]))).status, 403);
 });
 
+test('desktop: while the window goes away nobody answers; a phone does not hear that its code is wrong', async (t) => {
+  const d = desktop(t, { window: () => null });
+  const { port } = await d.call('link:start');
+  assert.equal((await post(port, Buffer.from([1]))).status, 504);
+});
+
 test('desktop: only the page of the app can use it', async (t) => {
   const d = desktop(t);
   for (const name of ['link:start', 'link:stop', 'link:firewall']) await assert.rejects(d.call(name, { senderFrame: { url: 'https://evil.example/' } }), /not allowed/, name);

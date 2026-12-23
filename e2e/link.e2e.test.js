@@ -20,7 +20,7 @@
 // Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { computer, phone, ready, phase, soon, until, png, note } = require('./link-kit.js');
+const { computer, phone, make, ready, phase, soon, until, png, note } = require('./link-kit.js');
 
 test('link: the phone opens the valuation of the computer with the code, and each sees the work of the other', async (t) => {
   const c = await computer(t);
@@ -97,21 +97,25 @@ test('link: without the network the phone keeps its work, also after a reload, a
 
 test('link: a value changed on both sides while the phone was away: the newer stays, with a list to choose and a copy in the archive', async (t) => {
   const c = await computer(t);
+  await make(c, 'vboth0001', 'Via Prima 1');
   const p = await phone(t, await c.url());
   await c.page.click('#dlg [data-action="dlg-close"]');
   await p.context.setOffline(true);
   await phase(p.page, 'lost');
-  const zone = (d, x) => d.page.evaluate((v) => { const s = window.__valesta; s.goStep('features'); const el = document.querySelector('[data-bind="subject.zone"]'); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, x);
-  await zone(p, 'Centro storico');
+  const write = (d, name, x) => d.page.evaluate(([k, v]) => { const s = window.__valesta; s.goStep('features'); const el = document.querySelector(`[data-bind="subject.${k}"]`); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, [name, x]);
+  await write(p, 'zone', 'Centro storico');
+  await write(p, 'yearBuilt', '1979');
   await note(p.page, 'Solo dal telefono');
   await p.page.waitForTimeout(60);
-  await zone(c, 'Porta Nuova');
+  await write(c, 'zone', 'Porta Nuova');
+  await write(c, 'yearBuilt', '1981');
   await p.context.setOffline(false);
   await c.page.waitForSelector('#dlg[open] .cf li');
-  assert.equal(await c.page.locator('.cf li').count(), 1);
-  assert.match(await c.page.innerText('.cf li'), /Porta Nuova[\s\S]*Centro storico/);
+  assert.equal(await c.page.locator('.cf li').count(), 2);
+  assert.match(await c.page.innerText('.cf li:has-text("Zona")'), /Porta Nuova[\s\S]*Centro storico/);
+  assert.match(await c.page.innerText('.cf li:has-text("Anno di costruzione")'), /1981[\s\S]*1979/, 'a year has no thousands');
   assert.deepEqual(await c.state((s) => [s.subject.zone, /Solo dal telefono/.test(JSON.stringify(s.subject.notes))]), ['Porta Nuova', true]);
-  await c.page.click('.cf [data-action="ph-use"]');
+  await c.page.click('.cf li:has-text("Zona") [data-action="ph-use"]');
   await until(p, (s) => s.subject.zone === 'Centro storico', null, 'the other value, on the phone too');
   assert.equal(await c.state((s) => s.subject.zone), 'Centro storico');
   await c.page.click('.dlg-foot [data-action="dlg-close"]');

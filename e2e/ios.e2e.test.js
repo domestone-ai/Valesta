@@ -55,11 +55,11 @@ test('ios: the page is in a safe place and has what it needs', { skip }, async (
 });
 
 test('ios: at the very first start, and on every screen, all is inside the edges', { skip }, async (t) => {
-  const p = await app(t, { first: true });
+  const p = await app(t);
   await soon(async () => !(await p.look()).covered, 'the launch picture goes');
   t.diagnostic(`the page is seen after ${Date.now() - p.at} ms`);
   const { edges, room } = await p.look();
-  await p.page.waitForSelector('#dlg.priv-first');
+  await p.page.waitForSelector('.hm-hero');
   await pause(350);
   await p.page.screenshot('00-first');
   const found = (await show(p, wrong, edges)).map((x) => `00-first: ${x}`);

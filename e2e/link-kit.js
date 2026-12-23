@@ -59,14 +59,13 @@ async function computer(t) {
   t.after(async () => { if (c.hub) await c.hub.stop(); await context.close(); });
   await context.exposeFunction('__start', async () => {
     c.starts += 1;
-    c.hub = await createHub({ page: page0, port: c.port || 0, ask: async (bytes) => { const out = await c.page.evaluate((s) => window.__answer(s), Buffer.from(bytes).toString('base64')).catch(() => null); return out === null ? null : Buffer.from(out, 'base64'); } });
+    c.hub = await createHub({ page: page0, port: c.port || 0, ask: async (bytes) => { const out = await c.page.evaluate((s) => window.__answer(s), Buffer.from(bytes).toString('base64')).catch(() => undefined); return typeof out === 'string' ? Buffer.from(out, 'base64') : out; } });
     c.port = c.hub.port; // the next start takes the same one, as on the computer
     return { port: c.hub.port, addresses: [{ name: 'Wi-Fi', address: '127.0.0.1', kind: 'real' }, { name: 'NordLynx', address: '10.5.0.2', kind: 'vpn' }], name: 'STUDIO', firewall: true };
   });
   await context.exposeFunction('__stop', async () => { const h = c.hub; c.hub = null; if (h) await h.stop(); });
   await context.exposeFunction('__firewall', async () => { c.firewall += 1; return true; });
   await context.addInitScript(() => {
-    if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' }));
     let fn = null;
     const bytes = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
     const text = (b) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
@@ -177,8 +176,7 @@ async function app(t, o) {
       r.on('error', reject);
       r.end(Buffer.from(body, 'base64'));
     }));
-    await context.addInitScript(([platform, first]) => {
-      if (!first && !localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' }));
+    await context.addInitScript(([platform]) => {
       const heard = {};
       const calls = window.__calls = [];
       const does = (name, fn) => async (x) => { calls.push([name, x]); return fn ? fn(x) : {}; };
@@ -195,7 +193,7 @@ async function app(t, o) {
           ValestaLink: { post: (x) => window.__post(x.address, x.body, x.timeout).catch((e) => { throw /closed/.test(e.message) ? Object.assign(e, { code: 'noPermission' }) : e; }), device: async () => ({ name: 'Telefono di prova' }) },
         },
       };
-    }, [(o && o.platform) || 'android', !!(o && o.first)]);
+    }, [(o && o.platform) || 'android']);
     await context.addInitScript(fakeCamera);
   }
   const page = await context.newPage();

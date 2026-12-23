@@ -18,6 +18,7 @@
  * Valuations: { id, updated, title, municipality, value, reportLang, brand, ref, state, link }; link, in the Android app: what the
  *   valuation agreed with every computer, { [computer]: { base, sent, note, theirs, name, at } } (mobile.js)
  * Profiles:   { id, label, updated, profile }
+ * Cards (a database of their own, which can be thrown away): what a list shows of each valuation, { id, seal, v, card }
  * At the first start it imports once the data of version 1.1 (database and "valorem" keys), and does not delete them.
  */
 (function (root) {
@@ -27,7 +28,10 @@
   const VERSION = 2;
   const STORES = ['projects', 'profiles'];
   const LEGACY_KEYS = ['state-v2', 'ui-lang', 'current', 'profiles', 'default-profile', 'ai', 'ai-keys'];
+  const CARDS = 'valesta-cards';
+  const CARD_VERSION = 1; // what is in a card: a new number makes them all again
   let dbp = null;
+  let cdp = null;
 
   // Copies the settings saved by Valorem 1.1 (prefix "valorem-") to the new keys, once. Returns how many were copied.
   function migrateLegacyKeys(storage) {
@@ -94,15 +98,14 @@
     dbp.catch(() => { dbp = null; });
     return dbp;
   }
-  function tx(store, mode, fn) {
-    return open().then((db) => new Promise((resolve, reject) => {
-      const t = db.transaction(store, mode);
-      const r = fn(t.objectStore(store));
-      t.oncomplete = () => resolve(r ? r.result : undefined);
-      t.onerror = () => reject(t.error);
-      t.onabort = () => reject(t.error || new Error('aborted'));
-    }));
-  }
+  const run = (database, store, mode, fn) => database.then((db) => new Promise((resolve, reject) => {
+    const t = db.transaction(store, mode);
+    const r = fn(t.objectStore(store));
+    t.oncomplete = () => resolve(r ? r.result : undefined);
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error || new Error('aborted'));
+  }));
+  const tx = (store, mode, fn) => run(open(), store, mode, fn);
   const byUpdated = (a, b) => String(b.updated || '').localeCompare(String(a.updated || ''));
   // A record for a list: without the valuation, and with the link in short (open: the computer still has to hear something).
   function meta(rec) {
@@ -111,17 +114,57 @@
     if (m.link) m.link = Object.fromEntries(Object.entries(m.link).map(([k, l]) => [k, { name: l.name, at: l.at, theirs: l.theirs, open: !!(l.sent || l.note) }]));
     return m;
   }
+
+  // ---------- cards ----------
+  // A valuation holds its photos, half a megabyte each: a list of valuations does not read them. The card of a valuation is made
+  // when a list needs it the first time. Who writes the valuation puts a new seal in the place of its card, before and after: a
+  // card made meanwhile from the valuation as it was finds another seal and is not kept.
+  function openCards() {
+    if (cdp) return cdp;
+    cdp = new Promise((resolve, reject) => {
+      const req = root.indexedDB.open(CARDS, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('cards', { keyPath: 'id' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error('IndexedDB blocked'));
+    });
+    cdp.catch(() => {});
+    return cdp;
+  }
+  const cards = (mode, fn) => run(openCards(), 'cards', mode, fn);
+  const old = (id) => cards('readwrite', (st) => st.put({ id, seal: Math.random().toString(36).slice(2) })).catch(() => null);
+  const write = (id, job) => old(id).then(job).then((r) => old(id).then(() => r));
+  const sealOf = (c) => (c ? c.seal : undefined);
+  const keep = (id, seal, card) => cards('readwrite', (st) => { const g = st.get(id); g.onsuccess = () => { if (sealOf(g.result) === seal) st.put({ id, seal, v: CARD_VERSION, card }); }; return g; }).catch(() => null);
+  // describe(rec): what a card says beyond the record (home.js), at once or with a promise.
+  async function list(describe) {
+    const ids = await tx('projects', 'readonly', (st) => st.getAllKeys());
+    const kept = new Map((await cards('readonly', (st) => st.getAll()).catch(() => [])).map((c) => [c.id, c]));
+    const out = [];
+    for (const id of ids) {
+      const c = kept.get(id);
+      kept.delete(id);
+      if (c && c.card && c.v === CARD_VERSION) { out.push(c.card); continue; }
+      const rec = await tx('projects', 'readonly', (st) => st.get(id));
+      if (!rec) continue; // deleted in the meantime
+      const card = Object.assign(meta(rec), describe && await describe(rec));
+      out.push(card);
+      if (describe) await keep(id, sealOf(c), card);
+    }
+    if (kept.size) await cards('readwrite', (st) => { kept.forEach((c, id) => st.delete(id)); }).catch(() => null);
+    return out.sort(byUpdated);
+  }
   try { if (root.localStorage) migrateLegacyKeys(root.localStorage); } catch (e) { /* storage blocked */ }
   root.ValestaStore = {
-    migrateLegacyKeys,
+    migrateLegacyKeys, meta,
     available: () => open().then(() => true, () => false),
-    put: (rec) => tx('projects', 'readwrite', (st) => st.put(rec)),
+    put: (rec) => write(rec.id, () => tx('projects', 'readwrite', (st) => st.put(rec))),
     get: (id) => tx('projects', 'readonly', (st) => st.get(id)),
     ids: () => tx('projects', 'readonly', (st) => st.getAllKeys()),
-    del: (id) => tx('projects', 'readwrite', (st) => st.delete(id)),
+    del: (id) => write(id, () => tx('projects', 'readwrite', (st) => st.delete(id))),
     // Reads and writes one record with nothing in between: fn(record or undefined) gives the new one, or null to leave it as it is.
-    change: (id, fn) => tx('projects', 'readwrite', (st) => { const g = st.get(id); g.onsuccess = () => { const rec = fn(g.result); if (rec) st.put(rec); }; return g; }),
-    list: () => tx('projects', 'readonly', (st) => st.getAll()).then((all) => (all || []).map(meta).sort(byUpdated)),
+    change: (id, fn) => write(id, () => tx('projects', 'readwrite', (st) => { const g = st.get(id); g.onsuccess = () => { const rec = fn(g.result); if (rec) st.put(rec); }; return g; })),
+    list,
     profiles: {
       list: () => tx('profiles', 'readonly', (st) => st.getAll()).then((all) => (all || []).sort((a, b) => String(a.label || '').localeCompare(String(b.label || '')))),
       put: (rec) => tx('profiles', 'readwrite', (st) => st.put(rec)),

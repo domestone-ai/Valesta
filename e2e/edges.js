@@ -26,11 +26,13 @@ const wrong = ([top, right, bottom, left]) => {
   // How far the scrolling of what is around a control can bring it: down, up, to the right, to the left.
   const reach = (el) => {
     const by = { down: 0, up: 0, right: 0, left: 0 };
+    let [free, freeX] = [true, true]; // up and down, to the sides: what is held at an edge does not move with the rest
     for (let e = el; e; e = e.parentElement) {
       const s = getComputedStyle(e);
-      if (e !== el && /auto|scroll/.test(s.overflowY)) { by.down += e.scrollTop; by.up += Math.max(0, e.scrollHeight - e.clientHeight - e.scrollTop); }
-      if (e !== el && /auto|scroll/.test(s.overflowX)) { by.right += e.scrollLeft; by.left += Math.max(0, e.scrollWidth - e.clientWidth - e.scrollLeft); }
-      if (s.position === 'fixed' || s.position === 'sticky' || e.localName === 'dialog') break; // the rest does not move it
+      if (free && e !== el && /auto|scroll/.test(s.overflowY)) { by.down += e.scrollTop; by.up += Math.max(0, e.scrollHeight - e.clientHeight - e.scrollTop); }
+      if (freeX && e !== el && /auto|scroll/.test(s.overflowX)) { by.right += e.scrollLeft; by.left += Math.max(0, e.scrollWidth - e.clientWidth - e.scrollLeft); }
+      if (s.position === 'fixed' || e.localName === 'dialog') break;
+      if (s.position === 'sticky') { free = free && s.top === 'auto' && s.bottom === 'auto'; freeX = freeX && s.left === 'auto' && s.right === 'auto'; }
     }
     return by;
   };
@@ -58,10 +60,11 @@ const step = (x) => window.__valesta.goStep(x);
 const press = (x) => document.querySelector(`[data-action="${x}"]`).click(); // also from a menu that is closed
 // [name, what opens it (in the page), with what]
 const SCREENS = [
-  ['home', () => window.__valesta.goHome()], ['new', () => window.__valesta.goStart()], ['visit', () => window.__valesta.goVisit()],
+  ['home', () => window.__valesta.goHome()], ...[1, 2, 3].map((n) => [`quick-${n}`, (x) => window.__valesta.goQuick(x), n]), ['visit', () => window.__valesta.goVisit()],
   ...STEPS.map((x) => [x, step, x]),
   ['find', () => window.__valesta.openPalette()], ['menu', press, 'menu'], ['countries', () => { window.__valesta.goStep('identity'); document.querySelector('#tab-body [data-action="pop-country"]').click(); }], ['report', press, 'preview-full'], ['panel', press, 'ctx-toggle'], ['assistant', () => document.querySelector('#tb-ai').click()],
   ['privacy', press, 'privacy'], ['link', () => window.__valesta.phone.open()], ['support', press, 'support'], ['feedback', press, 'feedback'],
+  ['paste', () => { window.__valesta.goQuick(1); document.querySelector('#tab-body [data-action="paste"]').click(); }], ['new', () => window.__valesta.goNew()],
 ];
 // Closes what is on top of the screen, as the person does.
 const clear = async () => {

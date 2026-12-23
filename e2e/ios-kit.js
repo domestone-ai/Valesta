@@ -139,6 +139,7 @@ const choose = ([sel, files]) => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
 };
+const link = () => JSON.stringify({ status: window.ValestaMobile.status, bar: (document.querySelector('#link-bar') || {}).innerText, on: document.activeElement.id || document.activeElement.localName, window: (document.querySelector('dialog[open]') || {}).innerText });
 // The screen shows the page of now, and not the one of a moment ago.
 const drawn = async () => { for (let i = 0; i < 4; i += 1) await new Promise(requestAnimationFrame); };
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf', '.json': 'application/json' };
@@ -189,8 +190,8 @@ function pageOf(d, errors, id = ID) {
 }
 
 let dead = false; // it did not start once: the other tests do not wait for it
-// The app with nothing in it, or (o.context) closed and started again with what it had. o.first: the very first start, with its notice.
-// o.prepare(): what to do between the installation and the start.
+// The app with nothing in it, or (o.context) closed and started again with what it had. o.prepare(): what to do between the installation
+// and the start.
 async function app(t, o) {
   const { fakeCamera } = require('./link-kit.js');
   const context = (o && o.context) || { way: await way(), driver: await driver(), errors: [] };
@@ -198,6 +199,10 @@ async function app(t, o) {
   const page = pageOf(d, context.errors);
   if (!(o && o.context)) {
     t.after(async () => {
+      if (!t.passed) { // what there was on the screen, and where the link was
+        await Promise.race([quiet(page.screenshot(`failed ${t.name.replace(/[^\w -]/g, '').slice(0, 60)}`)), pause(5000)]);
+        t.diagnostic(await Promise.race([page.evaluate(link).catch(String), pause(3000)]) || 'the page does not answer');
+      }
       await quiet(page.errors());
       await quiet(simctl('terminate', DEVICE, ID));
       context.way.stop();
@@ -216,10 +221,6 @@ async function app(t, o) {
   await here.catch((e) => { dead = true; throw e; });
   await page.waitForFunction(() => !!window.__valesta);
   const started = Date.now() - at;
-  if (!(o && o.context) && !(o && o.first)) {
-    await page.evaluate(() => localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })));
-    await page.reload();
-  }
   await page.evaluate(fakeCamera);
   const p = { context, page, at, started, step: d.step, look: () => d.step('look'), name: await page.evaluate(() => window.Capacitor.Plugins.ValestaLink.device().then((x) => x.name)) };
   p.state = (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`);

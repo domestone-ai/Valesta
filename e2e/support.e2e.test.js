@@ -56,7 +56,7 @@ after(async () => {
   if (server) server.close();
 });
 
-// A fresh profile in Italian after the privacy window of the first start, its clock at `time`, its support
+// A fresh profile in Italian, its clock at `time`, its support
 // preferences preset to `prefs` (raw text) when given. Outside requests are aborted and recorded.
 async function session(t, o) {
   const opts = o || {};
@@ -66,7 +66,6 @@ async function session(t, o) {
   await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => { outside.push(route.request().url()); return route.abort(); });
   await context.addInitScript(([key, prefs]) => {
     if (!localStorage.getItem('valesta-ui-lang')) localStorage.setItem('valesta-ui-lang', 'it');
-    if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ seen: '2026-01-01T00:00:00.000Z' }));
     if (prefs != null && localStorage.getItem(key) === null) localStorage.setItem(key, prefs);
   }, [KEY, opts.prefs == null ? null : opts.prefs]);
   if (opts.init) await context.addInitScript(opts.init);
@@ -75,6 +74,8 @@ async function session(t, o) {
   const errors = [];
   page.on('pageerror', (e) => errors.push('page error: ' + e.message));
   await page.goto(`${base}/Valesta.html`);
+  await page.waitForFunction(() => !!window.__valesta);
+  await page.evaluate(() => { if (window.__valesta.screen !== 'step') window.__valesta.goStep('identity'); }); // the first screen has tests of its own (start.e2e.test.js)
   await page.waitForSelector('#side [data-step]', { state: 'attached' });
   t.after(() => context.close());
   return { context, page, outside, errors };
@@ -274,6 +275,8 @@ test('offline, with two tabs, with damaged or unavailable storage: no invitation
   const tabs = await session(t, { day: '2026-11-26', prefs: ELIGIBLE('2026-11-25') });
   const other = await tabs.context.newPage(); // the clock is the one of the first tab: it belongs to the context
   await other.goto(`${base}/Valesta.html`);
+  await other.waitForFunction(() => !!window.__valesta);
+  await other.evaluate(() => { if (window.__valesta.screen !== 'step') window.__valesta.goStep('identity'); }); // the first screen has tests of its own (start.e2e.test.js)
   await other.waitForSelector('#side [data-step]', { state: 'attached' });
   await goStep(tabs.page, 'deliver');
   await exportHtml(tabs.page);

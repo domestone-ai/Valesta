@@ -38,7 +38,6 @@ after(async () => { if (browser) await browser.close(); });
 async function open(t, o) {
   const context = await browser.newContext(Object.assign({ locale: 'it-IT', acceptDownloads: true }, o));
   t.after(() => context.close());
-  await context.addInitScript(() => localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })));
   const page = await context.newPage();
   await page.goto(pathToFileURL(APP).href);
   await page.waitForFunction(() => !!window.__valesta && document.querySelectorAll('#report .page').length > 5);

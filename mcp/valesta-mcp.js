@@ -84,7 +84,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // ---------- project ----------
 const DEFAULT_FILE = ['valesta-project.json', 'valesta-progetto.json'].map((f) => path.join(PROJECTS, f)).find((f) => fs.existsSync(f)) || path.join(PROJECTS, 'valesta-project.json');
 const project = { file: path.resolve(opt('--project', DEFAULT_FILE)), state: null, version: 0, saveTimer: null };
-function exampleState() { const s = clone(DEFAULT_STATE); s.meta.id = 'vexampledemo01'; return AppCore.validateState(s, DEFAULT_STATE).state; }
+function exampleState() { return AppCore.validateState(AppCore.exampleFor(UI_LANG), DEFAULT_STATE).state; }
 function loadProject(file) {
   const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
   const v = AppCore.validateState(raw, DEFAULT_STATE);
@@ -188,7 +188,7 @@ async function exportReport(args) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${Report.fileTitle(lang)}_${slug}_${lang.toUpperCase()}.html`);
   fs.writeFileSync(file, html, 'utf8');
-  const out = { html: file, value: res.total, pages: (html.match(/<section class="page/g) || []).length };
+  const out = { html: file, value: res.total, pages: (html.match(/<section class="page/g) || []).length, notice: Report.supportNote(lang) };
   if (args.format === 'pdf' || args.format === 'both') {
     const chrome = findBrowser();
     if (!chrome) { out.pdf_error = 'Chrome or Edge not found (set CHROME_PATH)'; return out; }
@@ -306,6 +306,7 @@ async function callTool(name, args, conn) {
       const before = AIReview.snapshot(st);
       const r = await AITools.execute(name, args, { state: st, lang: st.meta.reportLang, uiLang: UI_LANG, fetch: typeof fetch === 'function' ? fetch : null, node: true, geocoder: GEOCODER, geodata: GEODATA_ON, redact: REDACT });
       if (r.changed) { propose(conn, before); touch(); }
+      if (name === 'compute_valuation' && r.ok) r.result.notice = Report.supportNote(st.meta.reportLang);
       return text(r.result, !r.ok);
     }
   }
@@ -315,7 +316,8 @@ async function callTool(name, args, conn) {
 const INSTRUCTIONS = ['Valesta valuation tools.',
   'For a new property start with project_new: give the country of the property, which decides the rules, the documents and the words of the report, and its type, the purpose, the report language, the address and the town. For the valuation that is open, call get_valuation first; there the same choices are meta.country, subject.propertyType.code, meta.purposeCode and meta.reportLang.',
   'Then fill the fields with update_fields and leave out what nobody stated, add the comparables found with your web search with add_comparable (always with URL and date), run compute_valuation and review_valuation, and export the report with report_export.',
-  'Edits are saved to the project file and shown live in the Valesta web app when it is open. They are a proposal: the valuer accepts it or takes it back in the app, and the report says how much of it was reviewed.'].join(' ');
+  'Edits are saved to the project file and shown live in the Valesta web app when it is open. They are a proposal: the valuer accepts it or takes it back in the app, and the report says how much of it was reviewed.',
+  'Valesta is a support tool and does not replace the property valuer: each time you tell a value or deliver a report, tell the person also the notice that comes with it (field notice).'].join(' ');
 const err = (id, code, message) => ({ jsonrpc: '2.0', id: id === undefined ? null : id, error: { code, message } });
 async function handle(msg, conn) {
   conn = conn || STDIO;

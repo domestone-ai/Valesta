@@ -16,7 +16,8 @@
  */
 /* Valesta — the Back button (browser, web app, Android app). Every screen has an entry in the browser history, so Back returns to
    the screens seen before. When a window is open (menu, dialog, panel) Back only closes it. The list of valuations is the start:
-   from there Back leaves the app. The entries hold the name of the screen and the place on the page, never data of a valuation. */
+   from there Back leaves the app. The entries hold the name of the screen and the place on the page, never data of a valuation.
+   They stay when the page is loaded again (F5): last() is the screen to go on from. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -27,8 +28,8 @@
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   /* o.win: the window; o.home: the first screen; o.view(): the screen shown now; o.show(view): shows a screen, at once or with a
-     promise; o.close(): closes the
-     window on top, true if there was one; o.passing(view): a screen that is not kept once left; o.scroll: { get(), set(y) }. */
+     promise; o.close(): closes the window on top, true if there was one; o.passing(view, now): the screen is not kept when `now`
+     comes after it; o.scroll: { get(), set(y) }. */
   function create(o) {
     const h = o.win && o.win.history && typeof o.win.history.pushState === 'function' ? o.win.history : null;
     const entry = (n, view, top) => ({ app: APP, n, view, top: top || 0 });
@@ -38,14 +39,28 @@
     let busy = false; // a screen of the history is being shown
     const top = () => (o.scroll ? o.scroll.get() : 0);
     const move = (n, done) => { then = done || (() => {}); h.go(n); };
+    // The entry of the browser, when it is one of this program and has a screen.
+    const mine = () => {
+      const s = h && h.state;
+      return s && s.app === APP && Number.isInteger(s.n) && s.n > 0 && s.view && typeof s.view === 'object' ? s : null;
+    };
+
+    // The screen shown before the page was loaded again; null at a new start. To ask before start().
+    const last = () => (mine() ? mine().view : null);
 
     function start() {
       view = o.view();
       if (!h) return;
-      // The entry before the first screen: without it Back would leave the app with a window open.
-      h.replaceState(entry(0, o.home), '');
-      h.pushState(entry(1, view), '');
-      at = 1;
+      const s = mine();
+      if (s) {
+        at = s.n;
+        h.replaceState(entry(at, view, s.top), '');
+      } else {
+        // The entry before the first screen: without it Back would leave the app with a window open.
+        h.replaceState(entry(0, o.home), '');
+        h.pushState(entry(1, view), '');
+        at = 1;
+      }
       o.win.addEventListener('popstate', arrived);
     }
     // To call after every drawing: a new screen gets its entry.
@@ -53,7 +68,7 @@
       if (busy) return;
       const now = o.view();
       if (!h || !view || same(now, view)) { view = now; return; }
-      if (o.passing && o.passing(view)) h.replaceState(entry(at, now), '');
+      if (o.passing && o.passing(view, now)) h.replaceState(entry(at, now), '');
       else {
         h.replaceState(entry(at, view, top()), '');
         at += 1;
@@ -95,7 +110,7 @@
       h.back();
       return true;
     }
-    return { start, went, back };
+    return { start, went, back, last };
   }
   return { create };
 });

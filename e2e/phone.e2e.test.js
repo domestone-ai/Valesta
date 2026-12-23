@@ -49,13 +49,12 @@ before(async () => {
 });
 after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-// A phone after the privacy window of the first start (every service off), with outside requests stopped and recorded.
+// A phone at the first start (every service off), with outside requests stopped and recorded.
 async function phone(t, o) {
   const context = await browser.newContext(Object.assign({}, PHONE, o));
   t.after(() => context.close());
   const outside = [];
   await context.route((u) => /^https?:$/.test(u.protocol) && !u.href.startsWith(base), (r) => { outside.push(r.request().url()); return r.abort(); });
-  await context.addInitScript(() => { if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })); });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -128,4 +127,15 @@ test('phone: the closed panel is not there for the keyboard, for a reading voice
   await closed('closed with its button');
   await page.emulateMedia({ media: 'print' });
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('#report .page')].every((x) => x.checkVisibility({ visibilityProperty: true }))), 'the report is printed all the same');
+});
+
+test('on a phone the web version says how it reaches the computer: no code to point at, nothing to download', async (t) => {
+  const page = await phone(t);
+  await page.tap('#menu-btn');
+  assert.match(await page.innerText('#menu [data-action="phone"]'), /Collega al computer/);
+  await page.tap('#menu [data-action="phone"]');
+  await page.waitForSelector('#dlg[open] .ph-steps');
+  assert.equal(await page.innerText('#dlg-title'), 'Collega al computer');
+  assert.equal(await page.locator('#dlg .ph-steps li').count(), 4);
+  assert.equal(await page.locator('#dlg .ph-qr, #dlg a[href]').count(), 0);
 });

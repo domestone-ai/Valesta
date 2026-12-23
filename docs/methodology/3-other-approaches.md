@@ -183,7 +183,7 @@ The report shows each approach with its inputs, and a reconciliation table with 
 `src/js/report.js:1258` (`function pApproaches`). The cover lists the approaches used:
 `src/js/report.js:1253` (`function methodsLine`). The report's note attributes the weights to the reliability of each
 approach for the property and the market:
-`src/js/report_i18n.js:720` (`The weights reflect how reliable each approach is`). The pre-release code added «(IVS
+`src/js/report_i18n.js:724` (`The weights reflect how reliable each approach is`). The pre-release code added «(IVS
 103)», which could not be verified on the text (finding F-16, fixed).
 
 The valuer records the reasoning of the weights, and the report prints it: `src/js/report.js:1286` (`X.reasonTitle`).

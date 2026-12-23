@@ -143,7 +143,7 @@
     const c = cfg();
     $('#ai-model').textContent = configured() ? `${Providers.PRESETS[c.provider].label.replace(/ \/.*$/, '')} · ${c.model}` : '—';
     $('#ai-quick').innerHTML = (t('aiQuick') || []).map((q, i) => `<button type="button" class="ai-chip" data-ai="quick" data-i="${i}">${esc(q[0])}</button>`).join('');
-    $('#ai-quick').hidden = view !== 'chat';
+    $('#ai-quick').hidden = view !== 'chat' || !configured();
   }
   function autosize() { const a = $('#ai-input'); a.style.height = 'auto'; a.style.height = Math.min(160, a.scrollHeight) + 'px'; a.style.overflowY = a.scrollHeight > 160 ? 'auto' : 'hidden'; }
   const body = () => $('#ai-body');
@@ -179,11 +179,10 @@
   }
   function hideTyping() { clearInterval(typingTimer); const el = $('.ai-typing', body()); if (el) el.remove(); }
   function welcome() {
-    body().innerHTML = '';
-    if (!configured()) {
-      const el = addBubble('bot', `<p>${esc(t('aiWelcome'))}</p><p><b>${esc(t('aiEmpty'))}</b></p><p><button type="button" class="btn btn-sm btn-primary" data-ai="settings">${IC.gear} ${esc(t('aiSettings'))}</button></p><p class="hint" style="margin:6px 0 0">${esc(t('aiSubHint'))}</p>`);
-      el.classList.add('welcome');
-    } else addBubble('bot', `<p>${esc(t('aiWelcome'))}</p>`);
+    if (configured()) { body().innerHTML = ''; addBubble('bot', `<p>${esc(t('aiWelcome'))}</p>`); return; }
+    // Without a service there is nobody to write to: the two ways to have one.
+    const way = (title, text, button) => `<section class="ai-way"><b>${esc(title)}</b><p>${esc(text)}</p>${button}</section>`;
+    body().innerHTML = `<div class="ai-ways"><h3>${esc(t('aiWays'))}</h3>${way(t('aiWay1'), t('pbLead'), `<button type="button" class="btn btn-primary" data-action="paste">${esc(t('pbT'))}</button>`)}${way(t('aiWay2'), t('aiWay2L'), `<button type="button" class="btn" data-ai="settings">${esc(t('aiConnect'))}</button>`)}<p class="hint">${esc(t('aiSubHint'))}</p></div>`;
   }
   function updateComposer() {
     const b = panel.querySelector('[data-ai="send"]');
@@ -248,7 +247,8 @@
     view = v;
     $('#ai-settings').hidden = v !== 'settings';
     body().hidden = v !== 'chat';
-    $('#ai-compose').hidden = v !== 'chat';
+    if (v === 'chat' && !history.length) welcome();
+    $('#ai-compose').hidden = v !== 'chat' || !configured();
     $('#ai-files').hidden = v !== 'chat';
     $('#ai-ask').hidden = true;
     if (v === 'settings') renderSettings();
@@ -511,8 +511,8 @@
     const a = b.dataset.ai;
     if (a === 'close') return close();
     if (a === 'settings') return showView(view === 'settings' ? 'chat' : 'settings');
-    if (a === 'done') { showView('chat'); if (!history.length) welcome(); return; }
-    if (a === 'new') { if (busy && ctrl) ctrl.abort(); history = []; pending = []; renderPending(); showView('chat'); welcome(); return; }
+    if (a === 'done') return showView('chat');
+    if (a === 'new') { if (busy && ctrl) ctrl.abort(); history = []; pending = []; renderPending(); return showView('chat'); }
     if (a === 'attach') return $('#file-ai').click();
     if (a === 'mic') return toggleMic();
     if (a === 'voice-browser' || a === 'voice-system') return chooseVoice(a.slice(6));
@@ -529,8 +529,7 @@
     panel.setAttribute('aria-hidden', 'false');
     document.querySelectorAll('.mobile-bar [data-action="assistant"]').forEach((x) => x.classList.add('on'));
     labels();
-    if (!body().children.length) welcome();
-    if (!configured()) showView('settings');
+    if (view === 'chat') showView('chat'); // as the settings are now
     window.dispatchEvent(new Event('resize'));
     setTimeout(() => { const i = $('#ai-input'); if (i && view === 'chat' && window.innerWidth > 700) i.focus(); }, 60);
   }
@@ -546,6 +545,8 @@
   window.ValestaAI = {
     init() { build(); labels(); welcome(); },
     open, close, toggle, ask,
+    ready: () => configured(),
+    settings() { open(); showView('settings'); },
     relabel() { labels(); if (!history.length && panel) welcome(); },
     _md: md,
   };
