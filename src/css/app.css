@@ -163,6 +163,7 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .tb-ai { color: var(--ui-ai); border-color: var(--ui-ai-line); padding: 0 11px; gap: 6px; }
 .tb-ai:hover { background: var(--ui-ai-50); }
 .tb-ai svg.i { width: 16px; height: 16px; }
+.cmd-ico, .top .ico { display: grid; } /* the icon in the middle of the button, as the others */
 .cmd { display: flex; align-items: center; gap: 8px; width: 240px; height: 38px; padding: 0 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface-2); color: var(--ui-muted); text-align: left; }
 .cmd:hover { border-color: var(--ui-line-soft); }
 .cmd .cph { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -589,6 +590,7 @@ table.contrib th { white-space: normal; vertical-align: bottom; } table.contrib 
 .q-brand { margin-top: 16px; text-align: left; }
 /* The bar at the foot: the value as it is now and the next thing to do, from edge to edge of the page. */
 .q-bar { --out: calc(50cqw - 50% + var(--ws-pad)); position: sticky; bottom: 0; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 0 calc(-1 * var(--out)); padding: 12px var(--out) calc(12px + var(--safe-b)); background: var(--ui-panel); border-top: 1px solid var(--ui-border); }
+.q-bar, .step-nav { box-shadow: 0 1px 0 var(--ui-panel); } /* where a point of the page is not a whole number of dots, nothing shows under the bar */
 .q-sum { min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; color: var(--ui-muted); }
 .q-sum b { font-size: 20px; line-height: 26px; color: var(--ui-text); font-variant-numeric: tabular-nums; }
 .q-left { color: var(--ui-ink-2); }
@@ -1458,7 +1460,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .q-bar:has(.q-see):has(.q-left) .q-sum { display: none; } .q-bar:has(.q-see):has(.q-left) .q-go { flex: 1; } .q-bar:has(.q-see):has(.q-left) .btn-primary { flex: 1; }
   /* What a value still needs is a sentence: a line of its own, over the buttons. */
   .q-bar:has(.q-left) { flex-wrap: wrap; } .q-bar:has(.q-left) .q-sum { flex: 1 0 100%; } .q-bar:has(.q-left) :is(.q-go, .q-next) { flex: 1; }
-  .q-go { flex: 0 1 auto; min-width: 0; gap: 8px; } .q-go .btn-lg { min-height: 48px; padding: 0 16px; } .q-go .btn-icon { min-width: 48px; padding: 0; }
+  .q-go { flex: 0 1 auto; min-width: 0; gap: 8px; } .q-go .btn-lg { min-height: 48px; padding: 0 13px; } .q-go .btn-icon { min-width: 48px; padding: 0; }
   .q-see svg.i { width: 20px; height: 20px; }
   /* Two fields on a line. A choice with long names takes it whole; the floor, in three languages, more than half of it. */
   :is(.grid, .grid-3, .grid-4, .grid.pair) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
@@ -1733,7 +1735,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 @media (pointer: coarse) { .vs-sides > i { height: 44px; } }
 @media (max-width: 760px) {
   .vs-top .btn { flex: 1 1 150px; min-height: 52px; padding: 0 10px; }
-  .vs-acts .btn { flex: 1 1 130px; }
+  .vs-acts .btn { flex: 1 1 130px; padding: 0 8px; gap: 6px; }
   .vs-sides { gap: 6px; }
   .vs-sides .unit input { padding: 0 24px 0 9px; }
   .vs-sides .unit em { right: 7px; }
@@ -1744,6 +1746,8 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
   .vw-img { height: 40vh; border-radius: 0; }
   .vw-side { padding: 0 16px; }
 }
+/* The names of the buttons on one line, as far as they can. */
+@media (max-width: 400px) { .q-bar { gap: 8px; } .q-go .btn-lg { padding: 0 10px; } .vs-acts .btn { padding: 0 6px; } }
 @media (max-width: 340px) { .vs-sides .unit em { display: none; } .vs-sides .unit input { padding: 0 6px; } }
 /* The narrowest phones: a date needs the line for itself. */
 @media (max-width: 355px) { .main .grid > .fld:has(> input[type="date"]), .sys-t td:has(input[type="date"]), .sys-t td:has(input[type="date"]) + td { grid-column: 1 / -1; } }

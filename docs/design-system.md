@@ -228,6 +228,7 @@ the phone layout. Form grids follow the work area (container queries): 4 columns
 | `src/js/ui_i18n.js`, `src/js/lang-ui/*` | labels in 17 languages |
 | `tests/theme.test.js`, `e2e/app.e2e.test.js` | contrast, layout, header and states |
 | `tools/drawings/*`, `tests/drawings.test.js` | drawings of the documents |
+| `tools/screens/*`, `tests/screens.test.js` | pictures of the app in the documents |
 
 ## 11. Drawings of the documents
 
@@ -250,3 +251,25 @@ One program makes the drawings of the README and of the other documents: `docs/i
     <img src="docs/images/privacy.en.svg" width="680" alt="Your data stay with you: …">
   </picture>
   ```
+
+## 12. Pictures of the app in the documents
+
+One program takes the pictures of the app: `docs/images/app-<name>.<language>.webp` for a light page and
+`docs/images/app-<name>.<language>.dark.webp` for a dark page. They show the built app with the example of Modena, on the green
+of the cover of the report.
+
+| Name | What it shows |
+|---|---|
+| `overview` | the value on a computer, the site visit on a phone |
+| `comparables` | the comparables of the short path |
+| `steps` | the complete path, with the page of the report that the step changes |
+| `phone` | a room of the site visit, the value and the report on a phone |
+| `report` | three pages of the report. Paper has one theme, thus this picture has no dark one |
+
+- **After a change of the interface.** Run `python -I build.py`, then `node tools/screens/build.js`. To take only some of them, write
+  their names: `node tools/screens/build.js steps phone`.
+- **Nothing real.** Persons, addresses and comparables are invented, and the links go to example.com. The photos of the rooms are
+  the drawings in `tools/screens/rooms`.
+- **Look at each new picture.** No text is cut in half at the edge of a window. If one is, change the height of the window in
+  `PICTURES`.
+- **Use.** As for a drawing: both themes and the words for a person who does not see the picture. The width is 880.

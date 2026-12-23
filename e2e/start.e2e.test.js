@@ -102,6 +102,35 @@ test('the example is in the country of the language, opens on its value and says
   assert.equal((await state(en)).subject.municipality, 'Castelldefels');
 });
 
+test('the icons of the header are in the middle of their buttons; on a phone the names of the buttons stay on one line', async (t) => {
+  const page = await first(t);
+  await page.click('.hm-hero [data-action="home-demo"]');
+  await is(page, 'quick 3');
+  const off = () => page.$$eval('.top > button, .top .lay-seg button', (all) => all.filter((b) => b.offsetWidth).map((b) => {
+    const [a, i] = [b, b.querySelector('svg')].map((x) => x && x.getBoundingClientRect());
+    return [b.id || b.dataset.layoutMode, i ? Math.round(a.top + a.height / 2 - i.top - i.height / 2) : 'no icon'];
+  }).filter(([, d]) => d));
+  assert.deepEqual(await off(), []);
+  await page.evaluate(() => window.__valesta.goStep('adjust'));
+  await page.waitForSelector('#tb-export');
+  assert.deepEqual(await off(), [], 'with all the steps');
+  for (const locale of ['it-IT', 'en-GB', 'es-ES', 'de-DE']) {
+    const phone = await first(t, { ...PHONE, viewport: { width: 390, height: 800 }, locale });
+    const broken = (q) => phone.$$eval(q, (all) => all.filter((b) => b.offsetWidth).filter((b) => {
+      const words = document.createRange();
+      words.selectNodeContents(b.querySelector('span') || b.lastChild);
+      return new Set(Array.from(words.getClientRects(), (r) => Math.round(r.top))).size !== 1;
+    }).map((b) => b.innerText));
+    await phone.click('.hm-hero [data-action="home-demo"]');
+    await is(phone, 'quick 3');
+    assert.deepEqual(await broken('.q-bar .btn-primary'), [], locale);
+    await phone.evaluate(() => window.__valesta.goVisit());
+    await phone.click('.vs-item [data-action="vs-open"]');
+    assert.equal(await phone.locator('.vs-item.open .vs-acts .btn').count(), 2);
+    assert.deepEqual(await broken('.vs-item.open .vs-acts .btn'), [], locale);
+  }
+});
+
 test('a new valuation with nothing written is not kept; with one word it is', async (t) => {
   const page = await first(t);
   await page.click('.hm-hero [data-action="new"]');
