@@ -1,0 +1,56 @@
+#!/bin/bash
+# Copyright (C) 2026 Domestone S.r.l.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
+#
+# The iPhone and iPad app in a simulator, on a Mac with Xcode and Chrome: builds it, starts a device of its own, in Italian, runs the
+# tests of e2e/ and takes the device away. The page must be there: python3 -I build.py, npm ci --ignore-scripts, and in native/
+# npm ci --ignore-scripts and npm run ios.
+#   native/ios/try.sh "iPhone 17 Pro Max @ 26.2" ios.e2e.test.js app-link.e2e.test.js
+# The pictures and the PDF are in native/ios/App/output. VALESTA_IOS_APP=…/App.app tries an app that is already built.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+device="${1%% @ *}"
+system="${1##* @ }"
+shift
+out="$PWD/native/ios/App/output"
+export VALESTA_RESULTS="$out/$device $system"
+mkdir -p "$VALESTA_RESULTS"
+
+VALESTA_IOS=$(xcrun simctl create "$device" "$device" "com.apple.CoreSimulator.SimRuntime.iOS-${system//./-}")
+export VALESTA_IOS
+end() {
+  if [ "$1" != 0 ]; then # what the app and iOS wrote, to find out why
+    cp "$HOME"/Library/Logs/DiagnosticReports/App*.ips "$VALESTA_RESULTS/" 2> /dev/null || true
+    xcrun simctl spawn "$VALESTA_IOS" log show --last 10m --style compact --predicate 'process == "App"' 2> /dev/null | tail -c 400000 > "$VALESTA_RESULTS/system.log" || true
+  fi
+  xcrun simctl shutdown "$VALESTA_IOS" || true
+  xcrun simctl delete "$VALESTA_IOS"
+}
+trap 'end $?' EXIT
+settings="$HOME/Library/Developer/CoreSimulator/Devices/$VALESTA_IOS/data/Library/Preferences"
+mkdir -p "$settings"
+/usr/libexec/PlistBuddy -c 'Add :AppleLanguages array' -c 'Add :AppleLanguages:0 string it-IT' -c 'Add :AppleLocale string it_IT' "$settings/.GlobalPreferences.plist" > /dev/null
+xcrun simctl boot "$VALESTA_IOS"
+
+if [ -z "${VALESTA_IOS_APP:-}" ]; then
+  xcodebuild build -project native/ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "$out/build" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet
+  VALESTA_IOS_APP="$out/build/Build/Products/Debug-iphonesimulator/App.app"
+fi
+export VALESTA_IOS_APP
+echo "built after $SECONDS s"
+xcrun simctl bootstatus "$VALESTA_IOS" > /dev/null
+echo "device ready after $SECONDS s"
+node --test --test-concurrency=1 --test-reporter=spec "${@/#/e2e/}"

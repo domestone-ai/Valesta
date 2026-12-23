@@ -98,7 +98,8 @@ async function phone(t, url, o) {
 }
 const phase = (page, p) => page.waitForFunction((x) => { const b = document.querySelector('#link-bar'); return b && b.dataset.phase === x; }, p, { timeout: 8000 });
 // Waits until a condition is true: on the valuation of a device, or any other.
-const soon = async (fn, what) => { for (const end = Date.now() + 8000; !await fn();) { if (Date.now() > end) assert.fail(`not in time: ${what}`); await new Promise((r) => setTimeout(r, 40)); } };
+const WAIT = process.env.VALESTA_IOS ? 25000 : 8000; // a simulator is slower
+const soon = async (fn, what) => { for (const end = Date.now() + WAIT; !await fn();) { if (Date.now() > end) assert.fail(`not in time: ${what}`); await new Promise((r) => setTimeout(r, 40)); } };
 const until = (d, fn, a, what) => soon(() => d.state(fn, a), what || String(fn));
 // A picture as large as a photo is for the link: noise, so it does not become small.
 const png = (file, seed) => {
@@ -112,6 +113,27 @@ const png = (file, seed) => {
   return f;
 };
 const note = (page, text) => page.evaluate((x) => { const s = window.__valesta; s.goStep('features'); const el = document.querySelector('[data-bind="subject.notes"]'); el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, text);
+// The camera sees a wall and, held a little crooked, the code that the test puts there: window.__code.
+function fakeCamera() {
+  navigator.mediaDevices.getUserMedia = async () => {
+    if (window.__noCamera) throw new DOMException('not allowed', 'NotAllowedError');
+    const canvas = Object.assign(document.createElement('canvas'), { width: 720, height: 1280 });
+    const g = canvas.getContext('2d');
+    setInterval(() => {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#7d766a';
+      g.fillRect(0, 0, 720, 1280);
+      if (!window.__code) return;
+      const q = window.QR.encode(window.__code);
+      g.setTransform(9.2, 1.1, -0.9, 8.4, 360, 640);
+      g.fillStyle = '#f4f2ec';
+      g.fillRect(-q.size / 2 - 4, -q.size / 2 - 4, q.size + 8, q.size + 8);
+      g.fillStyle = '#26221d';
+      for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.get(x, y)) g.fillRect(x - q.size / 2, y - q.size / 2, 1.02, 1.02);
+    }, 60);
+    return canvas.captureStream(20);
+  };
+}
 // The Android app: the page at the address of the app, with the native side replaced here (o.platform: 'ios' for the iPhone app). o.context:
 // the app started again, with the archive that it had. p.link(url): a code opened with the app. p.cut() and p.back(): the network goes and
 // comes back. p.calls(name): what the page asked to the native side. With VALESTA_IOS it is the real app, in a simulator (ios-kit.js).
@@ -156,26 +178,8 @@ async function app(t, o) {
           ValestaLink: { post: (x) => window.__post(x.address, x.body, x.timeout).catch((e) => { throw /closed/.test(e.message) ? Object.assign(e, { code: 'noPermission' }) : e; }), device: async () => ({ name: 'Telefono di prova' }) },
         },
       };
-      // The camera sees a wall and, held a little crooked, the code that the test puts there: window.__code.
-      navigator.mediaDevices.getUserMedia = async () => {
-        if (window.__noCamera) throw new DOMException('not allowed', 'NotAllowedError');
-        const canvas = Object.assign(document.createElement('canvas'), { width: 720, height: 1280 });
-        const g = canvas.getContext('2d');
-        setInterval(() => {
-          g.setTransform(1, 0, 0, 1, 0, 0);
-          g.fillStyle = '#7d766a';
-          g.fillRect(0, 0, 720, 1280);
-          if (!window.__code) return;
-          const q = window.QR.encode(window.__code);
-          g.setTransform(9.2, 1.1, -0.9, 8.4, 360, 640);
-          g.fillStyle = '#f4f2ec';
-          g.fillRect(-q.size / 2 - 4, -q.size / 2 - 4, q.size + 8, q.size + 8);
-          g.fillStyle = '#26221d';
-          for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.get(x, y)) g.fillRect(x - q.size / 2, y - q.size / 2, 1.02, 1.02);
-        }, 60);
-        return canvas.captureStream(20);
-      };
     }, (o && o.platform) || 'android');
+    await context.addInitScript(fakeCamera);
   }
   const page = await context.newPage();
   watch(t, page, 'app');
@@ -201,4 +205,4 @@ async function make(d, id, address, change) {
 // A valuation in the archive of a device: its record, or null.
 const filed = (d, id) => d.page.evaluate((x) => window.ValestaStore.get(x).then((r) => r || null), id);
 
-module.exports = { computer, phone, app, make, filed, ready, phase, soon, until, png, note };
+module.exports = { computer, phone, app, make, filed, ready, phase, soon, until, png, note, fakeCamera };

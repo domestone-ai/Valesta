@@ -1,6 +1,7 @@
 name: Valesta for iPhone and iPad
-# By hand only ("Run workflow"): a Mac costs more than the other machines. The logic has its tests on Linux; the app is built on a
-# Mac and tried in the simulators, with the server of the Windows app and Chrome as the computer on the same Mac (e2e/ios-kit.js).
+# By hand only ("Run workflow"): a Mac costs more than the other machines. The logic has its tests on Linux, and Linux makes the page;
+# the app is built on a Mac and tried in the simulators, with the server of the Windows app and Chrome as the computer on the same Mac
+# (native/ios/try.sh, e2e/ios-kit.js).
 on:
   workflow_dispatch:
     inputs:
@@ -9,13 +10,17 @@ on:
         type: boolean
         default: true
       devices:
-        description: Simulators, one per line (name @ system)
+        description: Simulators, with commas (name @ system)
         default: iPhone 17 Pro Max @ 26.2
       tests:
         description: Files of the tests (e2e/)
         default: ios.e2e.test.js app-link.e2e.test.js
+      built:
+        description: Number of a run whose app is used again, with the page of now (when nothing in Swift has changed)
+        default: ''
 permissions:
   contents: read
+  actions: read
 jobs:
   logic:
     name: Logic
@@ -26,3 +31,93 @@ jobs:
       - uses: actions/checkout@v7
       - name: Tests
         run: swift test --package-path native/ios/ValestaCore
+
+  page:
+    name: Page
+    if: inputs.app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build
+        run: python3 -I build.py
+      - name: Tools and plug-ins (licences checked by the compliance check)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund --prefix native
+      - name: The page in the app
+        working-directory: native
+        run: |
+          npm run ios
+          git diff --exit-code -- ios
+      - name: What the Mac needs
+        run: tar -czf page.tgz dist/Valesta.html node_modules/playwright-core native/node_modules/@capacitor/filesystem native/node_modules/@capacitor/share native/ios/App/App/public native/ios/App/App/capacitor.config.json native/ios/App/App/config.xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: page
+          path: page.tgz
+          retention-days: 1
+
+  simulator:
+    name: Simulators
+    needs: [logic, page]
+    runs-on: macos-15
+    timeout-minutes: 30
+    continue-on-error: ${{ github.event.repository.private }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: page
+      - run: tar -xzf page.tgz
+      - uses: actions/download-artifact@v8
+        if: inputs.built != ''
+        with:
+          name: app
+          run-id: ${{ inputs.built }}
+          github-token: ${{ github.token }}
+      - name: The built app with the page of now
+        if: inputs.built != ''
+        run: |
+          mkdir -p native/ios/App/output/build
+          tar -xzf app.tgz -C native/ios/App/output/build
+          rm -rf native/ios/App/output/build/App.app/public
+          cp -R native/ios/App/App/public native/ios/App/output/build/App.app/public
+          echo "VALESTA_IOS_APP=$PWD/native/ios/App/output/build/App.app" >> "$GITHUB_ENV"
+      - name: Tests
+        env:
+          DEVICES: ${{ inputs.devices }}
+          TESTS: ${{ inputs.tests }}
+        run: |
+          status=0
+          IFS=',' read -ra all <<< "$DEVICES"
+          read -ra tests <<< "$TESTS"
+          for device in "${all[@]}"; do
+            device="${device## }"
+            echo "::group::$device"
+            native/ios/try.sh "$device" "${tests[@]}" || status=1
+            echo "::endgroup::"
+            built=native/ios/App/output/build/Build/Products/Debug-iphonesimulator
+            if [ -z "${VALESTA_IOS_APP:-}" ] && [ -d "$built/App.app" ]; then export VALESTA_IOS_APP="$PWD/$built/App.app"; tar -czf app.tgz -C "$built" App.app; fi
+          done
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.built == ''
+        with:
+          name: app
+          path: app.tgz
+          retention-days: 3
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results
+          path: |
+            native/ios/App/output
+            !native/ios/App/output/build
+          retention-days: 3

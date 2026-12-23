@@ -81,8 +81,6 @@ final class TrialDriver {
                 if let picker = over as? UIDocumentPickerViewController { picker.delegate?.documentPickerWasCancelled?(picker) }
                 give("")
             }
-        case "pdf":
-            do { give(try ReportPDF.make(from: web, name: step["name"] as? String ?? "Valesta").path) } catch { fail(error.localizedDescription) }
         default: // nothing to do for now
             next(["id": 0])
         }

@@ -39,27 +39,31 @@ const results = (name) => { const dir = process.env.VALESTA_RESULTS || path.join
 async function driver() {
   const steps = [];
   const open = new Map(); // id → the promise of the step
+  let given = null; // the step that the app is doing
   let free = null; // the app waits for a step
   let count = 0;
   let met = null; // called when the app says that it is there
   const answer = (res, step) => { const body = JSON.stringify(step); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), Connection: 'close' }); res.end(body); };
-  const give = () => { if (!free || !steps.length) return; const { res, timer } = free; free = null; clearTimeout(timer); answer(res, steps.shift()); };
+  const give = () => { if (!free || !steps.length) return; const { res, timer } = free; free = null; clearTimeout(timer); given = steps.shift(); answer(res, given); };
   const server = http.createServer((req, res) => {
     const parts = [];
     req.on('data', (x) => parts.push(x));
     req.on('end', () => {
       const got = JSON.parse(Buffer.concat(parts).toString('utf8') || '{}');
+      if (given && given.id !== got.id && open.has(given.id)) steps.unshift(given); // it did not arrive: the app was behind another one
+      given = null;
       const o = open.get(got.id);
       open.delete(got.id);
       if (o && 'error' in got) o.reject(new Error(got.error)); else if (o) o.resolve(got.value);
       if (free) { clearTimeout(free.timer); free.res.destroy(); }
       free = { res, timer: setTimeout(() => { free = null; answer(res, { id: 0, kind: 'none' }); }, HOLD) };
+      res.on('close', () => { if (free && free.res === res) { clearTimeout(free.timer); free = null; } });
       if (met) { met(); met = null; }
       give();
     });
   });
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
-  const lost = (why) => { steps.length = 0; open.forEach((o) => o.reject(new Error(why))); open.clear(); if (free) { clearTimeout(free.timer); free.res.destroy(); free = null; } };
+  const lost = (why) => { steps.length = 0; given = null; open.forEach((o) => o.reject(new Error(why))); open.clear(); if (free) { clearTimeout(free.timer); free.res.destroy(); free = null; } };
   return {
     port: server.address().port,
     step: (kind, x) => new Promise((resolve, reject) => {
@@ -174,8 +178,11 @@ function pageOf(d, errors) {
   return page;
 }
 
-// The app with nothing in it, or (o.context) closed and started again with what it had.
+let dead = false; // it did not start once: the other tests do not wait for it
+// The app with nothing in it, or (o.context) closed and started again with what it had. o.first: the very first start, with its notice.
+// o.prepare(): what to do between the installation and the start.
 async function app(t, o) {
+  const { fakeCamera } = require('./link-kit.js');
   const context = (o && o.context) || { way: await way(), driver: await driver(), errors: [] };
   const d = context.driver;
   const page = pageOf(d, context.errors);
@@ -190,16 +197,21 @@ async function app(t, o) {
     await quiet(simctl('terminate', DEVICE, ID));
     await quiet(simctl('uninstall', DEVICE, ID));
     await simctl('install', DEVICE, process.env.VALESTA_IOS_APP);
+    if (o && o.prepare) await o.prepare();
   }
+  if (dead) throw new Error('the app did not start for an earlier test');
   const here = d.here();
+  const at = Date.now();
   await run('xcrun', ['simctl', 'launch', '--terminate-running-process', `--stdout=${results('app.log')}`, `--stderr=${results('app-errors.log')}`, DEVICE, ID], { env: Object.assign({}, process.env, { SIMCTL_CHILD_VALESTA_TRIAL: `127.0.0.1:${d.port}` }) });
-  await here;
+  await here.catch((e) => { dead = true; throw e; });
   await page.waitForFunction(() => !!window.__valesta);
+  const started = Date.now() - at;
   if (!(o && o.context) && !(o && o.first)) {
     await page.evaluate(() => localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })));
     await page.reload();
   }
-  const p = { context, page, step: d.step, look: () => d.step('look'), name: await page.evaluate(() => window.Capacitor.Plugins.ValestaLink.device().then((x) => x.name)) };
+  await page.evaluate(fakeCamera);
+  const p = { context, page, started, step: d.step, look: () => d.step('look'), name: await page.evaluate(() => window.Capacitor.Plugins.ValestaLink.device().then((x) => x.name)) };
   p.state = (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`);
   p.link = async (url) => {
     const [, port, key] = /^http:\/\/127\.0\.0\.1:(\d+)\/#(.+)$/.exec(url);
