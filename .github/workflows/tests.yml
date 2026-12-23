@@ -21,6 +21,6 @@ jobs:
       - name: Development tools
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Lint
-        run: npx --no-install eslint src/js desktop mcp tests e2e
+        run: npx --no-install eslint src/js src/install desktop mcp tests e2e
       - name: End-to-end tests (installed Chrome)
         run: node --test e2e/*.test.js

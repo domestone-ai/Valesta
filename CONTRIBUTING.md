@@ -56,7 +56,7 @@ Run all the checks before you open a pull request. The CI runs the same checks.
 ```text
 python -I build.py                                     # build
 for f in tests/*.test.js; do node --test "$f"; done    # unit tests (bash)
-npx --no-install eslint src/js desktop mcp tests e2e   # lint
+npx --no-install eslint src/js src/install desktop mcp tests e2e   # lint
 node --test e2e/*.test.js                              # end-to-end tests, after the build
 node .github/scripts/compliance-check.mjs              # licences, headers, secrets, data
 ```

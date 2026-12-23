@@ -18,6 +18,7 @@ Usage:  python -I build.py          (from the folder of the app)
 Output (in the folder dist/):
   Valesta.html            the full app in one file (it works offline from file://)
   Web/                    the same app as a PWA to install on a phone (index.html, manifest, service worker, icons)
+  Web/install/            the page that installs Valesta on every device (src/install), with the links to the files of this version
   mcp/                    MCP server for Claude Desktop / Claude Code / Gemini CLI / LM Studio (Node.js, no dependencies)
 """
 import base64
@@ -58,12 +59,17 @@ PARTS["HOME_JS"] = "src/js/home.js"  # the first screen: what Valesta is, then t
 PARTS["QUICK_JS"] = "src/js/quick.js"  # the short path: a value and its report in three screens
 PARTS["AIPASTE_JS"] = "src/js/aipaste.js"  # the data of a valuation through any chat: the instruction to copy, the answer to read
 PARTS["PASTEBOX_JS"] = "src/js/pastebox.js"  # its window: "Prepare with your AI"
+# Valesta in a browser: how it is installed, what the browser keeps, a new version.
+PARTS["WEBAPP_JS"] = "src/js/webapp.js"
 # The phone and the computer on one valuation: QR code, sealed boxes, union of the changes, messages, session, page.
 PARTS.update({"QR_JS": "src/js/qr.js", "QRREAD_JS": "src/js/qrread.js", "GCM_JS": "src/js/gcm.js", "SEALED_JS": "src/js/sealed.js", "SYNC_JS": "src/js/sync.js", "WIRE_JS": "src/js/wire.js", "LINK_JS": "src/js/link.js",
               "PHONE_JS": "src/js/phone.js", "MOBILE_JS": "src/js/mobile.js"})
 MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js", "rooms.js", "data_it.js"]
 # Brand files (not under AGPL-3.0, see brand/README.md): app icons, favicon and the name in the header.
 BRAND = os.path.join(ROOT, "brand")
+# The files of a release, as the installation page names them, with their size in MB: to correct when the files of a version are made.
+RELEASES = "https://github.com/domestone-ai/Valesta/releases"
+FILES = {"apk": (f"Valesta-{VERSION}.0.apk", 12), "exe": (f"Valesta-Setup-{VERSION}.0.exe", 123)}
 
 
 def brand_svg(name):
@@ -140,21 +146,28 @@ def assemble():
     return with_csp(html)
 
 
+def script_hashes(html):
+    """The hash of each inline script, for the Content-Security-Policy; a page has no other script."""
+    if re.search(r"<script\b", re.sub(r"<script>.*?</script>", "", html, flags=re.S), flags=re.I):
+        sys.exit("every script must be a plain inline <script> (Content-Security-Policy)")
+    scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+    return sorted({"'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode("ascii") + "'" for s in scripts})
+
+
+def add_policy(html, rules):
+    marker = '<meta charset="utf-8">'
+    if marker not in html:
+        sys.exit("charset meta missing in template")
+    return html.replace(marker, marker + '\n<meta http-equiv="Content-Security-Policy" content="' + "; ".join(rules) + '">', 1)
+
+
 def with_csp(html):
     """Content-Security-Policy: only the inline scripts of this build run (by hash); no plug-ins, base or form targets;
     images, fonts and connections to the app itself, data: and blob: URLs, https services the user turns on and local
     AI models."""
-    scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
-    hashes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode("ascii") + "'" for s in scripts})
-    if re.search(r"<script\b", re.sub(r"<script>.*?</script>", "", html, flags=re.S), flags=re.I):
-        sys.exit("every script must be a plain inline <script> (Content-Security-Policy)")
-    policy = "; ".join(["default-src 'self'", "script-src " + " ".join(hashes), "style-src 'self' 'unsafe-inline'",
-                        "img-src 'self' data: blob: https:", "font-src 'self' data:", "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
-                        "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"])
-    marker = '<meta charset="utf-8">'
-    if marker not in html:
-        sys.exit("charset meta missing in template")
-    return html.replace(marker, marker + '\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">', 1)
+    return add_policy(html, ["default-src 'self'", "script-src " + " ".join(script_hashes(html)), "style-src 'self' 'unsafe-inline'",
+                             "img-src 'self' data: blob: https:", "font-src 'self' data:", "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
+                             "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"])
 
 
 def part_files(rel):
@@ -310,10 +323,11 @@ def pwa(web, html):
     }
     write(os.path.join(web, "manifest.webmanifest"), json.dumps(manifest, ensure_ascii=False, indent=1))
     cache = "valesta-" + hashlib.sha1(html.encode("utf-8")).hexdigest()[:12]
-    write(os.path.join(web, "sw.js"), f"""/* Valesta service worker: app shell offline; live sync and MCP always on the network. */
+    write(os.path.join(web, "sw.js"), f"""/* Valesta service worker: app shell offline; live sync, MCP and the installation page always on the network. */
 const CACHE = '{cache}';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
-self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); }});
+const ASSETS = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
+// The browser asks the server again for each file: an old copy of its own must not enter the cache of a new version.
+self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((a) => new Request(a, {{ cache: 'no-cache' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', (e) => {{
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => (k.startsWith('valesta-') || k.startsWith('valorem-')) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 }});
@@ -321,14 +335,48 @@ self.addEventListener('fetch', (e) => {{
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.pathname.includes('/api/') || url.pathname.endsWith('/mcp')) return;
-  e.respondWith(caches.match(req, {{ ignoreSearch: true }}).then((hit) => hit || fetch(req).then((res) => {{
+  if (url.origin !== self.location.origin || url.pathname.includes('/api/') || url.pathname.endsWith('/mcp') || url.pathname.includes('/install/')) return;
+  const page = url.pathname.endsWith('/index.html'); // the same page as the folder, kept once
+  e.respondWith(caches.match(page ? './' : req, {{ ignoreSearch: true }}).then((hit) => hit || fetch(req).then((res) => {{
     if (res.ok && res.type === 'basic') {{ const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }}
     return res;
-  }}).catch(() => caches.match('./index.html'))));
+  }}).catch(() => caches.match('./'))));
 }});
 """)
     return cache
+
+
+def install_page(web):
+    """The page that installs Valesta (install/): the 17 languages, the look of the app (its tokens and its two fonts, here as
+    files) and the links to the files of this version. It connects to no other server: its policy allows its own parts only."""
+    dest = os.path.join(web, "install")
+    os.makedirs(dest, exist_ok=True)
+    fonts = read("src/css/fonts.css")
+    for family in ("Inter", "Literata"):
+        face = re.search(r"@font-face \{\s*font-family: '" + family + r"';\s*font-style: normal;.*?base64,([A-Za-z0-9+/=]+)\)", fonts, flags=re.S)
+        if not face:
+            sys.exit(f"font {family} missing in fonts.css")
+        with open(os.path.join(dest, family.lower() + ".woff2"), "wb") as f:
+            f.write(base64.b64decode(face.group(1)))
+    app = read("src/css/app.css")
+    tokens = [re.search(r"^" + re.escape(selector) + r" \{.*?^\}", app, flags=re.S | re.M) for selector in (":root", ':root[data-theme="dark"]')]
+    if not all(tokens):
+        sys.exit("design tokens missing in app.css")
+    links = {k: {"name": name, "mb": mb, "url": f"{RELEASES}/download/v{VERSION}.0/{name}"} for k, (name, mb) in FILES.items()}
+    parts = {"/*@TOKENS@*/": re.sub(r"/\*.*?\*/\s*", "", "\n".join(m.group(0) for m in tokens), flags=re.S), "/*@PAGE_CSS@*/": read("src/install/page.css"),
+             "<!--@APP_ICON@-->": inline_svg(ICON_ROUND), "<!--@WORDMARK@-->": inline_svg(brand_svg("valesta-wordmark.svg"), True),
+             "@APK@": links["apk"]["url"], "@EXE@": links["exe"]["url"], "@RELEASE@": RELEASES + "/latest",
+             "/*@RELEASE_JS@*/": "self.VALESTA_RELEASE = " + json.dumps({"version": VERSION + ".0", **links}) + ";",
+             "/*@TEXTS_JS@*/": read("src/install/texts.js"), "/*@DEVICE_JS@*/": read("src/install/device.js"), "/*@QR_JS@*/": read("src/js/qr.js"), "/*@PAGE_JS@*/": read("src/install/page.js")}
+    html = read("src/install/page.html")
+    for marker, value in parts.items():
+        if marker not in html:
+            sys.exit(f"marker {marker} missing in the installation page")
+        html = html.replace(marker, value, 1)
+    html = add_policy(html, ["default-src 'none'", "script-src " + " ".join(script_hashes(html)), "style-src 'unsafe-inline'", "img-src 'self' data:", "font-src 'self'",
+                             "manifest-src 'self'", "worker-src 'self'", "base-uri 'none'", "form-action 'none'"])
+    write(os.path.join(dest, "index.html"), html)
+    return len(html.encode("utf-8"))
 
 
 def mcp():
@@ -379,7 +427,7 @@ def check(paths):
 
 
 def main():
-    js = [f for k, rel in PARTS.items() if k.endswith("_JS") for f in part_files(rel)] + [os.path.join(ROOT, "mcp", f) for f in ("valesta-mcp.js", "headless.js")]
+    js = [f for k, rel in PARTS.items() if k.endswith("_JS") for f in part_files(rel)] + [os.path.join(ROOT, *f.split("/")) for f in ("mcp/valesta-mcp.js", "mcp/headless.js", "src/install/device.js", "src/install/texts.js", "src/install/page.js")]
     status = check(js)
     html = assemble()
     write(os.path.join(OUT, "Valesta.html"), html)
@@ -388,11 +436,12 @@ def main():
             os.remove(old)
     web = os.path.join(OUT, "Web")
     cache = pwa(web, html)
+    page = install_page(web)
     ic = icons(web)
     licences(web)
     dest = mcp()
     licences(dest)
-    print(f"Valesta {VERSION}: Valesta.html {len(html) // 1024} KB · Web/ ({cache}, {ic}) · {os.path.relpath(dest, OUT)}/ · {status}")
+    print(f"Valesta {VERSION}: Valesta.html {len(html) // 1024} KB · Web/ ({cache}, {ic}) · Web/install/ {page // 1024} KB · {os.path.relpath(dest, OUT)}/ · {status}")
 
 
 if __name__ == "__main__":

@@ -549,6 +549,7 @@
   let last = null; // the valuation that was open the last time
   window.ValestaMobile = {
     on: app || !!page || bare, // this page is on a phone that has a side in the link
+    label: 'mtLink',
     guest: () => !!page || bare,
     apple: () => !app && /^iP/.test(deviceName()), // Safari on an iPhone or iPad
     mount(functions) {

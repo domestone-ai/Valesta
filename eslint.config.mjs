@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 // Lint of the app, the Windows app, the MCP server and the tests: the recommended rules of ESLint, run with
-// `npx eslint src/js desktop mcp tests e2e`.
+// `npx eslint src/js src/install desktop mcp tests e2e`.
 import js from '@eslint/js';
 import globals from 'globals';
 
@@ -30,6 +30,12 @@ export default [
     // App modules: plain scripts (UMD), loaded together in the page or with require() in Node.
     files: ['src/js/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, ...globals.node, ...APP } },
+    rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }] },
+  },
+  {
+    // The page that installs Valesta: its own small scripts, plus the QR code of the app.
+    files: ['src/install/**/*.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, module: 'readonly', Device: 'readonly', InstallTexts: 'readonly', QR: 'readonly' } },
     rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }] },
   },
   {
