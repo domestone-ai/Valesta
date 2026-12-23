@@ -1,0 +1,28 @@
+name: Valesta for iPhone and iPad
+# By hand only ("Run workflow"): a Mac costs more than the other machines. The logic has its tests on Linux; the app is built on a
+# Mac and tried in the simulators, with the server of the Windows app and Chrome as the computer on the same Mac (e2e/ios-kit.js).
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Build the app and try it in the simulators
+        type: boolean
+        default: true
+      devices:
+        description: Simulators, one per line (name @ system)
+        default: iPhone 17 Pro Max @ 26.2
+      tests:
+        description: Files of the tests (e2e/)
+        default: ios.e2e.test.js app-link.e2e.test.js
+permissions:
+  contents: read
+jobs:
+  logic:
+    name: Logic
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: ${{ github.event.repository.private }} # a trial before a release reports, it does not raise an alarm
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests
+        run: swift test --package-path native/ios/ValestaCore
