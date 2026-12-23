@@ -16,6 +16,17 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		A1E57A000000000000000101 /* LinkCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000001 /* LinkCall.swift */; };
+		A1E57A000000000000000102 /* TrialDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000002 /* TrialDriver.swift */; };
+		A1E57A000000000000000103 /* ValestaLinkPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000003 /* ValestaLinkPlugin.swift */; };
+		A1E57A000000000000000104 /* ValestaPrintPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000004 /* ValestaPrintPlugin.swift */; };
+		A1E57A000000000000000105 /* ValestaSystemPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000005 /* ValestaSystemPlugin.swift */; };
+		A1E57A000000000000000106 /* AppFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000006 /* AppFiles.swift */; };
+		A1E57A000000000000000107 /* LinkMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000007 /* LinkMessage.swift */; };
+		A1E57A000000000000000108 /* LinkPatience.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000008 /* LinkPatience.swift */; };
+		A1E57A000000000000000109 /* Opened.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000009 /* Opened.swift */; };
+		A1E57A000000000000000110 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000010 /* InfoPlist.xcstrings */; };
+		A1E57A000000000000000111 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1E57A000000000000000011 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +41,17 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		A1E57A000000000000000001 /* LinkCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkCall.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000002 /* TrialDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialDriver.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000003 /* ValestaLinkPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValestaLinkPlugin.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000004 /* ValestaPrintPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValestaPrintPlugin.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000005 /* ValestaSystemPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValestaSystemPlugin.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000006 /* AppFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFiles.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000007 /* LinkMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkMessage.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000008 /* LinkPatience.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPatience.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000009 /* Opened.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Opened.swift; sourceTree = "<group>"; };
+		A1E57A000000000000000010 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A1E57A000000000000000011 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -49,6 +71,7 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				A1E57A000000000000000090 /* ValestaCore */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -65,17 +88,36 @@
 			isa = PBXGroup;
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
+				A1E57A000000000000000001 /* LinkCall.swift */,
+				A1E57A000000000000000002 /* TrialDriver.swift */,
+				A1E57A000000000000000003 /* ValestaLinkPlugin.swift */,
+				A1E57A000000000000000004 /* ValestaPrintPlugin.swift */,
+				A1E57A000000000000000005 /* ValestaSystemPlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				A1E57A000000000000000010 /* InfoPlist.xcstrings */,
+				A1E57A000000000000000011 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
 			sourceTree = "<group>";
+		};
+		A1E57A000000000000000090 /* ValestaCore */ = {
+			isa = PBXGroup;
+			children = (
+				A1E57A000000000000000006 /* AppFiles.swift */,
+				A1E57A000000000000000007 /* LinkMessage.swift */,
+				A1E57A000000000000000008 /* LinkPatience.swift */,
+				A1E57A000000000000000009 /* Opened.swift */,
+			);
+			name = ValestaCore;
+			path = ../ValestaCore/Sources/ValestaCore;
+			sourceTree = SOURCE_ROOT;
 		};
 /* End PBXGroup section */
 
@@ -123,6 +165,22 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
+				it,
+				fr,
+				de,
+				pt,
+				nl,
+				pl,
+				cs,
+				hu,
+				ro,
+				hr,
+				da,
+				sv,
+				nb,
+				"zh-Hans",
+				ru,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -148,6 +206,8 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				A1E57A000000000000000110 /* InfoPlist.xcstrings in Resources */,
+				A1E57A000000000000000111 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -160,6 +220,15 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				A1E57A000000000000000101 /* LinkCall.swift in Sources */,
+				A1E57A000000000000000102 /* TrialDriver.swift in Sources */,
+				A1E57A000000000000000103 /* ValestaLinkPlugin.swift in Sources */,
+				A1E57A000000000000000104 /* ValestaPrintPlugin.swift in Sources */,
+				A1E57A000000000000000105 /* ValestaSystemPlugin.swift in Sources */,
+				A1E57A000000000000000106 /* AppFiles.swift in Sources */,
+				A1E57A000000000000000107 /* LinkMessage.swift in Sources */,
+				A1E57A000000000000000108 /* LinkPatience.swift in Sources */,
+				A1E57A000000000000000109 /* Opened.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -234,7 +303,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -285,7 +354,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -302,7 +371,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = App/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -324,7 +393,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = App/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

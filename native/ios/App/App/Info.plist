@@ -8,6 +8,21 @@
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
         <string>Valesta</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Valesta</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.json</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,10 +35,23 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>valesta</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -49,7 +77,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -67,10 +95,14 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Valesta uses the camera to add property photos to the valuation report.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Valesta lets you choose property photos for the valuation report.</string>
+	<string>Valesta uses the camera to photograph the property and to read the QR code of your computer.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Valesta uses the local network only to exchange the valuations with your computer, after you have scanned its QR code.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Valesta reads your position only when you press “My position”, to put the property on the map.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Valesta can save exported reports and images to your library.</string>
+	<string>Valesta saves an image in your photos only when you ask for it.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Valesta puts in the valuation only the photos that you choose.</string>
 </dict>
 </plist>

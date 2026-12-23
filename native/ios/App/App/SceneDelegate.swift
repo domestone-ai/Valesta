@@ -39,43 +39,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 
-
-// MARK: - Valesta: native printing of the A4 report (UIPrintInteractionController, "Save to Files" as PDF)
-
+/// The page of Valesta (src/, built by build.py) and what it needs from iOS.
 class ValestaViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(ValestaLinkPlugin())
+        bridge?.registerPluginInstance(ValestaSystemPlugin())
         bridge?.registerPluginInstance(ValestaPrintPlugin())
-    }
-}
-
-@objc(ValestaPrintPlugin)
-public class ValestaPrintPlugin: CAPPlugin, CAPBridgedPlugin {
-    public let identifier = "ValestaPrintPlugin"
-    public let jsName = "ValestaPrint"
-    public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "print", returnType: CAPPluginReturnPromise)
-    ]
-
-    @objc func print(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
-            guard let webView = self.bridge?.webView else {
-                call.reject("WebView not available")
-                return
-            }
-            let info = UIPrintInfo(dictionary: nil)
-            info.outputType = .general
-            info.jobName = call.getString("name") ?? "Valesta"
-            let controller = UIPrintInteractionController.shared
-            controller.printInfo = info
-            controller.printFormatter = webView.viewPrintFormatter()
-            let done: UIPrintInteractionController.CompletionHandler = { _, _, error in
-                if let error = error { call.reject(error.localizedDescription) } else { call.resolve() }
-            }
-            if UIDevice.current.userInterfaceIdiom == .pad, let view = self.bridge?.viewController?.view {
-                controller.present(from: CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1), in: view, animated: true, completionHandler: done)
-            } else {
-                controller.present(animated: true, completionHandler: done)
-            }
-        }
+        #if DEBUG
+        TrialDriver.start(self)
+        #endif
     }
 }

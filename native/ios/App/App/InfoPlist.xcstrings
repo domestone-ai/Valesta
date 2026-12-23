@@ -1,0 +1,546 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "Camera",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta používá fotoaparát k fotografování nemovitosti a ke čtení QR kódu z vašeho počítače."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta bruger kameraet til at fotografere ejendommen og til at læse QR-koden på din computer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta verwendet die Kamera, um die Immobilie zu fotografieren und den QR-Code Ihres Computers zu lesen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta uses the camera to photograph the property and to read the QR code of your computer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta usa la cámara para fotografiar el inmueble y para leer el código QR de tu ordenador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta utilise l’appareil photo pour photographier le bien et pour lire le code QR de votre ordinateur."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta koristi kameru za fotografiranje nekretnine i za čitanje QR koda s vašeg računala."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Valesta a kamerával fényképezi az ingatlant, és azzal olvassa be a számítógép QR-kódját."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta usa la fotocamera per fotografare l’immobile e per leggere il codice QR del tuo computer."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta bruker kameraet til å fotografere eiendommen og til å lese QR-koden på datamaskinen din."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta gebruikt de camera om het pand te fotograferen en om de QR-code van je computer te lezen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta używa aparatu, aby fotografować nieruchomość i odczytać kod QR z komputera."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valesta usa a câmara para fotografar o imóvel e para ler o código QR do seu computador."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta folosește camera pentru a fotografia imobilul și pentru a citi codul QR de pe computerul dvs."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta использует камеру, чтобы фотографировать объект и считывать QR-код с вашего компьютера."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta använder kameran för att fotografera fastigheten och för att läsa QR-koden på din dator."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta 使用相机拍摄房产照片，并读取电脑上的二维码。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Local network: the link with the computer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta používá místní síť pouze k výměně ocenění s vaším počítačem poté, co načtete jeho QR kód."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta bruger kun det lokale netværk til at udveksle vurderingerne med din computer, når du har scannet dens QR-kode."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta nutzt das lokale Netzwerk nur, um die Bewertungen mit Ihrem Computer auszutauschen, nachdem Sie dessen QR-Code gescannt haben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta uses the local network only to exchange the valuations with your computer, after you have scanned its QR code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta usa la red local solo para intercambiar las valoraciones con tu ordenador, después de escanear su código QR."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta utilise le réseau local uniquement pour échanger les évaluations avec votre ordinateur, après lecture de son code QR."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta koristi lokalnu mrežu samo za razmjenu procjena s vašim računalom, nakon što skenirate njegov QR kod."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Valesta csak arra használja a helyi hálózatot, hogy az értékeléseket a számítógéppel cserélje, miután beolvasta annak QR-kódját."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta usa la rete locale solo per scambiare le valutazioni con il tuo computer, dopo che hai inquadrato il suo codice QR."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta bruker bare det lokale nettverket til å utveksle verdivurderingene med datamaskinen din, etter at du har skannet QR-koden på den."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta gebruikt het lokale netwerk alleen om de taxaties met je computer uit te wisselen, nadat je de QR-code hebt gescand."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta używa sieci lokalnej tylko do wymiany wycen z komputerem, po zeskanowaniu jego kodu QR."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valesta usa a rede local apenas para trocar as avaliações com o seu computador, depois de ler o respetivo código QR."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta folosește rețeaua locală doar pentru a schimba evaluările cu computerul dvs., după ce ați scanat codul QR al acestuia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta использует локальную сеть только для обмена оценками с вашим компьютером, после того как вы отсканируете его QR-код."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta använder det lokala nätverket enbart för att utbyta värderingarna med din dator, efter att du har skannat dess QR-kod."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta 仅在您扫描电脑上的二维码之后，才使用本地网络与您的电脑交换估价资料。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Position: the button \"My position\" of the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta čte vaši polohu pouze po klepnutí na „Moje poloha“, aby umístila nemovitost na mapu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta læser kun din position, når du trykker på »Min position«, for at placere ejendommen på kortet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta liest Ihren Standort nur, wenn Sie auf „Mein Standort“ tippen, um die Immobilie auf der Karte einzutragen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta reads your position only when you press “My position”, to put the property on the map."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta lee tu ubicación solo cuando pulsas «Mi ubicación», para situar el inmueble en el mapa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta lit votre position uniquement lorsque vous appuyez sur « Ma position », pour placer le bien sur la carte."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta čita vaš položaj samo kada pritisnete „Moj položaj”, kako bi nekretninu postavila na kartu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Valesta csak a „Saját hely” megnyomásakor olvassa be a helyzetét, hogy az ingatlant a térképre tegye."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta legge la tua posizione solo quando premi «La mia posizione», per mettere l’immobile sulla mappa."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta leser posisjonen din bare når du trykker på «Min posisjon», for å plassere eiendommen på kartet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta leest je locatie alleen als je op ‘Mijn locatie’ tikt, om het pand op de kaart te zetten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta odczytuje pozycję tylko po naciśnięciu „Moja pozycja”, aby umieścić nieruchomość na mapie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valesta lê a sua posição apenas quando toca em «A minha posição», para colocar o imóvel no mapa."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta citește poziția dvs. doar când apăsați „Poziția mea”, pentru a pune imobilul pe hartă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta определяет ваше местоположение, только когда вы нажимаете «Моё местоположение», чтобы отметить объект на карте."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta läser din position bara när du trycker på ”Min position”, för att placera fastigheten på kartan."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta 仅在您点按“我的位置”时读取您的位置，以便在地图上标出房产。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "\"Save image\" in the window for sharing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta uloží obrázek do vašich fotek, pouze když o to požádáte."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta gemmer kun et billede i dine fotos, når du beder om det."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta sichert ein Bild nur dann in Ihren Fotos, wenn Sie es wünschen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta saves an image in your photos only when you ask for it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta guarda una imagen en tus fotos solo cuando lo pides."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta enregistre une image dans vos photos uniquement à votre demande."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta sprema sliku među vaše fotografije samo kada to zatražite."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Valesta csak kérésre ment képet a fotók közé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta salva un’immagine nelle tue foto solo quando lo chiedi."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta lagrer et bilde i bildene dine bare når du ber om det."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta bewaart alleen een afbeelding in je foto’s als je daarom vraagt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta zapisuje obraz w Zdjęciach tylko na Twoje polecenie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valesta guarda uma imagem nas suas fotografias apenas quando o pede."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta salvează o imagine în fotografiile dvs. doar când cereți acest lucru."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta сохраняет изображение в ваши фотографии, только когда вы об этом просите."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta sparar en bild bland dina foton bara när du ber om det."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta 仅在您要求时才将图像保存到您的照片中。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "comment" : "Photos",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta vloží do ocenění pouze fotografie, které vyberete."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta sætter kun de fotos, du vælger, ind i vurderingen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta übernimmt nur die Fotos in die Bewertung, die Sie auswählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta puts in the valuation only the photos that you choose."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta pone en la valoración solo las fotos que tú eliges."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta ajoute à l’évaluation uniquement les photos que vous choisissez."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta u procjenu stavlja samo fotografije koje odaberete."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Valesta csak a kiválasztott fényképeket teszi az értékelésbe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta mette nella valutazione solo le foto che scegli tu."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta legger bare inn bildene du velger, i verdivurderingen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta zet alleen de foto’s die je kiest in de taxatie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta dodaje do wyceny tylko zdjęcia, które wybierzesz."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Valesta coloca na avaliação apenas as fotografias que escolher."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta pune în evaluare doar fotografiile pe care le alegeți."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta добавляет в оценку только выбранные вами фотографии."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta lägger bara in de foton du väljer i värderingen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valesta 只会将您选择的照片放入估价中。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
