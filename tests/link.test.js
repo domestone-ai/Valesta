@@ -21,6 +21,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Sealed = require('../src/js/sealed.js');
 const Sync = require('../src/js/sync.js');
+const Wire = require('../src/js/wire.js');
 const Link = require('../src/js/link.js');
 const DEFAULT_STATE = require('../src/js/data.js');
 
@@ -287,29 +288,27 @@ test('link: another key or another version is refused, with the reason', async (
 
 test('link: messages that are not in order or not valid change nothing', async (t) => {
   const c = computer(); t.after(() => c.host.stop());
-  const Wire = require('../src/js/wire.js');
   const ask = Wire.client({ box: Sealed.box(c.key), send: (b) => c.host.answer(b) });
   const me = { guest: 'g', name: 'x' };
   const before = JSON.stringify(c.state());
   await assert.rejects(ask('sync', { ...me, id: 'v1', x: 1, ops: [] }), (e) => e.code === 'open');
-  await ask('open', { ...me, id: 'v1' });
-  await assert.rejects(ask('sync', { ...me, id: 'v1', x: 5, ops: [[['subject', 'floor'], 1]] }), (e) => e.code === 'open');
-  await assert.rejects(ask('sync', { ...me, id: 'v1', x: 1, ops: [[['__proto__', 'floor'], 1]] }));
+  const { n } = await ask('open', { ...me, id: 'v1' });
+  await assert.rejects(ask('sync', { ...me, id: 'v1', n, x: 5, ops: [[['subject', 'floor'], 1]] }), (e) => e.code === 'open');
+  await assert.rejects(ask('sync', { ...me, id: 'v1', n, x: 1, ops: [[['__proto__', 'floor'], 1]] }));
   await assert.rejects(ask('put', { ...me, asset: Sync.assetId(picture('q')), data: picture('other') }), (e) => e.code === 'bad');
   await assert.rejects(ask('put', { ...me, asset: Sync.assetId('x'.repeat(5000)), data: 'x'.repeat(5000) }), (e) => e.code === 'bad');
   await assert.rejects(ask('nothing', me), (e) => e.code === 'bad');
-  const need = await ask('sync', { ...me, id: 'v1', x: 1, ops: [[['photos', ['z']], { id: 'z', dataUrl: Sync.assetId(picture('z')) }]] });
+  const need = await ask('sync', { ...me, id: 'v1', n, x: 1, ops: [[['photos', ['z']], { id: 'z', dataUrl: Sync.assetId(picture('z')) }]] });
   assert.deepEqual(need.need, [Sync.assetId(picture('z'))]);
   assert.equal(JSON.stringify(c.state()), before);
 });
 
 test('link: the same message sent twice is done once, with the same answer', async (t) => {
   const c = computer(); t.after(() => c.host.stop());
-  const Wire = require('../src/js/wire.js');
   const ask = Wire.client({ box: Sealed.box(c.key), send: (b) => c.host.answer(b) });
   const me = { guest: 'g', name: 'x', id: 'v1' };
-  await ask('open', me);
-  const q = { ...me, x: 1, ops: [[['comparables', ['N1']], { id: 'N1', price: 1 }]] };
+  const { n } = await ask('open', me);
+  const q = { ...me, n, x: 1, ops: [[['comparables', ['N1']], { id: 'N1', price: 1 }]] };
   const first = await ask('sync', q);
   c.edit((s) => { s.comparables = s.comparables.filter((x) => x.id !== 'N1'); });
   assert.deepEqual(await ask('sync', q), first);
@@ -325,4 +324,105 @@ test('link: the address in the QR code, for the browser and for the app', () => 
   for (const bad of ['', 'http://example.com/', `http://192.168.1.101:47800/#v1.${k.slice(1)}`, `http://example.com:47800/#v1.${k}`, `https://192.168.1.101:47800/#v1.${k}`,
     `valesta://link/v1.${k}?h=evil.com:80`, `http://8.8.8.8:47800/#v1.${k}`, null]) assert.equal(Link.parse(bad), null, String(bad));
   for (const near of ['10.0.2.2:47800', '172.20.10.3:47800', '100.127.242.123:47800', '169.254.3.4:47800']) assert.ok(Link.parse(Link.url(near, key)), near);
+});
+
+test('link: starting again while a message travels (the phone comes back from the camera) is not a lost connection', async (t) => {
+  const c = computer(); const p = phone(c, { pace: { settle: 5, retry: [3000] } }); t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.guest.start(); await on(p);
+  for (let i = 0; i < 12; i++) {
+    p.edit((s) => { s.subject.floor = 20 + i; s.photos.push({ id: 'n' + i, dataUrl: picture('n' + i), caption: '', cover: false }); });
+    await sleep(6 + (i % 5));
+    p.guest.start();
+  }
+  await until(() => c.state().photos.length === 14, 'every photo');
+  await equal(c, p);
+  assert.ok(!p.log.includes('lost'), p.log.join(' '));
+});
+
+test('link: a value changed on both sides while the network was away: the newer stays in an open session too', async (t) => {
+  for (const newer of ['computer', 'phone']) {
+    const c = computer(); const p = phone(c); t.after(() => { p.guest.stop(); c.host.stop(); });
+    p.guest.start(); await on(p);
+    p.net.off = true;
+    const edits = [() => p.edit((s) => { s.subject.floor = 7; s.subject.notes = 'visita'; }), () => c.edit((s) => { s.subject.floor = 9; s.subject.zone = 'Centro'; })];
+    if (newer === 'phone') edits.reverse();
+    edits[0](); await sleep(15); edits[1]();
+    p.net.off = false; p.guest.retry();
+    await equal(c, p);
+    const want = newer === 'phone' ? 7 : 9;
+    assert.deepEqual([c.state().subject.floor, c.state().subject.notes, c.state().subject.zone], [want, 'visita', 'Centro'], newer);
+    assert.equal(c.copies.length, 1, 'a copy of the version of the computer'); assert.equal(c.copies[0].subject.floor, 9);
+    const lists = c.infos.map((i) => i.conflicts).filter((l) => l.length);
+    assert.equal(lists.length, 1); assert.equal(lists[0].length, 1);
+    // The side that found the collision writes the list: `mine` is its own value.
+    const [x] = lists[0]; assert.deepEqual(x.path, ['subject', 'floor']); assert.deepEqual([x.mine, x.theirs].sort(), [7, 9]); assert.equal(x.kept === 'mine' ? x.mine : x.theirs, want);
+  }
+});
+
+test('link: a photo deleted on one side and changed on the other stays, and the list has it whole', async (t) => {
+  const c = computer(); const p = phone(c); t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.guest.start(); await on(p);
+  p.net.off = true;
+  p.edit((s) => { s.photos.splice(1, 1); });
+  c.edit((s) => { s.photos[1].caption = 'Cucina'; });
+  p.net.off = false; p.guest.retry();
+  await equal(c, p);
+  assert.deepEqual(c.state().photos.map((x) => x.caption), ['a', 'Cucina']);
+  const [x] = c.infos.flatMap((i) => i.conflicts);
+  assert.equal(x.mine.dataUrl, picture('b')); assert.equal(x.theirs, undefined);
+});
+
+test('link: a photo is kept on the phone at once, also when the page goes a moment later', async (t) => {
+  const c = computer(); const p = phone(c, { pace: { settle: 400, retry: [400] } }); t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.guest.start(); await on(p);
+  for (const off of [false, true]) {
+    p.net.off = off;
+    if (off) { p.guest.start(); await until(() => p.status.phase === 'lost', 'lost'); }
+    const id = 'now' + off;
+    p.edit((s) => { s.photos.push({ id, dataUrl: picture(id), caption: '', cover: false }); });
+    await sleep(20);
+    assert.ok(p.memory.get('v1') && p.memory.get('v1').state.photos.some((x) => x.id === id), off ? 'without a connection' : 'with the connection');
+  }
+});
+
+test('link: a change made and taken back without a connection leaves nothing to send', async (t) => {
+  const c = computer(); const p = phone(c); t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.guest.start(); await on(p);
+  p.net.off = true;
+  p.edit((s) => { s.photos.push({ id: 'x', dataUrl: picture('x'), caption: '', cover: false }); });
+  await until(() => p.memory.has('v1') && p.status.phase === 'lost', 'kept');
+  p.edit((s) => { s.photos.pop(); });
+  await until(() => !p.memory.get('v1') || p.memory.get('v1').state.photos.length === 2, 'the record follows');
+  p.guest.stop();
+  p.net.off = false;
+  const q = phone(c, { memory: p.memory }); t.after(() => q.guest.stop());
+  q.guest.start(); await on(q); await equal(c, q);
+  assert.equal(c.state().photos.length, 2, 'the photo does not come back');
+});
+
+test('link: a message of a page that is gone does not count for the page after it', async (t) => {
+  const c = computer(); t.after(() => c.host.stop());
+  const ask = Wire.client({ box: Sealed.box(c.key), send: (b) => c.host.answer(b) });
+  const me = { guest: 'g1', name: 'S24', id: 'v1' };
+  const old = await ask('open', me);
+  const now = await ask('open', me);
+  const sync = (n, floor) => ask('sync', { ...me, n, x: 1, ops: [[['subject', 'floor'], floor]] });
+  await assert.rejects(sync(old.n, 4), { code: 'open' });
+  assert.equal(c.state().subject.floor, 3);
+  await sync(now.n, 5);
+  assert.equal(c.state().subject.floor, 5);
+
+  // The late message and the new page arrive together: the message waits in line behind the page.
+  let gate = null; let go = null;
+  const d = computer({ read: async () => { await gate; return { state: d.state(), updated: 1 }; } }); t.after(() => d.host.stop());
+  const ask2 = Wire.client({ box: Sealed.box(d.key), send: (b) => d.host.answer(b) });
+  const first = await ask2('open', me);
+  gate = new Promise((r) => { go = r; });
+  const next = ask2('open', me);
+  await sleep(10); // it is in line
+  const late = ask2('sync', { ...me, n: first.n, x: 1, ops: [[['subject', 'floor'], 8]] });
+  late.catch(() => {});
+  await sleep(5); go(); await next;
+  await assert.rejects(late, { code: 'open' });
+  assert.equal(d.state().subject.floor, 3);
 });

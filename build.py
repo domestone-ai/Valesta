@@ -48,6 +48,9 @@ PARTS["THEME_JS"] = "src/js/theme.js"  # light, dark or automatic theme of the i
 PARTS["LAYOUT_JS"] = "src/js/layout.js"  # workspace modes (Form, Form + document, Document review) and the preview divider
 PARTS["MOTION_JS"] = "src/js/motion.js"  # sliding indicators of segmented controls and tabs
 PARTS["HISTORY_JS"] = "src/js/history.js"  # the Back button: entries of the browser history for the screens
+# The phone and the computer on one valuation: QR code, sealed boxes, union of the changes, messages, session, page.
+PARTS.update({"QR_JS": "src/js/qr.js", "SEALED_JS": "src/js/sealed.js", "SYNC_JS": "src/js/sync.js", "WIRE_JS": "src/js/wire.js", "LINK_JS": "src/js/link.js",
+              "PHONE_JS": "src/js/phone.js"})
 MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js"]
 # Brand files (not under AGPL-3.0, see brand/README.md): app icons, favicon and the name in the header.
 BRAND = os.path.join(ROOT, "brand")

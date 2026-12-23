@@ -96,10 +96,10 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
-the valuer can empty its field (`src/js/editor.js:1557` (`negotiationDefault`)).
+the valuer can empty its field (`src/js/editor.js:1591` (`negotiationDefault`)).
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
-of the report prints: `src/js/editor.js:1562` (`negotiationReason`). The report states only the coefficient applied:
+of the report prints: `src/js/editor.js:1596` (`negotiationReason`). The report states only the coefficient applied:
 `src/js/report_i18n.js:590` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
@@ -135,7 +135,7 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 - **Amount.** It is the comparable's `annexOverride`, if numeric. Otherwise it is the parking value (if the comparable
   includes parking) plus the storage value (if it includes storage), both from `settings.annex`.
 - **Demo values.** Parking 18,000 and storage 4,000: `src/js/data.js:162` (`annex`). New valuations start without
-  annex values: `src/js/appcore.js:337` (`annex: { parking: null`) (finding F-02, fixed).
+  annex values: `src/js/appcore.js:359` (`annex: { parking: null`) (finding F-02, fixed).
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
 The engine also reads `annexOverride` and the per-factor `kOverride` (§1.6). The editor does not offer either, and
@@ -193,7 +193,7 @@ gives the maximum adjustment ±2δ.
 
 The factor list and its δ values belong to the valuation file. The defaults come from `FACTORS`:
 `src/js/engine.js:214` (`factorList`). In the editor the valuer can change δ factor by factor:
-`src/js/editor.js:1465` (`factors.${j}.delta`).
+`src/js/editor.js:1499` (`factors.${j}.delta`).
 
 ### Rating scale
 
@@ -398,9 +398,9 @@ What the interval means, and its approximations:
 5. **Rounding.** `src/js/engine.js:446` (`roundTo(totalRaw, rounding)`).
    - The step is `settings.rounding` if positive (at least 1); otherwise 1,000: `src/js/engine.js:234` (`1000`).
    - New valuations get a step by country: 100,000 for HU; 10,000 for CZ, DK, NO and SE; 1,000 elsewhere.
-     `src/js/appcore.js:350` (`ROUNDING`).
+     `src/js/appcore.js:372` (`ROUNDING`).
    - The country step replaces the previous one only if that was the previous country's default:
-     `src/js/appcore.js:386` (`roundingFor(prevCC)`).
+     `src/js/appcore.js:408` (`roundingFor(prevCC)`).
 6. **Unit value of the total.** V ÷ S_ref.
 7. **Listing price.** V × (1 + m/100), rounded to five rounding steps (5,000 with the step of 1,000), where m =
    `settings.listingMarginPct` (5 in the demo): `src/js/engine.js:452` (`listingMarginPct`),

@@ -46,6 +46,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <span class="live-badge" id="live-badge" hidden>MCP</span>
     <button type="button" class="cmd tb-tip" id="cmd-btn" data-action="palette"><span class="cmd-ico" id="cmd-ico"></span><span class="cph" id="cmd-ph"></span><kbd>Ctrl K</kbd></button>
     <button type="button" class="btn tb-ai tb-tip" id="tb-ai" data-ctx="ai"><span class="ico" id="ai-ico"></span><span class="lbl" id="ai-lbl"></span></button>
+    <button type="button" class="btn btn-icon tb-phone tb-tip" id="tb-phone" data-action="phone"></button>
     <button type="button" class="btn btn-icon tb-hist" id="b-undo" data-action="undo">↶</button>
     <button type="button" class="btn btn-icon tb-hist" id="b-redo" data-action="redo">↷</button>
     <button type="button" class="btn btn-icon ctx-toggle" id="ctx-toggle" data-action="ctx-toggle"></button>
@@ -66,6 +67,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <button type="button" data-action="export-html"><span class="mi">&lt;/&gt;</span><span class="lbl"></span></button>
       <button type="button" data-action="print"><span class="mi">⎙</span><span class="lbl"></span></button>
       <button type="button" data-action="share" id="m-share" hidden><span class="mi">↗</span><span class="lbl"></span></button>
+      <button type="button" data-action="phone"><span class="mi">▯</span><span class="lbl"></span></button>
       <button type="button" data-action="privacy"><span class="mi">◎</span><span class="lbl"></span></button>
     </div>
     <div class="menu-sec"><div class="menu-t" id="menu-title-profile"></div>
@@ -93,7 +95,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <div class="menu-foot">Valesta · <span id="menu-version"></span><br>IVS 2025 · RICS · EVS</div>
   </div>
   <aside class="vside" id="side"></aside>
-  <main class="main" id="main"><div class="main-in" id="tab-body"></div><div class="sup-slot" id="support-slot"></div></main>
+  <main class="main" id="main"><div class="link-bar" id="link-bar" role="status" hidden></div><div class="main-in" id="tab-body"></div><div class="sup-slot" id="support-slot"></div></main>
   <div class="resizer" id="ctx-resizer" role="separator" aria-orientation="vertical" aria-controls="ctx" tabindex="0"></div>
   <aside class="ctx" id="ctx">
     <div class="ctx-tabs" role="tablist" id="ctx-tabs" data-slide="ink">
@@ -160,6 +162,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 <script>/*@PROFILES_ASSETS_JS@*/</script>
 <script>/*@PROFILES_JS@*/</script>
 <script>/*@APPCORE_JS@*/</script>
+<script>/*@QR_JS@*/</script>
+<script>/*@SEALED_JS@*/</script>
+<script>/*@SYNC_JS@*/</script>
+<script>/*@WIRE_JS@*/</script>
+<script>/*@LINK_JS@*/</script>
 <script>/*@REVIEW_JS@*/</script>
 <script>/*@TAXONOMY_JS@*/</script>
 <script>/*@CHECKS_JS@*/</script>
@@ -176,6 +183,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 <script>/*@STORE_JS@*/</script>
 <script>/*@SUPPORT_JS@*/</script>
 <script>/*@ASSISTANT_JS@*/</script>
+<script>/*@PHONE_JS@*/</script>
 <script>/*@EDITOR_JS@*/</script>
 </body>
 </html>

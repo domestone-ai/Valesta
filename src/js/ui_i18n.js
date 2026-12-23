@@ -1283,6 +1283,100 @@
   Object.assign(en, { toolNote: 'Valesta is a support tool: it does not replace the valuer, who remains responsible for the data, the method and the conclusions.' });
   Object.assign(es, { toolNote: 'Valesta es una herramienta de apoyo: no sustituye al tasador, que sigue siendo responsable de los datos, el método y las conclusiones.' });
 
+  // ---------- the phone and the computer (phone.js) ----------
+  Object.assign(it, {
+    phLink: 'Collega il telefono', phLead: 'Il telefono apre questa valutazione nel browser, senza installare niente. Foto, misure e note arrivano qui mentre le inserisci.',
+    phSteps: ['Metti il telefono sulla stessa rete di questo computer (Wi-Fi).', 'Apri la fotocamera del telefono e inquadra il codice.', 'Tocca il link che compare.'],
+    phQr: 'Codice QR da inquadrare con il telefono', phStarting: 'Preparo il codice…', phWait: 'In attesa del telefono…', phNoNet: 'Questo computer non è in rete: collegalo al Wi-Fi o al router, poi riapri questa finestra.',
+    phFail: 'Valesta non riesce ad aprire il collegamento su questo computer.', phThis: 'Telefono',
+    phOn: (n) => `${n}: collegato`, phAway: (n) => `${n}: non in linea, si ricollega da solo`,
+    phOnText: 'Puoi chiudere questa finestra: il collegamento resta attivo. Le foto scattate con il telefono compaiono da sole nel passaggio «Foto».',
+    phAnother: 'Collega un altro telefono', phStop: 'Scollega', phStopped: 'Telefono scollegato.', phDone: 'Fatto',
+    phNet: 'Rete da usare', phNetKind: { vpn: 'VPN', virtual: 'rete virtuale' }, phHelpT: 'Il telefono non apre la pagina?',
+    phHelp: ['Controlla che il telefono usi il Wi-Fi e non i dati mobili. Il computer può essere collegato con il cavo, se il router è lo stesso.',
+      'Le reti per gli ospiti spesso non lasciano comunicare i dispositivi tra loro: usa un’altra rete.',
+      'Se sul computer o sul telefono è accesa una VPN (per esempio NordVPN), mettila in pausa o permetti la rete locale nelle sue impostazioni.',
+      'Se Windows ha chiesto un permesso e hai scelto «Annulla», sbloccalo qui sotto: Windows ti chiede una conferma.'],
+    phFw: 'Sblocca Valesta in Windows', phFwOk: 'Fatto: inquadra di nuovo il codice.', phFwNo: 'Windows non ha confermato la modifica.',
+    phSafe: 'Usa una rete di cui ti fidi. I dati della valutazione viaggiano cifrati, con una chiave che è solo dentro il codice.',
+    phPhotos: (n) => (n === 1 ? '1 foto arrivata dal telefono' : `${n} foto arrivate dal telefono`),
+    phNoneT: 'Con Valesta per Windows', phNone: 'Il collegamento con il codice QR passa da Valesta per Windows. Installala su questo computer, apri la valutazione e premi «Collega il telefono».', phNoneGet: 'Scarica Valesta per Windows',
+    phWebT: 'Solo sul telefono', phWeb: 'Inquadra il codice: si apre l’app web di Valesta, che funziona anche senza rete. Per spostare una valutazione da un dispositivo all’altro usa «Salva» nel menu ⋯.',
+    cfT: (n) => (n === 1 ? 'Un valore è cambiato da entrambe le parti' : `${n} valori sono cambiati da entrambe le parti`),
+    cfLead: 'Mentre il telefono era scollegato, questi valori sono cambiati anche sul computer. Resta il più recente; una copia della valutazione com’era prima è in archivio.',
+    cfSee: 'Vedi', cfUse: 'Usa l’altro', cfBack: 'Rimetti il primo', cfCopy: (d) => `Copia prima dell’unione con il telefono, ${d}`,
+    cfPhone: (n) => (n === 1 ? 'Un valore era cambiato anche sul computer: lo trovi indicato lì.' : `${n} valori erano cambiati anche sul computer: li trovi elencati lì.`),
+    lkConnecting: 'Mi collego al computer…', lkLoading: (d, n) => `Carico le foto: ${d} di ${n}`, lkOn: (c) => `Collegato a ${c}`,
+    lkSending: (n) => (n === 1 ? '1 foto in invio…' : `${n} foto in invio…`), lkLost: 'Connessione persa, riprovo…',
+    lkStay: (n) => (n === 0 ? 'Le modifiche restano sul telefono.' : n === 1 ? '1 foto resta sul telefono.' : `${n} foto restano sul telefono.`),
+    lkEnded: 'Il collegamento è chiuso.', lkAgain: 'Sul computer premi «Collega il telefono» e inquadra il nuovo codice.', lkKey: 'Questo codice non vale più.', lkVersion: 'Il computer usa un’altra versione di Valesta.',
+    lkNone: 'Questa valutazione non è più sul computer.', lkBusy: 'Ci sono già troppi telefoni collegati a questo computer.', lkTab: 'Valesta è aperta in un’altra scheda di questo telefono.', lkBare: 'Questa pagina si apre con il codice QR.',
+    lkRetry: 'Riprova', lkHere: 'Continua qui', lkReload: 'Ricarica la pagina',
+  });
+  Object.assign(en, {
+    phLink: 'Connect the phone', phLead: 'The phone opens this valuation in its browser, with nothing to install. Photos, measurements and notes arrive here while you enter them.',
+    phSteps: ['Put the phone on the same network as this computer (Wi-Fi).', 'Open the camera of the phone and point it at the code.', 'Tap the link that appears.'],
+    phQr: 'QR code to scan with the phone', phStarting: 'Preparing the code…', phWait: 'Waiting for the phone…', phNoNet: 'This computer is not on a network: connect it to the Wi-Fi or to the router, then open this window again.',
+    phFail: 'Valesta cannot open the connection on this computer.', phThis: 'Phone',
+    phOn: (n) => `${n}: connected`, phAway: (n) => `${n}: offline, it connects again by itself`,
+    phOnText: 'You can close this window: the connection stays on. The photos you take with the phone appear by themselves in the “Photos” step.',
+    phAnother: 'Connect another phone', phStop: 'Disconnect', phStopped: 'Phone disconnected.', phDone: 'Done',
+    phNet: 'Network to use', phNetKind: { vpn: 'VPN', virtual: 'virtual network' }, phHelpT: 'Does the phone not open the page?',
+    phHelp: ['Check that the phone uses the Wi-Fi and not its mobile data. The computer can be on a cable, if the router is the same.',
+      'Guest networks often do not let devices reach each other: use another network.',
+      'If a VPN is on (for example NordVPN), on the computer or on the phone, pause it or allow the local network in its settings.',
+      'If Windows asked for a permission and you chose “Cancel”, allow it below: Windows asks you to confirm.'],
+    phFw: 'Allow Valesta in Windows', phFwOk: 'Done: scan the code again.', phFwNo: 'Windows did not confirm the change.',
+    phSafe: 'Use a network you trust. The data of the valuation travels encrypted, with a key that is only inside the code.',
+    phPhotos: (n) => (n === 1 ? '1 photo arrived from the phone' : `${n} photos arrived from the phone`),
+    phNoneT: 'With Valesta for Windows', phNone: 'The connection with the QR code goes through Valesta for Windows. Install it on this computer, open the valuation and press “Connect the phone”.', phNoneGet: 'Download Valesta for Windows',
+    phWebT: 'On the phone only', phWeb: 'Scan the code: the Valesta web app opens, and it works without a network too. To move a valuation from one device to another use “Save” in the ⋯ menu.',
+    cfT: (n) => (n === 1 ? 'One value changed on both sides' : `${n} values changed on both sides`),
+    cfLead: 'While the phone was away, these values changed on the computer too. The most recent one stays; a copy of the valuation as it was before is in the archive.',
+    cfSee: 'See', cfUse: 'Use the other', cfBack: 'Put the first back', cfCopy: (d) => `Copy before joining with the phone, ${d}`,
+    cfPhone: (n) => (n === 1 ? 'One value had changed on the computer too: it is shown there.' : `${n} values had changed on the computer too: they are listed there.`),
+    lkConnecting: 'Connecting to the computer…', lkLoading: (d, n) => `Loading the photos: ${d} of ${n}`, lkOn: (c) => `Connected to ${c}`,
+    lkSending: (n) => (n === 1 ? 'Sending 1 photo…' : `Sending ${n} photos…`), lkLost: 'Connection lost, trying again…',
+    lkStay: (n) => (n === 0 ? 'The changes stay on the phone.' : n === 1 ? '1 photo stays on the phone.' : `${n} photos stay on the phone.`),
+    lkEnded: 'The connection is closed.', lkAgain: 'On the computer press “Connect the phone” and scan the new code.', lkKey: 'This code is no longer valid.', lkVersion: 'The computer uses another version of Valesta.',
+    lkNone: 'This valuation is no longer on the computer.', lkBusy: 'Too many phones are connected to this computer already.', lkTab: 'Valesta is open in another tab of this phone.', lkBare: 'This page opens with the QR code.',
+    lkRetry: 'Try again', lkHere: 'Continue here', lkReload: 'Reload the page',
+  });
+  Object.assign(es, {
+    phLink: 'Conectar el teléfono', phLead: 'El teléfono abre esta valoración en su navegador, sin instalar nada. Las fotos, las medidas y las notas llegan aquí mientras las introduces.',
+    phSteps: ['Pon el teléfono en la misma red que este ordenador (Wi-Fi).', 'Abre la cámara del teléfono y enfoca el código.', 'Toca el enlace que aparece.'],
+    phQr: 'Código QR para escanear con el teléfono', phStarting: 'Preparando el código…', phWait: 'Esperando al teléfono…', phNoNet: 'Este ordenador no está en red: conéctalo al Wi-Fi o al router y vuelve a abrir esta ventana.',
+    phFail: 'Valesta no puede abrir la conexión en este ordenador.', phThis: 'Teléfono',
+    phOn: (n) => `${n}: conectado`, phAway: (n) => `${n}: sin conexión, se vuelve a conectar solo`,
+    phOnText: 'Puedes cerrar esta ventana: la conexión sigue activa. Las fotos que haces con el teléfono aparecen solas en el paso «Fotos».',
+    phAnother: 'Conectar otro teléfono', phStop: 'Desconectar', phStopped: 'Teléfono desconectado.', phDone: 'Hecho',
+    phNet: 'Red que se usa', phNetKind: { vpn: 'VPN', virtual: 'red virtual' }, phHelpT: '¿El teléfono no abre la página?',
+    phHelp: ['Comprueba que el teléfono usa el Wi-Fi y no los datos móviles. El ordenador puede ir por cable, si el router es el mismo.',
+      'Las redes para invitados a menudo no dejan que los dispositivos se comuniquen: usa otra red.',
+      'Si hay una VPN activa (por ejemplo NordVPN) en el ordenador o en el teléfono, ponla en pausa o permite la red local en sus ajustes.',
+      'Si Windows pidió un permiso y elegiste «Cancelar», permítelo aquí abajo: Windows te pide que lo confirmes.'],
+    phFw: 'Permitir Valesta en Windows', phFwOk: 'Hecho: vuelve a escanear el código.', phFwNo: 'Windows no ha confirmado el cambio.',
+    phSafe: 'Usa una red de confianza. Los datos de la valoración viajan cifrados, con una clave que solo está dentro del código.',
+    phPhotos: (n) => (n === 1 ? 'Ha llegado 1 foto del teléfono' : `Han llegado ${n} fotos del teléfono`),
+    phNoneT: 'Con Valesta para Windows', phNone: 'La conexión con el código QR pasa por Valesta para Windows. Instálala en este ordenador, abre la valoración y pulsa «Conectar el teléfono».', phNoneGet: 'Descargar Valesta para Windows',
+    phWebT: 'Solo en el teléfono', phWeb: 'Escanea el código: se abre la aplicación web de Valesta, que también funciona sin red. Para pasar una valoración de un dispositivo a otro usa «Guardar» en el menú ⋯.',
+    cfT: (n) => (n === 1 ? 'Un valor ha cambiado en los dos lados' : `${n} valores han cambiado en los dos lados`),
+    cfLead: 'Mientras el teléfono estaba desconectado, estos valores cambiaron también en el ordenador. Se queda el más reciente; una copia de la valoración como estaba antes está en el archivo.',
+    cfSee: 'Ver', cfUse: 'Usar el otro', cfBack: 'Volver al primero', cfCopy: (d) => `Copia antes de unir con el teléfono, ${d}`,
+    cfPhone: (n) => (n === 1 ? 'Un valor había cambiado también en el ordenador: lo verás indicado allí.' : `${n} valores habían cambiado también en el ordenador: los verás allí en una lista.`),
+    lkConnecting: 'Conectando con el ordenador…', lkLoading: (d, n) => `Cargando las fotos: ${d} de ${n}`, lkOn: (c) => `Conectado a ${c}`,
+    lkSending: (n) => (n === 1 ? 'Enviando 1 foto…' : `Enviando ${n} fotos…`), lkLost: 'Conexión perdida, reintentando…',
+    lkStay: (n) => (n === 0 ? 'Los cambios se quedan en el teléfono.' : n === 1 ? '1 foto se queda en el teléfono.' : `${n} fotos se quedan en el teléfono.`),
+    lkEnded: 'La conexión está cerrada.', lkAgain: 'En el ordenador pulsa «Conectar el teléfono» y escanea el código nuevo.', lkKey: 'Este código ya no es válido.', lkVersion: 'El ordenador usa otra versión de Valesta.',
+    lkNone: 'Esta valoración ya no está en el ordenador.', lkBusy: 'Ya hay demasiados teléfonos conectados a este ordenador.', lkTab: 'Valesta está abierta en otra pestaña de este teléfono.', lkBare: 'Esta página se abre con el código QR.',
+    lkRetry: 'Reintentar', lkHere: 'Continuar aquí', lkReload: 'Recargar la página',
+  });
+
+  // ---------- a file with a valuation that is in the archive already ----------
+  Object.assign(it, { fileT: 'Questa valutazione è già in archivio', fileLead: (n, d) => `In archivio c’è un’altra versione di «${n}», modificata ${d}. Vuoi tenere tutte e due le versioni?`, fileCopy: 'Tieni entrambe', fileReplace: 'Sostituisci con il file' });
+  Object.assign(en, { fileT: 'This valuation is already in the archive', fileLead: (n, d) => `The archive has another version of “${n}”, edited ${d}. Do you want to keep both versions?`, fileCopy: 'Keep both', fileReplace: 'Replace with the file' });
+  Object.assign(es, { fileT: 'Esta valoración ya está en el archivo', fileLead: (n, d) => `En el archivo hay otra versión de «${n}», modificada ${d}. ¿Quieres conservar las dos versiones?`, fileCopy: 'Conservar las dos', fileReplace: 'Sustituir por el archivo guardado' });
+
   // ---------- the other languages of the report: packs in src/js/lang-ui (drafts) ----------
   // A pack gives { strings, labels }: strings with the keys of English (a missing one stays in English); labels translate
   // the English labels of the modules ({ en, es, it } objects: property types, steps, checks…), with {0}, {1} for values.

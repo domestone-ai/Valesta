@@ -331,6 +331,41 @@ test('a new valuation needs a property type, then starts blank from the identifi
   assert.deepEqual(errors, []);
 });
 
+test('a file with a valuation of the archive never replaces it in silence: both can stay, or the file takes its place', async (t) => {
+  const { page, errors } = await session(t);
+  const list = () => page.evaluate(() => window.ValestaStore.list().then((l) => l.map((r) => [r.id, r.title.split(' · ')[0]])));
+  const address = () => page.evaluate(() => window.__valesta.state.subject.address);
+  const write = async (x) => { await page.evaluate(() => window.__valesta.goStep('features')); await page.fill('[data-bind="subject.address"]', x); };
+  const open = (text) => page.setInputFiles('#file-open', { name: 'valutazione.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  const pick = (v) => page.click(`#dlg [data-action="dlg-pick"][data-v="${v}"]`);
+
+  await write('Via Uno 1');
+  const file = await page.evaluate(() => JSON.stringify(window.__valesta.state));
+  const id = JSON.parse(file).meta.id;
+  await open(file);
+  await page.waitForFunction(() => /Via Uno 1/.test(document.querySelector('#toast').innerText));
+  assert.equal(await page.locator('#dlg[open]').count(), 0, 'the same content: no question');
+
+  await write('Via Due 2');
+  await open(file);
+  await page.waitForSelector('#dlg[open] [data-action="dlg-pick"]');
+  assert.match(await page.innerText('#dlg'), /Via Due 2/);
+  await page.click('#dlg [data-action="dlg-close"]');
+  assert.equal(await address(), 'Via Due 2', 'closed without an answer: nothing changes');
+
+  await open(file);
+  await pick('copy');
+  await page.waitForFunction(() => window.__valesta.state.subject.address === 'Via Uno 1');
+  await page.waitForFunction(() => window.ValestaStore.list().then((l) => l.length === 2));
+  assert.deepEqual((await list()).find((r) => r[0] === id), [id, 'Via Due 2']);
+
+  await open(file);
+  await pick('replace');
+  await page.waitForFunction((x) => window.__valesta.state.meta.id === x, id);
+  await page.waitForFunction(() => window.ValestaStore.list().then((l) => l.length === 2 && l.every((r) => /Via Uno 1/.test(r.title))));
+  assert.deepEqual(errors, []);
+});
+
 test('until the user picks a language, the interface and the example report follow the browser; a choice is kept', async (t) => {
   const errors = [];
   // [language of the page, report language of the example, stored choice] at the first start in a browser of `locale`.

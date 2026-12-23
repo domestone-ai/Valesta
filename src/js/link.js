@@ -108,6 +108,8 @@
     });
     const picture = (g, s) => (a) => (s && s.pictures.get(a)) || g.pictures.get(a);
     const lacking = (g, s, value) => Sync.assetsOf(value).filter((a) => !picture(g, s)(a));
+    // The values of the list with their pictures; one whose picture is not here keeps its name (Sync.assetsOf finds it).
+    const whole = (list, get) => { const fat = (v) => (Sync.assetsOf(v).every(get) ? Sync.fat(v, get) : v); return list.map((c) => ({ path: c.path, mine: fat(c.mine), theirs: fat(c.theirs), kept: c.kept })); };
 
     const answers = {
       hello: async (d) => {
@@ -149,16 +151,19 @@
         return {};
       },
       sync: async (d) => {
-        const { g, s } = session(d);
-        return inLine(s.id, async () => {
+        session(d);
+        return inLine(d.id, async () => {
+          const { g, s } = session(d); // now: the phone can have opened the valuation again while this message waited
+          if (d.n !== s.n) throw Wire.error('open', 'Open the valuation again'); // from a page that is gone: it arrives late
           if (s.last && d.x === s.last.x) return s.last; // the same message again: the answer was lost
           if (d.x !== s.x + 1) throw Wire.error('open', 'Open the valuation again');
           let phone;
           try { phone = Sync.patch(s.shadow, d.ops); } catch (e) { throw bad(); }
           const missing = lacking(g, s, d.ops);
           if (missing.length) return { need: missing };
-          const conflicts = Array.isArray(d.conflicts) ? d.conflicts.slice(0, 200) : [];
-          if (conflicts.length && o.keep) { const r = await o.read(s.id); if (r) await o.keep(s.id, r.state); }
+          let conflicts = Array.isArray(d.conflicts) ? d.conflicts.slice(0, 200) : [];
+          const keep = async () => { const r = await o.read(s.id); if (r && o.keep) await o.keep(s.id, r.state); };
+          if (conflicts.length) await keep();
           const take = async () => {
             const r = await o.read(s.id);
             if (!r) throw Wire.error('none', 'This valuation is no longer on this computer');
@@ -169,10 +174,16 @@
           if (o.ready && d.ops.length) await o.ready(s.id);
           // From here to the write nothing else can change the valuation.
           let now = await take();
-          const joined = Sync.merge(s.shadow, now.state, phone, { prefer: 'theirs' }).state;
-          if (conflicts.length || Sync.diff(now.state, joined).length) {
-            const all = Sync.fat(joined, picture(g, s));
-            await o.write(s.id, all, { from: g.name, conflicts });
+          const join = () => Sync.merge(s.shadow, now.state, phone, { prefer: (Number(d.updated) || 0) >= now.updated ? 'theirs' : 'mine' });
+          let joined = join();
+          if (joined.conflicts.length) { // the same value changed on both sides while the network was away
+            await keep();
+            now = await take();
+            joined = join();
+            conflicts = conflicts.concat(joined.conflicts);
+          }
+          if (conflicts.length || Sync.diff(now.state, joined.state).length) {
+            await o.write(s.id, Sync.fat(joined.state, picture(g, s)), { from: g.name, conflicts: whole(conflicts, picture(g, s)) });
             s.dirty = false;
             now = await take();
             news(s.id, s);
@@ -180,7 +191,7 @@
           Sync.assetsOf(d.ops).forEach((a) => g.pictures.delete(a));
           s.shadow = now.state;
           s.x = d.x;
-          s.last = { x: d.x, ops: Sync.diff(phone, now.state), updated: now.updated };
+          s.last = { x: d.x, ops: Sync.diff(phone, now.state), updated: now.updated, conflicts: joined.conflicts.length };
           return s.last;
         });
       },
@@ -260,7 +271,7 @@
     let life = 0; // every start and every stop begin a new life: the work of an old one does nothing
     let forgot = false;
     let fails = 0;
-    let running = null;
+    let running = null; // the exchange at work: { life, work }
     let more = false;
     let info = {};
     let retryTimer = null;
@@ -280,13 +291,14 @@
     }
     // The computer can have the changes of the last message already, when only its answer got lost.
     const sent = () => (flight ? { n, x: flight.x, state: flight.cur } : null);
+    const untold = () => (flight && flight.note) || note;
     async function save() {
       clearTimeout(saver);
       if (!isOpen()) return;
       const state = local();
-      if (!Sync.diff(shadow, state).length) return;
+      if (!flight && !Sync.diff(shadow, state).length) { await settled(); return; } // a change taken back: an older record would bring it again
       const assets = new Map(Sync.assetsOf(state).filter((a) => !there.has(a)).map((a) => [a, get(a)]));
-      try { await o.store.save(id, { base: shadow, sent: sent(), state, assets, updated }); } catch (e) { /* no room: the changes stay in memory */ }
+      try { await o.store.save(id, { base: shadow, sent: sent(), state, assets, updated, note: untold() }); } catch (e) { /* no room: the changes stay in memory */ }
     }
     async function settled() {
       clearTimeout(saver);
@@ -343,9 +355,10 @@
       const gone = new Set();
       let own;
       let joined;
+      let arrived;
       for (;;) {
-        own = isOpen() ? { base: shadow, sent: sent(), state: local(), updated } : saved;
-        const arrived = own && own.sent && r.was && r.was.n === own.sent.n && r.was.x === own.sent.x;
+        own = isOpen() ? { base: shadow, sent: sent(), state: local(), updated, note: untold() } : saved;
+        arrived = own && own.sent && r.was && r.was.n === own.sent.n && r.was.x === own.sent.x;
         joined = own ? Sync.merge(arrived ? own.sent.state : own.base, own.state, r.state, { prefer: own.updated >= r.updated ? 'mine' : 'theirs' }) : { state: r.state, conflicts: [] };
         if (Sync.assetsOf(joined.state).every((a) => pictures.has(a) || gone.has(a))) break;
         await fetchPictures(joined.state, want, mine, true, gone); // a photo deleted there and changed here
@@ -360,7 +373,8 @@
       flight = null;
       forgot = false;
       if (own) updated = own.updated;
-      note = joined.conflicts.length ? joined.conflicts : null;
+      note = ((!arrived && own && own.note) || []).concat(joined.conflicts);
+      if (!note.length) note = null;
       info.title = text(r.title, 200);
       o.write(Sync.fat(joined.state, get), { first: true, conflicts: joined.conflicts });
       if (note || Sync.diff(shadow, local()).length) await exchange(mine); else await settled();
@@ -368,8 +382,10 @@
 
     // The changes of the phone go, those of the computer come; again while there is something new.
     function exchange(mine) {
-      if (running) { more = true; return running; }
-      running = (async () => {
+      if (running && running.life === mine) { more = true; return running.work; }
+      if (running) return before(mine).then(() => exchange(mine));
+      const now = running = { life: mine };
+      now.work = (async () => {
         try {
           let rounds = 0;
           do {
@@ -379,14 +395,19 @@
           } while (more && mine === life);
         } finally { running = null; }
       })();
-      return running;
+      return now.work;
+    }
+    // The exchange of the life before ends first.
+    async function before(mine) {
+      while (running && running.life !== mine) await running.work.catch(() => {});
+      alive(mine);
     }
     async function round(mine) {
       if (!flight) { const cur = local(); flight = { x: x + 1, cur, ops: Sync.diff(shadow, cur), note }; }
       const f = flight;
       if (f.ops.length) { await save(); alive(mine); }
       await sendPictures(f.ops, mine);
-      const r = await ask('sync', Object.assign({ id, x: f.x, ops: f.ops, conflicts: f.note || [] }, me));
+      const r = await ask('sync', Object.assign({ id, n, x: f.x, ops: f.ops, conflicts: f.note || [], updated }, me));
       alive(mine);
       if (r.need) { r.need.forEach((a) => there.delete(a)); more = true; return; }
       await fetchPictures(r.ops, id, mine, false);
@@ -399,10 +420,12 @@
       Sync.assetsOf(agreed).forEach((a) => there.add(a));
       if (r.ops.length) {
         const now = local();
-        const joined = Sync.merge(f.cur, now, agreed, { prefer: 'mine' }).state;
-        if (Sync.diff(now, joined).length) o.write(Sync.fat(joined, get), { conflicts: [], from: info.computer });
+        // Changed here too, after the message left: the newer value stays, and the computer is told.
+        const joined = Sync.merge(f.cur, now, agreed, { prefer: updated >= (r.updated || 0) ? 'mine' : 'theirs' });
+        if (joined.conflicts.length) note = joined.conflicts;
+        if (Sync.diff(now, joined.state).length) o.write(Sync.fat(joined.state, get), { conflicts: joined.conflicts.concat(new Array(r.conflicts || 0).fill(null)), from: info.computer });
       }
-      if (Sync.diff(shadow, local()).length) more = true; else await settled();
+      if (note || Sync.diff(shadow, local()).length) more = true; else await settled();
     }
     async function listen(mine) {
       try {
@@ -418,6 +441,7 @@
       const mine = ++life;
       clearTimeout(retryTimer);
       try {
+        await before(mine);
         if (!isOpen() || forgot) await enter(mine); else await exchange(mine);
         alive(mine);
         fails = 0;
@@ -451,7 +475,8 @@
         if (!isOpen()) return;
         updated = Date.now();
         clearTimeout(saver);
-        saver = setTimeout(save, pace.settle);
+        // A new picture is kept at once: it cannot be taken again.
+        saver = setTimeout(save, Sync.assetsOf(local()).every((a) => there.has(a)) ? pace.settle : 0);
         if (soon || info.phase !== 'on') { if (info.phase !== 'on') say(info.phase); return; }
         soon = setTimeout(() => {
           soon = null;

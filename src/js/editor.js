@@ -70,6 +70,8 @@
   // Native shell (Capacitor, Android / iOS): files go through the share sheet, printing through the native print service.
   const CAP = window.Capacitor;
   const NATIVE = !!(CAP && typeof CAP.isNativePlatform === 'function' && CAP.isNativePlatform());
+  // The page that the computer gives to a phone (phone.js): one valuation, nothing kept on the phone.
+  const GUEST = window.ValestaPhone.guest();
   const nativePlugin = (name) => { if (!CAP) return null; try { return (CAP.Plugins && CAP.Plugins[name]) || (CAP.registerPlugin ? CAP.registerPlugin(name) : null); } catch (e) { return null; } };
 
   // ---------- i18n ----------
@@ -97,12 +99,16 @@
   };
 
   // ---------- storage ----------
-  function storage() { try { return window.localStorage; } catch (e) { return null; } }
-  const record = () => ({
-    id: AppCore.ensureId(state), updated: new Date().toISOString(), title: [state.subject.address, state.subject.floorDoor].filter(Boolean).join(' · ') || t('newDoc'),
-    municipality: state.subject.municipality || '', value: res ? res.total : null, reportLang: RL(), brand: state.brand && state.brand.name, ref: state.meta.reportNo || '', country: state.meta.country || '', state,
+  function storage() { if (GUEST) return null; try { return window.localStorage; } catch (e) { return null; } }
+  let editedAt = Date.now(); // the last change of the open valuation
+  const titleOf = (st) => [st.subject.address, st.subject.floorDoor].filter(Boolean).join(' · ') || t('newDoc');
+  const recordOf = (st, value, at) => ({
+    id: AppCore.ensureId(st), updated: new Date(at).toISOString(), title: titleOf(st), municipality: st.subject.municipality || '', value, reportLang: st.meta.reportLang || 'es',
+    brand: st.brand && st.brand.name, ref: st.meta.reportNo || '', country: st.meta.country || '', copy: st.meta.copy || '', state: st,
   });
+  const record = () => recordOf(state, res ? res.total : null, editedAt);
   function saveNow() {
+    if (GUEST) return Promise.resolve(true); // the link keeps what the computer does not have yet (phone.js)
     AppCore.ensureId(state);
     try { localStorage.setItem(CURRENT_KEY, state.meta.id); } catch (e) { /* ignore */ }
     const archived = storeOk ? ValestaStore.put(record()).then(() => true, () => false) : Promise.resolve(false);
@@ -113,6 +119,13 @@
     });
   }
   const scheduleSave = debounce(saveNow, 800);
+  // Another valuation takes the place of the open one: the open one is saved first, and the changes that come from the phone wait.
+  let replaced = Promise.resolve();
+  function replaceOpen(job) {
+    const done = replaced.then(saveNow).then(job);
+    replaced = done.catch(() => {});
+    return done;
+  }
 
   // ---------- toast ----------
   let toastTimer;
@@ -214,6 +227,8 @@
     target: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
     expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+    phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5M20.5 14v3M14 20.5h3M20.5 20.5h.01"/>',
   };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
   const langName = (l) => (I18N.LANG_NAMES && I18N.LANG_NAMES[l]) || String(l).toUpperCase();
@@ -247,7 +262,7 @@
     const labels = { new: ['bNew', 'tNew'], open: ['bOpen', 'tOpen'], save: ['bSave', 'tSave'], 'export-html': ['bHtml', 'tHtml'], print: ['bPdf', 'tPdf'],
       undo: ['bUndo', 'tUndo'], redo: ['bRedo', 'tRedo'], archive: ['bArchive', 'tArchive'], share: ['bShare', 'tShare'],
       privacy: ['bPrivacy', 'tPrivacy'], 'profile-export': ['profileExport', 'profileHint'], 'profile-import': ['profileImport', 'profileHint'], 'zoom-in': ['zoomIn', 'zoomIn'], 'zoom-out': ['zoomOut', 'zoomOut'],
-      'layout-reset': ['layoutReset', 'layoutReset'] };
+      'layout-reset': ['layoutReset', 'layoutReset'], phone: ['phLink', 'phLead'] };
     $$('#menu [data-action], .top [data-action], .pv-toolbar [data-action]').forEach((b) => {
       const l = labels[b.dataset.action];
       if (!l) return;
@@ -318,6 +333,8 @@
       `<button type="button" class="ai" data-action="assistant">${ic('sparkle')}<span>${esc(t('ctxAI'))}</span></button>`;
     updateUndoButtons();
     renderCtxTabs();
+    $('#tb-phone').innerHTML = ic('phone');
+    window.ValestaPhone.relabel();
   }
 
   // ---------- context panel (preview, AI, checks) ----------
@@ -421,7 +438,8 @@
   function closePalette() { if (!$('#palette').hidden) $('#palette').hidden = true; }
   function renderPal(q) {
     const share = NATIVE || (navigator.canShare && typeof File === 'function');
-    palItems = Workflow.commands(q, uiLang).filter((x) => (x.ai ? !!window.ValestaAI : true) && (x.id !== 'act:share' || share));
+    const off = GUEST ? ['go:home', 'go:new', 'act:open', 'act:save', 'act:phone'] : [];
+    palItems = Workflow.commands(q, uiLang).filter((x) => (x.ai ? !!window.ValestaAI && !GUEST : true) && (x.id !== 'act:share' || share) && !off.includes(x.id));
     palIdx = 0;
     paintPal();
   }
@@ -443,6 +461,7 @@
       if (key === 'undo') return undo();
       if (key === 'redo') return redo();
       if (key === 'preview') return setFullPreview(true);
+      if (key === 'phone') return window.ValestaPhone.open();
       if (key === 'export-pdf') return printPdf();
       if (key === 'export-html') return exportHtml();
       if (key.startsWith('lang-')) return setLangBoth(key.slice(5));
@@ -619,8 +638,15 @@
     const next = all[k + 1];
     return `<div class="step-nav">${prev ? `<button type="button" class="btn" data-step="${prev}">← ${esc(Workflow.stepLabel(prev, uiLang))}</button>` : '<span></span>'}${next ? `<button type="button" class="btn btn-primary" data-step="${next}">${esc(Workflow.stepLabel(next, uiLang))} →</button>` : ''}</div>`;
   }
+  // The text of the work area, from the valuation alone: applyRemote compares it.
+  function viewHtml() {
+    if (screen === 'home') return homeView();
+    if (screen === 'start') return startView();
+    if (screen === 'link') return window.ValestaPhone.view();
+    return stepHeader(step) + (STEP_RENDER[step] || STEP_RENDER.identity)() + stepFooter(step);
+  }
   function renderTab() {
-    if (window.ValestaSupport) window.ValestaSupport.view(screen === 'step' ? step : screen);
+    if (window.ValestaSupport && !GUEST) window.ValestaSupport.view(screen === 'step' ? step : screen);
     const body = $('#tab-body');
     const main = $('#main');
     const top = main.scrollTop;
@@ -628,10 +654,15 @@
     // makes a click go to a step.
     body.dataset.view = screen === 'step' ? step : screen;
     trail.went();
-    if (screen === 'home') { body.innerHTML = homeView(); refreshTop(); loadHome(); return; }
-    if (screen === 'start') { body.innerHTML = startView(); main.scrollTop = top; refreshTop(); return; }
+    if (screen !== 'step') {
+      body.innerHTML = viewHtml();
+      if (screen !== 'home') main.scrollTop = top;
+      refreshTop();
+      if (screen === 'home') loadHome();
+      return;
+    }
     const keep = focusKey(body);
-    body.innerHTML = stepHeader(step) + (STEP_RENDER[step] || STEP_RENDER.identity)() + stepFooter(step);
+    body.innerHTML = viewHtml();
     main.scrollTop = top;
     stripToCurrent(body);
     mountLocationMap();
@@ -697,6 +728,7 @@
     }
   }
   function goHome() {
+    if (GUEST) { if (screen !== 'link') goStep('photos'); return; }
     closePop();
     setFullPreview(false);
     screen = 'home';
@@ -725,8 +757,8 @@
     goStep(v.step);
   }
   const trail = AppHistory.create({
-    win: window, home: { screen: 'home' }, close: closeTop, show: showView, passing: (v) => v.screen === 'start',
-    view: () => (screen === 'step' ? { screen, step, id: state.meta.id } : { screen }),
+    win: window, home: GUEST ? { screen: 'step', step: 'photos' } : { screen: 'home' }, close: closeTop, show: showView, passing: (v) => v.screen === 'start',
+    view: () => (screen === 'step' ? (GUEST ? { screen, step } : { screen, step, id: state.meta.id }) : { screen }),
     scroll: { get: () => Math.round($('#main').scrollTop), set: (y) => { $('#main').scrollTop = y; } },
   });
 
@@ -752,7 +784,7 @@
     const q = homeQ.trim().toLowerCase();
     const items = archiveList.filter((r) => !q || [r.title, r.municipality, r.ref, r.brand].join(' ').toLowerCase().includes(q));
     el.innerHTML = items.length ? items.map((r) => `<li class="${r.id === cur ? 'cur' : ''}"><div><div class="pt">${esc(r.title)}</div>
-      <div class="pm">${r.country ? `<span class="cc">${esc(r.country)}</span>` : ''}<span>${esc([r.municipality, r.ref, (r.reportLang || '').toUpperCase(), t('archUpdated')(fmtDate(r.updated))].filter(Boolean).join(' · '))}${r.id === cur ? ` · <b>${esc(t('archCurrent'))}</b>` : ''}</span></div></div>
+      <div class="pm">${r.country ? `<span class="cc">${esc(r.country)}</span>` : ''}<span>${esc([r.municipality, r.ref, (r.reportLang || '').toUpperCase(), t('archUpdated')(fmtDate(r.updated))].filter(Boolean).join(' · '))}${r.id === cur ? ` · <b>${esc(t('archCurrent'))}</b>` : ''}</span>${r.copy ? `<span class="copy-chip">${esc(r.copy)}</span>` : ''}</div></div>
       <div class="pv">${esc(EUR(r.value))}</div><div class="pa">${r.id === cur ? btn('home-resume', esc(t('homeResume')), { cls: 'btn-primary' }) : btn('arch-open', esc(t('archOpen')), { id: r.id, cls: 'btn-primary' })}${btn('arch-dup', esc(t('archDup')), { id: r.id })}${r.id !== cur ? btn('arch-del', esc(t('archDel')), { id: r.id, cls: 'btn-danger' }) : ''}</div></li>`).join('')
       : `<li class="empty">${esc(t('archEmpty'))}</li>`;
   }
@@ -828,9 +860,11 @@
   }
   async function createFromWizard() {
     const w = wiz;
-    if (w.src === 'demo') { await saveNow(); return loadExample(); }
+    if (w.src === 'demo') return replaceOpen(loadExample);
     if (!w.code) { toast(t('wizNeedType')); const d = $('#wiz-desc'); if (d) d.focus(); return; }
-    await saveNow();
+    return replaceOpen(() => createValuation(w));
+  }
+  function createValuation(w) {
     let b = AppCore.newValuation(DEFAULT_STATE, state, { country: w.country, purposeCode: w.purpose, reportLang: w.lang,
       propertyType: { code: w.code, description: w.desc || '' }, typeLabel: Taxonomy.typeByCode(w.code).label, address: w.src === 'addr' ? w.address.trim() : '' });
     delete b.meta.id;
@@ -1699,6 +1733,17 @@
     input.select();
     return new Promise((resolve) => { nameWait = resolve; });
   }
+  // A question: resolves to the value of the chosen answer, or to null when the window is closed. answers: [value, text, main].
+  function askChoice(title, text, answers) {
+    if (nameWait) { const w = nameWait; nameWait = null; w(null); }
+    const dlg = $('#dlg');
+    dlg.classList.add('dlg-small');
+    dlg.setAttribute('aria-labelledby', 'dlg-title');
+    dlg.innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(title)}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>
+      <div class="dlg-body"><p class="dlg-text">${esc(text)}</p></div><div class="dlg-foot"><span class="grow"></span>${answers.map(([v, label, main]) => `<button type="button" class="btn${main ? ' btn-primary' : ''}" data-action="dlg-pick" data-v="${esc(v)}"${main ? ' autofocus' : ''}>${esc(label)}</button>`).join('')}</div>`;
+    if (!dlg.open) { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); }
+    return new Promise((resolve) => { nameWait = resolve; });
+  }
   function nameSubmit(e) {
     if (!e.target.matches('[data-name-form]')) return;
     e.preventDefault();
@@ -2134,19 +2179,28 @@
   function changed(structural) {
     recordHistory();
     if (structural) { recompute(); renderTabs(); renderTab(); renderPreview(); } else schedule();
+    touched();
+  }
+  // The valuation changed here: it is saved, and the other places that have it open are told.
+  function touched() {
+    editedAt = Date.now();
     scheduleSave();
     liveSchedulePush();
+    window.ValestaPhone.changed();
   }
 
   // ---------- undo / redo (snapshots; photos are shared, not copied) ----------
+  // `at`: how many changes of the other device had come (applyRemote). An older snapshot gets the later ones when it comes back,
+  // so Undo goes back over the work done here and not over that of the phone.
+  const remote = [];
   function snap() {
-    return { attachments: (state.attachments || []).map((a) => Object.assign({}, a)), json: JSON.stringify(Object.assign({}, state, { photos: [], attachments: [] })), photos: (state.photos || []).map((p) => Object.assign({}, p, { caption: AppCore.clone(p.caption == null ? '' : p.caption) })) };
+    return { at: remote.length, attachments: (state.attachments || []).map((a) => Object.assign({}, a)), json: JSON.stringify(Object.assign({}, state, { photos: [], attachments: [] })), photos: (state.photos || []).map((p) => Object.assign({}, p, { caption: AppCore.clone(p.caption == null ? '' : p.caption) })) };
   }
   function restoreSnap(sn) {
     const st = JSON.parse(sn.json);
     st.photos = sn.photos.map((p) => Object.assign({}, p));
     st.attachments = (sn.attachments || []).map((a) => Object.assign({}, a));
-    state = st;
+    state = remote.length > sn.at ? Sync.patch(st, Sync.copy([].concat(...remote.slice(sn.at)))) : st;
   }
   function recordHistory() {
     if (!hist.timer) {
@@ -2172,8 +2226,7 @@
     renderChrome();
     renderTab();
     renderPreview();
-    scheduleSave();
-    liveSchedulePush();
+    touched();
   }
   function undo() {
     settleHistory();
@@ -2191,16 +2244,61 @@
     afterRestore();
     toast(t('toastRedo'));
   }
-  // Replaces the whole case (archive, file, MCP): history starts again.
-  function loadState(st, msg) {
+  // Replaces the whole case (archive, file, MCP): history starts again. at: when it was changed the last time.
+  function loadState(st, msg, at) {
     settleHistory();
     state = st;
     AppCore.ensureId(state);
     hist.undo = [];
     hist.redo = [];
+    remote.length = 0;
     selComp = state.comparables[0] && state.comparables[0].id;
     afterRestore();
+    if (at) editedAt = at;
     if (msg) toast(msg);
+  }
+
+  // ---------- the other device (phone.js) ----------
+  // The changes of the other device wait for a pause in the typing, at most 8 seconds.
+  let typedAt = 0;
+  const quiet = () => new Promise((resolve) => {
+    const from = Date.now();
+    const look = () => { if (Date.now() - typedAt > 900 || Date.now() - from > 8000) resolve(); else setTimeout(look, 120); };
+    look();
+  });
+  const validated = (st) => { const v = AppCore.validateState(st, DEFAULT_STATE); if (!v.ok) throw new Error('not a valuation'); return v.state; };
+  // The open valuation as the other device left it. Only what is different is drawn: a field in use stays as it is when its
+  // step did not change. Resolves when the valuation is saved.
+  function applyRemote(st) {
+    const next = validated(st);
+    const ops = Sync.diff(state, next);
+    if (!ops.length) return Promise.resolve(true);
+    const shown = viewHtml();
+    settleHistory();
+    remote.push(ops);
+    state = next;
+    if (!state.comparables.some((c) => c.id === selComp)) selComp = state.comparables[0] && state.comparables[0].id;
+    hist.last = snap();
+    editedAt = Date.now();
+    recompute();
+    if (viewHtml() !== shown) renderTab(); else refreshLive();
+    renderPreview();
+    return saveNow();
+  }
+  // The name of a value for the person, from its place in the valuation (a path of sync.js).
+  function pathName(path, st) {
+    const keys = path.filter((s) => typeof s === 'string');
+    const item = path.find((s) => Array.isArray(s) && s.length);
+    const last = keys[keys.length - 1];
+    if (keys[0] === 'comparables') return [item && item[0], last === 'comparables' ? '' : pathLabel({ path: `subject.${last}` })].filter(Boolean).join(' · ');
+    if (keys[0] === 'photos') return `${t('photosT')}${last === 'photos' ? '' : ` · ${pathLabel({ path: last })}`}`;
+    if (keys[1] === 'rooms') { const r = item && (st.subject.rooms || []).find((x) => x.id === item[0]); return [t('cRooms'), r && I18N.loc(r.name, RL())].filter(Boolean).join(' · '); }
+    return pathLabel({ path: path.map((s) => (Array.isArray(s) ? s[0] || '' : s)).join('.') });
+  }
+  // One change (sync.js) chosen by the person, on the open valuation.
+  function putChange(op) {
+    state = Sync.patch(state, [op]);
+    changed(true);
   }
 
   function applyZoom() {
@@ -2257,6 +2355,7 @@
     el.setAttribute('aria-describedby', ids.concat(m.id).join(' '));
   }
   function onField(e) {
+    typedAt = Date.now();
     const el = e.target;
     if (el.dataset.kind === 'cover') {
       state.photos.forEach((p, i) => { p.cover = i === +el.dataset.i ? el.checked : false; });
@@ -2327,8 +2426,11 @@
     const S = state.subject;
     const M = state.market;
     if (a !== 'menu') closeMenu();
+    if (window.ValestaPhone.act(a, b)) return;
     switch (a) {
       case 'menu': return toggleMenu();
+      case 'phone': return window.ValestaPhone.open();
+      case 'dlg-pick': { const w = nameWait; nameWait = null; closeDialog(); if (w) w(b.dataset.v); return; }
       case 'new': return goStart();
       case 'open': return $('#file-open').click();
       case 'save': return saveProject();
@@ -2435,7 +2537,7 @@
       case 'set-purpose': closePop(); state.meta.purposeCode = b.dataset.key; return changed(true);
       case 'iss-go': { const x = flow && flow.issues[i]; if (x) goStep(x.step, x.path); return; }
       case 'iss-fix': { const x = flow && flow.issues[i]; if (x && window.ValestaAI) window.ValestaAI.ask(t('issFixPrompt')(L3(x.title), L3(x.detail))); return; }
-      case 'home-demo': if (!confirm(t('confirmExample'))) return; return saveNow().then(loadExample);
+      case 'home-demo': if (!confirm(t('confirmExample'))) return; return replaceOpen(loadExample);
       case 'home-resume': return goStep(step);
       case 'wiz-src': wiz.src = b.dataset.key; renderTab(); return;
       case 'wiz-cat': wiz.cat = b.dataset.key; if (wiz.code && Taxonomy.typeByCode(wiz.code).category !== wiz.cat) wiz.code = ''; renderTab(); return;
@@ -2828,15 +2930,25 @@
       if (AppCore.isProfile(obj)) return applyProfileObject(obj);
       const v = AppCore.validateState(obj, DEFAULT_STATE);
       if (!v.ok) return toast(t('invalidProject'));
-      screen = 'step';
-      loadState(v.state, t('toastOpened')(v.state.subject.address || file.name));
-      $('#main').scrollTop = 0;
+      return openFile(v.state, file.name);
     };
     rd.readAsText(file);
   }
+  // A file does not take the place of another version of the same valuation without asking.
+  async function openFile(st, name) {
+    await replaced;
+    const id = AppCore.ensureId(st);
+    const rec = id === state.meta.id ? recordOf(AppCore.clone(state), null, editedAt) : storeOk ? await ValestaStore.get(id).catch(() => null) : null;
+    const old = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
+    if (old && old.ok && !Sync.same(old.state, st)) {
+      const answer = await askChoice(t('fileT'), t('fileLead')(rec.title, fmtDate(rec.updated)), [['replace', t('fileReplace')], ['copy', t('fileCopy'), true]]);
+      if (!answer) return;
+      if (answer === 'copy') delete st.meta.id;
+    }
+    await replaceOpen(() => { screen = 'step'; loadState(st, t('toastOpened')(st.subject.address || name)); $('#main').scrollTop = 0; });
+  }
   function resetExample() {
-    if (!confirm(t('confirmExample'))) return;
-    loadExample();
+    if (confirm(t('confirmExample'))) replaceOpen(loadExample);
   }
 
   // ---------- images ----------
@@ -2913,16 +3025,15 @@
   const fmtDate = (iso) => { try { return new Date(iso).toLocaleString(I18N.LOCALE[uiLang] || 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso || ''; } };
   function closeDialog() { const d = $('#dlg'); privacyNoticeDone(); if (d.open && d.close) d.close(); else d.removeAttribute('open'); }
   // Loads a valuation of the archive in place of the open one (saved first); null when it cannot be read.
-  async function archiveLoad(id) {
-    await saveNow();
+  const archiveLoad = (id) => replaceOpen(async () => {
     const rec = storeOk ? await ValestaStore.get(id).catch(() => null) : null;
     const v = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
     if (!v || !v.ok) return null;
     screen = 'step';
     step = 'identity';
-    loadState(v.state);
+    loadState(v.state, '', Date.parse(rec.updated));
     return rec;
-  }
+  });
   async function archiveOpen(id) {
     const rec = await archiveLoad(id);
     if (!rec) return toast(t('archUnavailable'));
@@ -2930,19 +3041,19 @@
     toast(t('toastOpened')(rec.title));
     $('#main').scrollTop = 0;
   }
-  async function archiveDuplicate(id) {
-    await saveNow();
+  const archiveDuplicate = (id) => replaceOpen(async () => {
     const rec = id === state.meta.id ? { state: AppCore.clone(state) } : await ValestaStore.get(id).catch(() => null);
     const v = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
     if (!v || !v.ok) return;
     delete v.state.meta.id;
+    delete v.state.meta.copy;
     closeDialog();
     screen = 'step';
     step = 'identity';
     loadState(v.state, t('toastDup'));
     $('#main').scrollTop = 0;
     await saveNow();
-  }
+  });
   async function archiveDelete(id) {
     const rec = archiveList.find((r) => r.id === id);
     if (!rec || id === state.meta.id || !confirm(t('confirmArchDel')(rec.title))) return;
@@ -3159,14 +3270,15 @@
   }
 
   async function init() {
-    storeOk = !!window.ValestaStore && await window.ValestaStore.available();
+    storeOk = !GUEST && !!window.ValestaStore && await window.ValestaStore.available();
     Maps.setAllowed(!!readJson(MAPS_KEY));
-    await loadProfiles();
+    if (!GUEST) await loadProfiles();
     if (NATIVE) document.body.classList.add('native');
+    if (GUEST) document.body.classList.add('guest');
     let cur;
     try { cur = localStorage.getItem(CURRENT_KEY); } catch (e) { cur = null; }
     let saved = null;
-    if (storeOk && cur) { try { const rec = await ValestaStore.get(cur); saved = rec && rec.state; } catch (e) { saved = null; } }
+    if (storeOk && cur) { try { const rec = await ValestaStore.get(cur); saved = rec && rec.state; if (saved) editedAt = Date.parse(rec.updated) || editedAt; } catch (e) { saved = null; } }
     if (!saved) saved = AppCore.loadLocal(storage(), STORE_KEY);
     // The language of the app: the one chosen, else the browser's. The browser's is not stored, so the app keeps
     // following the browser until the user chooses.
@@ -3175,6 +3287,7 @@
     uiLang = AppCore.uiLangFor(ul, [].concat(navigator.languages || [], navigator.language || []));
     let restored = false;
     if (saved) { const v = AppCore.validateState(saved, DEFAULT_STATE); if (v.ok) { state = v.state; restored = true; } }
+    if (GUEST) { state = AppCore.blankState(DEFAULT_STATE); state.meta.reportLang = uiLang; screen = 'link'; }
     if (!state) state = freshExample();
     AppCore.ensureId(state);
     selComp = state.comparables[0] && state.comparables[0].id;
@@ -3183,7 +3296,7 @@
     exposeApi();
     bindGlobal();
     // Help menu: the optional invitation to support the project and the feedback form (support.js).
-    if (window.ValestaSupport) {
+    if (window.ValestaSupport && !GUEST) {
       window.ValestaSupport.mount({ t, esc, ic, closeDialog, lang: () => uiLang, native: NATIVE && typeof CAP.getPlatform === 'function' ? CAP.getPlatform() : '',
         version: () => { const bi = window.VALESTA_BUILD; return `Valesta ${VERSION}${bi && bi.commit ? ` (${bi.commit}${bi.dirty ? '+' : ''})` : ''}`; } });
     }
@@ -3192,23 +3305,34 @@
       hideAI: () => { if (ctxTab === 'ai') setCtx('preview'); if (drawerMode()) $('#ctx').classList.remove('open'); },
       aiVisible: () => ctxTab === 'ai' && (!drawerMode() || $('#ctx').classList.contains('open')),
     };
+    window.ValestaPhone.mount({
+      t, ic, toast, closeDialog, native: NATIVE, version: VERSION, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
+      pathName, valueText, put: putChange,
+      open: (st) => { screen = 'step'; step = 'photos'; loadState(validated(st)); },
+      archive: {
+        get: (id) => (storeOk ? ValestaStore.get(id) : Promise.resolve(null)),
+        put: (st) => { const x = validated(st); return ValestaStore.put(recordOf(x, MCA.compute(x).total, Date.now())); },
+        // A copy of a valuation before two versions of it are joined.
+        copy: (st) => { const x = Sync.copy(st); delete x.meta.id; x.meta.copy = t('cfCopy')(fmtDate(new Date().toISOString())); return ValestaStore.put(recordOf(x, MCA.compute(x).total, Date.now())); },
+      },
+    });
     renderChrome();
     setCtx('preview');
     renderTab();
     renderPreview();
-    setupPwa();
+    if (!GUEST) setupPwa();
     if (window.ValestaAI) window.ValestaAI.init();
     if (restored) toast(t('toastRestored'), [[t('toastBackExample'), resetExample]]);
-    liveDetect();
+    if (!GUEST) liveDetect();
     // First start on this device: the privacy window asks which outside services to use (Esc counts as closing it).
     $('#dlg').addEventListener('close', privacyNoticeDone);
     $('#dlg').addEventListener('close', nameClosed);
     $('#dlg').addEventListener('submit', nameSubmit);
-    if (!readJson(NOTICE_KEY)) openPrivacy(true);
+    if (!GUEST && !readJson(NOTICE_KEY)) openPrivacy(true);
     trail.start();
     window.ValestaBack = trail.back; // the Back button of the Android app (MainActivity.java)
     if (NATIVE) nativeOpened();
-    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goHome, goStart, openPalette };
+    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goHome, goStart, openPalette, phone: window.ValestaPhone };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -62,7 +62,7 @@ Severity:
   those of the synthetic Spanish demo, including two market inputs: an annual time trend of 8.1% and annex values of
   18,000 and 4,000. A valuer who did not change them carried a fictitious market into a real valuation.
 - **Status: fixed.** New valuations start with no time trend and no annex values, and the market inputs are marked as
-  unconfirmed: `src/js/appcore.js:337` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
+  unconfirmed: `src/js/appcore.js:359` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
   together with the negotiation coefficient, and flags files saved before this version that still carry the demo's
   inputs: `src/js/review.js:147` (`const demoInputs`). The AI tools cannot confirm them for the valuer:
   `src/js/aitools.js:231` (`settings.marketConfirmed`).
@@ -280,4 +280,4 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   reconciled with the income approach (market 70, income 30) went back from 483,000 to the sales comparison alone,
   518,000, and the reasoning of the weights was lost. Found by the final review of this version.
 - **Status: fixed.** The approaches, their weights and the reasoning are kept, with only their known fields:
-  `src/js/appcore.js:181` (`function normalizeApproaches`).
+  `src/js/appcore.js:195` (`function normalizeApproaches`).
