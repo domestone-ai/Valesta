@@ -33,11 +33,13 @@ const PHONE = { viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, i
 let server = null;
 let browser = null;
 let base = '';
+let gone = false; // the network
 const fresh = new Map(); // the files of a new version, on the server in the place of the built ones
 
 before(async () => {
   assert.ok(fs.existsSync(path.join(DIST, 'index.html')), 'build first: python -I build.py');
   server = http.createServer((req, res) => {
+    if (gone) { req.socket.destroy(); return; }
     const rel = decodeURIComponent(new URL(req.url, 'http://local').pathname).replace(/^\/+/, '').replace(/(^|\/)$/, '$1index.html'); // a folder: its page, as on GitHub Pages
     const file = path.resolve(DIST, rel);
     if (!file.startsWith(DIST + path.sep) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
@@ -67,7 +69,7 @@ async function visitor(t, o) {
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Cross-Origin Request Blocked/.test(m.text())) errors.push(m.text()); });
   t.after(() => { assert.deepEqual(errors, [], 'no errors in the page'); assert.deepEqual(outside, [], 'nothing leaves the device'); });
   return page;
 }
@@ -90,6 +92,9 @@ const next = (page) => page.click('.q-next');
 const put = (page, bind, value) => page.fill(`[data-bind="${bind}"]`, String(value));
 // A new version on the server, for the rest of this test.
 const serve = (t, name, change) => { t.after(() => fresh.delete(name)); fresh.set(name, change(fs.readFileSync(path.join(DIST, name), 'utf8'))); };
+// The network goes away, and comes back. In a test, the "offline" of Firefox stops a page before its service worker can answer: there only
+// the server goes.
+const network = async (page, on) => { gone = !on; if (process.env.VALESTA_ENGINE !== 'Firefox') await page.context().setOffline(!on); };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 // The nine data of a value: address, type, area, and price and area of three comparables.
@@ -106,4 +111,4 @@ async function comparables(page) {
   }
 }
 
-module.exports = { DIST, COMPUTER, PHONE, COMPS, address: () => base, serve, visitor, first, ready, at, is, state, kept, soon, next, put, overflow, property, comparables };
+module.exports = { DIST, COMPUTER, PHONE, COMPS, address: () => base, serve, network, visitor, first, ready, at, is, state, kept, soon, next, put, overflow, property, comparables };

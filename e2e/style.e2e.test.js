@@ -66,7 +66,7 @@ async function session(t) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('page error: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Cross-Origin Request Blocked/.test(m.text())) errors.push(m.text()); });
   await page.goto(`${base}/Valesta.html`);
   await page.waitForFunction(() => !!window.__valesta);
   await page.evaluate(() => { if (window.__valesta.screen !== 'step') window.__valesta.goStep('identity'); }); // the first screen has tests of its own (start.e2e.test.js)
@@ -355,7 +355,7 @@ test('cover designer: every control has a name; a very wide logo at 30 mm stays 
   const box = await logoBox(30);
   assert.ok(box.w <= 90.5, `at most 90 mm wide (${box.w.toFixed(1)} mm)`);
   assert.ok(box.left >= 0 && box.right >= 0, 'inside the page');
-  if (process.env.VALESTA_WEBKIT) return; // it makes a PDF only on a Mac: safari.e2e.test.js
+  if (process.env.VALESTA_ENGINE) return; // only Chrome makes a PDF here; the others: print.e2e.test.js
   // PDF without "background graphics": the layers of the cover still print (print-color-adjust on the pages). Compared:
   // the gradients and the fill colours that page 1 draws, with and without background graphics. Only the white of the
   // canvas outside the pages may drop.

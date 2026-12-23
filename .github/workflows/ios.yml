@@ -14,7 +14,10 @@ on:
         default: iPhone 17 Pro Max @ 26.2
       tests:
         description: Files of the tests (e2e/)
-        default: ios.e2e.test.js app-link.e2e.test.js ios-web.e2e.test.js
+        default: print.e2e.test.js ios.e2e.test.js app-link.e2e.test.js ios-web.e2e.test.js ios-touch.e2e.test.js
+      only:
+        description: Only the tests whose name has these words (a regular expression)
+        default: ''
       built:
         description: Number of a run whose app is used again, with the page of now (when nothing in Swift has changed)
         default: ''
@@ -93,6 +96,7 @@ jobs:
         env:
           DEVICES: ${{ inputs.devices }}
           TESTS: ${{ inputs.tests }}
+          ONLY: ${{ inputs.only }}
         run: |
           status=0
           IFS=',' read -ra all <<< "$DEVICES"

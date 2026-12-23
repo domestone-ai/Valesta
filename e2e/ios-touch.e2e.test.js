@@ -59,6 +59,11 @@ const inSight = async (p, what, name = 'subject.notes') => {
   await soon(async () => { f = await show(p, field, line); return f.name === name && f.free && f.bottom <= f.to && f.top >= f.from; }, 'in sight').catch(() => assert.fail(`the field is not in sight ${what}: ${JSON.stringify(f)}`));
 };
 
+const HIDE = ['Fine', 'Done', 'Nascondi tastiera', 'Hide keyboard'];
+const tablet = (p) => show(p, () => Math.min(screen.width, screen.height) > 700);
+// On a simulated iPad the key can leave the bar of the keyboard of the Mac: it has a trial of its own, the last one.
+const hide = async (p) => { if (await tablet(p)) await show(p, () => document.activeElement.blur()); else await touch.press(HIDE, { type: 'button', time: 3 }); };
+
 test('touch: one writes with the keyboard of iOS, also with the device on its side', { skip }, async (t) => {
   const p = await app(t);
   await step(p, 'features');
@@ -68,7 +73,7 @@ test('touch: one writes with the keyboard of iOS, also with the device on its si
   await touch.type('Vista mare');
   await until(p, (s) => /Vista mare$/.test(typeof s.subject.notes === 'string' ? s.subject.notes : JSON.stringify(s.subject.notes).replace(/"}?$/, '')), null, 'what was written');
   await p.page.screenshot('60-keyboard');
-  await touch.press(['Fine', 'Done', 'Nascondi tastiera', 'Hide keyboard'], { type: 'button' });
+  await hide(p);
   await soon(() => show(p, (h) => innerHeight === h && document.activeElement === document.body, whole), 'the whole screen is there again');
   t.after(() => touch.turn('')); // also after an error: the trials that follow hold it upright
   await touch.turn('left');
@@ -105,7 +110,7 @@ test('touch: the instruction for the chat goes in the clipboard, and the answer 
   await touch.press(['Incolla', 'Paste']);
   await soon(() => show(p, () => /Modena/.test(document.querySelector('#pb-in').value)), 'the answer is in the window');
   await p.page.screenshot('63-pasted');
-  await touch.press(['Fine', 'Done', 'Nascondi tastiera', 'Hide keyboard'], { type: 'button', time: 3 }).catch(() => {});
+  await hide(p).catch(() => {});
   await show(p, () => { document.querySelector('#pb-see').open = true; });
   await touch.tap(p.page, '#pb-text');
   await pause(1500);
@@ -219,6 +224,7 @@ test('touch: a valuation saved in Files opens again', { skip }, async (t) => {
 test('touch: who refuses the position finds the settings of Valesta, and there gives it', { skip }, async (t) => {
   const p = await app(t, { prepare: async () => { await simctl('privacy', DEVICE, 'reset', 'location', ID); await simctl('location', DEVICE, 'set', '45.4642,9.19'); } });
   const press = (name, time) => touch.press(name, { app: SETTINGS, time }).then(() => true, () => false);
+  const wide = await show(p, () => screen.width); // behind another app iOS 18 gives no answer
   const place = ['Posizione', 'Location'];
   await step(p, 'features');
   // A simulator may give no answer the first time: a person presses again.
@@ -230,7 +236,7 @@ test('touch: who refuses the position finds the settings of Valesta, and there g
   assert.ok(await touch.ahead(SETTINGS), 'the settings of iOS are open');
   await pause(1500);
   await p.page.screenshot('70-settings-first');
-  if (await show(p, () => screen.width) !== TALL.width) return;
+  if (wide !== TALL.width) return;
   // A device opens the page of Valesta. The settings of a simulator stay where they are: from there, the way of a person.
   if (!await press(place, 8)) {
     t.diagnostic('the settings did not go to the page of Valesta');
@@ -314,4 +320,19 @@ test('touch: Safari prints the report', { skip }, async (t) => {
   fs.copyFileSync(pdf, results('safari.pdf'));
   const sheets = (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
   assert.equal(sheets, await show(p, () => document.querySelectorAll('#report .page').length), 'every page on its sheet');
+});
+
+test('touch: the key that hides the keyboard of an iPad gives the page its room back', { skip }, async (t) => {
+  const p = await app(t);
+  if (!await tablet(p)) { t.skip('a phone has the key «Fine»: the first trial'); return; }
+  await step(p, 'features');
+  const whole = await show(p, () => innerHeight);
+  await touch.tap(p.page, '[data-bind="subject.notes"]');
+  await inSight(p, 'above the keyboard');
+  await touch.press(HIDE, { type: 'button' });
+  await pause(1500);
+  await p.page.screenshot('77-key');
+  const now = await show(p, () => ({ height: innerHeight, on: document.activeElement.tagName }));
+  t.diagnostic(JSON.stringify([whole, now, (await p.look()).keyboard]));
+  assert.deepEqual(now, { height: whole, on: 'BODY' });
 });

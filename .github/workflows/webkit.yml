@@ -1,20 +1,30 @@
-name: Valesta in WebKit
-# By hand only ("Run workflow"): the tests of e2e/ in the engine of Safari, on Linux. What Apple adds to it (the PDF, the windows of the
-# system) is tried on a Mac: ios.yml.
+name: Valesta in WebKit and Firefox
+# By hand only ("Run workflow"): the tests of e2e/ in the engine of Safari, or in Firefox, on Linux. What Apple adds to its engine (the
+# PDF, the windows of the system) is tried on a Mac: ios.yml.
 on:
   workflow_dispatch:
     inputs:
+      engine:
+        description: webkit or firefox
+        type: choice
+        options: [webkit, firefox]
+        default: webkit
       tests:
         description: Files of the tests (e2e/), all when empty
+        default: ''
+      only:
+        description: Only the tests whose name has these words (a regular expression)
         default: ''
 permissions:
   contents: read
 jobs:
-  webkit:
-    name: WebKit
+  browser:
+    name: ${{ inputs.engine }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: ${{ github.event.repository.private }} # a trial before a release reports, it does not raise an alarm
+    env:
+      ENGINE: ${{ inputs.engine }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -22,19 +32,21 @@ jobs:
           node-version: 22
       - name: Build
         run: python3 -I build.py
-      - name: Tools (licences checked by the compliance check) and WebKit
+      - name: Tools (licences checked by the compliance check) and the browser
         timeout-minutes: 6 # a server that does not answer must not use the minutes of the trial
         run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\n' | sudo tee /etc/apt/apt.conf.d/80-impatient > /dev/null
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright-core install --with-deps webkit
+          npx playwright-core install --with-deps "$ENGINE"
       - name: Tests
         env:
           TESTS: ${{ inputs.tests }}
+          ONLY: ${{ inputs.only }}
           VALESTA_SHOTS: ${{ github.workspace }}/shots
         run: |
           mkdir -p shots
           read -ra tests <<< "${TESTS:-$(cd e2e && echo *.e2e.test.js)}"
-          node --require ./e2e/webkit.js --test --test-concurrency=3 "${tests[@]/#/e2e/}"
+          node --require "./e2e/$ENGINE.js" --test --test-concurrency=3 ${ONLY:+--test-name-pattern="$ONLY"} "${tests[@]/#/e2e/}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

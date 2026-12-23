@@ -72,4 +72,4 @@ case " $* " in *" ios-touch."*) # a finger for the tests that ask for it
 esac
 xcrun simctl bootstatus "$VALESTA_IOS" > /dev/null
 echo "device ready after $SECONDS s"
-node --test --test-concurrency=1 --test-reporter=spec "${@/#/e2e/}"
+node --test --test-concurrency=1 --test-reporter=spec ${ONLY:+--test-name-pattern="$ONLY"} "${@/#/e2e/}"

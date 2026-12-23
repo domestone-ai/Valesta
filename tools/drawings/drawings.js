@@ -280,5 +280,138 @@ function platforms(C, lang) {
   return { w: W, h: y + M, title: L.title.join(' '), desc: L.desc, body: b };
 }
 
+// ---------- 5. the modules, for who changes the code ----------
+const countries = () => src('taxonomy.js').COUNTRIES.length || Object.keys(src('taxonomy.js').COUNTRIES).length;
+const languages = () => src('i18n.js').LANGS.length;
+const MODULES = {
+  en: {
+    title: ['The modules,', 'around a pure core'],
+    page: ['In the page', 'what a person sees and keeps'],
+    parts: [['list', 'editor.js', 'screens, steps, live preview'], ['store', 'store.js', 'the archive on the device'], ['phone', 'phone.js', 'the phone and the computer'], ['map', 'maps.js', 'maps and base layers']],
+    core: ['The core', 'no page and no network: the same results in the app and in Node.js'],
+    ask: [['report.js', 'the A4 pages'], ['review.js', 'the checks and the quality'], ['method.js', 'the facts of the method']], engine: ['engine.js', 'the value and its interval'],
+    base: [['taxonomy.js', (n) => `types, purposes, ${n.countries} countries`], ['i18n.js', (n) => `numbers, dates, ${n.languages} languages`]],
+    ai: [['assistant.js', 'the AI in the app'], ['valesta-mcp.js', 'the MCP server']], tools: ['aitools.js', 'the tools that an AI uses'],
+    desc: 'On the left, what is in the page: editor.js with the screens, the steps and the live preview; store.js, the archive on the device; phone.js, the phone and the computer; maps.js. They ask the core, on the right, that has no page and no network: report.js, review.js and method.js ask engine.js, that computes the value from the valuation alone; taxonomy.js has the types and the countries, i18n.js the numbers and the dates. Below: the assistant in the app and the MCP server use the same tools, aitools.js, that ask the core too.',
+  },
+  it: {
+    title: ['I moduli,', 'attorno a un nucleo puro'],
+    page: ['Nella pagina', 'ciò che la persona vede e conserva'],
+    parts: [['list', 'editor.js', 'schermate, passi, anteprima'], ['store', 'store.js', 'l’archivio sul dispositivo'], ['phone', 'phone.js', 'il telefono e il computer'], ['map', 'maps.js', 'mappe e sfondi']],
+    core: ['Il nucleo', 'senza pagina e senza rete: gli stessi risultati nell’app e in Node.js'],
+    ask: [['report.js', 'le pagine A4'], ['review.js', 'i controlli e la qualità'], ['method.js', 'i fatti del metodo']], engine: ['engine.js', 'il valore e il suo intervallo'],
+    base: [['taxonomy.js', (n) => `tipi, scopi, ${n.countries} paesi`], ['i18n.js', (n) => `numeri, date, ${n.languages} lingue`]],
+    ai: [['assistant.js', 'l’IA nell’app'], ['valesta-mcp.js', 'il server MCP']], tools: ['aitools.js', 'gli strumenti di un’IA'],
+    desc: 'A sinistra ciò che sta nella pagina: editor.js con le schermate, i passi e l’anteprima; store.js, l’archivio sul dispositivo; phone.js, il telefono e il computer; maps.js. Chiedono al nucleo, a destra, che non ha pagina né rete: report.js, review.js e method.js chiedono a engine.js, che calcola il valore dalla sola valutazione; taxonomy.js ha i tipi e i paesi, i18n.js i numeri e le date. Sotto: l’assistente nell’app e il server MCP usano gli stessi strumenti, aitools.js, che chiedono anch’essi al nucleo.',
+  },
+};
+function modules(C, lang) {
+  const L = MODULES[lang];
+  const n = { countries: countries(), languages: languages() };
+  let b = title(C, M, 52, L.title);
+  const [top, pw, rh, gap] = [78, 252, 52, 8];
+  const x = M + pw + 50;
+  const cw = W - M - x;
+  const from = top + 92; // the first row
+  const rows = L.ask.length + 1 + L.base.length;
+  const h = 92 + rows * (rh + gap) + 8 + 10;
+  // the page
+  b += box(C, M, top, pw, h, { r: 18 });
+  b += text(M + 20, top + 33, L.page[0], { ...T, fill: C.accent, max: pw - 36 }) + lines(M + 20, top + 55, L.page[1], { ...N, fill: C.muted, max: pw - 36, most: 2 }).body;
+  const step = (h - 92 - 16) / L.parts.length;
+  L.parts.forEach(([sign, name, what], i) => {
+    const y = from + i * step;
+    b += icon(sign, M + 19, y + 11, 26, C.accent);
+    b += text(M + 58, y + 20, name, { ...T, fill: C.text, max: pw - 72 }) + lines(M + 58, y + 41, what, { ...N, fill: C.muted, max: pw - 72, most: 2 }).body;
+  });
+  b += way(C, `M${M + pw + 9} ${top + h / 2}H${x - 11}`, { ink: C.accent, head: 'arrow-accent' });
+  // the core
+  b += box(C, x, top, cw, h, { fill: C.okSoft, edge: C.ok, stroke: 2, r: 18 });
+  b += text(x + 18, top + 33, L.core[0], { ...T, fill: C.text, max: cw - 36 }) + lines(x + 18, top + 55, L.core[1], { ...N, fill: C.soft, max: cw - 32, most: 2 }).body;
+  const rw = cw - 14 - 44;
+  const at = (i) => from + i * (rh + gap) + (i > 3 ? 8 : 0);
+  const row = (i, [name, what], o = {}) => {
+    b += box(C, x + 14, at(i), o.w || rw, rh, { fill: o.fill || C.ground, edge: o.fill || C.ground });
+    b += text(x + 28 + (o.in || 0), at(i) + 22, name, { ...T, fill: o.ink || C.text, max: (o.w || rw) - 28 - (o.in || 0) });
+    b += text(x + 28 + (o.in || 0), at(i) + 42, typeof what === 'function' ? what(n) : what, { ...N, fill: o.ink || C.muted, max: (o.w || rw) - 20 - (o.in || 0) });
+  };
+  L.ask.forEach((r, i) => row(i, r));
+  row(3, L.engine, { fill: C.stone, ink: C.onStone, w: rw });
+  L.base.forEach((r, i) => row(4 + i, r));
+  // each of the three asks the engine
+  const rail = x + 14 + rw + 20;
+  const end = at(3) + rh / 2;
+  L.ask.forEach((r, i) => { b += way(C, `M${x + 14 + rw + 6} ${at(i) + rh / 2}H${rail - 7}q7 0 7 7V${end - 7}`, { ink: C.ok, plain: true }); });
+  b += way(C, `M${rail} ${end - 7}q0 7 -7 7H${x + 14 + rw + 7}`, { ink: C.ok, head: 'arrow-ok' });
+  // the AI
+  const y = top + h + 40;
+  const [aw, ah, ag] = [178, 62, 12];
+  const tx = W - M - 200;
+  b += box(C, M, y, 2 * aw + ag, ah, { fill: C.aiSoft, edge: C.aiEdge }) + `<path d="M${M + aw + ag / 2} ${y + 14}V${y + ah - 14}" stroke="${C.aiEdge}" stroke-width="1.5"/>`;
+  L.ai.forEach(([name, what], i) => {
+    const ax = M + i * (aw + ag);
+    b += text(ax + 16, y + 26, name, { ...T, fill: C.text, max: aw - 24 }) + text(ax + 16, y + 47, what, { ...N, fill: C.muted, max: aw - 24 });
+  });
+  b += way(C, `M${M + 2 * aw + ag + 9} ${y + ah / 2}H${tx - 11}`, { ink: C.ai, head: 'arrow-ai' });
+  b += box(C, tx, y, 200, ah, { fill: C.aiSoft, edge: C.aiEdge });
+  b += text(tx + 16, y + 26, L.tools[0], { ...T, fill: C.text, max: 176 }) + text(tx + 16, y + 47, L.tools[1], { ...N, fill: C.muted, max: 176 });
+  b += way(C, `M${tx + 100} ${y - 9}V${top + h + 11}`, { ink: C.ai, head: 'arrow-ai' });
+  return { w: W, h: y + ah + M, title: L.title.join(' '), desc: L.desc, body: b };
+}
+
+// ---------- 6. from a key to the page, for who changes the code ----------
+// The pauses are the ones of the code.
+const pauses = () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'js', 'editor.js'), 'utf8');
+  const [page, number, save] = [/const PAUSE = (\d+);/, /const NUMBER_PAUSE = (\d+);/, /scheduleSave = debounce\(saveNow, (\d+)\)/].map((r) => `${Number(r.exec(code)[1]) / 1000} s`);
+  return { page, number, save };
+};
+const COMPUTE = {
+  en: {
+    title: ['From a key', 'to the page'],
+    steps: [['pen', 'at once', 'editor.js', 'puts it in the valuation, one object: the state'], ['target', (p) => `after ${p.page}`, 'engine.js', 'computes the result from the state alone'],
+      ['file', '', 'report.js', 'draws the A4 pages from state and result'], ['store', (p) => `after ${p.save}`, 'store.js', 'saves the valuation on the device, in IndexedDB']],
+    note: (p) => `A number waits ${p.number}, or until its field is left: half of a number is not a number yet.`,
+    desc: (p) => `At once, editor.js puts what is typed in the valuation, that is one object, the state. After ${p.page} without a key, engine.js computes the result from the state alone, and report.js draws the A4 pages from the state and the result. After ${p.save}, store.js saves the valuation on the device, in IndexedDB. A number waits ${p.number}, or until its field is left.`,
+  },
+};
+function compute(C, lang) {
+  const L = COMPUTE[lang];
+  const p = pauses();
+  let b = title(C, M, 52, L.title);
+  const [top, rh, gap, tw] = [80, 66, 12, 128];
+  const rail = M + tw;
+  const x = rail + 30;
+  const mid = (i) => top + i * (rh + gap) + rh / 2;
+  b += `<path d="M${rail} ${mid(0)}V${mid(L.steps.length - 1)}" stroke="${C.line}" stroke-width="2"/>`;
+  L.steps.forEach(([sign, when, name, what], i) => {
+    const y = top + i * (rh + gap);
+    const said = typeof when === 'function' ? when(p) : when;
+    if (said) b += text(rail - 20, mid(i) + 6, said, { ...T, fill: C.accent, anchor: 'end', max: tw - 20 });
+    b += `<circle cx="${rail}" cy="${mid(i)}" r="${said ? 7 : 4.5}" fill="${said ? C.accent : C.line}"/>`;
+    const own = name === 'engine.js';
+    b += box(C, x, y, W - M - x, rh, own ? { fill: C.stone, edge: C.stone } : {});
+    b += icon(sign, x + 16, y + 20, 26, own ? C.onStone : C.accent);
+    b += text(x + 58, y + 27, name, { ...T, fill: own ? C.onStone : C.text, max: W - M - x - 74 }) + text(x + 58, y + 49, what, { ...N, fill: own ? C.onStone : C.muted, max: W - M - x - 66 });
+  });
+  const y = top + L.steps.length * (rh + gap) - gap + 34;
+  b += `<path d="M${M + 2} ${y - 14}h18l-9 17z" fill="${C.key}"/>`;
+  const note = lines(M + 32, y + 1, L.note(p), { ...N, fill: C.soft, max: W - 2 * M - 32, most: 2 });
+  b += note.body;
+  return { w: W, h: y + note.height - 20 + M, title: L.title.join(' '), desc: L.desc(p), body: b };
+}
+
+// Who asks whom in these two drawings: tests/drawings.test.js looks for it in the code.
+const links = {
+  modules: [['editor.js', 'store.js'], ['editor.js', 'phone.js'], ['editor.js', 'maps.js'], ['editor.js', 'engine.js'], ['editor.js', 'report.js'], ['report.js', 'engine.js'], ['review.js', 'engine.js'], ['method.js', 'engine.js'],
+    ['assistant.js', 'aitools.js'], ['valesta-mcp.js', 'aitools.js'], ['aitools.js', 'engine.js']],
+  compute: [['editor.js', 'engine.js'], ['editor.js', 'report.js'], ['editor.js', 'store.js']],
+  core: ['review.js', 'method.js', 'engine.js', 'taxonomy.js', 'i18n.js'],
+};
+
 const both = ['en', 'it'];
-module.exports = { drawings: { method: { langs: both, draw: method }, ai: { langs: both, draw: ai }, privacy: { langs: both, draw: privacy }, platforms: { langs: both, draw: platforms } }, W, M };
+const drawings = {
+  method: { langs: both, draw: method }, ai: { langs: both, draw: ai }, privacy: { langs: both, draw: privacy }, platforms: { langs: both, draw: platforms },
+  modules: { langs: both, draw: modules }, compute: { langs: ['en'], draw: compute },
+};
+module.exports = { drawings, links, W, M };

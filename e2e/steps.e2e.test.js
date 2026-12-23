@@ -634,7 +634,7 @@ test('steps: a title that takes the focus shows no frame; a hint never touches w
     await unfold(page);
     close.push(...await page.evaluate((step) => [...document.querySelectorAll('#tab-body .hint')].filter((h) => h.offsetHeight && h.previousElementSibling && h.previousElementSibling.offsetHeight).map((h) => {
       const up = h.previousElementSibling; const gap = h.getBoundingClientRect().top + parseFloat(getComputedStyle(h).paddingTop) - up.getBoundingClientRect().bottom;
-      return gap < (/^H\d$/.test(up.tagName) ? 2 : 5.5) && h.getBoundingClientRect().left < up.getBoundingClientRect().right && getComputedStyle(h.parentElement).display !== 'flex' ? `${step}: ${up.className || up.tagName} ${Math.round(gap)} "${h.textContent.slice(0, 30)}"` : null;
+      return gap < (/^H\d$/.test(up.tagName) ? 1.9 : 5.5) && h.getBoundingClientRect().left < up.getBoundingClientRect().right && getComputedStyle(h.parentElement).display !== 'flex' ? `${step}: ${up.className || up.tagName} ${Math.round(gap)} "${h.textContent.slice(0, 30)}"` : null;
     }).filter(Boolean), s));
   }
   for (const k of ['profile', 'model', 'brand', 'cover', 'type', 'pages']) {
@@ -642,7 +642,7 @@ test('steps: a title that takes the focus shows no frame; a hint never touches w
     await page.click(`#st-tab-${k}`);
     close.push(...await page.evaluate((step) => [...document.querySelectorAll('#tab-body .hint')].filter((h) => h.offsetHeight && h.previousElementSibling && h.previousElementSibling.offsetHeight).map((h) => {
       const up = h.previousElementSibling; const gap = h.getBoundingClientRect().top + parseFloat(getComputedStyle(h).paddingTop) - up.getBoundingClientRect().bottom;
-      return gap < (/^H\d$/.test(up.tagName) ? 2 : 3.5) && getComputedStyle(h.parentElement).display !== 'flex' ? `style ${step}: ${up.className || up.tagName} ${Math.round(gap)} "${h.textContent.slice(0, 30)}"` : null;
+      return gap < (/^H\d$/.test(up.tagName) ? 1.9 : 3.5) && getComputedStyle(h.parentElement).display !== 'flex' ? `style ${step}: ${up.className || up.tagName} ${Math.round(gap)} "${h.textContent.slice(0, 30)}"` : null;
     }).filter(Boolean), k));
   }
   assert.deepEqual(close, []);

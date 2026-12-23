@@ -23,7 +23,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { DIST, COMPUTER, PHONE, address, visitor, ready, soon, overflow } = require('./page-kit.js');
+const { DIST, COMPUTER, PHONE, address, network, visitor, ready, soon, overflow } = require('./page-kit.js');
 const { TEXTS, WORDS } = require('../src/install/texts.js');
 const QR = require('../src/js/qr.js');
 const VERSION = require('../package.json').version;
@@ -193,12 +193,12 @@ test('the installed web app opens without a network; the installation page alway
   await soon(page, async () => { const r = await navigator.serviceWorker.getRegistration('../'); return !!(r && r.active); });
   const again = await page.goto(`${address()}install/`);
   assert.equal(again.fromServiceWorker(), false, 'a new version of the page is seen at once');
-  await page.context().setOffline(true);
+  await network(page, false);
   const app = await page.goto(address());
   await ready(page);
   assert.equal(app.fromServiceWorker(), true);
   assert.equal(await text(page, '.hm-hero h1').then((s) => s.length > 0), true, 'Valesta, without a network');
-  await page.context().setOffline(false);
+  await network(page, true);
 });
 
 test('the app that Safari puts in the Dock or on the Home Screen begins without the work done in Safari: the page says it', async (t) => {

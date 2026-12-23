@@ -22,7 +22,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { DIST, COMPUTER, PHONE, address, serve, visitor, first, ready, is, state, soon, put, overflow } = require('./page-kit.js');
+const { DIST, COMPUTER, PHONE, address, serve, network, visitor, first, ready, is, state, soon, put, overflow } = require('./page-kit.js');
 const QR = require('../src/js/qr.js');
 
 const UA = {
@@ -170,13 +170,13 @@ test('a new version is ready: a message, and Reload shows it with the same work 
 test('without a network the web app opens from every address that it has', async (t) => {
   const page = await first(t, on(UA.android));
   await soon(page, () => !!navigator.serviceWorker.controller);
-  await page.context().setOffline(true);
+  await network(page, false);
   for (const where of ['', 'index.html', '?from=home']) {
     const r = await page.goto(address() + where);
     await ready(page);
     assert.equal(r.fromServiceWorker(), true, where || '/');
   }
-  await page.context().setOffline(false);
+  await network(page, true);
 });
 
 test('phone and computer together, from a browser: what this device can do', async (t) => {

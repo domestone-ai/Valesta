@@ -63,10 +63,12 @@ for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
     await page.click('#tab-body [data-action="print"]');
     await soon(page, () => !!window.__printed);
     assert.match(await page.evaluate(() => window.__printed), /Via dei Tigli 4/);
-    const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
     const pages = await page.locator('#report .page').count();
     assert.ok(pages > 10, String(pages));
-    assert.equal(pdf.match(/\/Type\s*\/Page[^s]/g).length, pages, 'every page is on paper, with the panel of the report closed too');
+    if (!process.env.VALESTA_ENGINE) { // the paper of the other browsers: print.e2e.test.js
+      const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+      assert.equal(pdf.match(/\/Type\s*\/Page[^s]/g).length, pages, 'every page is on paper, with the panel of the report closed too');
+    }
     assert.deepEqual(await kept(page), ['Via dei Tigli 4']);
   });
 }

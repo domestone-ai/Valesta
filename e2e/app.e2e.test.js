@@ -67,7 +67,7 @@ async function session(t, file) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('page error: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Cross-Origin Request Blocked/.test(m.text())) errors.push(m.text()); });
   await page.goto(`${base}/${file || 'Valesta.html'}`);
   await page.waitForFunction(() => !!window.__valesta);
   await page.evaluate(() => { if (window.__valesta.screen !== 'step') window.__valesta.goStep('identity'); }); // the first screen has tests of its own (start.e2e.test.js)
@@ -594,7 +594,7 @@ test('at the first start every outside service is off and no window asks; each o
   await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => { outside.push(route.request().url()); return route.abort(); });
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push('page error: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Cross-Origin Request Blocked/.test(m.text())) errors.push(m.text()); });
   await page.goto(`${base}/Valesta.html`);
   await page.waitForFunction(() => !!window.__valesta);
   const on = () => page.evaluate(() => ['valesta-maps-consent', 'valesta-geocoder', 'valesta-geodata', 'valesta-voice'].filter((k) => { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x && x.provider !== 'off' && x.use !== 'system'; }));

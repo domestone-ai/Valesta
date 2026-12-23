@@ -34,6 +34,23 @@ const show = (p, fn, a) => p.page.evaluate(fn, a);
 const act = (p, action) => show(p, (x) => document.querySelector(`[data-action="${x}"]`).click(), action); // also from a menu that is closed
 const over = (p, name) => soon(async () => (await p.look()).window === name, `iOS shows ${name}`);
 // Where the first page of a PDF is drawn: its first rectangle, in points from the corner below.
+// The letters that a PDF can draw: each of its fonts tells the ones it has (ToUnicode).
+const letters = (pdf) => {
+  const has = new Set();
+  const all = pdf.toString('latin1');
+  const code = (hex) => String.fromCharCode(...hex.match(/.{4}/g).map((x) => parseInt(x, 16)));
+  for (let i = all.indexOf('stream'); i >= 0; i = all.indexOf('stream', i + 6)) {
+    if (all.slice(i - 3, i) === 'end') continue;
+    let map = '';
+    try { map = zlib.inflateSync(pdf.subarray(i + /^stream\r?\n/.exec(all.slice(i, i + 8))[0].length), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1'); } catch { /* not packed */ }
+    for (const [, part] of map.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) for (const [, to] of part.matchAll(/<\w+>\s*<(\w+)>/g)) for (const c of code(to)) has.add(c);
+    for (const [, part] of map.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
+      for (const [, a, b, to] of part.matchAll(/<(\w+)>\s*<(\w+)>\s*<(\w{4})>/g)) for (let n = 0; n <= parseInt(b, 16) - parseInt(a, 16); n++) has.add(String.fromCharCode(parseInt(to, 16) + n));
+      for (const [, list] of part.matchAll(/\[([^\]]*)\]/g)) for (const [, to] of list.matchAll(/<(\w+)>/g)) for (const c of code(to)) has.add(c);
+    }
+  }
+  return new Set([...has].flatMap((c) => [...c.normalize('NFKC')]));
+};
 const area = (pdf) => {
   const all = pdf.toString('latin1');
   const stream = /\/Contents (\d+) 0 R/.exec(all);
@@ -184,6 +201,35 @@ test('ios: the report becomes a PDF of A4 pages, and iOS asks what to do with it
   await over(p, '');
   await soon(() => show(p, () => !document.body.classList.contains('printing')), 'the page is again as before');
   await p.page.screenshot('46-after');
+});
+
+test('ios: the PDF has every letter of the report, also in Chinese, in Russian and in Romanian', { skip }, async (t) => {
+  const p = await app(t);
+  const folder = path.join((await p.look()).home, 'Library', 'Caches', 'report');
+  for (const lang of ['it', 'zh', 'ru', 'ro']) {
+    await show(p, () => { window.__valesta.goStep('identity'); document.querySelector('#tab-body [data-action="pop-lang"][data-key="report"]').click(); });
+    await show(p, (l) => document.querySelector(`#pop [data-rl="${l}"]`).click(), lang);
+    await show(p, () => window.__valesta.goStep('deliver'));
+    await pause(500);
+    await act(p, 'print');
+    await over(p, 'UIActivityViewController');
+    // The words that are on the pages: with their capitals, without the names that only a reading voice gets.
+    const words = await show(p, () => {
+      const report = document.getElementById('report');
+      return report.innerText + [...report.querySelectorAll('svg text')].map((x) => x.textContent).join('');
+    });
+    const [file] = fs.readdirSync(folder).map((name) => path.join(folder, name)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    const pdf = fs.readFileSync(file);
+    fs.writeFileSync(results(`report-${lang}.pdf`), pdf);
+    const has = letters(pdf);
+    const missing = [...new Set(words.normalize('NFKC').replace(/[\s\p{Cf}\p{Cc}]/gu, ''))].filter((c) => !has.has(c));
+    t.diagnostic(`${lang}: ${has.size} letters in the PDF, ${missing.length} missing${missing.length ? `: ${missing.join(' ')}` : ''}`);
+    assert.deepEqual(missing, [], lang);
+    assert.doesNotMatch(pdf.toString('latin1'), /LastResort/, `${lang}: no empty boxes in the place of a letter`);
+    await p.step('close');
+    await over(p, '');
+    await soon(() => show(p, () => !document.body.classList.contains('printing')), 'the page is again as before');
+  }
 });
 
 test('ios: the position of the device goes on the map', { skip }, async (t) => {

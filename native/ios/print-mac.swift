@@ -14,9 +14,9 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-// The report printed by the WebKit of a Mac, as Safari does with "Save as PDF" on an A4 sheet:
+// The example of Valesta printed by the WebKit of a Mac, as Safari does with "Save as PDF" on an A4 sheet with the margins of the system:
 //   swift native/ios/print-mac.swift dist/Valesta.html report.pdf
-// It writes how many pages the report has. For e2e/safari.e2e.test.js.
+// It writes how many pages the report has. For e2e/print.e2e.test.js.
 import Cocoa
 import WebKit
 
@@ -34,19 +34,24 @@ final class Printer: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
-        // The page draws the report after it is loaded; Safari tells it that a print begins.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            web.evaluateJavaScript("dispatchEvent(new Event('beforeprint')); document.querySelectorAll('#report .page').length") { pages, error in
-                print(pages ?? error.map(String.init(describing:)) ?? "")
-                self.toFile()
+        after(2) {
+            self.web.evaluateJavaScript("document.querySelector('[data-action=\"home-demo\"]').click(); 1") { _, _ in
+                // The report is drawn when a print begins: Safari tells it to the page.
+                self.after(2) {
+                    self.web.evaluateJavaScript("dispatchEvent(new Event('beforeprint')); document.querySelectorAll('#report .page').length") { pages, error in
+                        print(pages ?? error.map(String.init(describing:)) ?? "")
+                        self.toFile()
+                    }
+                }
             }
         }
     }
 
+    private func after(_ seconds: Double, _ what: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: what) }
+
     private func toFile() {
         let info = NSPrintInfo()
         info.paperSize = NSSize(width: 210 / 25.4 * 72, height: 297 / 25.4 * 72)
-        (info.topMargin, info.rightMargin, info.bottomMargin, info.leftMargin) = (0, 0, 0, 0)
         info.jobDisposition = .save
         info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = paths[1]
         let job = web.printOperation(with: info)

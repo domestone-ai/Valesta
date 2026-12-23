@@ -23,6 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { files, DIR } = require('../tools/drawings/build.js');
 const { THEMES, width } = require('../tools/drawings/kit.js');
+const { links } = require('../tools/drawings/drawings.js');
 const { figures } = require('../tools/paper/figures.js');
 const { html } = require('../tools/paper/build.js');
 
@@ -102,6 +103,20 @@ test('drawings: each one says in words what it shows, in every language and in b
       assert.deepEqual(words(a.svg), words(b.svg), `${name} ${lang}: the same words in both themes`);
     }
   }
+});
+
+test('drawings: the modules, the ways between them and the times are the ones of the code', () => {
+  const root = path.join(__dirname, '..');
+  const read = (file) => fs.readFileSync(['src/js', 'mcp', '.'].map((d) => path.join(root, d, file)).find((f) => fs.existsSync(f)) || path.join(root, file), 'utf8');
+  for (const { file, svg } of made) for (const s of words(svg)) for (const [name] of s.matchAll(/\b(?!Node\.)[\w-]+\.(?:js|py)\b/g)) assert.ok(read(name), `${file}: ${name}`);
+  // A module asks another one by its file, or by the name that it has in the page.
+  const known = (to) => { const [, name] = /\b(?:root|window)\.([A-Z]\w+) = (?:mod;|\{)/.exec(read(to)) || []; return [to, name].filter(Boolean); };
+  const ways = [...links.modules, ...links.compute];
+  assert.ok(ways.length > 8);
+  for (const [from, to] of ways) assert.ok(known(to).some((n) => new RegExp(`\\b${n.replace('.', '\\.')}\\b`).test(read(from))), `${from} does not ask ${to}`);
+  // The core stays without a page and without a network.
+  for (const name of links.core) assert.doesNotMatch(read(name).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /\bfetch\(|\bXMLHttpRequest\b|\bdocument\.(?!body\.classList)\w+/, name);
+  assert.ok(made.some((m) => m.file === 'compute.en.svg' && words(m.svg).some((s) => s.includes('0.26 s'))), 'the pause of the preview');
 });
 
 test('drawings: AI services are named only together, in the two groups', () => {

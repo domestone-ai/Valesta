@@ -31,6 +31,9 @@ final class TrialDriver {
         let listen = "window.__trialErrors = [];"
             + "addEventListener('error', (e) => window.__trialErrors.push(String(e.error && e.error.stack || e.message)));"
             + "addEventListener('unhandledrejection', (e) => window.__trialErrors.push(String(e.reason && e.reason.stack || e.reason)));"
+        // A simulated iPad has the keyboard of the Mac: the trials want the one on the screen, as on an iPad alone.
+        let layout = NSSelectorFromString("setHardwareLayout:")
+        UITextInputMode.activeInputModes.filter { $0.responds(to: layout) }.forEach { $0.perform(layout, with: nil) }
         screen.webView?.configuration.userContentController.addUserScript(WKUserScript(source: listen, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let driver = TrialDriver(mac, screen)
         running = driver

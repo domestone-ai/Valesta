@@ -112,6 +112,17 @@ test('iphone: iOS does not ask twice for the position: who has refused it finds 
   assert.equal((await p.calls('settings')).length, 1);
 });
 
+test('iphone: a notice with a button leaves the words their room', { skip }, async (t) => {
+  for (const [width, height] of [[375, 667], [320, 568], [440, 956]]) {
+    const p = await app(t, { platform: 'ios', screen: { width, height } });
+    await p.page.evaluate(() => { window.Capacitor.Plugins.ValestaSystem.position = async () => { throw Object.assign(new Error('No position'), { code: 'noPermission' }); }; window.__valesta.goStep('features'); });
+    await p.page.click('[data-mv="locate"]');
+    await p.page.waitForSelector('#toast.show button');
+    const at = await p.page.evaluate(() => { const [box, words, button] = ['#toast', '#toast > span', '#toast > button'].map((s) => document.querySelector(s).getBoundingClientRect()); return { room: box.width, words: words.width, below: button.top >= words.bottom, right: Math.round(box.right - button.right), inside: button.bottom <= box.bottom && button.right <= box.right, all: box.left >= 0 && box.right <= innerWidth }; });
+    assert.ok(at.inside && at.all && at.words > at.room * 0.6, `${width}: ${JSON.stringify(at)}`);
+  }
+});
+
 test('iphone: the text is dictated with the keyboard of iOS', { skip }, async (t) => {
   const p = await iphone(t);
   await p.page.evaluate(() => localStorage.setItem('valesta-ai', JSON.stringify({ provider: 'compatible', baseUrl: 'http://localhost:11434/v1' })));
@@ -297,8 +308,10 @@ test('iphone: what was written a moment before is saved when the app goes behind
     el.dispatchEvent(new Event('input', { bubbles: true }));
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
-    await new Promise((r) => setTimeout(r, 300)); // the usual save comes after 800 ms
-    return JSON.stringify((await window.ValestaStore.get('vcopia0006')).state.subject.notes);
+    const notes = async () => JSON.stringify((await window.ValestaStore.get('vcopia0006')).state.subject.notes);
+    const from = Date.now(); // the usual save comes after 800 ms
+    while (Date.now() - from < 600 && !/Ultima/.test(await notes())) await new Promise((r) => setTimeout(r, 50));
+    return notes();
   });
   assert.match(rec, /Ultima parola/);
 });

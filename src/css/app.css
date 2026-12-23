@@ -1039,6 +1039,8 @@ body.pv-full .ctx-tabs { display: none; }
 .dlg-body { padding: 12px 16px 16px; }
 .toast { position: fixed; left: 12px; right: 12px; width: fit-content; margin: 0 auto; bottom: calc(24px + var(--safe-b)); transform: translateY(12px); background: var(--ui-toast-bg); color: var(--ui-toast-text); padding: 11px 16px; border-radius: 10px; font-size: 14px; box-shadow: var(--ui-shadow-2); opacity: 0; pointer-events: none; transition: opacity var(--ui-dur-2) var(--ui-ease-in), transform var(--ui-dur-2) var(--ui-ease-in); z-index: 70; max-width: min(560px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: center; }
 .toast > span { min-width: 0; } .toast > button { flex: none; }
+/* On a phone a button that has no room beside the words goes under them. */
+@media (max-width: 480px) { .toast { flex-wrap: wrap; gap: 10px 12px; } .toast > span { flex: 1 1 auto; } .toast > button { margin-left: auto; } }
 /* Above the bar with the value and the next step. */
 body:has(:is(.q-bar, .step-nav)) > .toast { bottom: calc(82px + var(--safe-b)); }
 /* A low window (a phone on its side, the keyboard on the screen): the bars at the foot go with the page. */

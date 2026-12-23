@@ -20,19 +20,9 @@
 //   node --require ./e2e/webkit.js --test e2e/phone.e2e.test.js
 // The tests start Chrome; here they get WebKit, and for the few things that only Chrome can do the nearest one.
 const { chromium, webkit } = require('playwright-core');
+const onlyChrome = require('./only-chrome.js');
 
-process.env.VALESTA_WEBKIT = '1';
-const ONLY_CHROME = {
-  // The room of the clock and of the home bar: given as Capacitor does on Android.
-  'Emulation.setSafeAreaInsetsOverride': (page, { insets }) => page.evaluate((all) => all.forEach(([side, x]) => document.documentElement.style.setProperty(`--safe-area-inset-${side}`, `${x}px`)), ['top', 'right', 'bottom', 'left'].map((side) => [side, insets[side]])),
-  // A finger: the events that the page listens to. The browser does not know this finger, so nothing can hold it.
-  'Input.dispatchTouchEvent': (page, { type, touchPoints: [at] }) => page.evaluate(([name, x, y]) => {
-    if (x !== null) window.__finger = [x, y];
-    Element.prototype.setPointerCapture = () => {};
-    const [a, b] = window.__finger;
-    (document.elementFromPoint(a, b) || document.body).dispatchEvent(new PointerEvent(name, { bubbles: true, pointerType: 'touch', isPrimary: true, clientX: a, clientY: b }));
-  }, [{ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[type], at ? at.x : null, at ? at.y : null]),
-};
+process.env.VALESTA_ENGINE = 'Safari'; // the name that the app gives to it
 // The camera of the tests is a canvas that becomes a video: WebKit on Linux now and then stays at its first picture. The reader gets the
 // canvas; Chrome and the simulator (native/ios/try.sh) read the video.
 const camera = () => {
@@ -42,17 +32,18 @@ const camera = () => {
   HTMLCanvasElement.prototype.captureStream = function (...a) { scene = this; return captureStream.apply(this, a); };
   CanvasRenderingContext2D.prototype.drawImage = function (from, ...a) { return drawImage.call(this, scene && from instanceof HTMLVideoElement ? scene : from, ...a); };
 };
+const known = (list) => list.filter((p) => p !== 'clipboard-write');
 const chrome = chromium.launch.bind(chromium);
 chromium.chrome = () => chrome({ channel: 'chrome', headless: true });
 chromium.launch = async () => {
   const browser = await webkit.launch();
   const create = browser.newContext.bind(browser);
-  browser.newContext = async (o) => {
-    const context = await create(o);
+  browser.newContext = async (o = {}) => {
+    const context = await create(o.permissions ? Object.assign({}, o, { permissions: known(o.permissions) }) : o);
     await context.addInitScript(camera);
     const grant = context.grantPermissions.bind(context);
-    context.grantPermissions = (list, x) => grant(list.filter((p) => p !== 'clipboard-write'), x);
-    context.newCDPSession = async (page) => ({ send: (name, x) => ONLY_CHROME[name](page, x) });
+    context.grantPermissions = (list, x) => grant(known(list), x);
+    context.newCDPSession = onlyChrome;
     return context;
   };
   return browser;
