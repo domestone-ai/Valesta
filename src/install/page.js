@@ -82,7 +82,7 @@
   const say = (s) => esc(s).replace(/\{(\w+)\}/g, (m, k) => {
     if (k === 'v') return esc(RELEASE.version);
     if (k === 'dots') return '<b class="w">⋯</b>';
-    if (k === 'phone' || k === 'bar') return `<b class="w">${ic(k)}</b>`;
+    if (k === 'phone' || k === 'bar') return `<b class="w" role="img" aria-label="${esc(W[k === 'bar' ? 'installApp' : k])}">${ic(k)}</b>`;
     return `<b class="w">${k === 'share' ? ic('share', 'lead-i') : ''}${esc(W[k])}</b>`;
   });
 

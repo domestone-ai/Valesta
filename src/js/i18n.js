@@ -80,32 +80,48 @@
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, th);
     return (neg ? '−' : '') + parts.join(dec);
   }
+  // The sign before the decimals, and a number as a person writes it in a field: with that sign, without thousands, with no more
+  // than d decimals. AppCore.parseNum reads it back in the same language.
+  const point = (lang) => fmt(1.5, 1, lang).charAt(1);
+  const plain = (v, lang, d) => String(typeof v === 'number' && d != null ? +v.toFixed(d) : v).replace('.', point(lang));
   // ---------- currency of the valuation (ISO 4217): amounts in the app and the report follow it ----------
   const SYMBOL = { EUR: '€', GBP: '£' };
   let CUR = 'EUR';
   function setCurrency(c) { CUR = /^[A-Z]{3}$/.test(String(c || '')) ? String(c) : 'EUR'; return CUR; }
   const currency = () => CUR;
   const sym = (c) => SYMBOL[c || CUR] || (c || CUR);
+  // A sign stays on the line of its number: the space between them, where the language wants one, does not break.
+  const NB = '\u00a0';
   // English: symbol before the amount (€518,000; CHF 1,250,000); Spanish and Italian: after it (518.000 €).
-  const pre = () => (SYMBOL[CUR] ? sym() : sym() + ' ');
+  const pre = () => (SYMBOL[CUR] ? sym() : sym() + NB);
   // ¤ in UI and report texts stands for the currency of the valuation: "¤/m²" → "CHF/m²", "¤80" → "€80" or "CHF 80".
-  const withCurrency = (x) => String(x).replace(/¤(?=\d)/g, () => pre()).replace(/¤/g, () => sym());
-  // The symbol goes before the amount in English, Dutch and Chinese; after it in the other languages.
-  const BEFORE = ['en', 'nl', 'zh'];
+  const withCurrency = (x) => String(x).replace(/¤(?=\d)/g, () => pre()).replace(/(\d) ¤/g, `$1${NB}¤`).replace(/¤/g, () => sym());
+  // The symbol goes before the amount in English and Chinese (€518,000) and in Dutch (€ 518.000); after it in the other languages.
+  const BEFORE = { en: pre, zh: pre, nl: () => sym() + NB };
   function money(v, lang, d) {
     if (v == null || !isFinite(v)) return '—';
     const l = norm(lang);
-    return BEFORE.includes(l) ? (v < 0 ? '−' + pre() + fmt(-v, d, l) : pre() + fmt(v, d, l)) : fmt(v, d, l) + ' ' + sym();
+    return BEFORE[l] ? (v < 0 ? '−' : '') + BEFORE[l]() + fmt(Math.abs(v), d, l) : fmt(v, d, l) + NB + sym();
   }
   function perM2(v, lang, d) {
     if (v == null || !isFinite(v)) return '—';
     const l = norm(lang);
-    return BEFORE.includes(l) ? `${pre()}${fmt(v, d, l)}/m²` : `${fmt(v, d, l)} ${sym()}/m²`;
+    return BEFORE[l] ? `${BEFORE[l]()}${fmt(v, d, l)}/m²` : `${fmt(v, d, l)}${NB}${sym()}/m²`;
   }
+  // Where the longest words of the interface may break at the end of a line (a soft hyphen, seen only there).
+  const PARTS = /(mehrfamilien|meergezins|verhandlungs|onderhandelings|(?:för|for)handlings|betrouwbaarheids|erdbeben|aardbevings|jordskælvs|primärenergie|bevásárló|много|энерго)(?=\p{L}{4})/giu;
+  const soft = (s) => String(s == null ? '' : s).replace(PARTS, '$1\u00ad');
+  // From a price to another one: the symbol once, at the end, or with each amount where it goes before it.
+  const rangeM2 = (a, b, lang) => (a == null || b == null ? '—' : `${BEFORE[norm(lang)] ? money(a, lang) : fmt(a, 0, lang)} – ${perM2(b, lang)}`);
+  // The percent sign: next to the number in these languages (8,1%), after a space in the others (8,1 %).
+  const NEXT_TO = ['en', 'it', 'hu', 'nl', 'pl', 'zh'];
   function pct(v, d, lang, signed) {
     if (v == null || !isFinite(v)) return '—';
-    return (signed && v > 0 ? '+' : '') + fmt(v * 100, d == null ? 1 : d, lang) + '%';
+    return (signed && v > 0 ? '+' : '') + fmt(v * 100, d == null ? 1 : d, lang) + percent(lang);
   }
+  const percent = (lang) => (NEXT_TO.includes(norm(lang)) ? '%' : NB + '%');
+  // A ready sentence with numbers in it, with its signs as the language writes them.
+  const signs = (s, lang) => String(s).replace(/(\d)\s?%/g, (m, n) => n + percent(lang)).replace(/(\d) (?=[€£])/g, '$1' + NB);
 
   // ---------- dates ----------
   const MONTHS = {
@@ -253,5 +269,5 @@
     return words + (exactMillions && l === 'es' ? ' de ' : exactMillions && l === 'it' ? ' di ' : ' ') + (v === 1 ? w[0] : w[1]);
   }
 
-  return { LANGS, DRAFT, LANG_NAMES, LOCALE, norm, loc, setLoc, fmt, money, perM2, pct, dateLong, monthShort, monthLong, numberToWords, currencyWords, setCurrency, currency, sym, withCurrency, currencyName };
+  return { LANGS, DRAFT, LANG_NAMES, LOCALE, norm, loc, setLoc, fmt, point, plain, money, perM2, rangeM2, pct, signs, soft, dateLong, monthShort, monthLong, numberToWords, currencyWords, setCurrency, currency, sym, withCurrency, currencyName };
 });

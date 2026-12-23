@@ -261,6 +261,7 @@ test('no text is cut and nothing goes past the edge, in 17 languages, four ways 
             if (!shown(el) || el.closest('svg')) continue;
             if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') bad.push(`cut: ${el.className || el.tagName} «${el.textContent.trim().slice(0, 40)}» ${el.scrollWidth} > ${el.clientWidth}`);
           }
+          for (const d of document.querySelectorAll('.w svg')) if (!d.parentElement.textContent.trim() && !d.parentElement.getAttribute('aria-label')) bad.push('a drawing without a name in «' + d.closest('li, p, h3').textContent.trim().slice(0, 40) + '»');
           for (const pic of document.querySelectorAll('.pic')) {
             const box = pic.getBoundingClientRect();
             for (const el of pic.querySelectorAll('.say, .hit')) {

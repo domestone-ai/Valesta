@@ -45,7 +45,7 @@
   function types() {
     const now = typeOf();
     const list = (now && !COMMON.includes(now) ? [now] : []).concat(COMMON);
-    const chip = (code, i) => `<button type="button" class="q-type" role="radio" aria-checked="${code === now}" tabindex="${code === now || (!now && !i) ? 0 : -1}" data-action="q-type" data-key="${code}">${typeIcon(code)}<span>${esc(typeName(code))}</span></button>`;
+    const chip = (code, i) => `<button type="button" class="q-type" role="radio" aria-checked="${code === now}" tabindex="${code === now || (!now && !i) ? 0 : -1}" data-action="q-type" data-key="${code}">${typeIcon(code)}<span>${esc(ed.soft(typeName(code)))}</span></button>`;
     return `<div class="q-types"><div class="q-chips" role="radiogroup" aria-label="${esc(t('idType'))}">${list.map(chip).join('')}</div>
       <button type="button" class="q-type q-other" data-action="q-types" aria-expanded="${find !== null}">${ed.ic('search')}<span>${esc(t('qkOther'))}</span></button></div>
       ${find === null ? '' : `<div class="q-finder"><input type="search" id="q-find" value="${esc(find)}" autocomplete="off" placeholder="${esc(t('typePh'))}" aria-label="${esc(t('qkFind'))}"><div id="q-found" aria-live="polite">${found()}</div></div>`}`;
@@ -54,7 +54,7 @@
   // What the words describe first, then the types with those words in their name; without words, all of them.
   function found() {
     const words = fold(find).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
-    const chip = (code) => `<button type="button" class="q-type" data-action="q-type" data-key="${code}" aria-pressed="${code === typeOf()}">${typeIcon(code)}<span>${esc(typeName(code))}</span></button>`;
+    const chip = (code) => `<button type="button" class="q-type" data-action="q-type" data-key="${code}" aria-pressed="${code === typeOf()}">${typeIcon(code)}<span>${esc(ed.soft(typeName(code)))}</span></button>`;
     const all = Taxonomy.CATEGORIES.map((c) => ({ name: ed.label(c.label), codes: Taxonomy.typesOf(c.id).map((x) => x.code) }));
     const guess = find.trim().length > 2 && Taxonomy.classifyType(find);
     const hits = !words.length ? [] : all.flatMap((c) => c.codes.filter((x) => { const name = fold(`${c.name} ${typeName(x)}`); return words.every((w) => name.includes(w)); }));
@@ -80,8 +80,8 @@
     const s = 'subject';
     const small = cat === 'accessory';
     const eq = t('eq');
-    return f.card(t('qkMoreT'), `<p class="hint q-lead">${esc(t('qkMoreLead'))}</p><div class="grid grid-3 pair">${f.fSel(`${s}.floor`, t('floor'), f.floorOpts())}${f.fNum(`${s}.yearBuilt`, t('year'), { int: true })}${f.fSel(`${s}.condition`, t('condition'), f.conditionOpts())}
-      ${small ? '' : `${f.fNum(`${s}.bedrooms`, t(isHome() ? 'bedrooms' : 'roomsN'), { int: true })}${f.fNum(`${s}.bathrooms`, t(isHome() ? 'bathrooms' : 'wcN'), { int: true })}${f.fSel(`${s}.orientation`, t('orientation'), f.orientOpts())}${f.fNum(`${s}.terraceM2`, t('terrace'), { unit: 'm²' })}${f.fSel(`${s}.energyCert`, t('energy'), f.energyOpts)}`}</div>
+    return f.card(t('qkMoreT'), `<p class="hint q-lead">${esc(t('qkMoreLead'))}</p><div class="grid grid-3 pair">${f.fSel(`${s}.floor`, t('floor'), f.floorOpts(), { cls: 'flr' })}${f.fNum(`${s}.yearBuilt`, t('year'), { int: true })}${f.fSel(`${s}.condition`, t('condition'), f.conditionOpts(), { cls: 'long' })}
+      ${small ? '' : `${f.fNum(`${s}.bedrooms`, t(isHome() ? 'bedrooms' : 'roomsN'), { int: true })}${f.fNum(`${s}.bathrooms`, t(isHome() ? 'bathrooms' : 'wcN'), { int: true })}${f.fSel(`${s}.orientation`, t('orientation'), f.orientOpts(), { cls: 'long' })}${f.fNum(`${s}.terraceM2`, t('terrace'), { unit: 'm²' })}${f.fSel(`${s}.energyCert`, t('energy'), f.energyOpts)}`}</div>
       ${small ? '' : f.triRow(['elevator', 'parking', 'storage', 'ac', 'heating'].map((k) => [`${s}.${k}`, eq[k]]))}`);
   }
   function property() {
@@ -90,13 +90,13 @@
     const std = (Taxonomy.country(cc) || {}).area;
     return `${ways('qkWays')}<div data-live="q-visit">${visited()}</div>` + f.card(t('qkWhere'), `<div class="grid">${f.fText(`${s}.address`, t('address'), { cls: 'span-all' })}${f.fText(`${s}.municipality`, t('town'))}
       <label class="fld"><span>${esc(t('tCountry'))}</span><select id="q-country">${Taxonomy.countries(ed.ui()).map((c) => `<option value="${c.code}"${c.code === cc ? ' selected' : ''}>${esc(Taxonomy.countryName(c.code, ed.ui()))}</option>`).join('')}</select></label></div>`)
-      + f.card(t('qkWhat'), `${types()}<label class="fld q-m2"><span>${esc(t('qkArea'))}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${s}.areaBuilt" data-kind="num" value="${esc(f.fmtIn(S().areaBuilt))}"><em>m²</em></span>${std ? `<small>${esc(t('qkAreaStd')(std))}</small>` : ''}</label>`)
+      + f.card(t('qkWhat'), `${types()}<label class="fld q-m2"><span>${esc(t('qkArea'))}</span><span class="unit" style="--u:2"><input type="text" inputmode="decimal" data-bind="${s}.areaBuilt" data-kind="num" value="${esc(f.fmtIn(S().areaBuilt))}"><em>m²</em></span>${std ? `<small>${esc(t('qkAreaStd')(std))}</small>` : ''}</label>`)
       + finer();
   }
 
   // ---------- 2. the comparables ----------
   // A card is a place for a comparable: an empty one, always the last, becomes a comparable with the first thing written in it.
-  const field = (p, label, kind, unit, cls, more) => `<label class="fld ${cls}"><span>${esc(label)}</span>${unit ? '<span class="unit">' : ''}<input type="text"${kind === 'text' ? '' : ' inputmode="decimal"'}${more || ''} autocomplete="off" data-bind="${p}" data-kind="${kind}" value="${esc((kind === 'amount' ? f.fmtAmount : f.fmtIn)(ed.get(p)))}">${unit ? `<em>${esc(unit)}</em></span>` : ''}</label>`;
+  const field = (p, label, kind, unit, cls, more) => `<label class="fld ${cls}"><span>${esc(label)}</span>${unit ? `<span class="unit" style="--u:${unit.length}">` : ''}<input type="text"${kind === 'text' ? '' : ' inputmode="decimal"'}${more || ''} autocomplete="off" data-bind="${p}" data-kind="${kind}" value="${esc((kind === 'amount' ? f.fmtAmount : f.fmtIn)(ed.get(p)))}">${unit ? `<em>${esc(unit)}</em></span>` : ''}</label>`;
   const median = (list) => { const l = list.slice().sort((a, b) => a - b); return l.length ? (l[Math.floor((l.length - 1) / 2)] + l[Math.ceil((l.length - 1) / 2)]) / 2 : 0; };
   // The price per square metre, or what is missing to have it. A figure far from the others is often a slip of the keyboard.
   function unit(i) {
@@ -109,7 +109,7 @@
     if (!(r.unitAsk > 0)) return '';
     const mid = median(all.filter((x, n) => n !== i && x.unitAsk > 0).map((x) => x.unitAsk));
     const odd = all.filter((x) => x.unitAsk > 0).length > 2 && (r.unitAsk > mid * 2.5 || r.unitAsk < mid * 0.4);
-    return `${esc(`${ed.N(r.unitAsk)} ${ed.cur()}/m²`)}${odd && c.include !== false ? ` <span class="qc-odd">${ed.ic('alert')}${esc(t('qkOdd'))}</span>` : ''}${c.include === false ? ` <button type="button" class="qc-out" data-action="comp-toggle" data-i="${i}">${esc(t('refOnly'))}</button>` : ''}`;
+    return `${esc(ed.perM2(r.unitAsk))}${odd && c.include !== false ? ` <span class="qc-odd">${ed.ic('alert')}${esc(t('qkOdd'))}</span>` : ''}${c.include === false ? ` <button type="button" class="qc-out" data-action="comp-toggle" data-i="${i}">${esc(t('refOnly'))}</button>` : ''}`;
   }
   const word = (opts, v) => (has(v) ? (opts.find((o) => String(o[0]) === String(v)) || [])[1] || '' : '');
   // The data of a closed card in a few words.
@@ -118,10 +118,10 @@
     const p = `comparables.${i}`;
     const land = ed.category() === 'land';
     const eq = t('eq');
-    return `${land ? '' : `<div class="grid grid-3 pair">${f.fSel(`${p}.floor`, t('floor'), f.floorOpts())}${f.fNum(`${p}.yearBuilt`, t('year'), { int: true })}${f.fSel(`${p}.condition`, t('condition'), f.conditionOpts())}
-      ${f.fNum(`${p}.bedrooms`, t(isHome() ? 'bedrooms' : 'roomsN'), { int: true })}${f.fNum(`${p}.bathrooms`, t(isHome() ? 'bathrooms' : 'wcN'), { int: true })}${f.fSel(`${p}.orientation`, t('orientation'), f.orientOpts())}${f.fNum(`${p}.terraceM2`, t('terrace'), { unit: 'm²' })}</div>
+    return `${land ? '' : `<div class="grid grid-3 pair">${f.fSel(`${p}.floor`, t('floor'), f.floorOpts(), { cls: 'flr' })}${f.fNum(`${p}.yearBuilt`, t('year'), { int: true })}${f.fSel(`${p}.condition`, t('condition'), f.conditionOpts(), { cls: 'long' })}
+      ${f.fNum(`${p}.bedrooms`, t(isHome() ? 'bedrooms' : 'roomsN'), { int: true })}${f.fNum(`${p}.bathrooms`, t(isHome() ? 'bathrooms' : 'wcN'), { int: true })}${f.fSel(`${p}.orientation`, t('orientation'), f.orientOpts(), { cls: 'long' })}${f.fNum(`${p}.terraceM2`, t('terrace'), { unit: 'm²' })}</div>
       ${f.triRow(['elevator', 'parking', 'storage', 'ac', 'heating'].map((k) => [`${p}.${k}`, k === 'parking' ? t('parkingInc') : k === 'storage' ? t('storageInc') : eq[k]]))}`}
-      <div class="grid grid-3 pair mt">${f.fSel(`${p}.source`, t('sourceType'), f.sourceOpts())}${f.fText(`${p}.sourceName`, t('sourceName'))}${f.fDate(`${p}.date`, t('date'))}</div>`;
+      <div class="grid grid-3 pair mt">${f.fSel(`${p}.source`, t('sourceType'), f.sourceOpts(), { cls: 'long' })}${f.fText(`${p}.sourceName`, t('sourceName'))}${f.fDate(`${p}.date`, t('date'))}</div>`;
   }
   function item(i) {
     const c = comps()[i];
@@ -186,7 +186,6 @@
   }
 
   // ---------- 3. the value and the report ----------
-  const share = (x) => `${x > 0 ? '+' : ''}${ed.N(x * 100, 1)}%`;
   // One point of the drawing in words: the price asked, what was corrected, the value that comes from it, how much it counts.
   function detail(m) {
     const p = m.points.find((x) => x.id === point);
@@ -195,7 +194,7 @@
     const r = ed.result().comps[p.i];
     const sum = m.points.reduce((a, x) => a + (x.weight || 0), 0);
     const cell = (label, v) => `<div><dt>${esc(label)}</dt><dd>${esc(v)}</dd></div>`;
-    return `<div class="q-pd"><b>${esc([c.id, c.address || c.zone].filter(Boolean).join(' · '))}</b><dl>${cell(t('qkAsk'), `${ed.money(c.price)} · ${ed.N(r.area, r.area % 1 ? 1 : 0)} m²`)}${cell(t('qkAdj'), share(r.unitHomog / r.unitAsk - 1))}${cell(t('qkGives'), ed.money(Math.round(p.v / 100) * 100))}${sum > 0 ? cell(t('qkWeight'), `${ed.N(p.weight / sum * 100)}%`) : ''}</dl></div>`;
+    return `<div class="q-pd"><b>${esc([c.id, c.address || c.zone].filter(Boolean).join(' · '))}</b><dl>${cell(t('qkAsk'), `${ed.money(c.price)} · ${ed.N(r.area, r.area % 1 ? 1 : 0)} m²`)}${cell(t('qkAdj'), ed.pct(r.unitHomog / r.unitAsk - 1, 1, true))}${cell(t('qkGives'), ed.money(Math.round(p.v / 100) * 100))}${sum > 0 ? cell(t('qkWeight'), ed.pct(p.weight / sum)) : ''}</dl></div>`;
   }
   // The value among the comparables, with what the chosen point says: here and in the step of the result.
   function plot() {
@@ -209,7 +208,7 @@
     const res = ed.result();
     if (need.length) return `<h3>${esc(t('qkNeedT'))}</h3><div class="q-need">${need.map((x) => `<button type="button" class="btn btn-lg" data-action="q-need" data-key="${x.key}"><span>${esc(needText(x))}</span>${ed.ic('chev')}</button>`).join('')}</div>`;
     const range = res.rangeLow > 0 && res.rangeHigh > res.rangeLow ? t('qkRange')(ed.money(res.rangeLow), ed.money(res.rangeHigh)) : '';
-    return `<div class="q-vl">${esc(t('kValue'))}</div><div class="q-value">${esc(ed.money(res.total))}</div><p class="q-rng">${[range, `${ed.N(res.unitValue)} ${ed.cur()}/m²`].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join(' ')}</p>
+    return `<div class="q-vl">${esc(t('kValue'))}</div><div class="q-value">${esc(ed.money(res.total))}</div><p class="q-rng">${[range, ed.perM2(res.unitValue)].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join(' ')}</p>
       ${plot()}`;
   }
   // Where a check is answered: in one of the three screens, or in a step.

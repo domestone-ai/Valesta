@@ -137,6 +137,7 @@
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);
+    if (getComputedStyle(el).animationName === 'none') el.classList.remove(cls); // less movement: there is no end to wait for
   }
   function motion(was, mode) {
     if (was === mode || !wide()) return;

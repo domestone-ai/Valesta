@@ -29,12 +29,31 @@ test('fmt groups thousands per language', () => {
 });
 
 test('money and unit prices follow each language convention', () => {
-  assert.equal(I18N.money(518000, 'es'), '518.000 €');
-  assert.equal(I18N.money(518000, 'it'), '518.000 €');
+  assert.equal(I18N.money(518000, 'es'), '518.000\u00a0€');
+  assert.equal(I18N.money(518000, 'it'), '518.000\u00a0€');
   assert.equal(I18N.money(518000, 'en'), '€518,000');
-  assert.equal(I18N.perM2(4393, 'es'), '4.393 €/m²');
+  assert.equal(I18N.perM2(4393, 'es'), '4.393\u00a0€/m²');
   assert.equal(I18N.perM2(4393, 'en'), '€4,393/m²');
   assert.equal(I18N.money(null, 'en'), '—');
+});
+
+test('a price and a percentage are written as each language wants, and their sign never goes alone to the next line', () => {
+  const NB = '\u00a0';
+  const SIGN = { en: ['€#', '#%'], zh: ['€#', '#%'], nl: [`€${NB}#`, '#%'], it: [`#${NB}€`, '#%'], hu: [`#${NB}€`, '#%'], pl: [`#${NB}€`, '#%'] };
+  for (const l of I18N.LANGS) {
+    const [price, share] = SIGN[l] || [`#${NB}€`, `#${NB}%`];
+    assert.equal(I18N.money(518000, l), price.replace('#', I18N.fmt(518000, 0, l)), `${l}: a price`);
+    assert.equal(I18N.money(-518000, l), '−' + price.replace('#', I18N.fmt(518000, 0, l)), `${l}: a price below zero`);
+    assert.equal(I18N.perM2(4393, l), price.replace('#', I18N.fmt(4393, 0, l)) + '/m²', `${l}: a price per square metre`);
+    assert.equal(I18N.pct(0.081, 1, l), share.replace('#', I18N.fmt(8.1, 1, l)), `${l}: a percentage`);
+    assert.equal(I18N.pct(0.081, 1, l, true), '+' + share.replace('#', I18N.fmt(8.1, 1, l)), `${l}: a change`);
+    for (const s of [I18N.money(1234567, l), I18N.perM2(4393, l), I18N.pct(-0.081, 1, l)]) assert.ok(!s.includes(' '), `${l}: «${s}» can be broken in two lines`);
+  }
+  try {
+    I18N.setCurrency('CHF');
+    assert.equal(I18N.money(1250000, 'en'), `CHF${NB}1,250,000`);
+    assert.equal(I18N.money(1250000, 'it'), `1.250.000${NB}CHF`);
+  } finally { I18N.setCurrency('EUR'); }
 });
 
 test('dateLong writes long dates in each language', () => {
@@ -153,8 +172,8 @@ test('withCurrency writes the currency of the valuation in place of ¤', () => {
   try {
     I18N.setCurrency('CHF');
     assert.equal(I18N.withCurrency('¤/m² omog.'), 'CHF/m² omog.');
-    assert.equal(I18N.withCurrency('80 ¤/mese'), '80 CHF/mese');
-    assert.equal(I18N.withCurrency('¤80/month'), 'CHF 80/month');
+    assert.equal(I18N.withCurrency('80 ¤/mese'), '80\u00a0CHF/mese');
+    assert.equal(I18N.withCurrency('¤80/month'), 'CHF\u00a080/month');
     I18N.setCurrency('EUR');
     assert.equal(I18N.withCurrency('¤80/month'), '€80/month');
     assert.equal(I18N.withCurrency('Base ¤/m²'), 'Base €/m²');
@@ -225,5 +244,25 @@ test('the languages translated from English are listed for the report, and the i
   for (const l of I18N.LANGS) {
     assert.equal(UI[l].langDraftShort, undefined, `${l}: no draft label`);
     assert.equal(UI[l].dlvLangDraft, undefined, `${l}: no draft warning before sending`);
+  }
+});
+
+test('a long word of the interface can break where its parts meet, and only there', () => {
+  const parts = (x) => I18N.soft(x).split('\u00ad');
+  assert.deepEqual(parts('Verhandlungskoeffizient'), ['Verhandlungs', 'koeffizient']);
+  assert.deepEqual(parts('Wohnung in einem Mehrfamilienhaus'), ['Wohnung in einem Mehrfamilien', 'haus']);
+  assert.deepEqual(parts('Appartement in een meergezinsgebouw'), ['Appartement in een meergezins', 'gebouw']);
+  assert.deepEqual(parts('Квартира в многоквартирном доме'), ['Квартира в много', 'квартирном доме']);
+  assert.equal(I18N.soft('Prezzo richiesto'), 'Prezzo richiesto');
+  // No label of a field has a word of more than 17 letters that cannot break: it would not stay in half the width of a phone.
+  const UI = require('../src/js/ui_i18n.js');
+  const LABELS = ['price', 'builtShort', 'usefulShort', 'floor', 'year', 'condition', 'bedrooms', 'bathrooms', 'orientation', 'energy', 'consumption', 'terrace', 'gallery', 'fees', 'neighbours', 'negotiation', 'rounding', 'ciLevel', 'ratio', 'parkingValue', 'postal', 'province', 'region', 'floorDoor'];
+  for (const l of I18N.LANGS) {
+    const tech = UI[l].tech || {};
+    for (const x of [...LABELS.map((k) => UI[l][k]), tech.eClass, tech.eIndex, tech.sClass, tech.sZone]) {
+      if (typeof x !== 'string') continue;
+      const long = I18N.soft(x).split(/[\s\u00ad/-]+/).filter((w) => w.length > 17);
+      assert.deepEqual(long, [], `${l}: ${x}`);
+    }
   }
 });

@@ -354,6 +354,30 @@ test('parseNum: an amount has two decimals at most, so what stands before three 
   }
   assert.equal(AppCore.parseNum('350,000'), 350, 'an area or a coordinate can have three decimals');
 });
+test('parseNum: with the language of the page a comma or a point before three digits is read as that language writes it', () => {
+  for (const lang of ['en', 'zh']) {
+    for (const [typed, value] of [['1,250', 1250], ['1,250.5', 1250.5], ['41.297', 41.297], ['2.007', 2.007], ['0.94', 0.94], ['85,60', 85.6], ['1.250.000', 1250000], ['1.234,5', 1234.5]]) {
+      assert.equal(AppCore.parseNum(typed, false, lang), value, `${lang} ${typed}`);
+    }
+    for (const typed of ['592,000', '592.000', '£592,000']) assert.equal(AppCore.parseNum(typed, true, lang), 592000, `${lang} ${typed}`);
+  }
+  for (const lang of ['it', 'es', 'de', 'fr', 'sv', 'ru']) {
+    for (const [typed, value] of [['1.250', 1250], ['1.250,5', 1250.5], ['41,297', 41.297], ['0,94', 0.94], ['85.60', 85.6], ['1,250,000', 1250000]]) {
+      assert.equal(AppCore.parseNum(typed, false, lang), value, `${lang} ${typed}`);
+    }
+  }
+});
+test('a number written in a field of a language is read back as the same number', () => {
+  for (const lang of I18N.LANGS) {
+    for (const v of [0.94, 1.18, 8.1, 2.007, 41.297, -3.525, 113, 1250, 1250.5, 1234.567]) {
+      assert.equal(AppCore.parseNum(I18N.plain(v, lang), false, lang), v, `${lang} ${I18N.plain(v, lang)}`);
+    }
+    // An amount has two decimals at most: with three of them its point would be read as the sign of the thousands.
+    for (const [v, kept] of [[19333.333, 19333.33], [518000, 518000], [0.5, 0.5]]) assert.equal(AppCore.parseNum(I18N.plain(v, lang, 2), true, lang), kept, `${lang} ${I18N.plain(v, lang, 2)}`);
+  }
+  assert.deepEqual(['en', 'zh', 'it', 'de', 'fr', 'ru'].map((l) => I18N.plain(0.94, l)), ['0.94', '0.94', '0,94', '0,94', '0,94', '0,94']);
+  assert.equal(I18N.plain('45.29750', 'it'), '45,29750', 'the examples in the empty fields too');
+});
 test('parseNum reads amounts typed with other currencies and separators', () => {
   assert.equal(AppCore.parseNum('CHF 1’250’000'), 1250000);
   assert.equal(AppCore.parseNum("1'250'000.50"), 1250000.5);

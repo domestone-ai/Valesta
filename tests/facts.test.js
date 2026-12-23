@@ -79,10 +79,10 @@ test('with all the data: the building, the property, its condition and the marke
   const st = make('it', FULL, VISIT);
   st.market = { source: 'Osservatorio', sourceUrl: '', month: 'novembre 2026', cityAvg: 2150, yoy: 0.031, qoq: null, series: [], districts: [], references: [], zoneNote: '', commentary: '' };
   const it = texts(st);
-  assert.equal(it.building, 'Edificio condominiale costruito nel 1978, facciata intonacata. È dotato di ascensore e citofono. Il condominio conta 12 unità. Spese condominiali: 75 €/mese.');
+  assert.equal(it.building, 'Edificio condominiale costruito nel 1978, facciata intonacata. È dotato di ascensore e citofono. Il condominio conta 12 unità. Spese condominiali: 75\u00a0€/mese.');
   assert.equal(it.dwelling, 'Abitazione situata al 2º piano, con orientamento sud-ovest. Dispone di 2 camere e 1 bagno. È distribuita in: soggiorno (28,00 m²), cucina (12,50 m²) e bagno (6,00 m²). Spazi esterni: 8,00 m² di balconi e terrazze.\n\nLa superficie utile interna misurata durante il sopralluogo è di **46,50 m²**, che sale a 54,50 m² includendo gli spazi esterni.');
   assert.equal(it.condition, 'Riscontrato durante il sopralluogo: **ottimo stato**, senza patologie apparenti. Impianti: aria condizionata e riscaldamento. Le finiture sono quelle tipiche dell’epoca di costruzione dell’edificio (1978), correttamente mantenute.');
-  assert.match(it.market, /^Il prezzo medio di offerta a Modena si attesta su \*\*2\.150 €\/m²\*\* a novembre 2026, con una variazione del \+3,1% su base annua\.\n\n/);
+  assert.match(it.market, /^Il prezzo medio di offerta a Modena si attesta su \*\*2\.150\u00a0€\/m²\*\* a novembre 2026, con una variazione del \+3,1% su base annua\.\n\n/);
   const en = texts(make('en', Object.assign({}, FULL, { rooms: [{ name: 'Living room', m2: 28 }] }), VISIT));
   assert.match(en.dwelling, /^Residence on the 2nd floor, facing south-west\. It has 2 bedrooms and 1 bathroom\. It comprises: living room \(28\.00 m²\)\. Outdoor space: /);
 });
@@ -94,7 +94,7 @@ test('with few data: only what is known', () => {
   assert.equal(it.condition, '');
   assert.equal(texts(make('it', { condition: 'buen_estado' }, {})).condition, 'Conservazione: **buono stato**.');
   assert.ok(!it.market.includes('prezzo medio'));
-  assert.equal(texts(make('it', { communityFee: 75 }, {})).building, 'Edificio condominiale. Spese condominiali: 75 €/mese.');
+  assert.equal(texts(make('it', { communityFee: 75 }, {})).building, 'Edificio condominiale. Spese condominiali: 75\u00a0€/mese.');
   assert.equal(texts(make('it', { elevator: false }, {})).building, 'Edificio condominiale. Non è dotato di ascensore.', 'no lift, when somebody said it');
   assert.equal(texts(make('it', { condition: 'a_reformar' }, VISIT)).condition, 'Riscontrato durante il sopralluogo: **da ristrutturare**.', 'to refurbish: no praise of the finishes');
   assert.equal(texts(make('it', { yearBuilt: 1990, elevator: false }, {}, 'RES.VILLA')).building, 'Edificio costruito nel 1990.', 'a villa is not a block of flats');

@@ -29,20 +29,23 @@
   const Example = () => G.DEFAULT_STATE || (typeof require === 'function' ? (G.DEFAULT_STATE = require('./data.js')) : null);
   const ExampleIt = () => G.EXAMPLE_IT || (typeof require === 'function' ? (G.EXAMPLE_IT = require('./data_it.js')) : null);
   const Taxonomy = () => G.Taxonomy || (typeof require === 'function' ? (G.Taxonomy = require('./taxonomy.js')) : null);
+  const I18 = () => G.I18N || (typeof require === 'function' ? (G.I18N = require('./i18n.js')) : null);
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   // "85,60" → 85.6 · "592.000" → 592000 · "1.234,5" → 1234.5 · "495000 €" → 495000
   // "CHF 1’250’000" → 1250000 · "£1,250,000" → 1250000 · "1,234.5" → 1234.5 ("350,000" stays 350: comma is the decimal mark)
   // amount: a sum of money has at most two decimals, so "350,000" is 350000 and "1245.000" is 1245000.
-  function parseNum(v, amount) {
+  // lang: the language of the page where a person has written it. In English and in Chinese "1,250" is 1250 and "41.297" has three decimals.
+  function parseNum(v, amount, lang) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
     if (v == null) return null;
     let s = String(v).replace(/[€£\s%]|m²|m2|\b(EUR|GBP|CHF|PLN|CZK|HUF|RON|DKK|NOK|SEK)\b|zł|Kč|Ft\b|kr\b|lei\b/gi, '').trim();
     if (!s) return null;
     if (amount) s = s.replace(/[.,'’](?=\d{3}(?!\d))/g, '');
+    const en = !!lang && I18().point(lang) === '.';
     if (/^-?\d{1,3}(['’]\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/['’]/g, '');
-    else if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
-    else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) && (s.includes('.') || s.split(',').length > 2)) s = s.replace(/,/g, '');
+    else if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) && (!en || s.includes(',') || s.split('.').length > 2)) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) && (en || s.includes('.') || s.split(',').length > 2)) s = s.replace(/,/g, '');
     else s = s.replace(',', '.');
     if (!/^-?\d*\.?\d+$/.test(s)) return null;
     const n = parseFloat(s);
@@ -507,7 +510,6 @@
 
   // Language of the interface: the one the user chose, else the first of the browser's languages (navigator.languages,
   // e.g. ['de-DE', 'it']) that the interface has, else English. The interface has the 17 languages of the report.
-  const I18 = () => G.I18N || (typeof require === 'function' ? (G.I18N = require('./i18n.js')) : null);
   function uiLangFor(chosen, browserLangs) {
     const UI_LANGS = (I18() && I18().LANGS) || ['it', 'en', 'es'];
     if (UI_LANGS.includes(chosen)) return chosen;

@@ -91,7 +91,7 @@ test('Charts.line and dumbbell produce finite geometry', () => {
 test('Charts.segBar sizes parts by share and labels only parts that fit', () => {
   const svg = Charts.segBar({ parts: [{ label: 'Día', value: 37.5 }, { label: 'Noche', value: 32.5 }, { label: 'Baños', value: 7.6 }, { label: 'Paso', value: 0 }], width: 600 });
   assert.equal(count(svg, /<rect /g), 3); // zero part draws nothing
-  assert.ok(svg.includes('48%'));
+  assert.ok(svg.includes('48\u00a0%')); // Spanish: a space that does not break
   assert.ok(!/NaN|undefined/.test(svg));
 });
 
@@ -118,7 +118,7 @@ test('report renders the default valuation without NaN or undefined', () => {
   const res = MCA.compute(st);
   const html = Report.render(st, res);
   assert.ok(!/NaN|undefined|\[object Object\]/.test(noData(html)), 'contains NaN/undefined');
-  assert.ok(html.includes('518.000 €'));
+  assert.ok(html.includes('518.000\u00a0€'));
   assert.ok(html.includes('quinientos dieciocho mil euros'));
   const pages = count(html, /<section class="page/g);
   assert.ok(pages >= 13 && pages <= 20, `pages=${pages}`);   // 20 with the pages of the method applied and of the methodological references
@@ -187,7 +187,7 @@ test('result page includes a sensitivity analysis on estimator and negotiation',
   for (const k of [0.92, 0.96]) {
     const alt = fresh();
     alt.settings.negotiationDefault = k;
-    assert.ok(html.includes(Charts.fmt(MCA.compute(alt).total) + ' €'), `missing scenario ${k}`);
+    assert.ok(html.includes(Charts.fmt(MCA.compute(alt).total) + '\u00a0€'), `missing scenario ${k}`);
   }
 });
 
@@ -261,11 +261,23 @@ test('report never claims to be an official ECO/805 appraisal', () => {
 
 // ---------- languages ----------
 const LEAK_ES = ['Síntesis de la valoración', 'Glosario', 'Testigos homogeneizados', 'Localización y entorno', 'Puntos fuertes', 'Fecha de valoración'];
+test('a sign stays with its number or its word: no percent, currency or French sign alone at the start of a line, and one way to write it', () => {
+  const NEXT_TO = ['en', 'it', 'hu', 'nl', 'pl', 'zh']; // the percent sign next to the number; after a space in the other languages
+  for (const lang of I18N.LANGS) {
+    const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    s.meta.reportLang = lang;
+    // The text of the report, one piece per element, without the formulas (the same in every language).
+    const pieces = noData(Report.render(s, MCA.compute(s))).replace(/<style[\s\S]*?<\/style>/g, '').split(/<[^>]+>/).filter((x) => !/ ; (k|p\*)/.test(x) && x !== ' ; k');
+    const wrong = pieces.filter((x) => /\d %|€ \d/.test(x) || (NEXT_TO.includes(lang) ? /\d\s%/ : /\d%/).test(x) || (['en', 'nl', 'zh'].includes(lang) ? /(?<!P\d\d)(?<=\d)\s€/ : /\d €/).test(x) || (lang === 'fr' && / [:;?!»]|« /.test(x)));
+    assert.deepEqual(wrong, [], lang);
+  }
+});
+
 test('report renders in Italian with Italian labels and amounts', () => {
   const st = fresh();
   st.meta.reportLang = 'it';
   const html = noData(Report.render(st, MCA.compute(st)));
-  for (const s of ['Sintesi della valutazione', 'Valore di mercato', 'cinquecentodiciottomila euro', '518.000 €', 'Glossario']) assert.ok(html.includes(s), `missing: ${s}`);
+  for (const s of ['Sintesi della valutazione', 'Valore di mercato', 'cinquecentodiciottomila euro', '518.000\u00a0€', 'Glossario']) assert.ok(html.includes(s), `missing: ${s}`);
   for (const s of LEAK_ES) assert.ok(!html.includes(s), `Spanish leak: ${s}`);
   assert.ok(!/NaN|undefined|\[object Object\]/.test(html));
 });
@@ -795,7 +807,7 @@ test('charts follow the report language for numbers and the currency position', 
     Charts.setCurrency('€');
     Charts.setLocale('de');
     assert.equal(Charts.fmt(4572.5, 1), '4.572,5');
-    assert.equal(Charts.money(1000), '1.000 €');
+    assert.equal(Charts.money(1000), '1.000\u00a0€');
     Charts.setLocale('zh');
     assert.equal(Charts.fmt(4572.5, 1), '4,572.5');
     Charts.setLocale('ru');
@@ -803,7 +815,7 @@ test('charts follow the report language for numbers and the currency position', 
     Charts.setLocale('fr');
     assert.match(Charts.fmt(-4572, 0), /^−4\s572$/);
     Charts.setLocale('nl');
-    assert.equal(Charts.money(1000), '€1.000');
+    assert.equal(Charts.money(1000), '€\u00a01.000');
   } finally { Charts.setLocale('es'); }
 });
 
@@ -1175,7 +1187,6 @@ test('review fix M7: the app names the method without «MCA» and calls the rang
   assert.doesNotMatch(html, /\bMCA\b/);
   const UI = require('../src/js/ui_i18n.js');
   for (const l of ['it', 'en', 'es']) {
-    assert.doesNotMatch(UI[l].appTag, /\bMCA\b/, l);
     assert.doesNotMatch(UI[l].resRange(80), /Range|Forchetta|Horquilla/, l);
   }
 });

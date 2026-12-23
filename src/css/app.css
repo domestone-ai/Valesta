@@ -90,6 +90,7 @@
 html, body { margin: 0; height: 100%; }
 body { font: 14px/1.43 var(--ui-font); color: var(--ui-text); background: var(--ui-bg); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
+input, select { text-overflow: ellipsis; } /* a name longer than its field ends with dots */
 button { cursor: pointer; }
 a { color: var(--ui-accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -107,6 +108,9 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 /* ---------- shell ---------- */
 .app { display: grid; grid-template-columns: var(--side-col) minmax(0, 1fr) var(--ctx); grid-template-rows: calc(var(--top) + var(--safe-t)) minmax(0, 1fr); height: 100vh; height: 100dvh; }
 .top { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 10px; padding: var(--safe-t) calc(14px + var(--safe-r)) 0 calc(14px + var(--safe-l)); background: var(--ui-panel); border-bottom: 1px solid var(--ui-border); min-width: 0; z-index: 25; }
+/* Each column holds its own hidden parts (.sr-only is out of the flow): without "relative" they make the whole page longer than
+   the window, and at the end of a column the app goes out of the screen. */
+.vside, .main, .ctx { position: relative; }
 .vside { grid-row: 2; grid-column: 1; overflow-y: auto; background: var(--ui-panel); border-right: 1px solid var(--ui-border); padding: 14px 10px calc(12px + var(--safe-b)) calc(10px + var(--safe-l)); display: flex; flex-direction: column; gap: 2px; }
 .main { grid-row: 2; grid-column: 2; overflow-y: auto; padding: 28px calc(var(--ws-pad) + var(--safe-r)) calc(80px + var(--safe-b)) calc(var(--ws-pad) + var(--safe-l)); min-width: 0; -webkit-overflow-scrolling: touch; }
 .main-in { max-width: var(--form-w); margin: 0 auto; }
@@ -223,16 +227,16 @@ kbd { font: 600 12px/1 var(--ui-font); border: 1px solid var(--ui-line-soft); bo
 .phd { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 11px; line-height: 16px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 14px 8px 6px; }
 .phd-n { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--ui-line-soft); display: grid; place-items: center; font-size: 11px; letter-spacing: 0; color: var(--ui-ink-2); }
 .phd-c { margin-left: auto; font-size: 12px; color: var(--ui-muted); font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.step { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; text-align: left; border: 0; background: none; padding: 7px 8px 7px 10px; border-radius: 8px; color: var(--ui-ink-2); font-size: 13px; line-height: 18px; font-weight: 500; }
+.step { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; text-align: left; border: 0; background: none; padding: 7px 8px 7px 10px; border-radius: 8px; color: var(--ui-ink-2); font-size: 13px; line-height: 18px; font-weight: 500; }
 .step:hover { background: var(--ui-surface-2); color: var(--ui-text); }
 .step.on { background: var(--color-selection); color: var(--ui-text); font-weight: 600; box-shadow: inset 3px 0 0 var(--ui-accent); }
-.step-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-l { min-width: 0; overflow-wrap: anywhere; }
 /* Step states: shape and colour, never colour alone (✓ complete, ◐ in progress, ▲ open checks, ○ to do, dashed ○ optional). */
 svg.st { width: 16px; height: 16px; flex: none; }
 svg.st .f { fill: currentColor; } svg.st .o { fill: none; stroke: currentColor; stroke-width: 1.5; } svg.st .d { stroke-dasharray: 2.4 2.1; }
 svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .st-ok { color: var(--ui-green); } .st-part { color: var(--ui-ink-2); } .st-warn { color: var(--ui-warn); } .st-todo, .st-opt { color: var(--ui-faint); }
-.sbadge { margin-left: auto; font-size: 12px; line-height: 18px; font-weight: 600; border-radius: 999px; padding: 0 7px; background: var(--ui-surface-3); color: var(--ui-ink-2); font-variant-numeric: tabular-nums; }
+.sbadge { margin-left: auto; font-size: 12px; line-height: 18px; font-weight: 600; border-radius: 999px; padding: 0 5px; background: var(--ui-surface-3); color: var(--ui-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sbadge.warn { background: var(--ui-warn-50); color: var(--ui-warn); }
 .sbadge + .sbadge { margin-left: 4px; }
 .side-foot { margin-top: auto; padding: 12px 8px 2px; border-top: 1px solid var(--ui-border); }
@@ -276,6 +280,8 @@ svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linec
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .span-all { grid-column: 1 / -1; }
 .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* Long words: they break where the text says so (a soft hyphen), at the worst anywhere, and never come out of their box. */
+:is(.fld > span, .q-type, .sum-item b, .btn) { overflow-wrap: anywhere; }
 .fld > span { font-size: 13px; font-weight: 500; color: var(--ui-ink-2); display: flex; align-items: center; gap: 6px; }
 .fld > small { font-size: 12px; color: var(--ui-muted); }
 .fld input, .fld select, .fld textarea { width: 100%; border: 1px solid var(--ui-line-2); border-radius: 6px; background: var(--ui-field); transition: border-color var(--ui-dur-1) var(--ui-ease), box-shadow var(--ui-dur-2) var(--ui-ease); padding: 0 12px; height: 40px; font-size: 14px; min-width: 0; }
@@ -286,7 +292,7 @@ svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linec
 .fld input::-webkit-date-and-time-value { text-align: start; }
 .fld input:focus, .fld select:focus, .fld textarea:focus { outline: 2px solid var(--ui-focus); outline-offset: 1px; border-color: var(--ui-accent); }
 .fld .unit { position: relative; display: block; }
-.fld .unit:has(em) input { padding-right: 44px; } /* without a unit the number has the whole field: a latitude has nine signs */
+.fld .unit:where(:has(em)) input { padding-right: calc(16px + var(--u, 4) * 7px); } /* --u: the letters of the unit; without a unit the number has the whole field: a latitude has nine signs */
 .fld .unit em { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 12px; color: var(--ui-faint); pointer-events: none; }
 .fld.invalid input, td.invalid input { border-color: var(--ui-danger) !important; background: var(--ui-danger-50) !important; }
 .fld-err, .fld > small.fld-err { display: block; margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--ui-danger); font-weight: 500; }
@@ -519,14 +525,14 @@ table.contrib th { white-space: normal; vertical-align: bottom; } table.contrib 
 .q-visit span { flex: 1; min-width: 0; } .q-visit b, .q-visit small { display: block; } .q-visit b { font-size: 14px; line-height: 20px; font-weight: 600; }
 .q-visit small { font-size: 13px; line-height: 18px; color: var(--ui-muted); } .q-visit svg.i { flex: none; width: 18px; height: 18px; color: var(--ui-muted); }
 /* 2. The comparables: one card each, with what a value needs on the first line. */
-.q-comps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.q-comps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .qc { background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 12px; padding: 12px 16px 10px; }
 .qc-new { background: none; border-style: dashed; border-color: var(--ui-line-soft); }
 .qc-h { display: flex; align-items: center; gap: 10px; min-height: 38px; margin-bottom: 6px; }
 .qc .cbadge { flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--ui-surface-3); color: var(--ui-ink-2); font-size: 12px; font-weight: 600; }
 .qc-new .cbadge { background: none; box-shadow: inset 0 0 0 1px var(--ui-line-soft); color: var(--ui-muted); }
 .qc-u { font-size: 15px; font-variant-numeric: tabular-nums; }
-.qc-out { padding: 2px 8px; border: 1px solid var(--ui-line-soft); border-radius: 99px; background: none; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--ui-muted); white-space: nowrap; }
+.qc-out { padding: 2px 8px; border: 1px solid var(--ui-line-soft); border-radius: 12px; background: none; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--ui-muted); }
 .qc-out:hover { background: var(--ui-surface-2); color: var(--ui-text); }
 .qc-new .qc-u { font-size: 14px; font-weight: 500; color: var(--ui-muted); }
 .qc-miss { color: var(--ui-warn); font-size: 14px; }
@@ -1378,8 +1384,8 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 @media (max-width: 1240px) { .tq { display: none; } .tkpi-l .vstate::before { content: none; } }
 /* Where there is room only for the icon or the number, the name stays for a reading voice. */
 .tkpi, .q-nav button, .q-see { position: relative; }
-@media (max-width: 1240px) { .tkpi-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-@media (max-width: 760px) { .tkpi-l, .q-nav button:not(.on) span, .q-see span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 1240px) { .tkpi-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+@media (max-width: 760px) { .tkpi-l, .q-nav button:not(.on) span, .q-see span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 @media (max-width: 1080px) {
   .tb-hist, .tb-ai .lbl { display: none; }
   .tb-ai { min-width: 38px; padding: 0; }
@@ -1436,23 +1442,32 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .hm-also { flex-wrap: wrap; } .hm-also .btn { width: 100%; }
   .demo-bar { flex-wrap: nowrap; gap: 8px 12px; padding: 10px 12px; line-height: 18px; } .demo-bar p { flex: 1 1 0; } .demo-bar p span { display: none; }
   .demo-bar:has(.link) { flex-wrap: wrap; } .demo-bar:has(.link) p { flex-basis: 100%; }
-  .q-head { margin-bottom: 16px; }
+  /* Where the words are long the way to all the steps stands under the three circles. */
+  .q-head { margin-bottom: 16px; flex-wrap: wrap; gap: 2px 12px; } .q-head > .link { margin-left: auto; }
   .q-nav button { padding: 0 2px; } .q-nav button + button { margin-left: 26px; } .q-nav button + button::before { width: 18px; }
   .q-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .q-type { padding: 6px 10px; gap: 8px; font-size: 13.5px; }
   .q-m2 { width: 100%; }
   .qc { padding: 8px 12px; }
   .qc-f { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .qc-a, .qc-l { grid-column: 1 / -1; }
-  .qc-more { min-height: 44px; }
+  .qc-more { min-height: 44px; } .qc-said { white-space: normal; }
   .q-value { font-size: 38px; }
   .q-bar { padding-block: 10px calc(10px + var(--safe-b)); gap: 8px 12px; }
-  .q-sum b { font-size: 17px; line-height: 22px; } .q-sum { font-size: 12px; line-height: 16px; } .q-n { display: none; }
+  .q-sum { flex: 0 100 auto; min-width: min-content; font-size: 12px; line-height: 16px; } .q-sum b { font-size: 17px; line-height: 22px; white-space: nowrap; } .q-n { display: none; }
   /* On the last screen what is missing is the first box of the page: the bar keeps its buttons only. */
   .q-bar:has(.q-see):has(.q-left) .q-sum { display: none; } .q-bar:has(.q-see):has(.q-left) .q-go { flex: 1; } .q-bar:has(.q-see):has(.q-left) .btn-primary { flex: 1; }
-  .q-go { gap: 8px; } .q-go .btn-lg { min-height: 48px; padding: 0 16px; } .q-go .btn-icon { min-width: 48px; padding: 0; }
+  /* What a value still needs is a sentence: a line of its own, over the buttons. */
+  .q-bar:has(.q-left) { flex-wrap: wrap; } .q-bar:has(.q-left) .q-sum { flex: 1 0 100%; } .q-bar:has(.q-left) :is(.q-go, .q-next) { flex: 1; }
+  .q-go { flex: 0 1 auto; min-width: 0; gap: 8px; } .q-go .btn-lg { min-height: 48px; padding: 0 16px; } .q-go .btn-icon { min-width: 48px; padding: 0; }
   .q-see svg.i { width: 20px; height: 20px; }
-  .grid, .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
-  :is(.grid, .grid-3, .grid-4):not(.pair) > :not(.s) { grid-column: 1 / -1; }
+  /* Two fields on a line. A choice with long names takes it whole; the floor, in three languages, more than half of it. */
+  :is(.grid, .grid-3, .grid-4, .grid.pair) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
+  :where(.grid, .grid-3, .grid-4) > * { grid-column: span 3; }
+  :is(.grid, .grid-3, .grid-4):not(.pair) > :not(.s), .grid > .long { grid-column: 1 / -1; }
+  .grid > .flr:is(:lang(de), :lang(fr), :lang(nl)) { grid-column: span 4; } .grid > .flr:is(:lang(de), :lang(fr), :lang(nl)) + * { grid-column: span 2; }
+  .fld select { padding-right: 2px; }
+  :is(.fld, table.edt td) input[type="date"] { padding-inline: 7px 3px; letter-spacing: -.2px; } input::-webkit-calendar-picker-indicator { margin-inline-start: 0; }
+  :is(.main, .dlg) .btn { white-space: normal; text-wrap: balance; line-height: 1.25; }
   .checks, .sec-list { grid-template-columns: 1fr 1fr; }
   .fold > summary { flex-wrap: wrap; gap: 0 10px; padding: 9px 16px 9px 12px; }
   .fold > summary b { flex: 1 1 0; min-width: 0; } .fold > summary .sub { flex: 1 0 calc(100% - 27px); margin-left: 27px; }
@@ -1720,17 +1735,18 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
   .vs-top .btn { flex: 1 1 150px; min-height: 52px; padding: 0 10px; }
   .vs-acts .btn { flex: 1 1 130px; }
   .vs-sides { gap: 6px; }
-  .vs-sides .unit:has(em) input { padding: 0 24px 0 9px; }
+  .vs-sides .unit input { padding: 0 24px 0 9px; }
   .vs-sides .unit em { right: 7px; }
   .vs-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .grid.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bottomnav button { padding: 0 2px; }
   .dlg.dlg-view { width: 100vw; }
   .vw { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0 0 16px; }
   .vw-img { height: 40vh; border-radius: 0; }
   .vw-side { padding: 0 16px; }
 }
-@media (max-width: 340px) { .vs-sides .unit em { display: none; } .vs-sides .unit:has(em) input { padding: 0 6px; } }
+@media (max-width: 340px) { .vs-sides .unit em { display: none; } .vs-sides .unit input { padding: 0 6px; } }
+/* The narrowest phones: a date needs the line for itself. */
+@media (max-width: 355px) { .main .grid > .fld:has(> input[type="date"]), .sys-t td:has(input[type="date"]), .sys-t td:has(input[type="date"]) + td { grid-column: 1 / -1; } }
 /* style step: six sections as tabs (editor.js styleStep), choices, sliders, cover layers, font pairs */
 /* One line: on a narrow screen it moves sideways, and the chosen part is in view (editor.js tabToCurrent). */
 .st-tabs { display: flex; gap: 4px; margin: 0 0 18px; box-shadow: inset 0 -1px 0 var(--ui-border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }

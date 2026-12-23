@@ -90,17 +90,17 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 2. the default of its source: 1.00 for land-registry and closed sales;
 3. the valuation default `settings.negotiationDefault`. It starts at 0.94 (`src/js/data.js:161` (`negotiationDefault`)), the same in
    every language of the app. A new valuation takes it from the valuation of the valuer that was open before it, and never from an
-   example (`src/js/appcore.js:468` (`function nextSettings`));
+   example (`src/js/appcore.js:471` (`function nextSettings`));
 4. 1.00, when no valid default is set: `src/js/engine.js:239` (`function negotiationDefault`), used by the engine
    (`src/js/engine.js:332` (`const negDefault`)), by the Monte Carlo (`src/js/engine.js:656` (`const neg0 = negotiationDefault`)) and by
    the report (`src/js/report.js:434` (`MCA().negotiationDefault`)).
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
-the valuer can empty its field (`src/js/editor.js:1917` (`negotiationDefault`)).
+the valuer can empty its field (`src/js/editor.js:1920` (`negotiationDefault`)).
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
-of the report prints: `src/js/editor.js:1922` (`negotiationReason`). The report states only the coefficient applied:
+of the report prints: `src/js/editor.js:1925` (`negotiationReason`). The report states only the coefficient applied:
 `src/js/report_i18n.js:621` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
@@ -136,7 +136,7 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 - **Amount.** It is the comparable's `annexOverride`, if numeric. Otherwise it is the parking value (if the comparable
   includes parking) plus the storage value (if it includes storage), both from `settings.annex`.
 - **Demo values.** Parking 18,000 and storage 4,000: `src/js/data.js:162` (`annex`). New valuations start without
-  annex values: `src/js/appcore.js:492` (`annex: { parking: null`) (finding F-02, fixed).
+  annex values: `src/js/appcore.js:495` (`annex: { parking: null`) (finding F-02, fixed).
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
 The engine also reads `annexOverride` and the per-factor `kOverride` (§1.6). The editor does not offer either, and
@@ -198,7 +198,7 @@ gives the maximum adjustment ±2δ.
 
 The factor list and its δ values belong to the valuation file. The defaults come from `FACTORS`:
 `src/js/engine.js:227` (`factorList`). In the editor the valuer can change δ factor by factor:
-`src/js/editor.js:1821` (`factors.${j}.delta`).
+`src/js/editor.js:1825` (`factors.${j}.delta`).
 
 ### Rating scale
 
@@ -291,14 +291,14 @@ For every factor except location, the engine can suggest a rating from the data 
 
 **When suggestions are applied.** In a new valuation the ratings of a comparable follow the data: when a person or an
 assistant changes the property or a comparable, the app works out the ratings again
-(`src/js/appcore.js:94` (`followData`)). A rating stops following as soon as somebody sets it or writes the note that explains it:
-from then on it is the valuer's (`src/js/appcore.js:105` (`setByHand`)). A valuation made with an earlier version keeps the
+(`src/js/appcore.js:97` (`followData`)). A rating stops following as soon as somebody sets it or writes the note that explains it:
+from then on it is the valuer's (`src/js/appcore.js:108` (`setByHand`)). A valuation made with an earlier version keeps the
 ratings it has, until the valuer asks for the suggestions again.
 
-How they are applied: `src/js/appcore.js:77` (`applySuggestions`).
+How they are applied: `src/js/appcore.js:80` (`applySuggestions`).
 
-- **Location** never follows: `src/js/appcore.js:73` (`'loc'`).
-- **Factors with a justification note** from the valuer keep the valuer's rating: `src/js/appcore.js:74`
+- **Location** never follows: `src/js/appcore.js:76` (`'loc'`).
+- **Factors with a justification note** from the valuer keep the valuer's rating: `src/js/appcore.js:77`
   (`noted`).
 - **Every other factor that has a suggestion** gets it, replacing the current rating. When data are missing, the
   factors behave differently:
@@ -444,9 +444,9 @@ What the interval means, and its approximations:
 5. **Rounding.** `src/js/engine.js:478` (`roundTo(totalRaw, rounding)`).
    - The step is `settings.rounding` if positive (at least 1); otherwise 1,000: `src/js/engine.js:249` (`1000`).
    - New valuations get a step by country: 100,000 for HU; 10,000 for CZ, DK, NO and SE; 1,000 elsewhere.
-     `src/js/appcore.js:505` (`ROUNDING`).
+     `src/js/appcore.js:508` (`ROUNDING`).
    - The country step replaces the previous one only if that was the previous country's default:
-     `src/js/appcore.js:461` (`roundingFor(state.meta.country)`).
+     `src/js/appcore.js:464` (`roundingFor(state.meta.country)`).
 6. **Unit value of the total.** V ÷ S_ref.
 7. **Listing price.** V × (1 + m/100), rounded to five rounding steps (5,000 with the step of 1,000), where m =
    `settings.listingMarginPct` (5 in the demo): `src/js/engine.js:484` (`listingMarginPct`),

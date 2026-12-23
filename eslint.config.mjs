@@ -30,7 +30,8 @@ export default [
     // App modules: plain scripts (UMD), loaded together in the page or with require() in Node.
     files: ['src/js/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, ...globals.node, ...APP } },
-    rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }] },
+    // The texts have no-break spaces (\u00a0) on purpose, also inside templates: a percent sign or a French sign stays with its word.
+    rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }], 'no-irregular-whitespace': ['error', { skipTemplates: true }] },
   },
   {
     // The page that installs Valesta: its own small scripts, plus the QR code of the app.
