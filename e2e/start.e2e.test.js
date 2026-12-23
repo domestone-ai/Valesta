@@ -332,8 +332,12 @@ test('header on a phone: what is open and its value, the assistant, the report a
   for (const k of ['ai', 'eye', 'menu']) assert.ok(top[k] && top[k][1] <= top.width, `${k}: ${top[k]}`);
 });
 
+// The list that the screen makes for itself at the start is over: it would make some of the cards in the place of the test.
+const calm = (page) => page.evaluate(() => window.ValestaHome.refresh());
+
 test('the list of the valuations is light: a valuation is read once, and again only when it changes', async (t) => {
   const page = await first(t);
+  await calm(page);
   const steps = await page.evaluate(async () => {
     const S = window.ValestaStore;
     const rec = (id, title, day) => ({ id, updated: `2026-12-0${day}T10:00:00.000Z`, title, state: { text: 'x'.repeat(1000) } });
@@ -370,6 +374,7 @@ test('the list of the valuations is light: a valuation is read once, and again o
 
 test('a valuation written while a list is being made: the next list shows what was written', async (t) => {
   const page = await first(t);
+  await calm(page);
   const titles = await page.evaluate(async () => {
     const S = window.ValestaStore;
     const rec = (title) => ({ id: 'vfirst0001', updated: '2026-12-01T10:00:00.000Z', title, state: {} });

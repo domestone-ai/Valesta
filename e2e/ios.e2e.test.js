@@ -47,10 +47,11 @@ test('ios: the page is in a safe place and has what it needs', { skip }, async (
   const has = await show(p, async () => ({
     platform: window.Capacitor.getPlatform(), address: location.href, safe: isSecureContext, crypto: !!(window.crypto && crypto.subtle), camera: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
     archive: await window.ValestaStore.available(), stays: await navigator.storage.persisted().catch(String), room: await navigator.storage.estimate().catch(String), language: navigator.language, page: document.documentElement.lang,
-    screen: [innerWidth, innerHeight, devicePixelRatio], agent: navigator.userAgent,
+    photo: await window.Capacitor.Plugins.ValestaSystem.camera(), screen: [innerWidth, innerHeight, devicePixelRatio], agent: navigator.userAgent,
   }));
   t.diagnostic(JSON.stringify(Object.assign({ name: p.name, start: `${p.started} ms` }, await p.look(), has)));
   assert.deepEqual([has.platform, has.safe, has.crypto, has.camera, has.archive], ['ios', true, true, true, true]);
+  assert.deepEqual(has.photo, { allowed: true }, 'iOS has not asked yet: nobody has refused the camera');
   assert.match(has.language, /^it/);
   assert.equal(has.page, 'it');
 });
