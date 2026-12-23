@@ -49,7 +49,7 @@ process.stdout.write(out.join('\n'));
 
 def characters():
     text = ''
-    for rel in ['src/js/lang/report.zh.js', 'src/js/numwords.js', 'src/js/i18n.js']:
+    for rel in ['src/js/lang/report.zh.js', 'src/js/numwords.js', 'src/js/i18n.js', 'src/js/data_langs.js', 'src/js/rooms.js']:
         text += open(os.path.join(ROOT, rel), encoding='utf-8').read()
     text += subprocess.run(['node', '-e', NODE_STRINGS, ROOT], capture_output=True, check=True, text=True, encoding='utf-8').stdout
     return sorted({ch for ch in text + EXTRA if CJK.match(ch)})

@@ -56,12 +56,18 @@
   // A value with its unit: "€/m²" is written as a price (4.572 €/m², €4,572/m²).
   const withUnit = (v, unit) => (!unit ? fmt(v) : unit.startsWith(CURSYM) ? money(v) + unit.slice(CURSYM.length) : `${fmt(v)}${NB}${unit}`);
   const pct = (v, d = 0) => (I18() ? I18().pct(v, d, LOCALE) : fmt(v * 100, d) + '%');
-  const niceStep = (span, target) => {
-    const raw = span / Math.max(1, target);
+  // How long a word is, in letters of the usual width: a Chinese character takes nearly the room of two.
+  const long = (s) => [...String(s)].reduce((n, ch) => n + (/[\u2e80-\u9fff\uff00-\uffef]/.test(ch) ? 1.75 : 1), 0);
+  // The step of an axis from lo to hi, with about `target` numbers. Values that are equal, or differ only by the last digit of a calculation,
+  // take an axis of a fiftieth of their size: a step too small to change the number that it is added to would never reach the end.
+  const niceStep = (lo, hi, target) => {
+    const raw = (Math.max(hi - lo, Math.max(Math.abs(lo), Math.abs(hi)) / 50) || 1) / target;
     const p = Math.pow(10, Math.floor(Math.log10(raw)));
     const m = raw / p;
     return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
   };
+  // The decimals that the numbers of an axis need: 2.5 and 5, not 3 and 5.
+  const places = (step) => { let d = 0; while (d < 6 && Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-6) d++; return d; };
   let uid = 0;
   const nextId = (p) => `${p}${++uid}`;
 
@@ -83,14 +89,14 @@
     const vals = o.items.map((d) => d.value).concat(o.ref ? [o.ref.value] : [], o.band ? [o.band.lo, o.band.hi] : []);
     let lo = o.min != null ? o.min : Math.min.apply(null, vals);
     let hi = o.max != null ? o.max : Math.max.apply(null, vals);
-    const step = niceStep(hi - lo || 1, 4);
+    const step = niceStep(lo, hi, 4);
     lo = o.min != null ? o.min : Math.floor((lo - step * 0.2) / step) * step;
     hi = o.max != null ? o.max : Math.ceil((hi + step * 0.2) / step) * step;
     const sx = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
     let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(o.title || '')}">`;
     for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) {
       s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${top - 6}" y2="${H - bottom + 4}" stroke="${C.grid}" stroke-width="1"/>`;
-      s += `<text x="${sx(t)}" y="${H - bottom + 18}" text-anchor="middle" font-size="10" fill="${C.text3}" class="tnum">${fmt(t)}</text>`;
+      s += `<text x="${sx(t)}" y="${H - bottom + 18}" text-anchor="middle" font-size="10" fill="${C.text3}" class="tnum">${fmt(t, places(step))}</text>`;
     }
     if (o.band) {
       s += `<rect x="${sx(o.band.lo)}" y="${top - 6}" width="${Math.max(1, sx(o.band.hi) - sx(o.band.lo))}" height="${H - bottom - top + 10}" fill="${C.accentWash}"/>`;
@@ -172,8 +178,8 @@
       const ink = inkFor(col);
       const rx = (r.x + g).toFixed(1), ry = (r.y + g).toFixed(1), rw = Math.max(0, r.w - 2 * g).toFixed(1), rh = Math.max(0, r.h - 2 * g).toFixed(1);
       s += `<g><title>${esc(r.d.label)}: ${fmt(r.d.value, 2)} m²</title><rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="4" fill="${col}"/>`;
-      const fits2 = r.w >= Math.max(r.d.label.length * 6.4, 52) + 14 && r.h >= 40;
-      const fits1 = r.w >= Math.max(r.d.label.length * 6.4, 40) + 12 && r.h >= 22;
+      const fits2 = r.w >= Math.max(long(r.d.label) * 6.4, 52) + 14 && r.h >= 40;
+      const fits1 = r.w >= Math.max(long(r.d.label) * 6.4, 40) + 12 && r.h >= 22;
       if (fits2) {
         s += `<text x="${r.x + 9}" y="${r.y + 18}" font-size="11" font-weight="700" fill="${ink}">${esc(r.d.label)}</text>`;
         s += `<text x="${r.x + 9}" y="${r.y + 33}" font-size="10" fill="${ink}" opacity="0.9" class="tnum">${fmt(r.d.value, 2)} m²</text>`;
@@ -193,15 +199,16 @@
     const vals = o.points.map((p) => p.v);
     let lo = Math.min.apply(null, vals);
     let hi = Math.max.apply(null, vals);
-    const step = niceStep(hi - lo || 1, 4);
+    const step = niceStep(lo, hi, 4);
     lo = Math.floor(lo / step) * step;
     hi = Math.ceil(hi / step) * step;
+    if (hi - lo < step) { lo -= step; hi += step; } // one value, on a number of the axis: the line goes in the middle
     const sx = (i) => m.l + (i / Math.max(1, o.points.length - 1)) * (W - m.l - m.r);
     const sy = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
     let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(o.title || '')}">`;
     for (let t = lo; t <= hi + 1e-9; t += step) {
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(t)}" y2="${sy(t)}" stroke="${C.grid}" stroke-width="1"/>`;
-      s += `<text x="${m.l - 8}" y="${sy(t)}" text-anchor="end" dominant-baseline="middle" font-size="10" fill="${C.text3}" class="tnum">${fmt(t)}</text>`;
+      s += `<text x="${m.l - 8}" y="${sy(t)}" text-anchor="end" dominant-baseline="middle" font-size="10" fill="${C.text3}" class="tnum">${fmt(t, places(step))}</text>`;
     }
     o.points.forEach((p, i) => {
       if (o.labelEvery && i % o.labelEvery !== 0 && i !== o.points.length - 1) return;
@@ -233,7 +240,7 @@
     const vals = [];
     o.items.forEach((d) => vals.push(d.from, d.to));
     if (o.ref) vals.push(o.ref.value);
-    const step = niceStep(Math.max.apply(null, vals) - Math.min.apply(null, vals) || 1, 5);
+    const step = niceStep(Math.min.apply(null, vals), Math.max.apply(null, vals), 5);
     const lo = Math.floor((Math.min.apply(null, vals) - step * 0.3) / step) * step;
     const hi = Math.ceil((Math.max.apply(null, vals) + step * 0.3) / step) * step;
     const x0 = labelW;
@@ -242,7 +249,7 @@
     let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(o.title || '')}">`;
     for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) {
       s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${top - 8}" y2="${H - bottom + 4}" stroke="${C.grid}" stroke-width="1"/>`;
-      s += `<text x="${sx(t)}" y="${H - bottom + 18}" text-anchor="middle" font-size="10" fill="${C.text3}" class="tnum">${fmt(t)}</text>`;
+      s += `<text x="${sx(t)}" y="${H - bottom + 18}" text-anchor="middle" font-size="10" fill="${C.text3}" class="tnum">${fmt(t, places(step))}</text>`;
     }
     // legend
     s += `<circle cx="${x0 + 6}" cy="10" r="4.5" fill="${C.dataLight}"/><text x="${x0 + 15}" y="10" dominant-baseline="middle" font-size="9.5" fill="${C.text2}">${esc(o.fromLabel || 'Base')}</text>`;
@@ -250,7 +257,7 @@
     if (o.ref) {
       const x = sx(o.ref.value);
       s += `<line x1="${x}" x2="${x}" y1="${top - 8}" y2="${H - bottom + 4}" stroke="${C.accent}" stroke-width="2"/>`;
-      const half = String(o.ref.label).length * 2.8 + 2;
+      const half = long(o.ref.label) * 2.8 + 2;
       s += `<text x="${Math.max(half, Math.min(W - half, x))}" y="${top - 13}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${C.text}">${esc(o.ref.label)}</text>`;
     }
     o.items.forEach((d, i) => {
@@ -422,7 +429,7 @@
         s += `<circle cx="${x}" cy="${y}" r="${16 * k}" fill="${o.duotone ? '#FFFFFF' : C.accent}" opacity="0.22"/>`;
         s += `<circle cx="${x}" cy="${y}" r="${8.5 * k}" fill="${o.duotone ? '#FFFFFF' : C.accent}" stroke="${o.duotone ? INK : '#FFFFFF'}" stroke-width="${3 * k}"/>`;
         if (p.label) {
-          const tw = p.label.length * 6.6 * k + 16;
+          const tw = long(p.label) * 6.6 * k + 16;
           s += `<rect x="${x + 14 * k}" y="${y - 11 * k}" width="${tw}" height="${22 * k}" rx="${4 * k}" fill="${o.duotone ? '#FFFFFF' : INK}" opacity="0.95"/>`;
           s += `<text x="${x + 14 * k + 8}" y="${y + 1}" dominant-baseline="middle" font-size="${11 * k}" font-weight="700" fill="${o.duotone ? INK : '#FFFFFF'}">${esc(p.label)}</text>`;
         }
@@ -484,10 +491,10 @@
       s += `<path d="M${x.toFixed(1)},${base} V${(y + r).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + r).toFixed(1)},${y.toFixed(1)} H${(x + w - r).toFixed(1)} Q${(x + w).toFixed(1)},${y.toFixed(1)} ${(x + w).toFixed(1)},${(y + r).toFixed(1)} V${base} Z" fill="${inBand ? C.data : C.dataLight}"><title>${esc(money(b.x0))} – ${esc(money(b.x1))}: ${b.count}</title></path>`;
     });
     s += `<line x1="${left}" y1="${base}" x2="${W - right}" y2="${base}" stroke="${C.axis}" stroke-width="1"/>`;
-    const step = niceStep(v1 - v0 || 1, 5);
+    const step = niceStep(v0, v1, 5);
     for (let t = Math.ceil(v0 / step) * step; t <= v1 + 1e-9; t += step) {
       const x = sx(t);
-      s += `<line x1="${x.toFixed(1)}" y1="${base}" x2="${x.toFixed(1)}" y2="${base + 4}" stroke="${C.axis}"/><text x="${x.toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="10.5" fill="${C.text3}">${esc(fmt(t / 1000))}k</text>`;
+      s += `<line x1="${x.toFixed(1)}" y1="${base}" x2="${x.toFixed(1)}" y2="${base + 4}" stroke="${C.axis}"/><text x="${x.toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="10.5" fill="${C.text3}">${esc(fmt(t / 1000, places(step / 1000)))}k</text>`;
     }
     if (o.band) {
       const a = sx(o.band[0]);
@@ -500,7 +507,7 @@
       if (m.v == null || !isFinite(m.v)) return;
       const x = Math.max(left, Math.min(W - right, sx(m.v)));
       const label = `${m.label ? m.label + ' · ' : ''}${money(Math.round(m.v / 1000) * 1000)}`;
-      const half = label.length * 3 + 2;
+      const half = long(label) * 3 + 2;
       s += `<line x1="${x.toFixed(1)}" y1="16" x2="${x.toFixed(1)}" y2="${base}" stroke="${C.accent}" stroke-width="2"/>` +
         `<text x="${Math.max(half, Math.min(W - half, x)).toFixed(1)}" y="11" text-anchor="middle" font-size="10.5" font-weight="700" fill="${C.text}">${esc(label)}</text>`;
     });

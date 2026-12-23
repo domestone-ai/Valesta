@@ -97,10 +97,13 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
-the valuer can empty its field (`src/js/editor.js:1920` (`negotiationDefault`)).
+the valuer can empty its field (`src/js/editor.js:1933` (`negotiationDefault`)).
+
+0.94 is a starting value, not a market datum. Until the valuer confirms the market inputs or changes the coefficient, the
+report calls it «starting value, to be confirmed» (finding F-34) and the quality review asks for it.
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
-of the report prints: `src/js/editor.js:1925` (`negotiationReason`). The report states only the coefficient applied:
+of the report prints: `src/js/editor.js:1938` (`negotiationReason`). The report states only the coefficient applied:
 `src/js/report_i18n.js:621` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
@@ -198,7 +201,7 @@ gives the maximum adjustment ±2δ.
 
 The factor list and its δ values belong to the valuation file. The defaults come from `FACTORS`:
 `src/js/engine.js:227` (`factorList`). In the editor the valuer can change δ factor by factor:
-`src/js/editor.js:1825` (`factors.${j}.delta`).
+`src/js/editor.js:1838` (`factors.${j}.delta`).
 
 ### Rating scale
 

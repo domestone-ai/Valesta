@@ -164,6 +164,28 @@ test('many comparables paginate into extra card pages instead of overflowing', (
   }
 });
 
+test('cards, photos and columns are shared out between their pages: the last one does not stand alone', () => {
+  const made = (n) => {
+    const st = fresh();
+    const base = st.comparables[3];
+    st.comparables = Array.from({ length: n }, (_, i) => Object.assign({}, base, { id: `X${i + 1}` }));
+    st.photos = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, dataUrl: 'data:image/png;base64,AAAA', caption: { es: `Foto de prueba ${i + 1}` } }));
+    return Report.render(st, MCA.compute(st));
+  };
+  const each = (html, pages, one) => [...html.matchAll(pages)].map((m) => count(m[1], one));
+  for (const [n, pages] of [[1, [1]], [6, [6]], [7, [4, 3]], [8, [4, 4]], [9, [6, 3]], [12, [6, 6]], [13, [6, 4, 3]]]) {
+    const html = made(n);
+    assert.deepEqual(each(html, /<div class="card-grid">([\s\S]*?)<\/div><!--grid-->/g, /class="comp-card/g), pages, `${n} cards`);
+    assert.deepEqual(each(html, /<div class="photo-grid[^>]*>([\s\S]*?)<\/section>/g, /<figure>/g), pages, `${n} photos`);
+    // The photos keep their number from one page to the next.
+    assert.deepEqual([...html.matchAll(/<figcaption><span>(\d+)<\/span>Foto de prueba (\d+)</g)].map((m) => [+m[1], +m[2]]), Array.from({ length: n }, (_, i) => [i + 1, i + 1]));
+  }
+  // The table of the adjustments: seven columns at the most.
+  for (const [n, pages] of [[7, [7]], [8, [4, 4]], [9, [5, 4]], [15, [5, 5, 5]]]) {
+    assert.deepEqual(each(made(n), /<table class="tbl matrix"><thead>([\s\S]*?)<\/thead>/g, /class="badge"/g), pages, `${n} columns`);
+  }
+});
+
 test('Charts.hbars dot mode draws dots instead of bars', () => {
   const svg = Charts.hbars({ mode: 'dot', items: [{ label: 'T1', value: 4000 }, { label: 'T2', value: 4500 }], ref: { value: 4300, label: 'p*' } });
   assert.equal(count(svg, /<path d="M/g), 0);
@@ -994,7 +1016,8 @@ test('the Chinese report embeds Noto Sans SC cut to every Chinese character the 
   assert.deepEqual(faces.map((f) => +(/font-weight:\s*(\d+)/.exec(f) || [])[1]).sort(), [400, 700]);
   const ranges = (/unicode-range:\s*([^;]+);/.exec(faces[0]) || [])[1].split(',').map((r) => r.trim().replace(/^U\+/i, '').split('-').map((h) => parseInt(h, 16)));
   const covered = (cp) => ranges.some(([a, b]) => cp >= a && cp <= (b == null ? a : b));
-  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'lang', 'report.zh.js'), 'utf8');
+  // The texts of the report, the words of the example and the names of the rooms.
+  const src = ['lang/report.zh.js', 'numwords.js', 'data_langs.js', 'rooms.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8')).join('');
   const missing = [...new Set([...src].filter((ch) => /[\u3000-\u303F\u4E00-\u9FFF\uFF00-\uFFEF]/.test(ch)))].filter((ch) => !covered(ch.codePointAt(0)));
   assert.deepEqual(missing, [], 'run tools/subset_cjk.py again');
   const st = fresh();

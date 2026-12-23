@@ -1570,7 +1570,8 @@
   Object.assign(it, {
     aiWhich: 'Quale IA vuoi usare?', aiChange: 'Cambia', aiMore: 'Altre opzioni', aiLocalName: 'IA locale',
     aiCloudT: 'Servizi IA in cloud (es. Claude, ChatGPT, Gemini)', aiCloudL: 'Serve la chiave di un servizio: di solito si paga a consumo, a parte dall’abbonamento alla chat. I dati vanno al servizio, dopo il tuo consenso.', aiOther: 'Altro servizio, con il suo indirizzo',
-    aiLocalT: 'IA locale (es. Qwen, DeepSeek, Glimmer)', aiLocalL: 'Un programma su questo computer: niente chiave, e i dati non escono. Serve un computer con molta memoria.', aiOtherLocal: 'Altro programma, con il suo indirizzo', aiLocalPhone: 'Gira su un computer, non su un telefono: usala con Valesta sul computer.',
+    aiLocalT: 'IA locale (es. Qwen, DeepSeek, Glimmer)', aiLocalL: 'Un programma su questo computer: niente chiave, e i dati non escono. Serve un computer con molta memoria.', aiOtherLocal: 'Altro programma, con il suo indirizzo', aiLocalPhone: 'Gira su un computer, non su telefoni e tablet: usala con Valesta sul computer.',
+    aiLocalSafari: 'In questo browser una pagina web non può usare un programma del computer. Apri Valesta in Chrome, Edge o Firefox: porta lì le valutazioni con «Salva».',
     aiAddressBad: 'L’indirizzo deve cominciare con https. Con http va bene solo un programma su questo computer (http://localhost).', aiAddressHow: 'Lo trovi nelle impostazioni del programma, alla voce server o API. Di solito finisce con /v1.',
     aiModelPick: 'Scegli un modello', aiModelsLater: 'Li legge «Prova la connessione»', aiOtherModel: 'Un altro modello…', aiModelList: 'Scegli dalla lista',
     aiTesting: 'Provo la connessione…', aiPick: (n) => `Connessione riuscita: ${n} modelli. Scegline uno qui sopra.`, aiNoList: 'Il servizio risponde, ma non dà la lista dei suoi modelli: scrivi il nome del modello qui sopra.',
@@ -1593,7 +1594,8 @@
   Object.assign(en, {
     aiWhich: 'Which AI do you want to use?', aiChange: 'Change', aiMore: 'Other options', aiLocalName: 'Local AI',
     aiCloudT: 'Cloud AI services (e.g. Claude, ChatGPT, Gemini)', aiCloudL: 'You need the key of a service: usually you pay for what you use, apart from the subscription to the chat. The data go to the service, after your consent.', aiOther: 'Another service, with its address',
-    aiLocalT: 'Local AI (e.g. Qwen, DeepSeek, Glimmer)', aiLocalL: 'A program on this computer: no key, and the data do not leave it. It needs a computer with plenty of memory.', aiOtherLocal: 'Another program, with its address', aiLocalPhone: 'It runs on a computer, not on a phone: use it with Valesta on the computer.',
+    aiLocalT: 'Local AI (e.g. Qwen, DeepSeek, Glimmer)', aiLocalL: 'A program on this computer: no key, and the data do not leave it. It needs a computer with plenty of memory.', aiOtherLocal: 'Another program, with its address', aiLocalPhone: 'It runs on a computer, not on phones and tablets: use it with Valesta on the computer.',
+    aiLocalSafari: 'In this browser a web page cannot use a program of the computer. Open Valesta in Chrome, Edge or Firefox: take your valuations there with “Save”.',
     aiAddressBad: 'The address must start with https. With http only a program on this computer works (http://localhost).', aiAddressHow: 'You find it in the settings of the program, under server or API. It usually ends with /v1.',
     aiModelPick: 'Choose a model', aiModelsLater: '“Test connection” reads them', aiOtherModel: 'Another model…', aiModelList: 'Choose from the list',
     aiTesting: 'Testing the connection…', aiPick: (n) => `Connection works: ${n} models. Choose one above.`, aiNoList: 'The service answers, but it gives no list of its models: write the name of the model above.',
@@ -1616,7 +1618,8 @@
   Object.assign(es, {
     aiWhich: '¿Qué IA quieres usar?', aiChange: 'Cambiar', aiMore: 'Otras opciones', aiLocalName: 'IA local',
     aiCloudT: 'Servicios de IA en la nube (p. ej. Claude, ChatGPT, Gemini)', aiCloudL: 'Hace falta la clave de un servicio: normalmente se paga por uso, aparte de la suscripción al chat. Los datos van al servicio, después de tu consentimiento.', aiOther: 'Otro servicio, con su dirección',
-    aiLocalT: 'IA local (p. ej. Qwen, DeepSeek, Glimmer)', aiLocalL: 'Un programa en este ordenador: sin clave, y los datos no salen. Hace falta un ordenador con mucha memoria.', aiOtherLocal: 'Otro programa, con su dirección', aiLocalPhone: 'Funciona en un ordenador, no en un teléfono: úsala con Valesta en el ordenador.',
+    aiLocalT: 'IA local (p. ej. Qwen, DeepSeek, Glimmer)', aiLocalL: 'Un programa en este ordenador: sin clave, y los datos no salen. Hace falta un ordenador con mucha memoria.', aiOtherLocal: 'Otro programa, con su dirección', aiLocalPhone: 'Funciona en un ordenador, no en teléfonos ni tabletas: úsala con Valesta en el ordenador.',
+    aiLocalSafari: 'En este navegador una página web no puede usar un programa del ordenador. Abre Valesta en Chrome, Edge o Firefox: lleva allí las valoraciones con «Guardar».',
     aiAddressBad: 'La dirección debe empezar por https. Con http solo vale un programa de este ordenador (http://localhost).', aiAddressHow: 'La encuentras en los ajustes del programa, en servidor o API. Suele terminar en /v1.',
     aiModelPick: 'Elige un modelo', aiModelsLater: 'Los lee «Probar la conexión»', aiOtherModel: 'Otro modelo…', aiModelList: 'Elegir de la lista',
     aiTesting: 'Probando la conexión…', aiPick: (n) => `Conexión correcta: ${n} modelos. Elige uno aquí arriba.`, aiNoList: 'El servicio responde, pero no da la lista de sus modelos: escribe el nombre del modelo aquí arriba.',

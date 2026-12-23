@@ -68,7 +68,7 @@
         'Stima del valore di mercato dell’immobile ai fini della sua commercializzazione in vendita e della determinazione motivata del prezzo di uscita.',
         'Estimate of the market value of the property for its sale and the reasoned setting of the asking price.'),
       client: { name: 'Mr John Sample', role: T('Propietario', 'Proprietario', 'Owner') },
-      advisor: { name: 'Anna Example', role: T('Asesora inmobiliaria', 'Consulente immobiliare', 'Real estate advisor'), signature: null },
+      advisor: { name: 'Anna Example', role: T('Asesoría inmobiliaria', 'Consulente immobiliare', 'Real estate advisor'), signature: null },
       office: { name: 'Valesta', company: '', address: '', phone: '', email: '', web: '', license: '' },
       validityMonths: 6,
     },

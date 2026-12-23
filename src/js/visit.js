@@ -49,7 +49,7 @@
     const s = $('[data-live="sv-sum"]');
     if (!s) return;
     s.textContent = sum();
-    $$('.vs-item').forEach((li) => { $('.vs-t', li).textContent = nameOf(li.dataset.id); $('.vs-n', li).innerHTML = line(li.dataset.id); });
+    $$('.vs-item').forEach((li) => { $('.vs-t', li).textContent = ed.soft(nameOf(li.dataset.id)); $('.vs-n', li).innerHTML = line(li.dataset.id); });
     const total = $('[data-live="sv-total"]');
     if (total) total.textContent = area();
     const pos = $('[data-live="sv-pos"]');
@@ -73,7 +73,7 @@
     const on = open === id;
     const first = PHOTOS.of(id)[0];
     return `<li class="vs-item${on ? ' open' : ''}" data-id="${esc(id)}"><div class="vs-row"><button type="button" class="vs-open" data-action="vs-open" data-id="${esc(id)}" aria-expanded="${on}"${on ? ` aria-controls="vs-body-${esc(id)}"` : ''}>
-      <span class="vs-th">${first ? PHOTOS.thumb(first.id) : ed.ic(icon)}</span><span class="vs-tx"><b class="vs-t">${esc(nameOf(id))}</b><small class="vs-n">${line(id)}</small></span>${ed.ic('chev')}</button>${shoot(id, 'vs-cam')}</div>
+      <span class="vs-th">${first ? PHOTOS.thumb(first.id) : ed.ic(icon)}</span><span class="vs-tx"><b class="vs-t">${esc(ed.soft(nameOf(id)))}</b><small class="vs-n">${line(id)}</small></span>${ed.ic('chev')}</button>${shoot(id, 'vs-cam')}</div>
       ${on ? `<div class="vs-body" id="vs-body-${esc(id)}">${body()}</div>` : ''}</li>`;
   }
   const measure = (i, key, label, unit, hint) => `<label class="fld"><span>${esc(label)}</span><span class="unit"><input type="text" inputmode="decimal" enterkeyhint="${hint}" autocomplete="off" data-bind="subject.rooms.${i}.${key}" data-kind="num" data-side="${key}" value="${esc(f.fmtIn(rooms()[i][key]))}"><em>${unit}</em></span></label>`;

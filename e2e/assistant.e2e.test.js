@@ -36,9 +36,17 @@ async function service(page, url, answer) {
   });
   return got;
 }
-// The assistant on the example, as somebody finds it. saved: what a browser already has.
-async function assistant(t, o, saved) {
-  const page = await first(t, o);
+// The assistant on the example, as somebody finds it. saved: what a browser already has. Without the service worker of the web app: in
+// WebKit and in Firefox a request that passes through it goes to the true address, and not to the service played here.
+// web: at an https address, as the version that is published.
+async function assistant(t, o, saved, web) {
+  const page = await first(t, Object.assign({ serviceWorkers: 'block' }, o));
+  if (web) {
+    const file = (url) => new URL(url).pathname.slice(1) || 'index.html';
+    await page.context().route('https://valesta.example/**', (r) => r.fulfill({ path: require('node:path').join(DIST, file(r.request().url())) }));
+    await page.goto('https://valesta.example/');
+    await page.waitForFunction(() => !!window.__valesta);
+  }
   if (saved) {
     await page.evaluate((x) => Object.keys(x).forEach((k) => localStorage.setItem(k, JSON.stringify(x[k]))), saved);
     await page.reload();
@@ -333,6 +341,29 @@ test('assistant: a local program that is off, or that does not accept this page,
   await page.click('#ai-settings [data-ai="look"]');
   await soon(page, () => /1 modello trovato/.test(document.querySelector('#ai-settings').textContent));
   assert.equal(await words(page, '#ai-model'), 'Ollama · gemma4:e4b');
+});
+
+// WebKit lets no https page use a program of the same computer (its bug 171934): Safari and the other browsers of a Mac with that engine.
+const SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15';
+const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36';
+test('assistant: in Safari the web version says before one tries that a local AI needs another browser', async (t) => {
+  const mac = await assistant(t, { userAgent: SAFARI }, null, true);
+  await settings(mac);
+  assert.match(await words(mac, '#ai-settings .ai-group:last-of-type'), /una pagina web non può usare un programma del computer\. Apri Valesta in Chrome, Edge o Firefox/);
+  assert.equal(await mac.locator('#ai-settings [data-ai="use"][data-key="ollama"]').count(), 0, 'nothing to press that cannot work');
+  assert.equal(await mac.locator('#ai-settings [data-ai="use"][data-key="openai"]').count(), 1, 'the services in the cloud stay');
+  const other = await assistant(t, { userAgent: CHROME }, null, true);
+  await settings(other);
+  assert.equal(await other.locator('#ai-settings [data-ai="use"][data-key="ollama"]').count(), 1);
+  assert.ok(!/Firefox/.test(await words(other, '#ai-settings')));
+});
+
+test('assistant: who had chosen a local AI reads in Safari why it does not answer', async (t) => {
+  const page = await assistant(t, { userAgent: SAFARI }, { 'valesta-ai': { v: 2, provider: 'ollama', models: { ollama: 'gemma4:e4b' } } }, true);
+  await service(page, LOCAL, () => (r) => r.abort('connectionrefused'));
+  await say(page, 'Che cosa manca?');
+  await soon(page, () => /Chrome, Edge o Firefox/.test(document.querySelector('#ai-body').textContent));
+  assert.ok(!/Aprilo e riprova|rete locale/.test(await words(page, '#ai-body')), 'no advice that cannot help');
 });
 
 test('assistant: another service by its address; an address that cannot work is said at once', async (t) => {

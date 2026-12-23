@@ -272,7 +272,7 @@
     const L = (v) => I().loc(v, lang);
     // In a draft language a text is used only when written in that language: no English (or Spanish, Italian) fallback.
     const draft = (I().DRAFT || []).includes(lang);
-    const exact = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v[lang] || v._ || '' : v == null ? '' : String(v));
+    const exact = (v) => I().exact(v, lang);
     const N = (v, d) => I().fmt(v, d || 0, lang);
     const comps = (Array.isArray(state.comparables) ? state.comparables : []).map((c, i) => ({ c: cleanItem(c), r: res.comps[i] }));
     const ctx = {
@@ -1322,7 +1322,7 @@ ${ctx.on('sensitivity') ? sensitivity(ctx) : ''}`;
 
   function pPhotos(ctx, chunk, idx) {
     return `${secHead(ctx, 'photos', idx > 0)}
-<div class="photo-grid photo-grid--n${chunk.length}">${chunk.map((p, i) => `<figure><div class="ph"><img src="${esc(p.dataUrl)}" alt=""></div><figcaption><span>${idx * 6 + i + 1}</span>${esc(RM().photoName(p, ctx.s.rooms, ctx.lang))}</figcaption></figure>`).join('')}</div>`;
+<div class="photo-grid photo-grid--n${chunk.length}">${chunk.map((p) => `<figure><div class="ph"><img src="${esc(p.dataUrl)}" alt=""></div><figcaption><span>${ctx.photos.indexOf(p) + 1}</span>${esc(RM().photoName(p, ctx.s.rooms, ctx.lang))}</figcaption></figure>`).join('')}</div>`;
   }
 
   // Document checks: what was verified, and the checks we recommend before signing (positive wording).
@@ -1514,9 +1514,10 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
   }
 
   // ---------- assembly ----------
-  function chunks(arr, size) {
-    const out = [];
-    for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  // The parts of a list for its pages: no more pages than `size` asks for, and as many rows of `side` in each as in the others.
+  function chunks(arr, size, side = 1) {
+    const rows = Math.ceil(arr.length / side), pages = Math.ceil(arr.length / size), out = [];
+    for (let i = 0, at = 0; i < pages; i++) out.push(arr.slice(at, at += side * (Math.floor(rows / pages) + (i < rows % pages ? 1 : 0))));
     return out;
   }
 
@@ -1549,7 +1550,7 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
           case 'description': add(['description'], pDescription, '', 'place'); if (on('surfaces')) add(['surfaces'], pSurfaces, '', 'place'); break;
           case 'market': add(['market'], pMarket); break;
           case 'method': if (on('methodDetail')) { add(['method'], pMethod); add(['method'], pMethodApplied); } else add(['method'], pMethodShort); break;
-          case 'sample': add(['sample'], pSample, '', 'sample'); if (on('cards') && hasCards(ctx)) chunks(ctx.comps, 6).forEach((ch) => add(['cards'], (c) => pCards(c, ch))); break;
+          case 'sample': add(['sample'], pSample, '', 'sample'); if (on('cards') && hasCards(ctx)) chunks(ctx.comps, 6, 2).forEach((ch) => add(['cards'], (c) => pCards(c, ch))); break;
           case 'homog': {
             const mx = chunks(ctx.used, 7);
             mx.forEach((ch, i) => add(i === 0 ? ['homog'] : ['homog-cont'], (c) => pHomog(c, ch, i, mx.length), '', 'sample'));
@@ -1564,7 +1565,7 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
             if (rob && rob.mc && rob.loo.length) add(['uncertainty'], (c) => pUncertainty(c, rob));
             break;
           }
-          case 'photos': chunks(ctx.photos, 6).forEach((ch, i) => add(i === 0 ? ['photos'] : ['photos-cont'], (c) => pPhotos(c, ch, i))); break;
+          case 'photos': chunks(ctx.photos, 6, 2).forEach((ch, i) => add(i === 0 ? ['photos'] : ['photos-cont'], (c) => pPhotos(c, ch, i))); break;
           case 'hypotheses': if (ctx.techBlock) add(['hypotheses'], pTechnical); if (ctx.checksBlock) add(['hypotheses'], pChecks); add(['hypotheses'], pHypotheses); if (on('sources') && RF()) add(['hypotheses'], pRefs); break;
           case 'certification': {
             add(['certification'], pCertification);

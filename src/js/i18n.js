@@ -37,11 +37,20 @@
   const NW = () => G.NumWords || (typeof require === 'function' ? (G.NumWords = require('./numwords.js')) : null);
 
   // ---------- localized values ----------
+  // The example and what a new valuation starts with are written in three languages: their words in the others are in data_langs.js.
+  const EX = () => G.ExampleLangs || (typeof require === 'function' ? (G.ExampleLangs = require('./data_langs.js')) : null);
+  const lent = (v, l) => { const x = typeof v.en !== 'string' || OWN.includes(l) ? null : EX(); return x ? x.say(v.en, l) : ''; };
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // A text as it is written in one language, or in all of them ("_"); '' when it is written in others only.
+  function exact(v, lang) {
+    const l = norm(lang);
+    return isObj(v) ? String(v[l] || v._ || lent(v, l)) : v == null ? '' : String(v);
+  }
   function loc(v, lang) {
     if (v == null) return '';
-    if (typeof v === 'object' && !Array.isArray(v)) {
+    if (isObj(v)) {
       const l = norm(lang);
-      const pick = [v[l], v._, v.en, v.es, v.it].concat(Object.values(v)).find((x) => x != null && String(x) !== '');
+      const pick = [v[l], v._, lent(v, l), v.en, v.es, v.it].concat(Object.values(v)).find((x) => x != null && String(x) !== '');
       return pick == null ? '' : String(pick);
     }
     return String(v);
@@ -109,7 +118,7 @@
     return BEFORE[l] ? `${BEFORE[l]()}${fmt(v, d, l)}/m²` : `${fmt(v, d, l)}${NB}${sym()}/m²`;
   }
   // Where the longest words of the interface may break at the end of a line (a soft hyphen, seen only there).
-  const PARTS = /(mehrfamilien|meergezins|verhandlungs|onderhandelings|(?:för|for)handlings|betrouwbaarheids|erdbeben|aardbevings|jordskælvs|primärenergie|bevásárló|много|энерго)(?=\p{L}{4})/giu;
+  const PARTS = /((?:ein|mehr)familien|gemeinschafts|meergezins|flerbostads|flermanns|wielo|verhandlungs|onderhandelings|(?:för|for)handlings|betrouwbaarheids|erdbeben|aardbevings|jordskælvs|primärenergie|bevásárló|много|энерго)(?=\p{L}{3})/giu;
   const soft = (s) => String(s == null ? '' : s).replace(PARTS, '$1\u00ad');
   // From a price to another one: the symbol once, at the end, or with each amount where it goes before it.
   const rangeM2 = (a, b, lang) => (a == null || b == null ? '—' : `${BEFORE[norm(lang)] ? money(a, lang) : fmt(a, 0, lang)} – ${perM2(b, lang)}`);
@@ -269,5 +278,5 @@
     return words + (exactMillions && l === 'es' ? ' de ' : exactMillions && l === 'it' ? ' di ' : ' ') + (v === 1 ? w[0] : w[1]);
   }
 
-  return { LANGS, DRAFT, LANG_NAMES, LOCALE, norm, loc, setLoc, fmt, point, plain, money, perM2, rangeM2, pct, signs, soft, dateLong, monthShort, monthLong, numberToWords, currencyWords, setCurrency, currency, sym, withCurrency, currencyName };
+  return { LANGS, DRAFT, LANG_NAMES, LOCALE, norm, loc, exact, setLoc, fmt, point, plain, money, perM2, rangeM2, pct, signs, soft, dateLong, monthShort, monthLong, numberToWords, currencyWords, setCurrency, currency, sym, withCurrency, currencyName };
 });

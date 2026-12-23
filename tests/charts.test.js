@@ -79,3 +79,36 @@ test('points on a line: no number stands on the line of the adopted value', () =
     assert.ok(numbers.every((x) => x.left >= 150 && x.right <= 640), JSON.stringify(numbers));
   }
 });
+// A Chinese character is as wide as its height, nearly twice a Latin letter.
+test('the box of a word is as wide as the word, also in Chinese', () => {
+  const box = (label) => {
+    const svg = Charts.map({ z: 16, center: [41.2831, 1.9814], w: 300, h: 200 }, [{ lat: 41.2831, lon: 1.9814, kind: 'subject', label }]);
+    return +/<rect [^>]*width="([\d.]+)" height="22"/.exec(svg)[1];
+  };
+  assert.ok(box('估价对象') >= 4 * 11 + 16, String(box('估价对象')));
+  assert.ok(box('Objekt') >= 6 * 6 + 16 && box('Objekt') < 60, String(box('Objekt')));
+  // In a room of 60 a name of six characters does not find its place; of six letters it does.
+  const room = (label) => Charts.treemap({ items: [{ label, value: 10 }, { label: 'x', value: 90 }], width: 600, height: 60 }).includes('>' + label + '</text>');
+  assert.equal(room('衣帽间与储藏'), false);
+  assert.equal(room('Closet'), true);
+});
+// Ten equal listings: their values differ by the last digit of a calculation. An axis with a step of that size never ends.
+test('equal values make an axis too, and no two of its numbers are the same', () => {
+  const axes = (a, b) => ({
+    bars: Charts.hbars({ items: [{ label: 'T1', value: a }, { label: 'T2', value: b }], ref: { value: b, label: 'Valor' }, width: 640, title: 'x' }),
+    dumbbell: Charts.dumbbell({ items: [{ label: 'T1', from: a, to: b }], ref: { value: b, label: 'Valor' }, width: 640, title: 'x' }),
+    line: Charts.line({ points: [{ label: 'enero', v: a }, { label: 'febrero', v: b }], width: 640, title: 'x' }),
+    histogram: Charts.histogram({ bins: [{ x0: a, x1: b, count: 5 }], markers: [{ v: b, label: 'Valor' }], width: 640, title: 'x' }),
+  });
+  for (const [a, b] of [[4663.2596343272735, 4663.259634327274], [3000, 3000], [3000, 3001], [2.35, 2.61], [47500, 52500], [0, 0]]) {
+    for (const [name, svg] of Object.entries(axes(a, b))) {
+      assert.ok(!/NaN|Infinity/.test(svg), `${name} ${a} ${b}`);
+      // The numbers of the axis: under the drawing, or at its left.
+      const all = texts(svg).filter((x) => /^[\d.,−]+k?$/.test(x.t));
+      const numbers = all.filter((x) => (name === 'line' ? x.right === 38 : x.y === Math.max(...all.map((n) => n.y)))).map((x) => x.t);
+      assert.ok(name === 'histogram' || numbers.length >= 2, `${name} ${a} ${b}: ${numbers.join(' ')}`);
+      assert.ok(numbers.length <= 9, `${name} ${a} ${b}: ${numbers.length} numbers`);
+      assert.equal(new Set(numbers).size, numbers.length, `${name} ${a} ${b}: ${numbers.join(' ')}`);
+    }
+  }
+});
