@@ -69,7 +69,7 @@ Severity:
   those of the synthetic Spanish demo, including two market inputs: an annual time trend of 8.1% and annex values of
   18,000 and 4,000. A valuer who did not change them carried a fictitious market into a real valuation.
 - **Status: fixed.** New valuations start with no time trend and no annex values, and the market inputs are marked as
-  unconfirmed: `src/js/appcore.js:475` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
+  unconfirmed: `src/js/appcore.js:492` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
   together with the negotiation coefficient, and flags files saved before this version that still carry the demo's
   inputs: `src/js/review.js:166` (`const demoInputs`). The AI tools cannot confirm them for the valuer:
   `src/js/aitools.js:316` (`settings.marketConfirmed`).
@@ -288,7 +288,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   reconciled with the income approach (market 70, income 30) went back from 483,000 to the sales comparison alone,
   518,000, and the reasoning of the weights was lost. Found by the final review of this version.
 - **Status: fixed.** The approaches, their weights and the reasoning are kept, with only their known fields:
-  `src/js/appcore.js:235` (`function normalizeApproaches`).
+  `src/js/appcore.js:243` (`function normalizeApproaches`).
 
 ## F-28 — A feature that nobody stated counts as absent
 
@@ -314,7 +314,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   country it started with the Spanish words for the use and the type of the property, and the report spoke of the
   Spanish order and of the Spanish cadastre.
 - **Status: fixed (1.2.0).** The market data stay only for a property in the same town:
-  `src/js/appcore.js:439` (`function settleMarket`). The invented data of the example are never kept. The texts of
+  `src/js/appcore.js:447` (`function settleMarket`). The invented data of the example are never kept. The texts of
   the report follow the country of the property. A chapter without data is left out.
 
 ## F-31 — The statement on the use of AI
@@ -331,4 +331,4 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
 - **What happened (1.1.0).** The app kept the first letter of a text typed by hand as a text without a language. The
   report in another language showed only that letter.
 - **Status: fixed (1.2.0).** A text has its language from the first letter: `src/js/i18n.js:49` (`function setLoc`).
-  A file of an earlier version is put right when it opens: `src/js/appcore.js:275` (`function dropFirstLetters`).
+  A file of an earlier version is put right when it opens: `src/js/appcore.js:283` (`function dropFirstLetters`).

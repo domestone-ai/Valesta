@@ -16,7 +16,7 @@
  */
 /* ValestaPhotos — the photos of the valuation on the screen: their import, the small pictures of the lists, and the window where a
  * photo gets its place, its caption and the cover. The places and their names are in rooms.js, the valuation belongs to editor.js.
- * Used by the site visit (visit.js) and by the step of the photos. */
+ * Used by the site visit (visit.js) and by the step of the photos (photogrid.js). */
 (function () {
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s);
@@ -31,6 +31,7 @@
   const placed = (p) => Rooms.PLACES.includes(p.room) || rooms().some((r) => r.id === p.room);
   const loose = () => photos().filter((p) => !placed(p));
   const of = (place) => photos().filter((p) => p.room === place);
+  const camera = () => window.matchMedia('(pointer: coarse)').matches; // a phone or a tablet: it takes the photo itself
 
   // ---------- small pictures ----------
   // A photo is about half a megabyte: a list shows a small copy, made when it comes on the screen the first time. The HTML names
@@ -206,6 +207,6 @@
       ['#file-shot', '#file-photos'].forEach((s) => $(s).addEventListener('change', (e) => { const files = Array.from(e.target.files); e.target.value = ''; add(files, target); target = null; }));
     },
     act(name, b) { if (!actions[name]) return false; if (box) actions[name](b); return true; },
-    thumb, paint, pick, add, view, refresh, loose, of,
+    thumb, paint, pick, add, view, refresh, loose, of, camera,
   };
 })();

@@ -173,3 +173,20 @@ test('levels: a level worked out differently on two devices is no question for a
   AppCore.setByHand(st, 'comparables.0.ratings.cond');
   assert.equal(AppCore.derived(st, ['comparables', ['T1'], 'ratings', 'cond']), false);
 });
+
+test('levels: one that a person has set can follow the data again; the location and the ones with a note cannot', () => {
+  const st = flat();
+  const c = st.comparables[0];
+  c.condition = 'a_reformar';
+  c.ratings.cond = -1;
+  AppCore.setByHand(st, 'comparables.0.ratings.cond');
+  assert.equal(AppCore.followAgain(st, c.id, 'cond'), true);
+  assert.deepEqual([c.ratings.cond, c.follow.cond], [2, true]);
+  c.ratings.loc = 1;
+  assert.equal(AppCore.followAgain(st, c.id, 'loc'), false);
+  c.ratingNotes.floor = 'Rialzato con affaccio sulla strada';
+  AppCore.setByHand(st, 'comparables.0.ratingNotes.floor');
+  assert.equal(AppCore.followAgain(st, c.id, 'floor'), false);
+  assert.equal(AppCore.followAgain(st, 'nobody', 'cond'), false);
+  assert.deepEqual([c.ratings.loc, 'floor' in c.follow], [1, false]);
+});

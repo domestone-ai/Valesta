@@ -100,14 +100,14 @@ test('iphone: the position comes from iOS, that asks only once', { skip }, async
 
 test('iphone: iOS does not ask twice for the position: who has refused it finds the way to the settings', { skip }, async (t) => {
   const p = await iphone(t);
-  const locate = async (code) => {
+  const locate = async (code, say) => {
     await p.page.evaluate((x) => { window.Capacitor.Plugins.ValestaSystem.position = async () => { throw Object.assign(new Error('No position'), x ? { code: x } : {}); }; window.__valesta.goStep('features'); }, code);
     await p.page.click('[data-mv="locate"]');
-    await p.page.waitForFunction(() => /non disponibile/.test((document.querySelector('#toast.show') || {}).innerText));
+    await p.page.waitForFunction((x) => ((document.querySelector('#toast.show') || {}).innerText || '').includes(x), say);
   };
-  await locate(null);
+  await locate(null, 'Posizione non trovata');
   assert.equal(await p.page.locator('#toast button').count(), 0, 'no signal: the settings would not help');
-  await locate('noPermission');
+  await locate('noPermission', 'dai il permesso a Valesta');
   await p.page.click('#toast button');
   assert.equal((await p.calls('settings')).length, 1);
 });

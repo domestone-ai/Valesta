@@ -36,6 +36,12 @@ test('android: the camera can be found and used, and a phone without camera can 
   assert.match(manifest, /<uses-feature android:name="android\.hardware\.camera" android:required="false" \/>/);
 });
 
+test('android: the position of the phone can be asked while the app is used, and a phone without it can install the app', () => {
+  for (const p of ['COARSE', 'FINE']) assert.match(manifest, new RegExp(`<uses-permission android:name="android\\.permission\\.ACCESS_${p}_LOCATION" />`));
+  for (const f of ['location', 'location.gps', 'location.network']) assert.ok(manifest.includes(`<uses-feature android:name="android.hardware.${f}" android:required="false" />`), f);
+  assert.doesNotMatch(manifest, /ACCESS_BACKGROUND_LOCATION/);
+});
+
 test('android: the valuations never go into a cloud backup, but can move to a new phone', () => {
   assert.match(manifest, /android:allowBackup="false"/);
   assert.match(manifest, /android:dataExtractionRules="@xml\/data_extraction_rules"/);

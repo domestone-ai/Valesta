@@ -36,6 +36,7 @@
   let palItems = [];
   let palIdx = 0;
   let selComp = null;
+  let compOpen; // the comparable whose form is open (openComp); null: none; undefined: nobody has touched one yet
   let lastTotal = null; // value shown in the header, to mark a change (refreshTop)
   // Preview: zoom ('fit' = page width, 'page' = whole page, or a factor) and "follow the step", kept on the device.
   const PV_KEY = 'valesta-preview';
@@ -78,6 +79,7 @@
   const GUEST = LINK.guest();
   // The photos, the site visit, the first screen and the short path: modules of their own.
   const PHOTOS = window.ValestaPhotos;
+  const PHOTOGRID = window.ValestaPhotoGrid;
   const VISIT = window.ValestaVisit;
   const HOME = window.ValestaHome;
   const QUICK = window.ValestaQuick;
@@ -105,7 +107,6 @@
   const floorOpts = () => [['', t('nd')], [0, t('floorsGround')]].concat(Array.from({ length: 15 }, (_, i) => [i + 1, t('floorsN')(i + 1)]));
   const conditionOpts = () => [['', t('nd')]].concat(Object.keys(MCA.CONDITIONS).map((k) => [k, L3(MCA.CONDITIONS[k])]));
   const sourceOpts = () => Object.keys(MCA.SOURCES).map((k) => [k, L3(MCA.SOURCES[k])]);
-  const levelOpts = () => MCA.LEVELS.map((l) => [l.v, `${l.short}  ${L3(l)}`]);
   // Factor names: Italian, English and Spanish are in the factor; the other languages from the report language packs.
   const factorLabel = (f) => {
     const base = MCA.FACTORS.find((x) => x.id === f.id) || {};
@@ -200,6 +201,9 @@
   // An amount shows its thousands; while somebody writes in its field it is a plain number (bindGlobal).
   const fmtAmount = (v) => (typeof v === 'number' ? N(v, v % 1 ? 2 : 0) : fmtIn(v));
   const cls = (o) => (o && o.cls ? ' ' + o.cls : '');
+  // A number and a date are short (class s): where the page is narrow two of them stand on a line, the other fields take it
+  // whole (app.css). The class w keeps one on a line of its own.
+  const short = (o) => (/(^| )w( |$)/.test((o && o.cls) || '') ? '' : ' s') + cls(o);
   const langTag = () => `<i class="lt" title="${esc(t('langBadge')(RL().toUpperCase()))}">${RL().toUpperCase()}</i>`;
   function fText(p, label, o) {
     o = o || {};
@@ -214,17 +218,18 @@
     if (o.area) return `<label class="fld${cls(o)}"><span>${esc(label)} ${langTag()}</span><textarea data-bind="${p}" data-kind="${kind}" rows="${o.rows || 3}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${esc(v)}</textarea></label>`;
     return `<label class="fld${cls(o)}"><span>${esc(label)} ${langTag()}</span><input type="text" data-bind="${p}" data-kind="${kind}" value="${esc(v)}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}></label>`;
   }
+  // o.money: an amount, shown with its thousands and read with them ("1.500" and "1,500" are one thousand five hundred).
   function fNum(p, label, o) {
     o = o || {};
-    return `<label class="fld${cls(o)}"><span>${esc(label)}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${p}" data-kind="${o.int ? 'int' : 'num'}" value="${esc(fmtIn(get(p)))}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${o.unit ? `<em>${esc(o.unit)}</em>` : ''}</span></label>`;
+    return `<label class="fld${short(o)}"><span>${esc(label)}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${p}" data-kind="${o.int ? 'int' : o.money ? 'amount' : 'num'}" value="${esc((o.money ? fmtAmount : fmtIn)(get(p)))}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${o.unit ? `<em>${esc(o.unit)}</em>` : ''}</span></label>`;
   }
   function fPct(p, label, o) {
     o = o || {};
     const v = get(p);
-    return `<label class="fld${cls(o)}"><span>${esc(label)}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${p}" data-kind="pct" value="${esc(v == null ? '' : fmtIn(Math.round(v * 10000) / 100))}"><em>%</em></span></label>`;
+    return `<label class="fld${short(o)}"><span>${esc(label)}</span><span class="unit"><input type="text" inputmode="decimal" data-bind="${p}" data-kind="pct" value="${esc(v == null ? '' : fmtIn(Math.round(v * 10000) / 100))}"><em>%</em></span></label>`;
   }
   function fDate(p, label, o) {
-    return `<label class="fld${cls(o)}"><span>${esc(label)}</span><input type="date" data-bind="${p}" data-kind="text" value="${esc(get(p) || '')}"></label>`;
+    return `<label class="fld${short(o)}"><span>${esc(label)}</span><input type="date" data-bind="${p}" data-kind="text" value="${esc(get(p) || '')}"></label>`;
   }
   function fSel(p, label, opts, o) {
     o = o || {};
@@ -257,6 +262,17 @@
     const v = get(p) || fallback || '#365C76';
     return `<label class="fld"><span>${esc(label)}</span><span class="color"><input type="color" data-bind="${p}" data-kind="color" value="${esc(v)}"><input type="text" data-bind="${p}" data-kind="hex" value="${esc(v)}" maxlength="7"></span></label>`;
   }
+  // ---------- parts that stay closed ----------
+  // What is rare is closed, and its line says what it holds. Open or closed is remembered while the valuation is open: the page is
+  // written again at every change (viewHtml writes it from here, so two texts of the same page are equal: adopt).
+  const folds = new Map();
+  const foldAttr = (key, open) => ` data-fold="${esc(key)}"${(folds.has(key) ? folds.get(key) : open) ? ' open' : ''}`;
+  const firstWords = (v, n) => { const s = String(v == null ? '' : v).replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };
+  // o: open (as it is the first time), tag (HTML after the title), cls.
+  function fold(key, title, sum, body, o) {
+    const x = o || {};
+    return `<details class="${x.cls || 'card'} fold"${foldAttr(key, x.open)}><summary>${ic('chev')}<b>${esc(title)}</b>${x.tag || ''}<span class="sub"${x.live ? ` data-live="${x.live}"` : ''}>${esc(firstWords(sum, 140))}</span></summary><div class="fold-b">${body}</div></details>`;
+  }
   const card = (title, body, sub, extra) => `<section class="card"><h3>${esc(title)}${sub ? ` <span class="sub">${esc(sub)}</span>` : ''}<span class="grow"></span>${extra || ''}</h3>${body}</section>`;
   const btn = (action, label, o) => `<button type="button" class="btn btn-sm${o && o.cls ? ' ' + o.cls : ''}" data-action="${action}"${o && o.i != null ? ` data-i="${o.i}"` : ''}${o && o.id ? ` data-id="${esc(o.id)}"` : ''}${o && o.key ? ` data-key="${esc(o.key)}"` : ''}${o && o.title ? ` title="${esc(o.title)}" aria-label="${esc(o.title)}"` : ''}>${label}</button>`;
 
@@ -271,6 +287,7 @@
     bed: '<path d="M3 19V7"/><path d="M3 14h18v5"/><path d="M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
     land: '<path d="M3 19l6-8 4 5 3-4 5 7z"/><circle cx="17" cy="6.5" r="2"/>',
     car: '<path d="M5 15l1.6-5h10.8L19 15"/><rect x="3" y="15" width="18" height="4" rx="1.5"/><path d="M7 19v1.5M17 19v1.5"/>',
+    grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
     star: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
     pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     upload: '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
@@ -309,8 +326,13 @@
     again: '<path d="M4 12a8 8 0 108-8 8 8 0 00-6.3 3.1L4 9"/><path d="M4 4v5h5"/>',
     heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7a4.3 4.3 0 017.5 2.8C19.5 15.4 12 20 12 20z"/>',
     message: '<path d="M4 5h16v11h-8.5L7 20v-4H4z"/><path d="M8 9h8M8 12.5h5"/>',
+    dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+    pen: '<path d="M4 20l1-4.5L16.5 4a1.8 1.8 0 012.6 0l.9.9a1.8 1.8 0 010 2.6L8.5 19z"/><path d="M14 6.5l3.5 3.5"/>',
+    fitted: '<path d="M4 8V5h10v3M9 5v13M7 18h4"/><path d="M18 9v9M15.5 15.5L18 18l2.5-2.5"/>',
     copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="1.5"/><path d="M15.5 8.5v-4a1 1 0 00-1-1h-10a1 1 0 00-1 1v10a1 1 0 001 1h4"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
     qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5M20.5 14v3M14 20.5h3M20.5 20.5h.01"/>',
   };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -328,7 +350,7 @@
     if (!el || el === document.body || !scope || !scope.contains(el)) return null;
     const ds = el.dataset || {};
     const attrs = FOCUS_KEYS.filter((k) => ds[k] != null).map((k) => `[data-${k}="${CSS.escape(ds[k])}"]`).join('');
-    const sel = el.id ? `#${CSS.escape(el.id)}` : attrs ? el.tagName.toLowerCase() + attrs : null;
+    const sel = el.id ? `#${CSS.escape(el.id)}` : attrs ? el.tagName.toLowerCase() + attrs + (el.type === 'radio' ? `[value="${CSS.escape(el.value)}"]` : '') : null;
     if (!sel) return null;
     return { sel, caret: typeof el.selectionStart === 'number' ? [el.selectionStart, el.selectionEnd] : null };
   }
@@ -472,15 +494,16 @@
     const el = step === 'style' ? stylePage() : a === 'cover' ? $('#report .page--cover') : a ? $('#sec-' + a) : null;
     const page = el && el.closest('.page');
     if (!page) return;
-    const sc = $('#pv-scroll');
-    sc.scrollTop += page.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
+    showPage(page);
     page.classList.add('hl');
     setTimeout(() => page.classList.remove('hl'), 1200);
   }
 
   // ---------- popovers: country, property type, language, purpose ----------
+  let popFrom = null; // the button of the open list: it takes the focus back
   function openPop(kind, anchor, mode) {
     const pop = $('#pop');
+    popFrom = anchor;
     const T = Taxonomy;
     const cur = (state.subject.propertyType || {}).code;
     let html = '';
@@ -499,11 +522,23 @@
     if (kind === 'chapters') {
       // Chapters of the report as drawn in the preview: number and title of each section (continuation pages left out).
       const secs = $$('#report .sec-head[id^="sec-"]');
-      html = `<div class="pop-h">${esc(t('pvChapters'))}</div>` + (secs.length ? secs.map((h) => `<button type="button" class="pop-i" role="option" data-action="pv-goto" data-key="${esc(h.id)}"><span class="cc">${esc(((h.querySelector('.sec-num') || {}).textContent || '').trim())}</span><span>${esc(((h.querySelector('.sec-title') || h).textContent || '').trim())}</span></button>`).join('')
+      html = `<div class="pop-h">${esc(t('pvChapters'))} · ${esc(t('pages')($$('#report .page').length))}</div>` + (secs.length ? secs.map((h) => `<button type="button" class="pop-i" role="option" data-action="pv-goto" data-key="${esc(h.id)}"><span class="cc">${esc(((h.querySelector('.sec-num') || {}).textContent || '').trim())}</span><span>${esc(((h.querySelector('.sec-title') || h).textContent || '').trim())}</span></button>`).join('')
         : '<p class="hint" style="margin:6px 10px">—</p>');
     }
+    if (kind === 'profile') {
+      // What can be done with a profile, besides using it.
+      const p = findProfile(mode);
+      if (!p) return;
+      const item = (action, icon, k, cls) => `<button type="button" class="pop-i${cls || ''}" role="menuitem" data-action="${action}" data-id="${esc(p.id)}">${ic(icon)}<span>${esc(t(k))}</span></button>`;
+      html = `<div class="pop-h">${esc(p.label)}</div>` + (defaultProfileId() === p.id ? '' : item('prof-default', 'star', 'profMakeDefault')) + (p.builtin ? '' : item('prof-rename', 'pen', 'profRename')) +
+        item('prof-dup', 'copy', 'profDup') + item('prof-export', 'download', 'profExport') + (p.builtin ? '' : item('prof-del', 'trash', 'profDel', ' pop-del'));
+    }
+    if (kind === 'fit') {
+      // The pages whose text was made smaller, with the chapter they belong to.
+      html = `<div class="pop-h">${esc(t('fitInfo')(Object.keys(lastFit).length))}</div>` + Object.keys(lastFit).map((n) => `<button type="button" class="pop-i" role="menuitem" data-action="pv-page" data-key="${esc(n)}"><span class="cc">${esc(n)}</span><span>${esc(chapterOf(n))}</span><span class="r">${Math.round(lastFit[n] * 100)} %</span></button>`).join('');
+    }
     pop.innerHTML = html;
-    pop.setAttribute('role', 'listbox');
+    pop.setAttribute('role', kind === 'profile' || kind === 'fit' ? 'menu' : 'listbox');
     // Under what opens it, inside the edges of the screen. The keyboard of a phone that comes or goes changes the height of the page:
     // the list stays, in its new place (placePop, with what follows the size of the window).
     placePop.at = anchor;
@@ -513,6 +548,20 @@
     if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); }
   }
   const closePop = () => { const p = $('#pop'); if (p && !p.hidden) p.hidden = true; };
+  // Closed with a choice or with Escape: the focus goes back to the button that opened the list.
+  function leavePop() {
+    closePop();
+    if (popFrom && popFrom.isConnected) popFrom.focus({ preventScroll: true });
+  }
+  function onPopKey(e) {
+    const items = $$('#pop .pop-i');
+    const at = items.indexOf(document.activeElement);
+    const to = { ArrowDown: Math.min(at + 1, items.length - 1), ArrowUp: Math.max(at - 1, 0), Home: 0, End: items.length - 1 }[e.key];
+    if (at < 0 || to === undefined) return false;
+    e.preventDefault();
+    items[to].focus();
+    return true;
+  }
 
   // ---------- command bar ----------
   function openPalette(q) {
@@ -730,7 +779,7 @@
   // Fields filled by the AI and not yet confirmed are marked until the proposal is accepted or the field is edited.
   function markAi() {
     AIReview.openPaths(state.aiLog).forEach((p) => {
-      if (p.startsWith('comparables#')) { const d = $(`.comp[data-i="${state.comparables.findIndex((c) => String(c.id) === p.slice(12))}"]`); if (d) d.classList.add('is-ai'); return; }
+      if (p.startsWith('comparables#')) { const i = state.comparables.findIndex((c) => String(c.id) === p.slice(12)); $$(`.comp[data-i="${i}"], table.ct tr[data-i="${i}"]`).forEach((d) => d.classList.add('is-ai')); return; }
       if (p.startsWith('texts.')) { const ta = $(`textarea[data-kind="textov"][data-key="${p.slice(6)}"]`); const blk = ta && ta.closest('.txt-block'); if (blk) blk.classList.add('is-ai'); return; }
       $$(`[data-bind="${p}"], [data-bind^="${p}."]`).forEach((el) => {
         const f = el.closest('.fld') || el.closest('td') || el.closest('.tri');
@@ -756,10 +805,10 @@
   // Valesta supports the valuer and does not replace them: said on the Result and Delivery steps, never in the report.
   const toolNote = () => `<p class="tool-note" role="note">${esc(Report.supportNote(uiLang))}</p>`;
   const STEP_RENDER = {
-    identity: () => identityCard() + tabPratica(), features: () => tabImmobile(), areas: () => tabSuperfici(), photos: () => tabFoto(),
+    identity: () => identityCard() + tabPratica(), features: () => tabImmobile(), areas: () => tabSuperfici(), photos: () => PHOTOGRID.view(),
     comps: () => tabComparabili(), marketdata: () => tabMercato('data'), sources: () => tabMercato('sources'),
     adjust: () => tabOmog(), methods: () => tabMetodi(), result: () => tabRisultato() + toolNote(), checks: () => tabVerifiche() + qualityCard() + robustnessCard(),
-    content: () => tabTesti() + contentCards(), style: () => styleStep(), deliver: () => tabConsegna() + toolNote(),
+    content: () => sectionsCard() + tabTesti() + chaptersCard(), style: () => styleStep(), deliver: () => tabConsegna() + toolNote(),
   };
   function stepHeader(id) {
     const pos = Workflow.position(id);
@@ -774,7 +823,9 @@
     const k = all.indexOf(id);
     const prev = all[k - 1];
     const next = all[k + 1];
-    return `<div class="step-nav">${prev ? `<button type="button" class="btn" data-step="${prev}">← ${esc(Workflow.stepLabel(prev, uiLang))}</button>` : '<span></span>'}${next ? `<button type="button" class="btn btn-primary" data-step="${next}">${esc(Workflow.stepLabel(next, uiLang))} →</button>` : ''}</div>`;
+    const to = (x, cl, html) => `<button type="button" class="btn${cl}" data-step="${x}">${html}</button>`;
+    const name = (x) => `<span>${esc(Workflow.stepLabel(x, uiLang))}</span>`;
+    return `<nav class="step-nav" aria-label="${esc(t('navSteps'))}">${prev ? to(prev, '', `${ic('back')}${name(prev)}`) : '<span></span>'}${next ? to(next, ' btn-primary', `${name(next)}${ic('chev')}`) : ''}</nav>`;
   }
   // The screens where the open valuation is written: a step, the site visit, the short path.
   const inCase = () => ['step', 'visit', 'quick'].includes(screen);
@@ -785,8 +836,9 @@
     if (screen === 'home') return HOME.view();
     if (screen === 'link') return LINK.view();
     if (screen === 'visit') return VISIT.view();
-    if (screen === 'quick') return demoBar() + QUICK.view(part);
-    return demoBar() + stepHeader(step) + (STEP_RENDER[step] || STEP_RENDER.identity)() + stepFooter(step);
+    const page = (body, bar) => `<div class="page-in">${demoBar()}${body}</div>${bar}`;
+    if (screen === 'quick') return page(QUICK.view(part), QUICK.bar(part));
+    return page(stepHeader(step) + (STEP_RENDER[step] || STEP_RENDER.identity)(), stepFooter(step));
   }
   function renderTab() {
     const at = screen === 'step' ? step : screen;
@@ -806,7 +858,7 @@
     if (screen === 'home') HOME.drawn(body);
     if (screen === 'visit') VISIT.drawn(body);
     if (screen === 'quick') QUICK.drawn(body);
-    if (screen === 'step') { stripToCurrent(body); mountLocationMap(); }
+    if (screen === 'step') { stripToCurrent(body); tabToCurrent(body); mountLocationMap(); if (step === 'photos') PHOTOGRID.drawn(body); }
     if (inCase()) { refreshLive(); markAi(); } else refreshTop();
     restoreFocus(keep, body);
     if (pvSeen()) freshPages();
@@ -822,6 +874,12 @@
     const start = nav && nav.offsetWidth ? nav.getBoundingClientRect().right + 6 : s.left;
     if (c.right > s.right) strip.scrollLeft += c.right - s.right + 16;
     else if (c.left < start) strip.scrollLeft -= start - c.left + 16;
+  }
+  // The parts of the style step on a narrow screen: the chosen one is in view.
+  function tabToCurrent(root) {
+    const bar = root.querySelector('.st-tabs');
+    const cur = bar && bar.querySelector('[aria-selected="true"]');
+    if (cur) bar.scrollLeft = cur.offsetLeft - bar.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2;
   }
   // ---------- motion of the workspace (app.css: "A step change"; docs/motion-guidelines.md) ----------
   // An animation restarted on an element: the class goes, the element is laid out, the class comes back.
@@ -854,7 +912,17 @@
   // leave the focus nowhere: it goes to the title.
   function focusAt(sel, moved) {
     const f = sel && $(sel, $('#tab-body'));
-    if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); return; }
+    if (f) {
+      let shut = false;
+      for (let d = f.closest('details'); d; d = d.parentElement.closest('details')) {
+        shut = shut || !d.open;
+        d.open = true;
+        if (d.dataset.fold) folds.set(d.dataset.fold, true);
+      }
+      const look = () => { f.scrollIntoView({ block: 'center' }); f.focus(); };
+      if (shut) setTimeout(look, 40); else look(); // a field of a closed part takes the focus once it has been drawn
+      return;
+    }
     if (!moved || (document.activeElement && document.activeElement !== document.body)) return;
     const h = $('.v-head h1');
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
@@ -866,6 +934,8 @@
     const from = screen === 'step' ? step : null;
     screen = 'step';
     step = x;
+    const own = /^comparables\.(\d+)\./.exec(path || '');
+    if (own && state.comparables[own[1]]) selComp = compOpen = state.comparables[own[1]].id;
     closePop();
     renderTab();
     if (moved) {
@@ -1058,32 +1128,31 @@
     enter('in');
     if (window.matchMedia('(pointer: fine)').matches) focusAt('[data-bind="subject.address"]');
   });
-  function packBox(code) {
+  function rulesFold(code) {
     const c = Taxonomy.country(code);
     if (!c) return '';
-    return `<div class="pack"><div class="pack-h"><span class="cc">${c.code}</span><b>${esc(t('packT')(Taxonomy.countryName(c.code, uiLang)))}</b><span class="tag-draft">${esc(t('packDraft'))}</span></div>
-      <div class="pack-g"><span>${esc(t('packStd'))}</span><b>${esc(c.std)}</b><span>${esc(t('packArea'))}</span><b>${esc(c.area)}</b><span>${esc(t('packDocs'))}</span><ul class="pack-docs">${c.docs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      <span>${esc(t('packCur'))}</span><b>${esc(c.currency === 'EUR' ? 'EUR' : t('packCurNote')(c.currency))}</b></div></div>`;
+    return fold('rules', t('packT')(Taxonomy.countryName(c.code, uiLang)), c.std, `<div class="pack-g"><span>${esc(t('packStd'))}</span><b>${esc(c.std)}</b><span>${esc(t('packArea'))}</span><b>${esc(c.area)}</b><span>${esc(t('packDocs'))}</span><ul class="pack-docs">${c.docs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <span>${esc(t('packCur'))}</span><b>${esc(c.currency === 'EUR' ? 'EUR' : t('packCurNote')(c.currency))}</b></div>`, { tag: `<span class="tag-draft">${esc(t('packDraft'))}</span>` });
   }
   const loanNote = (code, purpose) => {
     const c = Taxonomy.country(code);
     return purpose === 'loan_security' && c ? `<p class="note-warn">${esc(t('loanWarn')(Taxonomy.countryName(code, uiLang), L3(c.reserved)))}</p>` : '';
   };
-  // Summary of the case: property type, country, report language, purpose, recommended approaches and the rules of the country.
+  // Summary of the case: property type, country, report language and purpose, each one a button with its list; the recommended approaches.
   function identityCard() {
     const T = Taxonomy;
     const code = (state.subject.propertyType || {}).code;
     const type = T.typeByCode(code);
     const cat = T.categoryOf(code);
     const c = state.meta.country || 'ES';
-    const ch = (action, key) => `<button type="button" class="link" data-action="${action}"${key ? ` data-key="${key}"` : ''}>${esc(t('idChange'))}</button>`;
+    const tile = (action, label, html, key) => `<button type="button" class="sum-item" data-action="${action}"${key ? ` data-key="${key}"` : ''} aria-haspopup="listbox"><span>${esc(label)}</span><b>${html}</b>${ic('chev')}</button>`;
     return `<section class="card"><div class="sum-row">
-      <div class="sum-item"><span>${esc(t('idType'))}</span><b>${cat ? ic(cat.icon) : ''}${esc(type ? L3(type.label) : '—')}</b>${ch('pop-type')}</div>
-      <div class="sum-item"><span>${esc(t('idCountry'))}</span><b><span class="cc">${esc(c)}</span>${esc(T.countryName(c, uiLang))}</b>${ch('pop-country')}</div>
-      <div class="sum-item"><span>${esc(t('reportLang'))}</span><b>${esc(langName(RL()))}</b>${ch('pop-lang', 'report')}</div>
-      <div class="sum-item"><span>${esc(t('idPurpose'))}</span><b>${esc(T.purposeLabel(state.meta.purposeCode || 'sale', uiLang))}</b>${ch('pop-purpose')}</div>
+      ${tile('pop-type', t('idType'), `${cat ? ic(cat.icon) : ''}${esc(type ? L3(type.label) : '—')}`)}
+      ${tile('pop-country', t('idCountry'), `<span class="cc">${esc(c)}</span>${esc(T.countryName(c, uiLang))}`)}
+      ${tile('pop-lang', t('reportLang'), esc(langName(RL())), 'report')}
+      ${tile('pop-purpose', t('idPurpose'), esc(T.purposeLabel(state.meta.purposeCode || 'sale', uiLang)))}
     </div>${type ? `<div class="method">${ic('chart')}<span>${esc(t('idMethods')(type.approaches.map((x) => T.approachLabel(x, uiLang)).join(' · ')))}</span></div>` : ''}
-    ${packBox(c)}${loanNote(c, state.meta.purposeCode)}</section>`;
+    ${loanNote(c, state.meta.purposeCode)}</section>`;
   }
   // Document checks: status and source of each check; the report writes the positive wording.
   // ---------- technical sheet and attached documents (checks step) ----------
@@ -1119,32 +1188,48 @@
     const items = (state.attachments || []).map((a, i) => (a.topic === topic ? `<span class="att-chip">${ic('file')}<span>${esc(a.title || a.name)}</span><small>${esc(sizeText(a.size || 0))}</small></span>` : '')).join('');
     return `<div class="att-row">${items}${btn('att-add', `${ic('plus')} ${esc(t('attAdd'))}`, { key: topic })}</div>`;
   }
-  function techPanel(topic) {
+  // What the technical data of a check say, for the line of their closed part; the names of the fields when they are empty.
+  function techLine(topic) {
+    const T2 = (k) => t('tech')[k];
+    const x = state.technical || {};
+    if (topic === 'energy') {
+      const e = x.energy || {};
+      return [e.class && `${T2('eClass')}: ${e.class}`, e.ep != null && `${fmtIn(e.ep)} kWh/m²`, e.certifier].filter(Boolean).join(' · ') || [T2('eClass'), T2('eIndex'), T2('eBy')].join(' · ');
+    }
+    if (topic === 'seismic') {
+      const z = x.seismic || {};
+      return [z.riskClass && `${T2('sClass')}: ${z.riskClass}`, z.zone && `${T2('sZone')}: ${z.zone}`, z.structure && T2('structures')[z.structure], z.year].filter(Boolean).join(' · ') || [T2('sZone'), T2('sStructure'), T2('sYear')].join(' · ');
+    }
+    const sum = (x.deductions || []).reduce((a, d) => a + (d.amount || 0), 0);
+    return AppCore.SYSTEMS.map((k) => { const v = ((x.systems || {})[k] || {}).status; return v && `${T2('sysNames')[k]}: ${T2('status')[v]}`; }).concat(sum ? `${T2('dedT')}: ${EUR(sum)}` : []).filter(Boolean).join(' · ') || AppCore.SYSTEMS.map((k) => T2('sysNames')[k]).join(' · ');
+  }
+  const techPanel = (topic) => { const body = techBody(topic); return body ? fold(`tech-${topic}`, t('tkT'), techLine(topic), body, { cls: 'tkf', live: `tech-${topic}` }) : ''; };
+  function techBody(topic) {
     const T2 = (k) => t('tech')[k];
     if (topic === 'energy') {
-      return `<div class="tech-p"><div class="grid grid-3">${fSel('technical.energy.class', T2('eClass'), [['', '—']].concat(energyClasses().map((c) => [c, c])))}
+      return `<div class="grid grid-3">${fSel('technical.energy.class', T2('eClass'), [['', '—']].concat(energyClasses().map((c) => [c, c])), { cls: 's' })}
         ${fNum('technical.energy.ep', T2('eIndex'), { unit: 'kWh/m²' })}${fText('technical.energy.code', T2('eCode'))}
         ${fDate('technical.energy.issued', T2('eIssued'))}${fDate('technical.energy.validUntil', T2('eValid'))}${fText('technical.energy.certifier', T2('eBy'))}</div>
-        <p class="hint">${esc(T2('eHint'))}</p></div>`;
+        <p class="hint">${esc(T2('eHint'))}</p>`;
     }
     if (topic === 'seismic') {
       const st = AppCore.STRUCTURES.map((k) => [k, T2('structures')[k]]);
-      return `<div class="tech-p"><div class="grid grid-3">${fSel('technical.seismic.zone', T2('sZone'), [['', '—'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']])}
-        ${fSel('technical.seismic.riskClass', T2('sClass'), [['', '—']].concat(AppCore.SEISMIC_CLASSES.map((c) => [c, c])))}${fSel('technical.seismic.structure', T2('sStructure'), [['', '—']].concat(st))}
-        ${fNum('technical.seismic.year', T2('sYear'), { int: true })}${fText('technical.seismic.works', T2('sWorks'), { cls: 'span-2' })}
-        ${fText('technical.seismic.notes', T2('sNotes'), { cls: 'span-all' })}</div><p class="hint">${esc(T2('sHint'))}</p></div>`;
+      return `<div class="grid grid-3">${fSel('technical.seismic.zone', T2('sZone'), [['', '—'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], { cls: 's' })}
+        ${fSel('technical.seismic.riskClass', T2('sClass'), [['', '—']].concat(AppCore.SEISMIC_CLASSES.map((c) => [c, c])), { cls: 's' })}${fSel('technical.seismic.structure', T2('sStructure'), [['', '—']].concat(st))}
+        ${fNum('technical.seismic.year', T2('sYear'), { int: true, cls: 'w' })}${fText('technical.seismic.works', T2('sWorks'), { cls: 'span-2' })}
+        ${fText('technical.seismic.notes', T2('sNotes'), { cls: 'span-all' })}</div><p class="hint">${esc(T2('sHint'))}</p>`;
     }
     if (topic === 'installations') {
       const it = state.meta.country === 'IT';
       const opts = [['', '—'], ['dico', T2('status').dico]].concat(it ? [['diri', T2('status').diri]] : []).concat([['none', T2('status').none], ['na', T2('status').na]]);
-      const rows = AppCore.SYSTEMS.map((k) => [k, T2('sysNames')[k]]).map(([k, name]) => `<tr><td>${esc(name)}</td><td>${fSel(`technical.systems.${k}.status`, `${name}: ${T2('docCol')}`, opts, { cls: 'bare' })}</td>
-        <td>${fDate(`technical.systems.${k}.date`, `${name}: ${T2('dateCol')}`, { cls: 'bare' })}</td><td>${fText(`technical.systems.${k}.by`, `${name}: ${T2('byCol')}`, { cls: 'bare', ph: T2('byPh') })}</td></tr>`).join('');
+      const rows = AppCore.SYSTEMS.map((k) => [k, T2('sysNames')[k]]).map(([k, name]) => `<tr><td>${esc(name)}</td><td class="w" data-l="${esc(T2('docCol'))}">${fSel(`technical.systems.${k}.status`, `${name}: ${T2('docCol')}`, opts, { cls: 'bare' })}</td>
+        <td data-l="${esc(T2('dateCol'))}">${fDate(`technical.systems.${k}.date`, `${name}: ${T2('dateCol')}`, { cls: 'bare' })}</td><td data-l="${esc(T2('byCol'))}">${fText(`technical.systems.${k}.by`, `${name}: ${T2('byCol')}`, { cls: 'bare', ph: T2('byPh') })}</td></tr>`).join('');
       const ded = ((state.technical || {}).deductions || []).map((d, i) => `<tr><td>${fText(`technical.deductions.${i}.label`, T2('dedT'), { cls: 'bare', ph: T2('dedPh') })}</td>
-        <td>${fNum(`technical.deductions.${i}.amount`, `${T2('dedT')}, ${CURS()}`, { cls: 'bare', unit: CURS() })}</td><td class="x">${btn('ded-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
-      return `<div class="tech-p"><div class="tscroll"><table class="edt tech-t"><thead><tr><th>${esc(T2('sysCol'))}</th><th>${esc(T2('docCol'))}</th><th>${esc(T2('dateCol'))}</th><th>${esc(T2('byCol'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <td>${fNum(`technical.deductions.${i}.amount`, `${T2('dedT')}, ${CURS()}`, { money: true, cls: 'bare', unit: CURS() })}</td><td class="x">${btn('ded-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+      return `<table class="edt edt-c tech-t sys-t"><thead><tr><th>${esc(T2('sysCol'))}</th><th>${esc(T2('docCol'))}</th><th>${esc(T2('dateCol'))}</th><th>${esc(T2('byCol'))}</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="hint">${esc(it ? T2('sysHintIt') : T2('sysHint'))}</p>
         <h4 class="tech-h">${esc(T2('dedT'))}</h4><p class="hint">${esc(T2('dedHint'))}</p>
-        ${ded ? `<div class="tscroll"><table class="edt tech-t"><tbody>${ded}</tbody></table></div>` : ''}<div class="row-actions">${btn('ded-add', esc(T2('dedAdd')))}</div></div>`;
+        ${ded ? `<table class="edt edt-c tech-t"><tbody>${ded}</tbody></table>` : ''}<div class="row-actions">${btn('ded-add', esc(T2('dedAdd')))}</div>`;
     }
     return '';
   }
@@ -1157,7 +1242,7 @@
         <span class="grow"></span>${btn('att-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</div>
       <div class="grid grid-3">${fText(`attachments.${i}.title`, t('attTitle'), { cls: 'span-2' })}${fSel(`attachments.${i}.kind`, t('attKind'), kinds)}
       ${fSel(`attachments.${i}.topic`, t('attTopic'), topics)}${fText(`attachments.${i}.issuer`, t('attIssuer'))}${fDate(`attachments.${i}.date`, t('attDate'))}
-      ${fText(`attachments.${i}.ref`, t('attRef'))}</div>${fChk(`attachments.${i}.include`, t('attInclude'), true)}</div>`).join('');
+      ${fText(`attachments.${i}.ref`, t('attRef'), { cls: 's' })}</div>${fChk(`attachments.${i}.include`, t('attInclude'), true)}</div>`).join('');
     return card(t('attT'), `<p class="hint">${esc(t('attHint'))}</p>${rows}`, t('attCount')(list.length));
   }
 
@@ -1177,26 +1262,26 @@
     return `<table class="edt"><tbody>${a.reconciled.used.map((k) => `<tr><td>${esc(names[k])}</td><td class="num">${EUR(Math.round(vals[k]))}</td><td class="num">${N(a.reconciled.weights[k] * 100)}%</td></tr>`).join('')}
       <tr class="tot"><td><b>${esc(t('apReconciled'))}</b></td><td class="num"><b>${EUR(Math.round(a.reconciled.value))}</b></td><td></td></tr></tbody></table>`;
   }
+  // A method that is not used is a line and a switch; its fields, and the weights of all the methods, come with it.
   function tabMetodi() {
     const A = state.approaches || {};
+    const on = (k) => !!(A[k] && A[k].on);
     const pc = { unit: '%' };
-    const ref = res && res.refArea ? N(res.refArea) : '';
-    const income = card(t('apIncomeT'), `${fChk('approaches.income.on', t('apUse'))}<p class="hint">${esc(t('apIncomeHint'))}</p><div class="grid grid-3">
-      ${fNum('approaches.income.rentMonthly', t('apRent'), { unit: t('apPerMonth') })}${fNum('approaches.income.vacancy', t('apVacancy'), pc)}
-      ${fNum('approaches.income.opex', t('apOpex'), pc)}${fNum('approaches.income.capRate', t('apCap'), pc)}</div><div data-live="ap" data-k="income">${apValueHtml('income')}</div>`);
-    const cost = card(t('apCostT'), `${fChk('approaches.cost.on', t('apUse'))}<p class="hint">${esc(t('apCostHint'))}</p><div class="grid grid-3">
-      ${fNum('approaches.cost.landValue', t('apLand'), { unit: CURS() })}${fNum('approaches.cost.unitCost', t('apUnitCost'), { unit: CURS() + '/m²' })}${fNum('approaches.cost.area', t('apArea'), { unit: 'm²', ph: ref })}
-      ${fNum('approaches.cost.fees', t('apFees'), pc)}${fNum('approaches.cost.profit', t('apProfit'), pc)}${fNum('approaches.cost.depreciation', t('apDep'), pc)}</div>
-      <div data-live="ap" data-k="cost">${apValueHtml('cost')}</div>`);
-    const residual = card(t('apResT'), `${fChk('approaches.residual.on', t('apUse'))}<p class="hint">${esc(t('apResHint'))}</p><div class="grid grid-3">
-      ${fNum('approaches.residual.sellArea', t('apSellArea'), { unit: 'm²' })}${fNum('approaches.residual.unitPrice', t('apUnitPrice'), { unit: CURS() + '/m²' })}${fNum('approaches.residual.buildCost', t('apBuild'), { unit: CURS() })}
-      ${fNum('approaches.residual.fees', t('apFees'), pc)}${fNum('approaches.residual.finance', t('apFinance'), pc)}${fNum('approaches.residual.profit', t('apProfitGdv'), pc)}
-      ${fNum('approaches.residual.saleCosts', t('apSale'), pc)}</div><div data-live="ap" data-k="residual">${apValueHtml('residual')}</div>`);
-    const w = (k, label) => fNum('approaches.weights.' + k, label, { unit: '%', ph: k === 'market' ? '100' : '0' });
-    const recon = card(t('apReconT'), `<p class="hint">${esc(t('apReconHint'))}</p><div class="grid grid-3">${w('market', t('apMarket'))}
-      ${A.income && A.income.on ? w('income', t('apIncomeT')) : ''}${A.cost && A.cost.on ? w('cost', t('apCostT')) : ''}${A.residual && A.residual.on ? w('residual', t('apResT')) : ''}</div>
-      <div data-live="ap-recon">${apReconHtml()}</div>${fArea('approaches.reason', t('apReason'), { rows: 2 })}`);
-    return income + cost + residual + recon;
+    const cur = { money: true, unit: CURS() };
+    const unit = { money: true, unit: CURS() + '/m²' };
+    const F = (k, l, o) => fNum('approaches.' + k, t(l), o);
+    const method = (k, title, hint, fields) => `<section class="card ap"><div class="ap-h"><div><h3>${esc(t(title))}</h3><p>${esc(t(hint))}</p></div>
+        <label class="tgb"><input type="checkbox" role="switch" data-bind="approaches.${k}.on" data-kind="bool" aria-label="${esc(`${t('apUse')}: ${t(title)}`)}"${on(k) ? ' checked' : ''}><i aria-hidden="true"></i></label></div>
+      ${on(k) ? `<div class="grid grid-3">${fields.join('')}</div><div data-live="ap" data-k="${k}">${apValueHtml(k)}</div>` : ''}</section>`;
+    const w = (k, label) => fNum('approaches.weights.' + k, t(label), { unit: '%', ph: k === 'market' ? '100' : '0' });
+    const more = [['income', 'apIncomeT'], ['cost', 'apCostT'], ['residual', 'apResT']].filter(([k]) => on(k));
+    return method('income', 'apIncomeT', 'apIncomeHint', [F('income.rentMonthly', 'apRent', { money: true, unit: t('apPerMonth') }), F('income.vacancy', 'apVacancy', pc), F('income.opex', 'apOpex', pc), F('income.capRate', 'apCap', pc)]) +
+      method('cost', 'apCostT', 'apCostHint', [F('cost.landValue', 'apLand', cur), F('cost.unitCost', 'apUnitCost', unit), F('cost.area', 'apArea', { unit: 'm²', ph: res && res.refArea ? N(res.refArea) : '' }),
+        F('cost.fees', 'apFees', pc), F('cost.profit', 'apProfit', pc), F('cost.depreciation', 'apDep', pc)]) +
+      method('residual', 'apResT', 'apResHint', [F('residual.sellArea', 'apSellArea', { unit: 'm²' }), F('residual.unitPrice', 'apUnitPrice', unit), F('residual.buildCost', 'apBuild', Object.assign({ cls: 'w' }, cur)),
+        F('residual.fees', 'apFees', pc), F('residual.finance', 'apFinance', pc), F('residual.profit', 'apProfitGdv', pc), F('residual.saleCosts', 'apSale', pc)]) +
+      (more.length ? card(t('apReconT'), `<p class="hint">${esc(t('apReconHint'))}</p><div class="grid grid-3">${w('market', 'apMarket')}${more.map(([k, l]) => w(k, l)).join('')}</div>
+        <div data-live="ap-recon">${apReconHtml()}</div>${fArea('approaches.reason', t('apReason'), { rows: 2 })}`) : '');
   }
 
   function tabVerifiche() {
@@ -1219,7 +1304,7 @@
       `${b.advice.length ? `<h4 class="chk-ph">${esc(b.adviceTitle)}</h4>${b.advice.map((a) => `<p class="chk-box">${a.deep ? `<b>${esc(b.deepLabel)}</b> ` : ''}<b>${esc(a.label)}.</b> ${esc(a.text)}</p>`).join('')}` : ''}`
       : `<p class="hint" style="margin:0">${esc(t('chkEmpty'))}</p>`;
     return `<section class="card"><div class="chk-top"><p class="hint">${esc(t('chkLead')(Taxonomy.countryName(state.meta.country || 'ES', uiLang)))}</p><span class="sbadge">${p.done}/${p.total}</span>${p.done < p.total ? btn('chk-all-nv', esc(t('chkAllNv'))) : ''}</div></section>` +
-      groups + attCard() + card(t('chkInReport'), preview, langName(RL()));
+      groups + attCard() + fold('chk-report', t('chkInReport'), b ? b.verified.map((v) => v.text).concat(b.advice.map((a) => a.label)).join(' · ') : t('chkEmpty'), preview);
   }
   // Delivery: formats, final checks and the language of this copy.
   function tabConsegna() {
@@ -1227,7 +1312,7 @@
     const warns = flow ? flow.issues.filter((x) => x.level === 'warn').length : 0;
     const c = Taxonomy.country(state.meta.country || 'ES');
     const share = NATIVE || (navigator.canShare && typeof File === 'function');
-    const opt = (action, icon, l) => `<button type="button" class="ocard" data-action="${action}">${ic(icon)}<b>${esc(l[0])}</b><span>${esc(l[1])}</span></button>`;
+    const opt = (action, icon, l) => `<button type="button" class="ocard${action === 'print' ? ' ocard-1' : ''}" data-action="${action}">${ic(icon)}<b>${esc(l[0])}</b><span>${esc(l[1])}</span></button>`;
     return `<section class="card"><h2 class="c-t">${esc(t('dlvFormatT'))}</h2><div class="opts">${opt('print', 'file', t('dlvPdf'))}${opt('export-html', 'code', t('dlvHtml'))}${opt('export-dossier', 'download', t('dlvZip'))}${opt('save', 'db', t('dlvJson'))}${share ? opt('share', 'share', t('dlvShare')) : ''}</div>
       <div class="row-actions"><label class="fld"><span>${esc(t('dlvLang'))}</span><select id="dlv-lang">${AppCore.langsByName(uiLang).map((l) => `<option value="${l}"${l === RL() ? ' selected' : ''}>${esc(langName(l))}</option>`).join('')}</select></label></div></section>
       <section class="card"><h2 class="c-t">${esc(t('dlvCheckT'))}</h2><ul class="ql">
@@ -1240,14 +1325,14 @@
 
   // ---------- tabs ----------
   function tabPratica() {
-    const guide = `<details class="card guide"${state.meta.reportNo ? '' : ' open'}><summary><b>${esc(t('guideT'))}</b> <span class="sub">${esc(t('guideS'))}</span></summary><ol>${t('guide').map((g) => `<li>${g}</li>`).join('')}</ol></details>`;
-    return guide + card(t('cReport'), `<div class="grid">
-      ${fText('meta.reportNo', t('reportNo'))}${fText('meta.internalRef', t('internalRef'))}
+    return card(t('cReport'), `<div class="grid">
+      ${fText('meta.reportNo', t('reportNo'), { cls: 's' })}${fText('meta.internalRef', t('internalRef'), { cls: 's' })}
       ${fDate('meta.visitDate', t('visitDate'))}${fDate('meta.valuationDate', t('valDate'))}
       ${fDate('meta.reportDate', t('reportDate'))}${fNum('meta.validityMonths', t('validity'), { int: true, unit: t('months') })}
       ${fLText('meta.purpose', t('purpose'), { cls: 'span-all', area: true, rows: 3, ph: Report.autoTexts(state, res).purpose })}</div>`) +
       card(t('cClient'), `<div class="grid">${fText('meta.client.name', t('clientName'), { ph: t('clientNamePh') })}${fLText('meta.client.role', t('role'), { ph: t('rolePh') })}</div>`) +
-      card(t('cAdvisor'), `<div class="grid">${fText('meta.advisor.name', t('advisorName'))}${fLText('meta.advisor.role', t('role'))}</div>`, t('advisorNote'));
+      card(t('cAdvisor'), `<div class="grid">${fText('meta.advisor.name', t('advisorName'))}${fLText('meta.advisor.role', t('role'))}</div>`, t('advisorNote')) +
+      rulesFold(state.meta.country || 'ES') + fold('guide', t('guideT'), t('guideS'), `<ol class="guide-l">${t('guide').map((g) => `<li>${g}</li>`).join('')}</ol>`);
   }
 
   // ---------- location: map, address search, coordinates ----------
@@ -1256,6 +1341,7 @@
   const round6 = (v) => Math.round(v * 1e6) / 1e6;
   function readJson(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
   function writeJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+  const placeText = () => (hasPos(state.subject) ? Geo.format(crsNow(), state.subject.lat, state.subject.lon) : t('coordNone'));
   const geocoderCfg = () => readJson(GEO_KEY);
   const mapProvider = () => Maps.resolve(state, readJson(TILES_KEY));
   const viewKey = () => state.meta.id || '';
@@ -1296,7 +1382,7 @@
   }
   function syncMap() {
     if (mapView && screen === 'step' && step === 'features') mapView.setMarkers(mapMarkers());
-    $$('[data-live="coord-now"]').forEach((el) => { el.textContent = hasPos(state.subject) ? Geo.format(crsNow(), state.subject.lat, state.subject.lon) : t('coordNone'); });
+    $$('[data-live="coord-now"]').forEach((el) => { el.textContent = placeText(); });
   }
   function mountLocationMap() {
     const el = screen === 'step' && step === 'features' ? $('[data-map="location"]') : null;
@@ -1304,13 +1390,15 @@
     const S = state.subject;
     const cv = COUNTRY_VIEW[state.meta.country] || [48, 10, 4];
     const v = geoUi.view && geoUi.view.key === viewKey() ? geoUi.view : null;
+    const provider = mapProvider();
+    el.classList.toggle('plain', provider === Maps.NONE);
     mapView = MapView.mount(el, {
       center: v ? [v.lat, v.lon] : hasPos(S) ? [S.lat, S.lon] : [cv[0], cv[1]], zoom: v ? v.zoom : hasPos(S) ? 18 : cv[2],
-      provider: mapProvider(), markers: mapMarkers(), lang: uiLang, ariaLabel: t('mapAria'),
+      provider, markers: mapMarkers(), lang: uiLang, ariaLabel: t('mapAria'),
       labels: { zoomIn: t('zoomIn'), zoomOut: t('zoomOut'), recenter: t('recenter'), locate: t('geoMine'), cancel: t('cancel') },
       onMarkerMove: (id, lat, lon) => setPos(id, lat, lon),
       onView: (lat, lon, zoom) => { geoUi.view = { key: viewKey(), lat, lon, zoom }; },
-      onLocate: () => locateMe(),
+      onLocate: CAN_LOCATE ? locateMe : null,
     });
     syncMap();
     if (geoUi.focusPoi != null) {
@@ -1331,14 +1419,23 @@
       if (mapView) mapView.setMarkers(mapMarkers());
     });
   }
-  // Where the device is: { lat, lon, accuracy }. In the iPhone app iOS says it, with one question only (ValestaSystemPlugin.swift).
-  const position = () => (NATIVE && CAP.getPlatform() === 'ios' ? nativePlugin('ValestaSystem').position() : new Promise((resolve, reject) => { navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }), reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); }));
-  async function locateMe() {
-    let p; try { p = await position(); } catch (e) { return toast(t('geoMineErr'), e.code === 'noPermission' ? [[t('mtSettings'), () => nativePlugin('ValestaSystem').settings()]] : []); }
-    geoUi.view = { key: viewKey(), lat: p.lat, lon: p.lon, zoom: 18 };
-    setPos('subject', p.lat, p.lon);
-    if (mapView) { mapView.setMarkers(mapMarkers()); mapView.setView(state.subject.lat, state.subject.lon, 18); }
-    return toast(t('geoMineOk')(Math.round(p.accuracy || 0)));
+  // The position of the device, that the system gives after its own question. Never in the Windows app, nor on the page that the
+  // computer shows on a phone (an address of the local network): there the button is not offered.
+  const CAN_LOCATE = !!navigator.geolocation && (NATIVE || window.isSecureContext) && !window.ValestaDesktop;
+  function locateMe() {
+    const { meta: { id }, subject: { lat, lon } } = state;
+    const go = (la, lo) => {
+      if (state.meta.id !== id) return false;
+      geoUi.view = { key: viewKey(), lat: la, lon: lo, zoom: 18 };
+      setPos('subject', la, lo);
+      if (mapView) { mapView.setMarkers(mapMarkers()); mapView.setView(la, lo, 18); }
+      return true;
+    };
+    toast(t('geoMineWait'), null, 20000);
+    position().then((p) => {
+      if (!go(p.lat, p.lon)) return;
+      toast(t('geoMineOk')(Math.round(p.accuracy || 0)), hasPos({ lat, lon }) ? [[t('bUndo'), () => go(lat, lon)]] : null);
+    }, (e) => toast(t([1, 'noPermission'].includes(e.code) ? 'geoMineNo' : 'geoMineErr'), e.code === 'noPermission' ? [[t('mtSettings'), () => nativePlugin('ValestaSystem').settings()]] : null, 7000));
   }
   async function geoSearch(target) {
     const S = state.subject;
@@ -1497,67 +1594,82 @@
     const s = 'subject';
     const S = state.subject;
     const resi = ['residential', 'hospitality'].includes(category());
-    const pois = (S.pois || []).map((p, i) => `<tr>
-      <td class="poi-n"><span class="mv-num">${i + 1}</span></td>
-      <td><input data-bind="${s}.pois.${i}.name" data-kind="ltext" value="${esc(I18N.loc(p.name, RL()))}" aria-label="${esc(t('poiName'))}" placeholder="${esc(t('poiNamePh'))}"></td>
-      <td class="num"><input data-bind="${s}.pois.${i}.lat" data-kind="num" inputmode="decimal" value="${esc(fmtIn(p.lat))}" aria-label="${esc(t('lat'))}"></td>
-      <td class="num"><input data-bind="${s}.pois.${i}.lon" data-kind="num" inputmode="decimal" value="${esc(fmtIn(p.lon))}" aria-label="${esc(t('lon'))}"></td>
-      <td class="num"><span data-live="poi-d" data-i="${i}"></span></td>
-      <td class="x nowrap">${btn('poi-search', esc(t('poiFind')), { i })}${btn('poi-place', esc(t('poiPlace')), { i })}${btn('poi-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+    const pois = (S.pois || []).map((p, i) => `<li class="poi"><span class="mv-num">${i + 1}</span>
+      <div class="fld bare"><input data-bind="${s}.pois.${i}.name" data-kind="ltext" value="${esc(I18N.loc(p.name, RL()))}" aria-label="${esc(`${t('poiName')} ${i + 1}`)}" placeholder="${esc(t('poiNamePh'))}"></div>
+      <div class="poi-2">${fNum(`${s}.pois.${i}.lat`, t('lat'))}${fNum(`${s}.pois.${i}.lon`, t('lon'))}${btn('poi-search', esc(t('poiFind')), { i })}${btn('poi-place', esc(t('poiPlace')), { i })}<b data-live="poi-d" data-i="${i}"></b>${btn('poi-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</div></li>`).join('');
     // Location in three groups: the address (and the search from it), the position on the map (the map has its own zoom,
     // centre and "my position" controls, so they are not repeated under it), the coordinates for whoever needs them.
     return card(t('cLocation'), `<div class="grid">
-      ${fText(s + '.address', t('address'), { cls: 'span-all' })}${fText(s + '.floorDoor', t('floorDoor'), { ph: state.meta.country === 'ES' ? '3º 1ª' : '' })}${fText(s + '.zone', t('zone'))}
-      ${fText(s + '.postalCode', t('postal'), { type: 'numeric' })}${fText(s + '.municipality', t('town'))}${fText(s + '.province', t('province'))}${fText(s + '.region', t('region'))}</div>
+      ${fText(s + '.address', t('address'), { cls: 'span-all' })}${fText(s + '.floorDoor', t('floorDoor'), { cls: 's', ph: state.meta.country === 'ES' ? '3º 1ª' : '' })}${fText(s + '.postalCode', t('postal'), { cls: 's', type: 'numeric' })}
+      ${fText(s + '.municipality', t('town'))}${fText(s + '.zone', t('zone'))}${fText(s + '.province', t('province'), { cls: 's' })}${fText(s + '.region', t('region'), { cls: 's' })}</div>
       <div class="loc-find">${btn('geo-search', esc(t('geoFind')), { cls: 'btn-primary' })}${geoSvcHtml()}</div>
       <div id="geo-panel" aria-live="polite">${geoPanelHtml()}</div>
       <div class="sec-t">${esc(t('locMapT'))}</div>
       <div class="loc-map${mapBig ? ' big' : ''}" data-map="location"></div>
       <div class="loc-tools">${btn('geo-place', esc(hasPos(S) ? t('geoMove') : t('geoPlace')))}<button type="button" class="btn btn-sm" data-action="map-size" aria-pressed="${mapBig}">${esc(t(mapBig ? 'mapSmaller' : 'mapBigger'))}</button><span class="grow"></span>${Maps.isAllowed() ? mapBaseSelect() : `<span class="loc-base"><span>${esc(t('mapsOffLbl'))}</span>${btn('maps-consent', esc(t('mapsTurnOn')))}</span>`}</div>
       <p class="hint">${esc(t('geoDragHint'))}</p>
-      <details class="loc-adv"${geoUi.adv ? ' open' : ''}><summary>${esc(t('locCoordT'))}</summary>${coordRow()}
-      <div class="grid">${fNum(s + '.lat', t('lat'), { ph: '45,29750' })}${fNum(s + '.lon', t('lon'), { ph: '12,03670' })}</div></details>
-      <div class="sec-t">${esc(t('locDescT'))}</div>
-      <div class="grid">${fLText(s + '.locationDesc', t('locationDesc'), { cls: 'span-all', area: true, rows: 5 })}
-      ${fLText(s + '.environmentDesc', t('environmentDesc'), { cls: 'span-all', area: true, rows: 4 })}</div>`) +
-      card(t('cPois'), `<div class="tscroll"><table class="edt poi-t"><thead><tr><th></th><th>${esc(t('poiName'))} ${langTag()}</th><th class="num">${esc(t('lat'))}</th><th class="num">${esc(t('lon'))}</th><th class="num">${esc(t('dist'))}</th><th></th></tr></thead><tbody>${pois}</tbody></table></div>
-      <div class="row-actions">${btn('poi-add', esc(t('addPoi')))}</div>`, t('poisNote')) +
+      <details class="loc-adv"${foldAttr('coords')}><summary>${esc(t('locCoordT'))}</summary>${coordRow()}
+      <div class="grid">${fNum(s + '.lat', t('lat'), { ph: '45,29750' })}${fNum(s + '.lon', t('lon'), { ph: '12,03670' })}</div></details>`) +
       card(t('cFeatures'), `<div class="grid grid-3">
-      ${fLText(s + '.type', t('type'), { ph: Taxonomy.typeLabel((state.subject.propertyType || {}).code, RL()) })}${fSel(s + '.floor', t('floor'), floorOpts())}${fNum(s + '.yearBuilt', t('year'), { int: true })}
-      ${fSel(s + '.condition', t('condition'), conditionOpts())}${fSel(s + '.orientation', t('orientation'), orientOpts())}${fNum(s + '.bedrooms', resi ? t('bedrooms') : t('roomsN'), { int: true })}
-      ${fNum(s + '.bathrooms', resi ? t('bathrooms') : t('wcN'), { int: true })}${fNum(s + '.terraceM2', t('terrace'), { unit: 'm²' })}${fNum(s + '.galleryM2', t('gallery'), { unit: 'm²' })}
-      ${fNum(s + '.communityFee', t('fees'), { unit: t('feesUnit') })}${fNum(s + '.neighbours', t('neighbours'), { int: true })}${fSel(s + '.energyCert', t('energy'), ENERGY)}
-      ${fNum(s + '.energyKwh', t('consumption'), { unit: 'kWh' })}${fText(s + '.electricity', t('electricity'), { ph: '230 V' })}${fText(s + '.gas', t('gas'))}
+      ${fLText(s + '.type', t('type'), { ph: Taxonomy.typeLabel((state.subject.propertyType || {}).code, RL()) })}${fSel(s + '.floor', t('floor'), floorOpts(), { cls: 's' })}${fNum(s + '.yearBuilt', t('year'), { int: true })}
+      ${fSel(s + '.condition', t('condition'), conditionOpts())}${fNum(s + '.bedrooms', resi ? t('bedrooms') : t('roomsN'), { int: true })}${fNum(s + '.bathrooms', resi ? t('bathrooms') : t('wcN'), { int: true })}
+      ${fSel(s + '.orientation', t('orientation'), orientOpts(), { cls: 's' })}${fSel(s + '.energyCert', t('energy'), ENERGY, { cls: 's' })}${fNum(s + '.energyKwh', t('consumption'), { unit: 'kWh' })}
+      ${fNum(s + '.terraceM2', t('terrace'), { unit: 'm²' })}${fNum(s + '.galleryM2', t('gallery'), { unit: 'm²' })}${fNum(s + '.communityFee', t('fees'), { money: true, unit: t('feesUnit') })}
+      ${fNum(s + '.neighbours', t('neighbours'), { int: true })}${fText(s + '.electricity', t('electricity'), { cls: 's', ph: '230 V' })}${fText(s + '.gas', t('gas'))}
       ${fLText(s + '.buildingDesc', t('buildingDesc'), { cls: 'span-all', area: true, rows: 2 })}</div>`) +
       card(t('cEquip'), `${triRow(Object.keys(t('eq')).map((k) => [`${s}.${k}`, t('eq')[k]]))}
       ${fLText(s + '.annexDesc', t('annexDesc'), { area: true, rows: 2, cls: 'mt' })}`, t('equipNote')) +
+      fold('place-texts', t('locDescT'), I18N.loc(S.locationDesc, RL()) || t('locationDesc'), `<div class="grid">${fLText(s + '.locationDesc', t('locationDesc'), { cls: 'span-all', area: true, rows: 5 })}
+      ${fLText(s + '.environmentDesc', t('environmentDesc'), { cls: 'span-all', area: true, rows: 4 })}</div>`) +
+      fold('pois', t('cPois'), (S.pois || []).map((p) => I18N.loc(p.name, RL())).filter(Boolean).join(' · ') || t('poisNote'), `<p class="hint">${esc(t('poisNote'))} ${langTag()}</p>${pois ? `<ol class="pois">${pois}</ol>` : ''}
+      <div class="row-actions">${btn('poi-add', esc(t('addPoi')))}</div>`) +
       card(t('cNotes'), fArea(s + '.notes', t('notes'), { rows: 2 }));
   }
 
   function tabSuperfici() {
     const s = 'subject';
-    const rooms = (state.subject.rooms || []).map((r, i) => `<tr>
-      <td><input data-bind="${s}.rooms.${i}.name" data-kind="ltext" value="${esc(Rooms.name(r.name, RL()))}" aria-label="${esc(t('room'))}"></td>
-      <td class="num"><input data-bind="${s}.rooms.${i}.m2" data-kind="num" inputmode="decimal" value="${esc(fmtIn(r.m2))}" aria-label="m²"></td>
-      <td class="x">${btn('room-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+    const S = state.subject;
+    const rooms = (S.rooms || []).map((r, i) => {
+      const name = Rooms.name(r.name, RL());
+      const side = (k, label, unit) => fNum(`${s}.rooms.${i}.${k}`, `${t(label)}: ${name || t('room')}`, { unit, cls: k === 'm2' ? 'bare' : 'bare rm-s' });
+      return `<li class="rm" data-i="${i}"><div class="rm-n"><div class="fld bare"><input data-bind="${s}.rooms.${i}.name" data-kind="ltext" value="${esc(name)}" aria-label="${esc(`${t('room')} ${i + 1}`)}"></div><em class="rm-tag" data-live="rm-tag" data-i="${i}"></em></div>
+      ${side('l', 'svL', 'm')}<i aria-hidden="true">×</i>${side('w', 'svW', 'm')}${side('m2', 'svM2', 'm²')}${btn('room-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</li>`;
+    }).join('');
+    const total = (key, label) => `<p data-live="rooms-${key}" hidden><span>${esc(t(label))}</span><b></b></p>`;
     return card(t('cRooms'), `<p class="hint">${esc(t('roomsHint'))}</p>
-      <table class="edt"><thead><tr><th>${esc(t('room'))} ${langTag()}</th><th class="num">m²</th><th></th></tr></thead><tbody>${rooms}</tbody>
-      <tfoot><tr><td>${esc(t('usefulInt'))}</td><td class="num" data-live="rooms-total"></td><td></td></tr></tfoot></table>
-      <div class="row-actions">${btn('room-add', esc(t('addRoom')))}</div>`) +
+      ${rooms ? `<div class="rm-h" aria-hidden="true"><span>${esc(t('room'))} ${langTag()}</span><span>${esc(t('rmSides'))}</span><span>m²</span></div><ul class="rooms">${rooms}</ul>
+      <div class="rm-tot"><p><span>${esc(t('usefulInt'))}</span><b data-live="rooms-total"></b></p>${total('out', 'rmOutT')}${total('annex', 'rmAnnexT')}</div>` : ''}
+      <div class="vs-add" role="group" aria-label="${esc(t('svAddRoom'))}">${Rooms.offer(category()).concat('room').map((k) => btn('room-add', `${ic('plus')}${esc(Rooms.label(k, RL()))}`, { key: k })).join('')}</div>
+      <button type="button" class="btn rm-visit" data-action="visit">${ic('camera')}${esc(t('rmVisit'))}</button>`) +
       card(t('cBuilt'), `<div class="grid">${fNum(s + '.areaBuilt', t('built'), { unit: 'm²' })}${fNum(s + '.areaBuiltCommon', t('builtCommon'), { unit: 'm²' })}</div>
-      <p class="hint" style="margin-top:8px">${esc(t('refAreaNote'))} <b data-live="ref-area"></b></p>`) +
-      card(t('cCadastre'), `<div class="grid">
-      ${fText(s + '.cadastralRef', t('cadRef'))}${fText(s + '.cadastralRefAlt', t('cadAlt'))}${fText(s + '.cadastralParcel', t('parcel'))}${fText(s + '.cadastralAddress', t('cadAddress'))}
-      ${fLText(s + '.cadastralUse', t('use'))}${fNum(s + '.cadastralYear', t('cadYear'), { int: true })}${fNum(s + '.cadastralPrivate', t('cadPrivate'), { unit: 'm²' })}
-      ${fNum(s + '.cadastralCommon', t('cadCommon'), { unit: 'm²' })}${fNum(s + '.cadastralShare', t('cadShare'), { unit: '%' })}</div>`, state.meta.country === 'ES' && t('cCadastre') !== 'Catastro' ? 'Catastro' : '');
+      <p class="hint">${esc(t('refAreaNote'))} <b data-live="ref-area"></b></p>`) +
+      fold('cadastre', t('cCadastre') + (state.meta.country === 'ES' && t('cCadastre') !== 'Catastro' ? ' · Catastro' : ''), [S.cadastralRef, S.cadastralParcel, S.cadastralYear].filter(Boolean).join(' · ') || [t('cadRef'), t('parcel'), t('cadShare')].join(' · '), `<div class="grid">
+      ${fText(s + '.cadastralRef', t('cadRef'))}${fText(s + '.cadastralRefAlt', t('cadAlt'))}${fText(s + '.cadastralAddress', t('cadAddress'), { cls: 'span-all' })}
+      ${fText(s + '.cadastralParcel', t('parcel'))}${fLText(s + '.cadastralUse', t('use'))}${fNum(s + '.cadastralYear', t('cadYear'), { int: true })}${fNum(s + '.cadastralShare', t('cadShare'), { unit: '%' })}
+      ${fNum(s + '.cadastralPrivate', t('cadPrivate'), { unit: 'm²' })}${fNum(s + '.cadastralCommon', t('cadCommon'), { unit: 'm²' })}</div>`);
+  }
+
+  // Where each room counts, and the areas that are not part of the usable one. A garage that is the property itself is no annex.
+  function roomsLive() {
+    const list = state.subject.rooms || [];
+    const at = list.map((r) => Rooms.where(r.name));
+    const only = at.every((w) => w === 'annex');
+    $$('[data-live="rm-tag"]').forEach((el) => { const w = at[+el.dataset.i]; el.textContent = w === 'in' || only ? '' : t(w === 'out' ? 'rmOut' : 'rmAnnex'); });
+    ['out', 'annex'].forEach((w) => {
+      const sum = list.reduce((a, r, i) => a + (at[i] === w && r.m2 > 0 ? r.m2 : 0), 0);
+      const el = $(`[data-live="rooms-${w}"]`);
+      el.hidden = !sum || only;
+      $('b', el).textContent = `${N(sum, 2)} m²`;
+    });
   }
 
   function compSummary(c, r) {
-    return `<b>${r && r.valid ? N(r.unitHomog) + ' ' + CURS() + '/m²' : '—'}</b><span>${esc(EUR(c.price))} · ${r && r.unitAsk ? N(r.unitAsk) + ' ' + CURS() + '/m²' : '—'}</span>`;
+    return `<b>${r && r.valid ? N(r.unitHomog) + ' ' + CURS() + '/m²' : '—'}</b><span>${esc(EUR(c.price))}${r && r.unitAsk ? `<i> · ${N(r.unitAsk)} ${CURS()}/m²</i>` : ''}</span>`;
   }
 
-  // Comparison view: the whole sample in one table next to the cards. The values come from the engine (res.comps), nothing
-  // is computed here. Asking price → base (after negotiation, date and annexes) → factors → adjusted value, left to right.
+  // Comparison view: the whole sample in one table, and below it the form of the one that is open. On a phone the cards are the
+  // list. The values come from the engine (res.comps), nothing is computed here. Asking price → base (after negotiation, date and
+  // annexes) → factors → adjusted value, left to right. Source and condition have a column where there is the room.
   function compTable() {
     const sign = (x) => (x > 0.0005 ? '+' : x < -0.0005 ? '−' : '');
     const rows = state.comparables.map((c, i) => {
@@ -1569,83 +1681,123 @@
       const net = r.valid && r.kTotal != null ? (r.kTotal - 1) * 100 : null;
       const high = on && gross != null && gross > 35;
       const km = r.distanceKm != null ? `${N(r.distanceKm, r.distanceKm < 1 ? 2 : 1)} km` : '';
-      return `<tr class="${on ? '' : 'off'}${c.id === selComp ? ' sel' : ''}">
-        <td class="ct-use"><button type="button" class="tgl${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-action="comp-toggle" data-i="${i}" aria-label="${esc(t('ctUseOf')(c.id || '?'))}"><i aria-hidden="true"></i></button></td>
+      return `<tr class="${on ? '' : 'off'}${c.id === openComp() ? ' sel' : ''}" data-action="comp-open" data-i="${i}">
+        <td class="ct-use">${useSwitch(c, i)}</td>
         <th scope="row"><button type="button" class="ct-id" data-action="comp-open" data-i="${i}" aria-label="${esc(t('ctOpen')(c.id || '?'))}">${esc(c.id || '?')}</button></th>
-        <td class="ct-2"><span>${esc(c.address || '—')}</span><small>${esc([c.zone, km].filter(Boolean).join(' · '))}</small></td>
+        <td class="ct-2"><span>${esc(c.address || '—')}</span><small>${esc([c.zone, km].filter(Boolean).join(' · '))}</small><small class="ct-narrow">${esc(c.sourceName || src)}</small></td>
         <td class="num ct-2n"><span>${r.price ? EUR(r.price) : '—'}</span>${r.unitAsk ? `<small>${N(r.unitAsk)} ${CURS()}/m²</small>` : ''}</td>
         <td class="num">${r.area ? `${N(r.area, r.area % 1 ? 1 : 0)} m²` : '—'}</td>
         <td class="num">${r.unitBase ? N(r.unitBase) : '—'}</td>
         <td class="num${high ? ' warn' : ''}"${gross != null ? ` title="${esc(t('ctGross')(gross))}"` : ''}>${net != null ? `${sign(net)}${N(Math.abs(net), 1)} %` : '—'}${high ? `<span class="sr-only"> (${esc(t('ctGross')(gross))})</span>` : ''}</td>
         <td class="num ct-key">${r.valid ? N(r.unitHomog) : '—'}</td>
-        <td class="ct-2 ct-src"><span>${esc(c.sourceName || src || '—')}</span>${c.sourceName && src ? `<small>${esc(src)}</small>` : ''}</td>
-        <td>${esc(cond || '—')}</td></tr>`;
+        <td class="ct-2 ct-src ct-wide"><span>${esc(c.sourceName || src || '—')}</span>${c.sourceName && src ? `<small>${esc(src)}</small>` : ''}</td>
+        <td class="ct-wide">${esc(cond || '—')}</td></tr>`;
     }).join('');
-    // The adjusted value comes right after the asking values; source and condition close the row (they may need a scroll).
+    // The adjusted value comes right after the asking values.
     const head = [[t('ctUse'), 'ct-use', true], [t('id'), 'ct-idc'], [t('ctPlace')], [t('ctAsk'), 'num'], [t('ctArea'), 'num'],
-      [t('ctUnitBase'), 'num'], [t('ctFactors'), 'num'], [t('ctUnitHomog'), 'num ct-key'], [t('ctSource')], [t('ctCond')]];
-    return `<div class="tscroll ct-wrap"><table class="ct"><caption class="sr-only">${esc(t('ctT'))}</caption><thead><tr>${head.map(([l, c, hide]) => `<th scope="col"${c ? ` class="${c}"` : ''}>${hide ? `<span class="sr-only">${esc(l)}</span>` : esc(l)}</th>`).join('')}</tr></thead>
-      <tbody>${rows}</tbody></table></div><p class="hint ct-legend">${esc(t('ctLegend'))}</p>`;
+      [t('ctUnitBase'), 'num'], [t('ctFactors'), 'num'], [t('ctUnitHomog'), 'num ct-key'], [t('ctSource'), 'ct-wide'], [t('ctCond'), 'ct-wide']];
+    return `<div class="ct-wrap"><table class="ct"><caption class="sr-only">${esc(t('ctT'))}</caption><thead><tr>${head.map(([l, c, hide]) => `<th scope="col"${c ? ` class="${c}"` : ''}>${hide ? `<span class="sr-only">${esc(l)}</span>` : esc(l)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody></table><p class="hint ct-legend">${esc(t('ctLegend'))}</p></div>`;
   }
+  // In the calculation, or only as a reference.
+  const useSwitch = (c, i) => `<button type="button" class="tgl${c.include !== false ? ' on' : ''}" role="switch" aria-checked="${c.include !== false}" data-action="comp-toggle" data-i="${i}" aria-label="${esc(t('ctUseOf')(c.id || '?'))}"><i aria-hidden="true"></i></button>`;
 
-  function tabComparabili() {
-    const list = state.comparables.map((c, i) => {
-      const r = res.comps[i];
-      const p = `comparables.${i}`;
-      const url = AppCore.safeUrl(c.url);
-      return `<details class="comp${r && r.include ? '' : ' excluded'}" data-i="${i}"${c.id === selComp ? ' open' : ''}>
-      <summary><span class="cbadge">${esc(c.id || '?')}</span><span class="ct"><b>${esc(c.address || t('newComp'))}</b><span>${esc([c.zone, c.sourceName].filter(Boolean).join(' · '))}</span></span><span class="cr" data-live="comp-sum" data-i="${i}">${compSummary(c, r)}</span></summary>
-      <div class="cbody">
-        <div class="row-actions comp-actions">
-          <button type="button" class="pill-toggle ${c.include !== false ? 'on' : 'off'}" data-action="comp-toggle" data-i="${i}">${esc(c.include !== false ? t('inCalc') : t('refOnly'))}</button>
-          <span class="grow"></span>
-          ${btn('comp-suggest', esc(t('suggest')), { i })}${btn('comp-up', '↑', { i, cls: 'btn-icon', title: t('moveUp') })}${btn('comp-down', '↓', { i, cls: 'btn-icon', title: t('moveDown') })}
-          ${btn('comp-dup', esc(t('duplicate')), { i })}${btn('comp-del', esc(t('del')), { i, cls: 'btn-danger' })}
-        </div>
+  // The comparable whose form is open: on a phone none until one is touched, on a computer the chosen one.
+  const openComp = () => (compOpen !== undefined ? compOpen : phoneMode() ? null : selComp);
+  function compCard(c, i) {
+    const r = res.comps[i];
+    const on = openComp() === c.id;
+    const off = c.include === false ? t('refOnly').replace(/^○\s*/, '') : '';
+    return `<section class="comp${on ? ' open' : ''}${r && r.include ? '' : ' excluded'}" data-i="${i}"><div class="comp-h">
+      <button type="button" class="comp-o" data-action="comp-open" data-key="card" data-i="${i}" aria-expanded="${on}"${on ? ` aria-controls="comp-b-${i}"` : ''}><span class="cbadge">${esc(c.id || '?')}</span><span class="comp-t"><b>${esc(c.address || t('newComp'))}</b><span>${off ? `<em>${esc(off)}</em> · ` : ''}${esc([c.zone, c.sourceName].filter(Boolean).join(' · ') || '—')}</span></span><span class="cr" data-live="comp-sum" data-i="${i}">${compSummary(c, r)}</span>${ic('chev')}</button>${useSwitch(c, i)}</div>${on ? compBody(c, i) : ''}</section>`;
+  }
+  function compBody(c, i) {
+    const p = `comparables.${i}`;
+    const url = AppCore.safeUrl(c.url);
+    const act = (a, icon, title, cls) => btn(a, ic(icon), { i, cls: `btn-icon${cls || ''}`, title: t(title) });
+    return `<div class="cbody" id="comp-b-${i}"><div class="row-actions comp-acts">${url ? `<a class="btn btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(t('openListing'))}</a>` : ''}<span class="grow"></span>
+        ${act('comp-up', 'up', 'moveUp')}${act('comp-down', 'down', 'moveDown')}${act('comp-dup', 'copy', 'duplicate')}${act('comp-del', 'trash', 'del', ' btn-del')}</div>
         ${c.include === false ? fLText(p + '.excludeReason', t('excludeReason'), { area: true, rows: 2 }) : ''}
         <div class="sec-t">${esc(t('secPrice'))}</div>
-        <div class="grid grid-3">${fNum(p + '.price', t('price'), { unit: CURS() })}${fNum(p + '.areaBuilt', t('builtShort'), { unit: 'm²' })}${fNum(p + '.areaUseful', t('usefulShort'), { unit: 'm²' })}</div>
+        <div class="grid grid-3">${fNum(p + '.price', t('price'), { money: true, unit: CURS(), cls: 'w' })}${fNum(p + '.areaBuilt', t('builtShort'), { unit: 'm²' })}${fNum(p + '.areaUseful', t('usefulShort'), { unit: 'm²' })}</div>
         <div class="sec-t">${esc(t('secId'))}</div>
         <div class="grid">
-          ${fText(p + '.id', t('id'))}${fText(p + '.zone', t('zone'))}${fText(p + '.address', t('address'), { cls: 'span-all' })}
-          ${fSel(p + '.source', t('sourceType'), sourceOpts())}${fText(p + '.sourceName', t('sourceName'))}
-          ${fText(p + '.url', t('url'), { cls: 'span-all', type: 'url' })}
-          ${fDate(p + '.date', t('date'))}${fNum(p + '.negotiation', t('negOpt'), { ph: t('auto') })}
-          ${fNum(p + '.lat', t('lat'))}${fNum(p + '.lon', t('lon'))}
+          ${fText(p + '.id', t('id'), { cls: 's' })}${fDate(p + '.date', t('date'))}${fText(p + '.address', t('address'), { cls: 'span-all' })}
+          ${fText(p + '.zone', t('zone'))}${fSel(p + '.source', t('sourceType'), sourceOpts())}
+          ${fText(p + '.sourceName', t('sourceName'))}${fNum(p + '.negotiation', t('negOpt'), { ph: t('auto'), cls: 'w' })}
+          ${fText(p + '.url', t('url'), { cls: 'span-all', type: 'url' })}${fNum(p + '.lat', t('lat'))}${fNum(p + '.lon', t('lon'))}
         </div>
-        <div class="row-actions">${fChk(p + '.approxLocation', t('approx'))}${url ? `<a class="btn btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t('openListing'))}</a>` : ''}</div>
+        <div class="row-actions">${fChk(p + '.approxLocation', t('approx'))}</div>
         <div class="sec-t">${esc(t('secChar'))}</div>
         <div class="grid grid-3">
-          ${fSel(p + '.floor', t('floor'), floorOpts())}${fNum(p + '.bedrooms', t('bedrooms'), { int: true })}${fNum(p + '.bathrooms', t('bathrooms'), { int: true })}
-          ${fNum(p + '.yearBuilt', t('year'), { int: true })}${fSel(p + '.condition', t('condition'), conditionOpts())}${fSel(p + '.orientation', t('orientation'), orientOpts())}
-          ${fNum(p + '.terraceM2', t('terraces'), { unit: 'm²' })}${fNum(p + '.gardenM2', t('privGarden'), { unit: 'm²' })}${fSel(p + '.energyCert', t('energy'), ENERGY)}
-          ${fNum(p + '.energyKwh', t('consumption'), { unit: 'kWh' })}${fNum(p + '.communityFee', t('feesShort'), { unit: CURS() })}
+          ${fSel(p + '.floor', t('floor'), floorOpts(), { cls: 's' })}${fNum(p + '.yearBuilt', t('year'), { int: true })}${fSel(p + '.condition', t('condition'), conditionOpts())}
+          ${fNum(p + '.bedrooms', t('bedrooms'), { int: true })}${fNum(p + '.bathrooms', t('bathrooms'), { int: true })}${fSel(p + '.orientation', t('orientation'), orientOpts(), { cls: 's' })}
+          ${fSel(p + '.energyCert', t('energy'), ENERGY, { cls: 's' })}${fNum(p + '.energyKwh', t('consumption'), { unit: 'kWh' })}${fNum(p + '.communityFee', t('feesShort'), { money: true, unit: CURS() })}
+          ${fNum(p + '.terraceM2', t('terraces'), { unit: 'm²' })}${fNum(p + '.gardenM2', t('privGarden'), { unit: 'm²' })}
         </div>
         <div class="mt">${triRow(['elevator', 'parking', 'storage', 'ac', 'heating', 'pool', 'garden'].map((k) => [`${p}.${k}`, k === 'parking' ? t('parkingInc') : k === 'storage' ? t('storageInc') : t('eq')[k]]))}${fChk(p + '.newBuild', t('newBuild'))}</div>
         <div class="sec-t">${esc(t('secDesc'))}</div>
         ${fLText(p + '.description', t('description'), { area: true, rows: 2 })}
-      </div></details>`;
-    }).join('');
-    const nIn = state.comparables.filter((c) => c.include !== false).length;
-    return `<section class="card"><h3>${esc(t('sampleT'))}<span class="grow"></span>${btn('comp-add', esc(t('addComp')), { cls: 'btn-primary' })}</h3>
-      <p class="hint" style="margin:0 0 6px"><b>${esc(t('compsCount')(state.comparables.length, nIn))}</b></p><p class="hint" style="margin:0">${esc(t('sampleHint'))}</p>
-      ${state.comparables.length ? compTable() : ''}</section>` +
-      (list || `<div class="empty">${esc(t('noComps'))}</div>`);
+      </div>`;
+  }
+  function tabComparabili() {
+    const all = state.comparables;
+    const add = (cls) => `<div class="row-actions${cls}">${btn('comp-add', `${ic('plus')}${esc(t('addComp').replace(/^\+\s*/, ''))}`, { cls: 'btn-primary' })}${btn('paste', `${ic('copy')}${esc(t('pbT'))}`)}</div>`;
+    return card(t('sampleT'), `<p class="hint">${esc(t('sampleHint'))}</p>${all.length ? compTable() : `<div class="empty">${esc(t('noComps'))}</div>`}${add('')}`, all.length ? t('compsCount')(all.length, all.filter((c) => c.include !== false).length) : '') +
+      all.map(compCard).join('') + (all.length > 2 ? add(' comp-more') : '');
   }
 
+  // The levels of all the comparables; the head of a column, or a touch on it, chooses the comparable.
   function matrixHtml() {
     const cols = state.comparables.map((c, i) => ({ c, r: res.comps[i], i }));
-    const sym = { 2: '++', 1: '+', 0: '=', '-1': '−', '-2': '−−' };
-    const head = cols.map((x) => `<th class="${x.c.id === selComp ? 'sel' : ''}">${esc(x.c.id)}${x.r.include ? '' : '*'}</th>`).join('');
-    const rows = state.factors.map((f) => `<tr><td>${esc(factorLabel(f))}</td>${cols.map((x) => {
+    const cell = (x, html, tag) => `<${tag || 'td'} class="${x.c.id === selComp ? 'sel' : ''}" data-action="omog-sel" data-id="${esc(x.c.id)}">${html}</${tag || 'td'}>`;
+    const head = cols.map((x) => cell(x, `<button type="button" data-action="omog-sel" data-key="head" data-id="${esc(x.c.id)}" aria-pressed="${x.c.id === selComp}">${esc(x.c.id)}</button>${x.r.include ? '' : '*'}`, 'th')).join('');
+    const rows = state.factors.map((f) => `<tr><th scope="row">${esc(factorLabel(f))}</th>${cols.map((x) => {
       const fr = x.r.factors.find((y) => y.id === f.id) || { level: 0 };
-      return `<td class="${x.c.id === selComp ? 'sel' : ''}"><span class="lv lv${fr.level}">${sym[fr.level]}</span></td>`;
+      const l = MCA.LEVELS.find((y) => y.v === fr.level) || {};
+      return cell(x, `<span class="lv lv${fr.level}" title="${esc(L3(l))}">${l.short || ''}</span>`);
     }).join('')}</tr>`).join('');
-    const foot = (label, fn) => `<tr><td>${esc(label)}</td>${cols.map((x) => `<td class="${x.c.id === selComp ? 'sel' : ''}">${fn(x)}</td>`).join('')}</tr>`;
-    return `<table class="mx"><thead><tr><th>${esc(t('factor'))}</th>${head}</tr></thead><tbody>${rows}</tbody><tfoot>
+    const foot = (label, fn) => `<tr><th scope="row">${esc(label)}</th>${cols.map((x) => cell(x, fn(x))).join('')}</tr>`;
+    return `<table class="mx"><thead><tr><th scope="col">${esc(t('factor'))}</th>${head}</tr></thead><tbody>${rows}</tbody><tfoot>
       ${foot(t('kTot'), (x) => N(x.r.kTotal, 3))}${foot(t('gross'), (x) => N(x.r.grossAdj * 100) + '%')}
-      ${foot(t('homog'), (x) => (x.r.valid ? N(x.r.unitHomog) : '—'))}${foot(t('weight'), (x) => N(x.r.weight, 2))}</tfoot></table>
-      <p class="hint" style="margin:6px 0 0">${esc(t('matrixNote'))}</p>`;
+      ${foot(t('homog'), (x) => (x.r.valid ? N(x.r.unitHomog) : '—'))}${foot(t('weight'), (x) => N(x.r.weight, 2))}</tfoot></table>`;
+  }
+
+  const uniformScale = () => state.settings.scalePreset === 'uniform10';
+  // A factor of the chosen comparable: its name and weight, the level on five signs, what the sign says and who decided it.
+  function levelRow(f, i) {
+    const c = state.comparables[i];
+    const id = f.id;
+    const signs = MCA.LEVELS.slice().reverse().map((l) => `<label title="${esc(L3(l))}"><input type="radio" name="lv-${id}" value="${l.v}" data-bind="comparables.${i}.ratings.${id}" data-kind="seln" aria-label="${esc(L3(l))}"><span aria-hidden="true">${l.short}</span></label>`).join('');
+    return `<div class="rate" data-f="${id}"><div class="fl" id="rate-${id}">${esc(factorLabel(f))}<small>${esc(t('perLevel')(N((uniformScale() ? 0.1 : f.delta) * 100, 1)))}</small></div>
+      <div class="rate-s" role="radiogroup" aria-labelledby="rate-${id}">${signs}</div>
+      <div class="rate-w"><span><b></b><small></small></span>${btn('level-auto', ic('again'), { key: id, cls: 'btn-icon', title: t('lvAuto') })}</div>
+      <span class="kval" data-live="k" data-f="${id}"></span>
+      <input class="rnote" data-bind="comparables.${i}.ratingNotes.${id}" aria-label="${esc(factorLabel(f) + ' · ' + t('notePh'))}" data-kind="ltext" value="${esc(I18N.loc((c.ratingNotes || {})[id], RL()))}" placeholder="${esc(t('notePh'))} · ${RL().toUpperCase()}"></div>`;
+  }
+  // The levels as they are now: a person, the data or the other device may have moved them.
+  function levelsLive() {
+    const c = state.comparables.find((x) => x.id === selComp);
+    if (c) $$('.rate').forEach((row) => {
+      const f = row.dataset.f;
+      const lv = (c.ratings || {})[f] || 0;
+      const auto = !!(c.follow && c.follow[f]);
+      const n = (c.ratingNotes || {})[f];
+      const noted = !!String(n && typeof n === 'object' ? Object.values(n).join('') : n || '').trim();
+      const on = $(`input[value="${lv}"]`, row);
+      if (on && !on.checked) on.checked = true;
+      $('.rate-w b', row).textContent = L3(MCA.LEVELS.find((l) => l.v === lv));
+      $('.rate-w small', row).textContent = f === 'loc' ? t('lvYours') : !c.follow ? '' : t(auto ? 'lvData' : 'lvMine');
+      $('[data-action="level-auto"]', row).hidden = f === 'loc' || auto || noted;
+      const note = $('.rnote', row);
+      note.hidden = !lv && !noted && document.activeElement !== note;
+    });
+  }
+  function weightLive() {
+    $$('[data-live="dl"]').forEach((el) => {
+      const f = state.factors[+el.dataset.i];
+      el.textContent = `${t('max')} ±${N((uniformScale() ? 0.1 : f.delta) * 200, 1)}% · ${MCA.factorOrigin(f) === 'default' ? t('originDefault') : t('originValuer')}`;
+    });
   }
 
   function tabOmog() {
@@ -1653,62 +1805,62 @@
     if (!state.comparables.some((c) => c.id === selComp)) selComp = state.comparables[0].id;
     const i = state.comparables.findIndex((c) => c.id === selComp);
     const c = state.comparables[i];
-    const uniform = state.settings.scalePreset === 'uniform10';
-    const pills = state.comparables.map((x, j) => `<button type="button" class="${x.id === selComp ? 'active' : ''}${res.comps[j].include ? '' : ' ref'}" data-action="omog-sel" data-id="${esc(x.id)}">${esc(x.id)}</button>`).join('');
-    const frows = state.factors.map((f) => {
-      const lv = (c.ratings || {})[f.id] || 0;
-      return `<div class="frow"><div class="fl">${esc(factorLabel(f))}<small>${esc(t('perLevel')(N((uniform ? 0.1 : f.delta) * 100, 1)))}</small></div>
-        <select data-bind="comparables.${i}.ratings.${f.id}" data-kind="seln" aria-label="${esc(factorLabel(f))}">${levelOpts().map((o) => `<option value="${o[0]}"${o[0] === lv ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>
-        <span class="kval" data-live="k" data-f="${f.id}"></span>
-        <input class="rnote" data-bind="comparables.${i}.ratingNotes.${f.id}" aria-label="${esc(factorLabel(f) + ' · ' + t('notePh'))}" data-kind="ltext" value="${esc(I18N.loc((c.ratingNotes || {})[f.id], RL()))}" placeholder="${esc(t('notePh'))} · ${RL().toUpperCase()}"></div>`;
-    }).join('');
-    const deltas = state.factors.map((f, j) => `<tr><td>${esc(factorLabel(f))}</td><td class="num"><input data-bind="factors.${j}.delta" aria-label="${esc(factorLabel(f) + ' · %')}" data-kind="pct" inputmode="decimal" value="${esc(fmtIn(Math.round(f.delta * 10000) / 100))}"${uniform ? ' disabled' : ''}></td><td class="num">±${N((uniform ? 0.1 : f.delta) * 200, 1)}%</td><td>${esc(MCA.factorOrigin(f) === 'default' ? t('originDefault') : t('originValuer'))}</td><td><input data-bind="factors.${j}.source" aria-label="${esc(factorLabel(f) + ' · ' + t('deltaSource'))}" data-kind="text" value="${esc(f.source || '')}" placeholder="${esc(t('deltaSource'))}"></td></tr>`).join('');
-    return card(t('scaleT'), `<div class="grid">
-      ${fSel('settings.scalePreset', t('scale'), [['weighted', t('scaleW')], ['uniform10', t('scaleU')]])}
-      <div class="fld"><span>${esc(t('autoLevels'))}</span>${btn('suggest-all', esc(t('suggestAll')))}</div></div>
-      <p class="hint" style="margin-top:8px">${esc(t('suggestHint'))}</p>`) +
-      card(t('matrixT'), `<div id="mx-wrap" class="tscroll">${matrixHtml()}</div>`) +
-      card(t('compT')(c.id), `<div class="comp-pills">${pills}</div><p class="hint">${esc(c.address || '')} · ${esc(c.zone || '')} — ${t('rateHint')}</p>
-      ${frows}<div class="row-actions">${btn('comp-suggest', esc(t('suggestFor')(c.id)), { i })}</div>`, '', '<span class="sub" data-live="omog-res"></span>') +
-      card(t('deltasT'), `<div class="tscroll"><table class="edt"><thead><tr><th>${esc(t('factor'))}</th><th class="num">${esc(t('deltaLevel'))}</th><th class="num">${esc(t('max'))}</th><th>${esc(t('deltaOrigin'))}</th><th>${esc(t('deltaSource'))}</th></tr></thead><tbody>${deltas}</tbody></table></div>`, uniform ? t('deltasOff') : t('deltasOn'));
+    const uniform = uniformScale();
+    const pills = state.comparables.map((x, j) => `<button type="button" class="${x.id === selComp ? 'active' : ''}${res.comps[j].include ? '' : ' ref'}" data-action="omog-sel" data-key="pill" data-id="${esc(x.id)}" aria-pressed="${x.id === selComp}">${esc(x.id)}</button>`).join('');
+    const deltas = state.factors.map((f, j) => `<li class="dl"><div class="fl">${esc(factorLabel(f))}<small data-live="dl" data-i="${j}"></small></div>
+      <div class="fld bare"><span class="unit"><input data-bind="factors.${j}.delta" aria-label="${esc(`${factorLabel(f)} · ${t('deltaLevel')}`)}" data-kind="pct" inputmode="decimal" value="${esc(fmtIn(Math.round(f.delta * 10000) / 100))}"${uniform ? ' disabled' : ''}><em>%</em></span></div>
+      <div class="fld bare"><input data-bind="factors.${j}.source" aria-label="${esc(`${factorLabel(f)} · ${t('deltaSource')}`)}" data-kind="text" value="${esc(f.source || '')}" placeholder="${esc(t('deltaSource'))}"></div></li>`).join('');
+    return card(t('matrixT'), `<div id="mx-wrap" class="tscroll">${matrixHtml()}</div><p class="hint mt">${esc(t('matrixNote'))}</p>
+        <div class="row-actions">${btn('suggest-all', `${ic('again')}${esc(t('suggestAll'))}`)}</div><p class="hint">${esc(t('suggestHint'))}</p>`) +
+      `<section class="card rates"><h3>${esc(t('compT')(c.id))}<span class="grow"></span><span class="sub" data-live="omog-res"></span></h3>
+        <div class="comp-pills" role="group" aria-label="${esc(t('sampleT'))}">${pills}</div><p class="hint"><b>${esc([c.address, c.zone].filter(Boolean).join(' · ') || '—')}</b> — ${t('rateHint')}</p>${state.factors.map((f) => levelRow(f, i)).join('')}</section>` +
+      fold('weights', t('deltasT'), uniform ? t('scaleU') : t('scaleW'), `${fSel('settings.scalePreset', t('scale'), [['weighted', t('scaleW')], ['uniform10', t('scaleU')]])}
+        <p class="hint mt">${esc(t('deltaLevel'))}${uniform ? ` · ${esc(t('deltasOff'))}` : ''}</p><ul class="dls">${deltas}</ul>`);
   }
 
   function tabMercato(part) {
     const m = 'market';
     const mk = state.market;
-    const ser = (mk.series || []).map((p, i) => `<tr><td><input data-bind="${m}.series.${i}.m" aria-label="${esc(t('monthCol'))}" data-kind="text" value="${esc(p.m)}" placeholder="2026-10"></td><td class="num"><input data-bind="${m}.series.${i}.v" aria-label="${esc(CURS() + '/m² ' + (p.m || ''))}" data-kind="num" inputmode="decimal" value="${esc(fmtIn(p.v))}"></td><td class="x">${btn('ser-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
-    const dis = (mk.districts || []).map((d, i) => `<tr><td><input data-bind="${m}.districts.${i}.name" aria-label="${esc(t('district'))}" data-kind="text" value="${esc(d.name)}"></td><td class="num"><input data-bind="${m}.districts.${i}.v" aria-label="${esc(CURS() + '/m² ' + (d.name || ''))}" data-kind="num" inputmode="decimal" value="${esc(fmtIn(d.v))}"></td><td class="num"><input data-bind="${m}.districts.${i}.yoy" aria-label="${esc(t('yoyCol') + ' ' + (d.name || ''))}" data-kind="pct" inputmode="decimal" value="${esc(d.yoy == null ? '' : fmtIn(Math.round(d.yoy * 1000) / 10))}"></td><td class="x">${btn('dis-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
-    const refs = (mk.references || []).map((r, i) => `<tr><td><input data-bind="${m}.references.${i}.label" aria-label="${esc(t('refLabel'))}" data-kind="ltext" value="${esc(I18N.loc(r.label, RL()))}"></td><td><input data-bind="${m}.references.${i}.value" aria-label="${esc(t('refValue'))}" data-kind="ltext" value="${esc(I18N.loc(r.value, RL()))}"></td><td class="x">${btn('ref-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+    const ser = (mk.series || []).map((p, i) => `<tr><td><input data-bind="${m}.series.${i}.m" aria-label="${esc(t('monthCol'))}" data-kind="text" value="${esc(p.m)}" placeholder="2026-10"></td><td class="num"><input data-bind="${m}.series.${i}.v" aria-label="${esc(CURS() + '/m² ' + (p.m || ''))}" data-kind="amount" inputmode="decimal" value="${esc(fmtAmount(p.v))}"></td><td class="x">${btn('ser-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+    const dis = (mk.districts || []).map((d, i) => `<tr><td><input data-bind="${m}.districts.${i}.name" aria-label="${esc(t('district'))}" data-kind="text" value="${esc(d.name)}"></td><td class="num" data-l="${CURS()}/m²"><input data-bind="${m}.districts.${i}.v" aria-label="${esc(CURS() + '/m² ' + (d.name || ''))}" data-kind="amount" inputmode="decimal" value="${esc(fmtAmount(d.v))}"></td><td class="num" data-l="${esc(t('yoyCol'))}"><input data-bind="${m}.districts.${i}.yoy" aria-label="${esc(t('yoyCol') + ' ' + (d.name || ''))}" data-kind="pct" inputmode="decimal" value="${esc(d.yoy == null ? '' : fmtIn(Math.round(d.yoy * 1000) / 10))}"></td><td class="x">${btn('dis-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+    const refs = (mk.references || []).map((r, i) => `<tr><td><input data-bind="${m}.references.${i}.label" aria-label="${esc(t('refLabel'))}" data-kind="ltext" value="${esc(I18N.loc(r.label, RL()))}"></td><td class="w" data-l="${esc(t('refValue'))}"><input data-bind="${m}.references.${i}.value" aria-label="${esc(t('refValue'))}" data-kind="ltext" value="${esc(I18N.loc(r.value, RL()))}"></td><td class="x">${btn('ref-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
     const all = [card(t('cIndex'), `${(mk.loan || {}).town ? `<p class="note-warn loan-note">${esc(t('mkLoan')(mk.loan.town))}</p>` : ''}<div class="grid">
       ${fLText(m + '.source', t('source'), { cls: 'span-all' })}${fText(m + '.sourceUrl', t('sourceUrl'), { cls: 'span-all', type: 'url' })}
-      ${fLText(m + '.month', t('month'), { ph: t('monthPh') })}${fNum(m + '.cityAvg', t('cityAvg'), { unit: CURS() + '/m²' })}
-      ${fPct(m + '.mom', t('mom'))}${fPct(m + '.qoq', t('qoq'))}${fPct(m + '.yoy', t('yoy'))}</div>`),
-      card(t('cSeries'), `<table class="edt"><thead><tr><th>${esc(t('monthCol'))}</th><th class="num">${CURS()}/m²</th><th></th></tr></thead><tbody>${ser}</tbody></table><div class="row-actions">${btn('ser-add', esc(t('addMonth')))}</div>`),
-      card(t('cDistricts'), `<div class="tscroll"><table class="edt"><thead><tr><th>${esc(t('district'))}</th><th class="num">${CURS()}/m²</th><th class="num">${esc(t('yoyCol'))}</th><th></th></tr></thead><tbody>${dis}</tbody></table></div><div class="row-actions">${btn('dis-add', esc(t('addDistrict')))}</div>`),
-      card(t('cRefs'), `<div class="tscroll"><table class="edt"><thead><tr><th>${esc(t('refLabel'))} ${langTag()}</th><th>${esc(t('refValue'))}</th><th></th></tr></thead><tbody>${refs}</tbody></table></div><div class="row-actions">${btn('ref-add', esc(t('addRef')))}</div>`),
-      card(t('cZone'), `${fLText(m + '.zoneNote', t('zoneNote'), { area: true, rows: 3 })}${fLText(m + '.commentary', t('commentary'), { area: true, rows: 3, cls: 'mt' })}`)];
+      ${fLText(m + '.month', t('month'), { ph: t('monthPh') })}${fNum(m + '.cityAvg', t('cityAvg'), { money: true, unit: CURS() + '/m²' })}
+      ${fPct(m + '.yoy', t('yoy'))}${fPct(m + '.qoq', t('qoq'))}${fPct(m + '.mom', t('mom'))}</div>`),
+      fold('series', t('cSeries'), (mk.series || []).length ? `${mk.series[0].m || '—'} – ${mk.series[mk.series.length - 1].m || '—'}` : t('monthCol'), `<table class="edt"><thead><tr><th>${esc(t('monthCol'))}</th><th class="num">${CURS()}/m²</th><th></th></tr></thead><tbody>${ser}</tbody></table><div class="row-actions">${btn('ser-add', esc(t('addMonth')))}</div>`),
+      fold('districts', t('cDistricts'), (mk.districts || []).map((d) => d.name).filter(Boolean).join(' · ') || t('district'), `<div class="tscroll"><table class="edt edt-c"><thead><tr><th>${esc(t('district'))}</th><th class="num">${CURS()}/m²</th><th class="num">${esc(t('yoyCol'))}</th><th></th></tr></thead><tbody>${dis}</tbody></table></div><div class="row-actions">${btn('dis-add', esc(t('addDistrict')))}</div>`),
+      card(t('cRefs'), `<div class="tscroll"><table class="edt edt-c"><thead><tr><th>${esc(t('refLabel'))} ${langTag()}</th><th>${esc(t('refValue'))}</th><th></th></tr></thead><tbody>${refs}</tbody></table></div><div class="row-actions">${btn('ref-add', esc(t('addRef')))}</div>`),
+      fold('zone-notes', t('cZone'), I18N.loc(mk.zoneNote, RL()) || I18N.loc(mk.commentary, RL()) || t('zoneNote'), `${fLText(m + '.zoneNote', t('zoneNote'), { area: true, rows: 3 })}${fLText(m + '.commentary', t('commentary'), { area: true, rows: 3, cls: 'mt' })}`)];
     return part === 'sources' ? all[3] : all.filter((x, k) => k !== 3).join('');
   }
 
+  // The value among the comparables, its figures and what each comparable counts.
   function resultLive() {
     const st = res.stats;
-    const ci = Math.round((st.ciLevel || 0.95) * 100);
-    const w = res.warnings.map((x) => `<li>${esc(L3(x))}</li>`).join('');
-    const contrib = state.comparables.map((c, i) => ({ c, r: res.comps[i] })).filter((x) => x.r.include);
-    const sw = contrib.reduce((s, x) => s + x.r.weight, 0) || 1;
     const S = t('st');
-    return `<div class="result-hero"><div class="lbl">${esc(t('resValue'))}</div><div class="val">${EUR(res.total)}</div>
-      <div class="words">${res.total ? esc(I18N.currencyWords(res.total, uiLang)) : ''}</div>
-      <div class="meta"><div><span>${esc(t('resUnit'))}</span><b>${res.unitValue != null ? `${N(res.unitValue)} ${CURS()}/m²` : '—'}</b></div><div><span>${esc(t('resRange')(ci))}</span><b>${res.rangeLow != null ? EUR(res.rangeLow) + ' – ' + EUR(res.rangeHigh) : '—'}</b></div><div><span>${esc(t('resListing'))}</span><b>${EUR(res.listingPrice)}</b></div></div></div>
-      ${w ? `<section class="card"><h3>${esc(t('warnings'))}</h3><ul class="warn-list">${w}</ul></section>` : ''}
-      <section class="card"><h3>${esc(t('statsT'))}</h3><div class="kv-live">
-        <span>${esc(S.n)}</span><b>${st.n}</b><span>${esc(S.mean)}</span><b>${N(st.mean)} ${CURS()}/m²</b><span>${esc(S.median)}</span><b>${N(st.median)} ${CURS()}/m²</b>
-        <span>${esc(S.trimmed)}</span><b>${N(st.trimmed)} ${CURS()}/m²</b><span>${esc(S.weighted)}</span><b>${N(st.weighted)} ${CURS()}/m²</b><span>${esc(S.std)}</span><b>${N(st.std)} ${CURS()}/m²</b>
-        <span>${esc(S.cv)}</span><b>${st.cv != null ? N(st.cv * 100, 1) + '%' : '—'}</b><span>${esc(S.minmax)}</span><b>${N(st.min)} – ${N(st.max)} ${CURS()}/m²</b>
-        <span>${esc(S.refArea)}</span><b>${res.refArea != null ? N(res.refArea, res.refArea % 1 ? 2 : 0) + ' m²' : '—'}</b><span>${esc(S.split)}</span><b>${EUR(res.dwellingValue == null ? null : Math.round(res.dwellingValue))} + ${EUR(res.annexValue)}</b></div></section>
-      <section class="card"><h3>${esc(t('contribT'))}</h3><div class="tscroll"><table class="edt"><thead><tr><th>ID</th><th class="num">${esc(t('base'))}</th><th class="num">K</th><th class="num">${esc(t('homog'))}</th><th class="num">${esc(t('weight'))}</th></tr></thead><tbody>
-        ${contrib.map((x) => `<tr><td><b>${esc(x.c.id)}</b> <span class="muted">${esc(x.c.zone || '')}</span></td><td class="num">${N(x.r.unitBase)}</td><td class="num">${N(x.r.kTotal, 3)}</td><td class="num"><b>${N(x.r.unitHomog)}</b></td><td class="num">${N(x.r.weight / sw * 100, 1)}%</td></tr>`).join('')}
-      </tbody></table></div></section>`;
+    const unit = (v) => (v == null ? '—' : `${N(v)} ${CURS()}/m²`);
+    const area = res.refArea != null ? `${N(res.refArea, res.refArea % 1 ? 2 : 0)} m²` : '—';
+    const cv = st.cv != null ? `${N(st.cv * 100, 1)}%` : '—';
+    const used = state.comparables.map((c, i) => ({ c, i, r: res.comps[i] })).filter((x) => x.r.include);
+    const sum = used.reduce((a, x) => a + x.r.weight, 0) || 1;
+    const most = Math.max(0, ...used.map((x) => x.r.weight)) || 1;
+    const figs = [[t('resUnit'), unit(res.unitValue)], [t('resListing'), EUR(res.listingPrice)], [S.refArea, area], [S.n, st.n], [S.cv, cv], [S.median, unit(st.median)]];
+    const range = res.rangeLow != null ? `${t('resRange')(Math.round((st.ciLevel || 0.95) * 100))}: ${EUR(res.rangeLow)} – ${EUR(res.rangeHigh)}` : '';
+    return `<section class="card res-top"><div class="q-vl">${esc(t('resValue'))}</div><div class="q-value">${EUR(res.total)}</div>
+      ${res.total ? `<p class="res-words">${esc(I18N.currencyWords(res.total, uiLang))}</p>` : ''}<p class="q-rng"><span>${esc(res.total ? range : QUICK.missing())}</span></p>
+      ${QUICK.plot()}<dl class="figs">${figs.map(([l, v]) => `<div class="fig"><dt>${esc(l)}</dt><dd><b>${esc(v)}</b></dd></div>`).join('')}</dl></section>
+      ${res.warnings.length ? `<section class="card"><h3>${esc(t('warnings'))}</h3><ul class="warn-list">${res.warnings.map((x) => `<li>${esc(L3(x))}</li>`).join('')}</ul></section>` : ''}
+      ${used.length ? `<section class="card"><h3>${esc(t('contribT'))}</h3><table class="edt contrib"><thead><tr><th>${esc(t('ctPlace'))}</th><th class="num">${esc(t('base'))}</th><th class="num">K</th><th class="num">${esc(t('homog'))}</th><th class="num">${esc(t('weight'))}</th></tr></thead><tbody>
+        ${used.map((x) => `<tr><td><button type="button" class="ct-id" data-action="comp-levels" data-i="${x.i}" title="${esc(`${t('compT')(x.c.id)} · ${t('matrixT')}`)}">${esc(x.c.id)}</button> <span class="muted">${esc(x.c.address || x.c.zone || '')}</span></td><td class="num">${N(x.r.unitBase)}</td><td class="num">${N(x.r.kTotal, 3)}</td><td class="num"><b>${N(x.r.unitHomog)}</b></td><td class="num"><span class="share" style="--w:${Math.round(x.r.weight / most * 100)}%">${N(x.r.weight / sum * 100, 1)}%</span></td></tr>`).join('')}
+      </tbody></table></section>` : ''}` +
+      fold('stats', t('statsT'), `${S.mean} ${unit(st.mean)} · ${S.std} ${unit(st.std)}`, `<div class="kv-live">${[[S.n, st.n], [S.mean, unit(st.mean)], [S.median, unit(st.median)], [S.trimmed, unit(st.trimmed)], [S.weighted, unit(st.weighted)], [S.std, unit(st.std)], [S.cv, cv],
+        [S.minmax, `${N(st.min)} – ${unit(st.max)}`], [S.refArea, area], [S.split, `${EUR(res.dwellingValue == null ? null : Math.round(res.dwellingValue))} + ${EUR(res.annexValue)}`]].map(([l, v]) => `<span>${esc(l)}</span><b>${esc(v)}</b>`).join('')}</div>`);
+  }
+  // The parameters that count most, for the line of their closed part.
+  function paramLine() {
+    const x = state.settings;
+    return [String(t('est')[x.estimator] || t('est').weighted).replace(/\s*[(（].*$/, ''), `${t('negotiation')} ${fmtIn(x.negotiationDefault)}`, `${t('rounding')} ${EUR(x.rounding)}`].join(' · ');
   }
 
   function qualityCard() {
@@ -1723,7 +1875,7 @@
       <div class="q-top"><div class="q-ring g-${rv.grade}" style="--p:${rv.score}"><b>${rv.score}</b><span>${rv.grade}</span></div>
       <div class="q-counts">${['error', 'warn', 'info', 'ok'].map((l) => `<span class="q-${cls[l]}"><i></i>${rv.counts[l]} ${esc(t('levels')[l])}</span>`).join('')}</div></div>
       ${issues.length ? `<ul class="q-list">${issues.map(row).join('')}</ul>` : ''}
-      <details class="q-ok"><summary>${esc(t('showOk')(oks.length))}</summary><ul class="q-list">${oks.map(row).join('')}</ul></details></section>`;
+      <details class="q-ok"${foldAttr('q-ok')}><summary>${esc(t('showOk')(oks.length))}</summary><ul class="q-list">${oks.map(row).join('')}</ul></details></section>`;
   }
   function robustnessCard() {
     const key = JSON.stringify([state.subject, state.comparables, state.settings, state.factors, state.meta.valuationDate]);
@@ -1734,33 +1886,31 @@
     const half = res.total ? (mc.p90 - mc.p10) / 2 / res.total : 0;
     const level = rob.looMaxAbs <= 0.03 && half <= 0.05 ? 'robust' : rob.looMaxAbs <= 0.06 && half <= 0.1 ? 'moderate' : 'sensitive';
     const k = (v) => EUR(Math.round(v / 1000) * 1000);
-    const prev = Charts.getLocale();
-    Charts.setLocale(uiLang);
-    try {
-      const hist = Charts.histogram({ bins: mc.hist, band: [mc.p10, mc.p90], markers: [{ v: res.totalRaw, label: t('kValue') }], width: 560, height: 170, title: t('robT') });
-      const bars = Charts.divergingBars({ items: rob.loo.map((l) => ({ label: l.id, value: l.delta })), width: 560, labelW: 54, title: t('robLoo') });
-      return card(t('robT'), `<div class="rob-kpis"><div><span>P10</span><b>${k(mc.p10)}</b></div><div><span>P50</span><b>${k(mc.p50)}</b></div><div><span>P90</span><b>${k(mc.p90)}</b></div><div><span>${esc(t('robSpread'))}</span><b>±${N(half * 100, 1)}%</b></div></div>
-        <span class="rob-badge rob-${level}">${esc(t('robLevel')[level])} · ${esc(t('robLoo'))}: ${N(rob.looMaxAbs * 100, 1)}%</span>
-        <div class="rob-chart">${hist}</div><div class="rob-chart">${bars}</div><p class="hint" style="margin:8px 0 0">${esc(t('robHint'))}</p>`);
-    } finally { Charts.setLocale(prev); }
+    const pc = (v) => `${v > 0 ? '+' : ''}${N(v * 100, 1)}%`;
+    const label = `${t('rbT1')}: ${t('rbMid')} ${k(mc.p50)}, ${k(mc.p10)} – ${k(mc.p90)}`;
+    return `<section class="card"><h3>${esc(t('robT'))}<span class="rob-badge rob-${level}">${esc(t('robLevel')[level])}</span></h3><div class="rob">
+      <h4>${esc(t('rbT1'))}</h4><p class="hint">${esc(t('rbH1')(mc.n))}</p>${ValuePlot.spreadHtml(ValuePlot.spread(mc, res.total), { money: k, label })}
+      <dl class="figs">${[['rbLow', k(mc.p10)], ['rbMid', k(mc.p50)], ['rbHigh', k(mc.p90)], ['robSpread', `±${N(half * 100, 1)}%`]].map(([n, v]) => `<div class="fig"><dt>${esc(t(n))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <h4>${esc(t('rbT2'))}</h4><p class="hint">${esc(t('rbH2')(N(rob.looMaxAbs * 100, 1)))}</p>${ValuePlot.withoutHtml(rob.loo, { percent: pc, name: (l) => `${l.id} · ${EUR(l.total)}` })}</div></section>`;
   }
 
   function tabRisultato() {
     const st = 'settings';
     const E = t('est');
     const B = t('basis');
+    const w = state.settings.sourceWeights || {};
+    const src = Object.keys(MCA.SOURCES);
     return `<div data-live="result">${resultLive()}</div>` +
-      card(t('paramsT'), `<div class="grid">
+      fold('params', t('paramsT'), paramLine(), `<div class="grid">
       ${fSel(st + '.estimator', t('estimator'), [['weighted', E.weighted], ['mean', E.mean], ['median', E.median], ['trimmed', E.trimmed]])}
-      ${fSel(st + '.ciLevel', t('ciLevel'), [[0.8, '80%'], [0.9, '90%'], [0.95, '95%']])}
       ${fSel(st + '.areaBasis', t('areaBasis'), [['built', B.built], ['builtCommon', B.builtCommon], ['useful', B.useful]])}
-      ${fNum(st + '.builtToUseful', t('ratio'), { ph: '1,18' })}${fNum(st + '.negotiationDefault', t('negotiation'), { ph: '0,94' })}
-      ${fSel(st + '.rounding', t('rounding'), [100, 500, 1000, 5000, 10000, 50000, 100000].map((v) => [v, EUR(v)]))}
-      ${fNum(st + '.annex.parking', t('parkingValue'), { unit: CURS() })}${fNum(st + '.annex.storage', t('storageValue'), { unit: CURS() })}
-      ${fPct(st + '.trimPct', t('trim'))}${fPct(st + '.timeTrendAnnual', t('trend'))}${fNum(st + '.listingMarginPct', t('margin'), { unit: '%' })}
-      <div class="fld"><span>${esc(t('options'))}</span>${fChk(st + '.timeAdjust', t('timeAdjust'))}${fChk(st + '.showListingPrice', t('showListing'))}${fChk(st + '.marketConfirmed', t('marketConfirm'))}</div>
-      ${fLText(st + '.negotiationReason', t('negReason'), { area: true, rows: 2, cls: 'span-all' })}</div>`) +
-      card(t('weightsT'), `<div class="grid">${Object.keys(MCA.SOURCES).map((k) => fNum(`${st}.sourceWeights.${k}`, L3(MCA.SOURCES[k]))).join('')}</div>`) +
+      ${fNum(st + '.negotiationDefault', t('negotiation'), { ph: '0,94' })}${fSel(st + '.rounding', t('rounding'), [100, 500, 1000, 5000, 10000, 50000, 100000].map((v) => [v, EUR(v)]), { cls: 's' })}
+      ${fSel(st + '.ciLevel', t('ciLevel'), [[0.8, '80%'], [0.9, '90%'], [0.95, '95%']], { cls: 's' })}${fNum(st + '.builtToUseful', t('ratio'), { ph: '1,18' })}
+      ${fNum(st + '.annex.parking', t('parkingValue'), { money: true, unit: CURS() })}${fNum(st + '.annex.storage', t('storageValue'), { money: true, unit: CURS() })}
+      ${fPct(st + '.trimPct', t('trim'))}${fPct(st + '.timeTrendAnnual', t('trend'))}${fNum(st + '.listingMarginPct', t('margin'), { unit: '%', cls: 'w' })}
+      <div class="fld span-all"><span>${esc(t('options'))}</span>${fChk(st + '.timeAdjust', t('timeAdjust'))}${fChk(st + '.showListingPrice', t('showListing'))}${fChk(st + '.marketConfirmed', t('marketConfirm'))}</div>
+      ${fLText(st + '.negotiationReason', t('negReason'), { area: true, rows: 2, cls: 'span-all' })}</div>`, { live: 'params' }) +
+      fold('source-weights', t('weightsT'), src.map((k) => `${L3(MCA.SOURCES[k])} ${fmtIn(w[k])}`).join(' · '), `<div class="grid">${src.map((k, i) => fNum(`${st}.sourceWeights.${k}`, L3(MCA.SOURCES[k]), i === src.length - 1 && src.length % 2 ? { cls: 'w' } : {})).join('')}</div>`) +
       methodPanel() + sourcesPanel();
   }
   // How each number of the result is computed (src/js/method.js), with the section of the methodology.
@@ -1768,7 +1918,7 @@
     const MX = t('mx');
     const items = Method.explain(state.settings || {}).map((x) => `<li><span>${esc(MX[x.id])}</span><code class="mx-f">${esc(x.formula)}</code>` +
       `<span class="sub">${esc(t('mxDoc'))} docs/methodology/${esc(x.doc)}</span></li>`).join('');
-    return `<details class="card guide mx"><summary><b>${esc(t('mxTitle'))}</b> <span class="sub">${esc(t('mxSub'))}</span></summary><ul class="mx-list">${items}</ul></details>`;
+    return fold('mx', t('mxTitle'), t('mxSub'), `<ul class="mx-list">${items}</ul>`);
   }
   // Methodological sources of the country of the valuation (src/js/references.js), with their verification status.
   function sourcesPanel() {
@@ -1779,40 +1929,36 @@
     const short = (u) => String(u || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
     const group = (title, list) => (list.length ? `<h4>${esc(title)}</h4><ul class="src-list">${list.map((r) => `<li${r.status === 'tbv' ? ' class="tbv"' : ''}><span>${esc(r.text)}</span>` +
       `<span class="sub">${esc(S[r.status] || r.status)}${r.date ? ` ${esc(r.date)}` : ''}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(short(r.url))}</a>` : ''}</span></li>`).join('')}</ul>` : '');
-    return `<details class="card guide srcv"><summary><b>${esc(t('srcTitle'))}</b> <span class="sub">${esc(t('srcSub')(Taxonomy.countryName(cc, uiLang)))}</span></summary>` +
-      group(G.standards, V.standards) + group(G.eu, V.eu) + group(`${G.country} — ${Taxonomy.countryName(cc, uiLang)}`, V.country) + group(G.method, V.method) + '</details>';
-  }
-
-  function tabFoto() {
-    const items = state.photos.map((p, i) => `<div class="photo"><img src="${esc(p.dataUrl)}" alt="">
-      <div class="pb"><input type="text" data-bind="photos.${i}.caption" data-kind="ltext" value="${esc(I18N.loc(p.caption, RL()))}" placeholder="${esc(t('captionPh'))} · ${RL().toUpperCase()}">
-      <div class="pa"><label class="chk"><input type="checkbox" data-kind="cover" data-i="${i}"${p.cover ? ' checked' : ''}><span>${esc(t('cover'))}</span></label>
-      ${btn('photo-up', '↑', { i, cls: 'btn-icon', title: t('moveUp') })}${btn('photo-down', '↓', { i, cls: 'btn-icon', title: t('moveDown') })}${btn('photo-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</div></div></div>`).join('');
-    return card(t('photosT'), `<button type="button" class="dropzone" id="dropzone" data-action="photo-add">${t('dropzone')}<br><span>${esc(t('dropSub'))}</span></button>
-      <p class="hint" style="margin:10px 0 0">${t('photosHint')}</p>${items ? `<div class="photos">${items}</div>` : ''}`, t('photosCount')(state.photos.length));
+    return fold('srcv', t('srcTitle'), t('srcSub')(Taxonomy.countryName(cc, uiLang)),
+      group(G.standards, V.standards) + group(G.eu, V.eu) + group(`${G.country} — ${Taxonomy.countryName(cc, uiLang)}`, V.country) + group(G.method, V.method));
   }
 
   const TEXT_KEYS = ['letter', 'pros', 'cons', 'scope', 'location', 'environment', 'building', 'dwelling', 'condition', 'annexes', 'market', 'methodIntro', 'sample', 'result', 'listing', 'hypotheses', 'declaration'];
   const hasOverride = (k) => !!I18N.loc(state.texts[k], RL()).trim() && (typeof state.texts[k] !== 'object' || state.texts[k][RL()] != null || state.texts[k]._ != null);
+  const textNow = (k, auto) => (hasOverride(k) ? I18N.loc(state.texts[k], RL()) : auto[k] || '');
+  // A text is a title with its first words; it opens to be read and written. How to write it ("one per line") is said there.
   function tabTesti() {
     const auto = Report.autoTexts(state, res);
-    return `<section class="card"><h3>${esc(t('textsT'))} ${langTag()}</h3><p class="hint" style="margin:0">${esc(t('textsHint'))}</p></section>` +
+    return `<section class="card txts"><h3>${esc(t('textsT'))} ${langTag()}</h3><p class="hint">${esc(t('textsHint'))}</p>` +
       TEXT_KEYS.map((k) => {
         const has = hasOverride(k);
-        const val = has ? I18N.loc(state.texts[k], RL()) : auto[k] || '';
-        return `<div class="card txt-block"><div class="tb-h"><b>${esc(t('texts')[k])}</b><span class="tag${has ? '' : ' auto'}" data-live="ttag" data-key="${k}">${esc(has ? t('custom') : t('automatic'))}</span><span class="grow"></span>${window.ValestaAI ? btn('ai-text', `✦ ${esc(t('aiImprove'))}`, { key: k, cls: 'btn-ai-soft' }) : ''}${btn('txt-reset', esc(t('reset')), { key: k })}</div>
-        <textarea data-kind="textov" data-key="${k}" aria-label="${esc(t('texts')[k])}" rows="${Math.min(12, Math.max(3, String(val).split('\n').length + 2))}">${esc(val)}</textarea></div>`;
-      }).join('');
+        const val = textNow(k, auto);
+        const [, title, how] = /^([^(（]*)(?:[(（](.*)[)）])?\s*$/.exec(t('texts')[k]) || [null, t('texts')[k]];
+        return fold(`txt-${k}`, title.trim(), val, `${how ? `<p class="hint">${esc(how[0].toUpperCase() + how.slice(1))}</p>` : ''}<textarea data-kind="textov" data-key="${k}" aria-label="${esc(t('texts')[k])}" rows="${Math.min(14, Math.max(3, String(val).split('\n').length + 2))}">${esc(val)}</textarea>
+          <div class="row-actions">${window.ValestaAI ? btn('ai-text', `✦ ${esc(t('aiImprove'))}`, { key: k, cls: 'btn-ai-soft' }) : ''}${btn('txt-reset', `${ic('again')}${esc(t('reset'))}`, { key: k })}</div>`,
+        { cls: 'txt-block', live: `txt-${k}`, tag: `<span class="tag${has ? '' : ' auto'}" data-live="ttag" data-key="${k}">${esc(has ? t('custom') : t('automatic'))}</span>` });
+      }).join('') + '</section>';
   }
 
   function logoBox(key) {
     const v = state.brand[key];
-    return `<div class="logo-box ${key === 'logoDark' ? 'dark' : ''}">${v ? `<img src="${esc(v)}" alt="">` : '<span>—</span>'}</div>
+    return `<div class="logo-box ${key === 'logoDark' ? 'dark' : ''}">${v ? `<img src="${esc(v)}" alt="">` : `<span>${esc(t('coverImgNone'))}</span>`}</div>
       <div class="row-actions">${btn('logo-upload', esc(t('upload')), { key })}${v ? btn('logo-remove', esc(t('remove')), { key, cls: 'btn-danger' }) : ''}</div>`;
   }
   // ---------- agency profiles (library examples + the user's own) ----------
   const isHex = (c) => /^#[0-9a-f]{6}$/i.test(String(c || ''));
-  const allProfiles = () => Profiles.LIST.concat(myProfiles.map((p) => Object.assign({}, p, { builtin: false })));
+  // An included example has its badge on the card: its name does not say it again.
+  const allProfiles = () => Profiles.LIST.map((p) => Object.assign({}, p, { label: p.label.replace(' · example', '') })).concat(myProfiles.map((p) => Object.assign({}, p, { builtin: false })));
   const findProfile = (id) => allProfiles().find((p) => p.id === id) || null;
   function defaultProfileId() { try { return localStorage.getItem(DEFAULT_PROFILE_KEY) || Profiles.DEFAULT_ID; } catch (e) { return Profiles.DEFAULT_ID; } }
   async function loadProfiles() {
@@ -1839,12 +1985,26 @@
     const isDef = defaultProfileId() === p.id;
     const primary = isHex(b.primary) ? b.primary : '#0E5A4E';
     const accent = isHex(b.accent) ? b.accent : '#1A8A47';
-    const logo = b.logoMode === 'custom' && AppCore.isSafeLogo(b.logoLight) ? `<img src="${esc(b.logoLight)}" alt="">`
+    // As the report shows it: the neutral profile has the logo of the app (report.js logoHtml).
+    const VL = window.VALESTA_LOGO;
+    const mark = b.logoMode === 'custom' && AppCore.isSafeLogo(b.logoLight) ? b.logoLight : p.id === Profiles.DEFAULT_ID && VL && VL.light;
+    const logo = mark ? `<img src="${esc(mark)}" alt="">`
       : `<span class="prof-word" style="font-family:${esc(Report.FONT_STACKS[d.fontHead] || '')};color:${primary}">${esc(b.name || p.label)}</span>`;
     return `<div class="prof${inUse ? ' on' : ''}"><div class="prof-logo">${logo}</div>
-      <div class="prof-meta"><b>${esc(p.label || pr.name || '')}</b><span>${esc([d.fontHead, d.fontBody].filter(Boolean).join(' · '))}</span>
-        <span class="prof-tags"><i class="sw" style="background:${primary}"></i><i class="sw" style="background:${accent}"></i>${p.builtin ? `<em>${esc(t('profBuiltin'))}</em>` : `<em class="mine">${esc(t('profMine'))}</em>`}${isDef ? `<em class="def">★ ${esc(t('profDefault'))}</em>` : ''}</span></div>
-      <div class="prof-actions">${inUse ? `<span class="prof-inuse">✓ ${esc(t('profInUse'))}</span>` : btn('prof-use', esc(t('profUse')), { id: p.id, cls: 'btn-primary' })}${isDef ? '' : btn('prof-default', esc(t('profMakeDefault')), { id: p.id })}${p.builtin ? '' : btn('prof-rename', esc(t('profRename')), { id: p.id })}${btn('prof-dup', esc(t('profDup')), { id: p.id })}${btn('prof-export', esc(t('profExport')), { id: p.id })}${p.builtin ? '' : btn('prof-del', esc(t('profDel')), { id: p.id, cls: 'btn-danger' })}</div></div>`;
+      <div class="prof-meta"><b>${esc(p.label || pr.name || '')}</b><span>${esc([...new Set([d.fontHead, d.fontBody])].filter(Boolean).join(' · '))}</span>
+        <span class="prof-tags"><i class="sw" style="background:${primary}"></i>${accent.toLowerCase() === primary.toLowerCase() ? '' : `<i class="sw" style="background:${accent}"></i>`}${p.builtin ? `<em>${esc(t('profBuiltin'))}</em>` : `<em class="mine">${esc(t('profMine'))}</em>`}${isDef ? `<em class="def">★ ${esc(t('profDefault'))}</em>` : ''}</span></div>
+      <div class="prof-actions">${inUse ? `<span class="prof-inuse">${ic('check')}${esc(t('profInUse'))}</span>` : btn('prof-use', esc(t('profUse')), { id: p.id, cls: 'btn-primary' })}<span class="grow"></span>${btn('prof-more', ic('dots'), { id: p.id, cls: 'btn-icon', title: t('profMore')(p.label) })}</div></div>`;
+  }
+  // The valuation takes the look of a profile, with one touch and back with one touch.
+  function wear(profile, id) {
+    const r = AppCore.applyProfile(state, profile);
+    if (!r.ok) { toast(t('invalidProfile')); return false; }
+    state = r.state;
+    state.brand.profileId = id;
+    renderChrome();
+    changed(true);
+    toast(t('toastProfile'), [[t('bUndo'), undo]]);
+    return true;
   }
   // The design as the report reads it (defaults, older font names): equal looks compare equal.
   const readDesign = (d) => Report.designOf({ design: d });
@@ -1864,7 +2024,7 @@
       <div class="pb-main"><span class="pb-k">${esc(t('pbInUse'))}</span><b class="pb-name">${esc(p ? p.label : t('pbNone'))}</b>
         <span class="pb-state" data-live="prof-state" role="status">${esc(profileStateText(key))}</span></div>
       <div class="row-actions pb-actions">${own ? btn('prof-save', esc(t('pbSave')), { cls: main === 'prof-save' ? 'btn-primary' : '' }) : ''}${btn('prof-new', esc(t('pbSaveNew')), { cls: main === 'prof-new' ? 'btn-primary' : '' })}${own ? btn('prof-rename', esc(t('profRename')), { id: p.id }) : ''}</div>
-      <p class="hint pb-hint">${esc(t('pbHint'))}</p></section>`;
+      ${styleSec === 'profile' ? `<p class="hint pb-hint">${esc(t('pbHint'))}</p>` : ''}</section>`;
   }
   // After a change of a field (no new render): the state of the bar and its main button follow.
   function syncProfileBar() {
@@ -1899,14 +2059,14 @@
     input.select();
     return new Promise((resolve) => { nameWait = resolve; });
   }
-  // A question: resolves to the value of the chosen answer, or to null when the window is closed. answers: [value, text, main].
+  // A question: resolves to the value of the chosen answer, or to null when the window is closed. answers: [value, text, main: true or a class].
   function askChoice(title, text, answers) {
     if (nameWait) { const w = nameWait; nameWait = null; w(null); }
     const dlg = $('#dlg');
     dlg.classList.add('dlg-small');
     dlg.setAttribute('aria-labelledby', 'dlg-title');
     dlg.innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(title)}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>
-      <div class="dlg-body"><p class="dlg-text">${esc(text)}</p></div><div class="dlg-foot"><span class="grow"></span>${answers.map(([v, label, main]) => `<button type="button" class="btn${main ? ' btn-primary' : ''}" data-action="dlg-pick" data-v="${esc(v)}"${main ? ' autofocus' : ''}>${esc(label)}</button>`).join('')}</div>`;
+      <div class="dlg-body"><p class="dlg-text">${esc(text)}</p></div><div class="dlg-foot"><span class="grow"></span>${answers.map(([v, label, main]) => `<button type="button" class="btn${main ? ` btn-${main === true ? 'primary' : main}` : ''}" data-action="dlg-pick" data-v="${esc(v)}"${main ? ' autofocus' : ''}>${esc(label)}</button>`).join('')}</div>`;
     if (!dlg.open) { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); }
     return new Promise((resolve) => { nameWait = resolve; });
   }
@@ -1957,7 +2117,7 @@
     styleSec = k;
     try { localStorage.setItem(STYLE_SEC_KEY, k); } catch (e) { /* this visit only */ }
     renderTab();
-    if (focus) { const el = $('#st-tab-' + k); if (el) el.focus(); }
+    if (focus) { const el = $('#st-tab-' + k); if (el) el.focus({ preventScroll: true }); }
     syncPreview();
   }
   function onStyleTabsKey(e) {
@@ -1989,15 +2149,15 @@
 
   // ---------- profile, report model, brand ----------
   function profileLibrary() {
-    return card(t('profLibT'), `<p class="hint" style="margin:0 0 10px">${esc(t('profLibHint'))}</p><div class="prof-grid">${allProfiles().map(profileCard).join('')}</div>
+    return card(t('profLibT'), `<p class="hint">${esc(t('profLibHint'))}</p><div class="prof-grid">${allProfiles().map(profileCard).join('')}</div>
       <div class="row-actions">${btn('prof-new', esc(t('profNew')))}${btn('profile-import', esc(t('profileImport')))}</div>
-      <p class="hint" style="margin:8px 0 0">${esc(t('profTrademark'))}</p>`);
+      <p class="hint">${esc(t('profTrademark'))}</p>`);
   }
   // Report models: each option says what it does; the pressed one has a border, a tint and a check.
   function modelCard() {
     const preset = Report.designOf(state).preset;
     const presets = Object.keys(Report.PRESETS).map((k) => `<button type="button" class="preset-opt${preset === k ? ' on' : ''}" data-action="design-preset" data-key="${k}" aria-pressed="${preset === k}">${preset === k ? `<span class="po-check" aria-hidden="true">${ic('check')}</span>` : ''}<b>${esc(t('dPresets')[k])}</b><small>${esc(t('dPresetsDesc')[k])}</small></button>`).join('');
-    return card(t('dPresetT'), `<div class="preset-grid" role="group" aria-label="${esc(t('dPresetT'))}">${presets}</div><p class="hint" style="margin:10px 0 0">${esc(t('dPresetHint'))}</p>
+    return card(t('dPresetT'), `<div class="preset-grid" role="group" aria-label="${esc(t('dPresetT'))}">${presets}</div><p class="hint">${esc(t('dPresetHint'))}</p>
       <div class="row-actions">${btn('goto-step', `${esc(t('modelGo'))}${ic('chev')}`, { key: 'content' })}</div>`);
   }
   function brandCards() {
@@ -2117,7 +2277,7 @@
     const brandGo = bg.type === 'solid' || bg.type === 'gradient' ? `<div class="brand-go">${btn('goto-brand', `${esc(t('brandGo'))}${ic('chev')}`)}<span class="hint">${esc(t('cvTokensHint'))}</span></div>` : '';
     const group = (k, title, hint, body) => `<section class="cv-group" data-cv-group="${k}"><h4>${esc(title)}</h4>${hint ? `<p class="hint">${esc(hint)}</p>` : ''}${body}</section>`;
     const ink = coverContrast();
-    return card(t('cvStartT'), `<p class="hint" style="margin:0 0 10px">${esc(t('cvStartHint'))}</p><div class="cv-grid" style="--cvb:${esc(P.brand)};--cvd:${esc(P.deep)};--cva:${esc(P.accent)}">${starts}</div>`) +
+    return card(t('cvStartT'), `<p class="hint">${esc(t('cvStartHint'))}</p><div class="cv-grid" style="--cvb:${esc(P.brand)};--cvd:${esc(P.deep)};--cva:${esc(P.accent)}">${starts}</div>`) +
       card(t('dCoverT'), [
         group('bg', t('cvBgT'), t('cvBgHint'), segField(t('cvBgT'), 'cv-set', 'bg.type', bg.type, opts(O.bg, t('cvBgTypes')), '', true) + bgMore + brandGo),
         group('shade', t('cvShadeT'), t('cvShadeHint'), cvColor('shade.color', L.shade.color, t('cvColor')) +
@@ -2131,7 +2291,7 @@
           segField(t('cvAlignT'), 'cv-set', 'text.align', L.text.align, opts(['left', 'center'], t('cvAligns'))) +
           `<p class="cv-contrast${ink.low ? ' low' : ''}" data-live="cv-contrast" role="status">${esc(ink.text)}</p>`),
       ].join('')) +
-      card(t('cvTextsT'), `<p class="hint" style="margin:0 0 10px">${esc(t('cvAutoHint'))}</p><div class="grid">
+      card(t('cvTextsT'), `<p class="hint">${esc(t('cvAutoHint'))}</p><div class="grid">
       ${fLText('design.cover.kicker', t('cvKicker'), { ph: auto.kicker, exact: true })}${fLText('design.cover.title', t('cvTitle'), { ph: auto.title, exact: true })}
       ${fLText('design.cover.titleEm', t('cvTitleEm'), { ph: auto.titleEm, cls: 'span-all', exact: true })}
       ${fLText('design.cover.standards', t('cvStd'), { ph: auto.standards, cls: 'span-all', exact: true })}
@@ -2166,7 +2326,7 @@
       const on = DD.fontHead === h && DD.fontBody === b;
       return `<button type="button" class="ty-pair${on ? ' on' : ''}" data-action="type-pair" data-key="${k}" aria-pressed="${on}">${on ? `<span class="po-check" aria-hidden="true">${ic('check')}</span>` : ''}<span class="ty-aa" aria-hidden="true"><span style="font-family:${esc(Report.FONT_STACKS[h] || '')}">Aa</span><span style="font-family:${esc(Report.FONT_STACKS[b] || '')}">Aa</span></span><b>${esc(t('tyPairs')[k])}</b><small>${esc(h === b ? h : `${h} · ${b}`)}</small></button>`;
     }).join('');
-    return card(t('tyPairsT'), `<p class="hint" style="margin:0 0 10px">${esc(t('tyPairsHint'))}</p><div class="ty-pairs" role="group" aria-label="${esc(t('tyPairsT'))}">${pairs}</div>
+    return card(t('tyPairsT'), `<p class="hint">${esc(t('tyPairsHint'))}</p><div class="ty-pairs" role="group" aria-label="${esc(t('tyPairsT'))}">${pairs}</div>
       <div class="sec-t">${esc(t('tyOwnT'))}</div><div class="grid">${fSel('design.fontHead', t('fontHead'), fontOpts)}${fSel('design.fontBody', t('fontBody'), fontOpts)}</div>`) +
       card(t('tySizeT'), rangeField('ty-scale', 'design.textScale', t('textScale'), [0.85, 1.15, 0.05], DD.textScale, 'scale', t('tyScaleHint')) +
         segField(t('density'), 'design-set', 'density', DD.density, Object.keys(t('densities')).map((k) => [k, t('densities')[k]]), t('tyDensityHint')) +
@@ -2184,13 +2344,13 @@
       `<div class="grid mt">${fLText('design.footerNote', t('footerNote'), { cls: 'span-all' })}</div>
       <div class="checks mt" style="grid-template-columns:1fr">${fChk('design.pageNumbers', t('pageNumbers'), true)}${fChk('design.autoFit', t('autoFit'), true)}</div>`) +
       card(t('pgMarkT'), `<div class="grid">${fSel('design.watermark', t('watermark'), Object.keys(t('wms')).map((k) => [k, t('wms')[k]]))}${D.watermark === 'custom' ? fLText('design.watermarkText', t('wmText')) : '<span></span>'}</div>
-      <div class="fld mt"><span>${esc(t('signature'))}</span><div class="logo-box sig">${sig ? `<img src="${esc(sig)}" alt="">` : '<span>—</span>'}</div>
+      <div class="fld mt"><span>${esc(t('signature'))}</span><div class="logo-box sig">${sig ? `<img src="${esc(sig)}" alt="">` : `<span>${esc(t('coverImgNone'))}</span>`}</div>
       <div class="row-actions">${btn('logo-upload', esc(t('upload')), { key: 'signature' })}${sig ? btn('sig-remove', esc(t('remove')), { cls: 'btn-danger' }) : ''}</div>
-      <p class="hint" style="margin:6px 0 0">${esc(t('signatureHint'))}</p></div>`);
+      <p class="hint">${esc(t('signatureHint'))}</p></div>`);
   }
 
   // ---------- contents step: chapters of the report and own chapters ----------
-  function contentCards() {
+  function sectionsCard() {
     const D = state.design || {};
     const secRow = (k, child) => {
       const always = k === 'result';
@@ -2198,25 +2358,41 @@
       return `<label class="chk${child ? ' sub' : ''}"><input type="checkbox" data-bind="design.sections.${k}" data-kind="bool"${always || (D.sections || {})[k] !== false ? ' checked' : ''}${always ? ' disabled' : ''}><span>${esc(t('sec')[k])}${note ? ` <em>${esc(note)}</em>` : ''}</span></label>`;
     };
     const secs = SEC_TREE.map(([k, kids]) => `<div class="sec-item">${secRow(k)}${(kids || []).map((c) => secRow(c, true)).join('')}</div>`).join('');
+    return card(t('dSectionsT'), `<p class="hint">${esc(t('dSectionsHint'))}</p><div class="sec-list">${secs}</div>`);
+  }
+  function chaptersCard() {
     const anchorOpts = CS_ANCHORS.map((a) => [a, a === 'start' ? t('csStart') : a === 'end' ? t('csEnd') : t('csAfterSec')(t('sec')[a])]);
     const cs = (state.customSections || []).map((c, i) => {
       const p = `customSections.${i}`;
       return `<div class="cs-item"><div class="row-actions cs-head"><label class="chk"><input type="checkbox" data-bind="${p}.enabled" data-kind="bool"${c.enabled !== false ? ' checked' : ''}><span>${esc(t('csEnabled'))}</span></label><span class="grow"></span>
-        ${btn('cs-up', '↑', { i, cls: 'btn-icon', title: t('moveUp') })}${btn('cs-down', '↓', { i, cls: 'btn-icon', title: t('moveDown') })}${btn('cs-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</div>
+        ${btn('cs-up', ic('up'), { i, cls: 'btn-icon', title: t('moveUp') })}${btn('cs-down', ic('down'), { i, cls: 'btn-icon', title: t('moveDown') })}${btn('cs-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</div>
         <div class="grid">${fLText(p + '.title', t('csTitle'))}${fLText(p + '.kicker', t('csKicker'))}${fSel(p + '.after', t('csAfter'), anchorOpts, { cls: 'span-all' })}</div>
         ${fLText(p + '.body', t('csBody'), { area: true, rows: 7, cls: 'mt' })}</div>`;
     }).join('');
     const tpls = Object.keys(t('csTpl')).map((k) => btn('cs-tpl', esc(t('csTpl')[k]), { key: k })).join('');
-    return card(t('dSectionsT'), `<p class="hint" style="margin:0 0 8px">${esc(t('dSectionsHint'))}</p><div class="sec-list">${secs}</div>`) +
-      card(t('dCustomT'), `<p class="hint" style="margin:0 0 8px">${esc(t('dCustomHint'))}</p>${cs}<div class="row-actions">${btn('cs-add', esc(t('csAdd')), { cls: 'btn-primary' })}<span class="hint" style="margin:0">${esc(t('csTemplates'))}</span>${tpls}</div>`);
+    return card(t('dCustomT'), `<p class="hint">${esc(t('dCustomHint'))}</p>${cs}<div class="row-actions">${btn('cs-add', esc(t('csAdd')), { cls: 'btn-primary' })}<span class="hint" style="margin:0">${esc(t('csTemplates'))}</span>${tpls}</div>`);
   }
 
   // ---------- live refresh (no input re-render) ----------
+  // A live part is written again only when it says something else; the focus stays in it.
+  const inPlace = new WeakMap();
+  function putIn(el, html) {
+    if (!el || inPlace.get(el) === html) return;
+    inPlace.set(el, html);
+    const key = focusKey(el);
+    el.innerHTML = html;
+    restoreFocus(key, el);
+  }
+  function drawResult() {
+    $$('[data-live="result"]').forEach((el) => putIn(el, resultLive()));
+    $$('[data-live="params"]').forEach((el) => { el.textContent = paramLine(); });
+  }
   function refreshLive() {
     syncMap();
     syncProfileBar();
     syncCoverLive();
     $$('[data-live="rooms-total"]').forEach((el) => { el.textContent = res.usefulArea != null ? N(res.usefulArea, 2) + ' m²' : '—'; });
+    if ($('.rm-tot')) roomsLive();
     $$('[data-live="ref-area"]').forEach((el) => { el.textContent = res.refArea != null ? N(res.refArea, res.refArea % 1 ? 2 : 0) + ' m²' : '—'; });
     $$('[data-live="poi-d"]').forEach((el) => {
       const p = (state.subject.pois || [])[+el.dataset.i];
@@ -2231,17 +2407,21 @@
     });
     if (screen === 'visit') VISIT.live();
     if (step === 'adjust' && $('#mx-wrap')) {
-      $('#mx-wrap').innerHTML = matrixHtml();
+      putIn($('#mx-wrap'), matrixHtml());
       const r = res.comps[state.comparables.findIndex((c) => c.id === selComp)];
       $$('[data-live="k"]').forEach((el) => { const fr = r && r.factors.find((y) => y.id === el.dataset.f); el.textContent = fr ? N(fr.k, 3) : ''; });
+      levelsLive();
+      weightLive();
       $$('[data-live="omog-res"]').forEach((el) => { el.textContent = r && r.valid ? `K ${N(r.kTotal, 3)} · ${N(r.unitHomog)} ${CURS()}/m² · ${N(r.grossAdj * 100)}%` : ''; });
     }
-    $$('[data-live="result"]').forEach((el) => { el.innerHTML = resultLive(); });
+    drawResult();
     $$('[data-live="ap"]').forEach((el) => { el.innerHTML = apValueHtml(el.dataset.k); });
+    ['energy', 'seismic', 'installations'].forEach((k) => $$(`[data-live="tech-${k}"]`).forEach((el) => { el.textContent = techLine(k); }));
     $$('[data-live="ap-recon"]').forEach((el) => { el.innerHTML = apReconHtml(); });
     if (step === 'content') {
       const auto = Report.autoTexts(state, res);
       $$('textarea[data-kind="textov"]').forEach((ta) => { if (!hasOverride(ta.dataset.key) && document.activeElement !== ta) ta.value = auto[ta.dataset.key] || ''; });
+      TEXT_KEYS.forEach((k) => $$(`[data-live="txt-${k}"]`).forEach((el) => { el.textContent = firstWords(textNow(k, auto), 140); }));
     }
     refreshTop();
     if (screen === 'quick') QUICK.live(); // after the checks, which it shows
@@ -2299,7 +2479,22 @@
   function showPages() {
     if (!pvSeen()) return;
     freshPages();
-    requestAnimationFrame(() => { applyZoom(); if (pvStep !== step) syncPreview(); });
+    requestAnimationFrame(() => { applyZoom(true); if (pvStep !== step) syncPreview(); });
+  }
+  // A page of the report at the top of the panel.
+  function showPage(page) {
+    if (!page) return;
+    const sc = $('#pv-scroll');
+    sc.scrollTop += page.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
+  }
+  // The chapter that a page belongs to: its own title, or the last one before it.
+  function chapterOf(n) {
+    const all = $$('#report .page');
+    for (let i = all.findIndex((p) => p.dataset.page === String(n)); i >= 0; i--) {
+      const h = all[i].querySelector('.sec-title');
+      if (h) return h.firstChild.textContent.trim();
+    }
+    return '';
   }
   function freshPages() {
     if (late) { recompute(); pvStale = true; }
@@ -2327,7 +2522,11 @@
     lastFit = auto ? Report.fitPages($('#report'), { min: 0.8 }) : {};
     if (!auto) $$('#report .pg-body').forEach((b) => b.style.removeProperty('--fit'));
     const n = Object.keys(lastFit).length;
-    $('#pv-fit').textContent = n ? t('fitInfo')(n) : '';
+    const f = $('#pv-fit');
+    f.hidden = !n;
+    f.innerHTML = `${ic('fitted')}<span>${n}</span>`;
+    f.dataset.tip = t('fitInfo')(n);
+    f.setAttribute('aria-label', t('fitInfo')(n));
     return checkOverflow();
   }
   // Measures at 100 % (as printed): zoom levels round line breaks slightly differently. A page that is not laid out has no
@@ -2354,6 +2553,7 @@
       if (o) over.push(p.dataset.page);
     });
     $('#pv-ovf').textContent = over.length ? t('overflow')(over.join(', ')) : '';
+    $('#pv-ovf').dataset.key = over[0] || '';
     return over;
   }
   // The numbers and the screens follow what is typed after a pause. A number that somebody writes slowly is not a number yet: it
@@ -2417,9 +2617,11 @@
     updateUndoButtons();
   }
   function settleHistory() { clearTimeout(hist.timer); hist.timer = null; hist.field = null; }
+  // What comes next is a step of its own.
+  function closeStep() { if (hist.timer) hist.last = snap(); settleHistory(); }
   // The field is left: its step is closed, and the numbers do not wait any longer.
   function fieldLeft(el) {
-    if (hist.field === el) { if (hist.timer) hist.last = snap(); settleHistory(); }
+    if (hist.field === el) closeStep();
     if (drawing) schedule(PAUSE);
   }
   function updateUndoButtons() {
@@ -2464,6 +2666,8 @@
     hist.undo = [];
     hist.redo = [];
     remote.length = 0;
+    folds.clear();
+    compOpen = undefined;
     selComp = state.comparables[0] && state.comparables[0].id;
     QUICK.reset();
     afterRestore();
@@ -2523,6 +2727,8 @@
     changed(true);
   }
 
+  // Where the device is: { lat, lon, accuracy }. In the iPhone app iOS says it, with one question only (ValestaSystemPlugin.swift).
+  const position = () => (NATIVE && CAP.getPlatform() === 'ios' ? nativePlugin('ValestaSystem').position() : new Promise((resolve, reject) => { navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }), reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }));
   function placePop() {
     const pop = $('#pop');
     const r = placePop.at.getBoundingClientRect();
@@ -2530,9 +2736,18 @@
     pop.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 240)) + 'px';
     pop.style.maxHeight = `max(200px, ${window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16}px - var(--safe-b))`;
   }
-  function applyZoom() {
+  // The page at the top of the panel, and which part of it is above the edge.
+  function placeOfPages() {
+    const at = $('#pv-scroll').getBoundingClientRect().top + 12;
+    const page = $$('#report .page').find((p) => p.getBoundingClientRect().bottom > at);
+    const r = page && page.getBoundingClientRect();
+    return r && r.height ? { page, part: (at - r.top) / r.height } : null;
+  }
+  // keep: the panel or the zoom has changed, the page that is being read stays where it is.
+  function applyZoom(keep) {
     const sc = $('#pv-scroll');
     const rep = $('#report');
+    const place = keep && pvSeen() ? placeOfPages() : null;
     const avail = sc.clientWidth - (window.innerWidth < 700 ? 16 : 44);
     const spread = zoom === 'fit' && avail >= 2 * 794 * 0.78 + 28;
     rep.classList.toggle('spread', spread);
@@ -2541,6 +2756,7 @@
     // Whole page: an A4 page (794 × 1123 px at 100 %) fits both the width and the height of the panel.
     else if (zoom === 'page') z = Math.max(0.25, Math.min(1.25, avail / 794, (sc.clientHeight - 36) / 1123));
     rep.style.setProperty('--zoom', z);
+    if (place) { const r = place.page.getBoundingClientRect(); sc.scrollTop += r.top + place.part * r.height - sc.getBoundingClientRect().top - 12; }
     const pct = `${Math.round(z * 100)}%`;
     $('#zoom-label').textContent = pct;
     $('#zoom-label').setAttribute('aria-label', `${pct} · ${t('pvFitW')}`);
@@ -2587,10 +2803,6 @@
     typedAt = Date.now();
     const el = e.target;
     const line = el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"])') ? el : null;
-    if (el.dataset.kind === 'cover') {
-      state.photos.forEach((p, i) => { p.cover = i === +el.dataset.i ? el.checked : false; });
-      return changed(true);
-    }
     if (el.dataset.kind === 'textov') {
       const k = el.dataset.key;
       const auto = Report.autoTexts(state, res)[k] || '';
@@ -2640,12 +2852,12 @@
       const r = Rooms.measure(state.subject.rooms[room[2]], room[3], v);
       ['l', 'w', 'm2'].forEach((k) => { const x = k !== room[3] && $(`[data-bind="${room[1]}${k}"]`); if (x) x.value = fmtIn(r[k]); });
     } else AppCore.setPath(state, p, v);
-    if (/^comparables\.\d+\.rating/.test(p)) AppCore.setByHand(state, p); // the level no longer follows the data
+    if (/^comparables\.\d+\.rating/.test(p)) { AppCore.setByHand(state, p); levelsLive(); } // the level no longer follows the data
     if (layer) legacyCover();
     aiTouch(p, el);
     if (/^design\.sections\./.test(p)) state.design.preset = '';
     const structural = /^comparables\.\d+\.(id|include)$/.test(p) || /^(settings\.scalePreset|brand\.logoMode|design\.(watermark|fontHead|fontBody)|design\.sections\.\w+|approaches\.\w+\.on|technical\.systems\.\w+\.status|design\.cover\.show\w+)$/.test(p);
-    if (/^comparables\.\d+\.id$/.test(p)) selComp = v;
+    if (/^comparables\.\d+\.id$/.test(p)) selComp = compOpen = v;
     changed(structural, line);
   }
   function clearLoc(obj, k, lang) {
@@ -2666,6 +2878,30 @@
     changed(true);
   }
 
+  // To the head of the form of a comparable, which has just been written.
+  function toComp(i) {
+    const head = $(`.comp[data-i="${i}"] .comp-o`);
+    if (!head) return;
+    head.scrollIntoView({ block: 'start' });
+    head.focus({ preventScroll: true });
+  }
+  // Something leaves a list without a question: it comes back with one touch, where it was.
+  function removeFrom(of, i, name) {
+    const id = state.meta.id;
+    const [x] = of().splice(i, 1);
+    changed(true);
+    toast(t('svDelDone')(name || '—'), [[t('bUndo'), () => {
+      if (state.meta.id !== id || of().includes(x)) return;
+      of().splice(Math.min(i, of().length), 0, x);
+      changed(true);
+    }]]);
+  }
+  function removeComp(i) {
+    const c = state.comparables[i];
+    if (compOpen === c.id) compOpen = undefined;
+    if (selComp === c.id) { const by = state.comparables[i + 1] || state.comparables[i - 1]; selComp = by && by.id; }
+    removeFrom(() => state.comparables, i, [c.id, c.address].filter(Boolean).join(' · '));
+  }
   function swap(arr, i, j) { if (j < 0 || j >= arr.length) return false; const x = arr[i]; arr[i] = arr[j]; arr[j] = x; return true; }
 
   function onAction(e) {
@@ -2673,11 +2909,11 @@
     if (!b) return;
     const a = b.dataset.action;
     const i = b.dataset.i != null ? +b.dataset.i : null;
-    if (b.closest('#pop')) closePop();
+    if (b.closest('#pop')) leavePop();
     const S = state.subject;
     const M = state.market;
     if (a !== 'menu') closeMenu();
-    if (LINK.act(a, b) || PHOTOS.act(a, b) || VISIT.act(a, b) || QUICK.act(a, b) || PASTE.act(a, b)) return;
+    if (LINK.act(a, b) || PHOTOS.act(a, b) || PHOTOGRID.act(a, b) || VISIT.act(a, b) || QUICK.act(a, b) || PASTE.act(a, b)) return;
     if (/^(ser|dis|ref)-(add|del)$/.test(a)) ownMarket();
     switch (a) {
       case 'visit': return goVisit();
@@ -2763,7 +2999,7 @@
       }
       case 'cover-img-del': state.design = Object.assign({}, state.design, { coverImage: null }); return changed(true);
       case 'att-add': attTopic = b.dataset.key || ''; return $('#file-att').click();
-      case 'att-del': (state.attachments || []).splice(i, 1); return changed(true);
+      case 'att-del': return removeFrom(() => state.attachments, i, state.attachments[i].title || state.attachments[i].name);
       case 'ded-add': state.technical = state.technical || {}; (state.technical.deductions = state.technical.deductions || []).push({ label: '', amount: null }); return changed(true);
       case 'ded-del': state.technical.deductions.splice(i, 1); return changed(true);
       case 'cover-reset': {
@@ -2777,19 +3013,15 @@
       case 'iss-fix': { const x = flow && flow.issues[i]; if (x && window.ValestaAI) window.ValestaAI.ask(t('issFixPrompt')(L3(x.title), L3(x.detail))); return; }
       case 'home-demo': return openExample();
       case 'example-again': return openExample(null, true);
-      case 'zoom-in': zoom = Math.min(1.6, (typeof zoom === 'number' ? zoom : currentZoom()) + 0.1); savePv(); return applyZoom();
-      case 'zoom-out': zoom = Math.max(0.25, (typeof zoom === 'number' ? zoom : currentZoom()) - 0.1); savePv(); return applyZoom();
-      case 'zoom-fit': zoom = 'fit'; savePv(); return applyZoom();
-      case 'zoom-page': zoom = 'page'; savePv(); return applyZoom();
+      case 'zoom-in': zoom = Math.min(1.6, (typeof zoom === 'number' ? zoom : currentZoom()) + 0.1); savePv(); return applyZoom(true);
+      case 'zoom-out': zoom = Math.max(0.25, (typeof zoom === 'number' ? zoom : currentZoom()) - 0.1); savePv(); return applyZoom(true);
+      case 'zoom-fit': zoom = 'fit'; savePv(); return applyZoom(true);
+      case 'zoom-page': zoom = 'page'; savePv(); return applyZoom(true);
       case 'pv-follow': pvFollow = !pvFollow; savePv(); paintPvTools(); if (pvFollow) syncPreview(); return;
       case 'pv-chapters': return openPop('chapters', b);
-      case 'pv-goto': {
-        const sec = document.getElementById(b.dataset.key);
-        const page = sec && sec.closest('.page');
-        const sc = $('#pv-scroll');
-        if (page) sc.scrollTop += page.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
-        return;
-      }
+      case 'pv-goto': { const sec = document.getElementById(b.dataset.key); return showPage(sec && sec.closest('.page')); }
+      case 'pv-fit': return openPop('fit', b);
+      case 'pv-ovf': case 'pv-page': return showPage($(`#report .page[data-page="${b.dataset.key}"]`));
       case 'map-size': {
         mapBig = !mapBig;
         try { localStorage.setItem('valesta-map-big', mapBig ? '1' : ''); } catch (e) { /* this visit only */ }
@@ -2841,38 +3073,59 @@
         return changed(true);
       }
       case 'poi-del': S.pois.splice(i, 1); return changed(true);
-      case 'room-add': (S.rooms = S.rooms || []).push(Object.assign({ id: AppCore.newId('r') }, Rooms.make('bedroom', S.rooms, RL()))); return changed(true);
-      case 'room-del': S.rooms.splice(i, 1); return changed(true);
+      case 'room-add': VISIT.addRoom(b.dataset.key); changed(true); return focusAt(`[data-bind="subject.rooms.${S.rooms.length - 1}.m2"]`);
+      case 'room-del': return VISIT.removeRoom(S.rooms[i].id);
       case 'ser-add': (M.series = M.series || []).push({ m: '', v: null }); return changed(true);
       case 'ser-del': M.series.splice(i, 1); return changed(true);
       case 'dis-add': (M.districts = M.districts || []).push({ name: '', v: null, yoy: null }); return changed(true);
       case 'dis-del': M.districts.splice(i, 1); return changed(true);
       case 'ref-add': (M.references = M.references || []).push({ label: '', value: '', url: '' }); return changed(true);
       case 'ref-del': M.references.splice(i, 1); return changed(true);
-      case 'comp-add': { const c = AppCore.newComparable(state); state.comparables.push(c); selComp = c.id; step = 'comps'; return changed(true); }
-      case 'comp-dup': { const c = AppCore.clone(state.comparables[i]); c.id = AppCore.newComparable(state).id; state.comparables.splice(i + 1, 0, c); selComp = c.id; return changed(true); }
-      case 'comp-del': if (!confirm(t('confirmDelComp')(state.comparables[i].id))) return; state.comparables.splice(i, 1); return changed(true);
-      case 'comp-up': if (swap(state.comparables, i, i - 1)) changed(true); return;
-      case 'comp-down': if (swap(state.comparables, i, i + 1)) changed(true); return;
+      case 'comp-add': { const c = AppCore.newComparable(state); state.comparables.push(c); selComp = compOpen = c.id; step = 'comps'; changed(true); return focusAt(`[data-bind="comparables.${state.comparables.length - 1}.price"]`); }
+      case 'comp-dup': { const c = AppCore.clone(state.comparables[i]); c.id = AppCore.newComparable(state).id; state.comparables.splice(i + 1, 0, c); selComp = compOpen = c.id; changed(true); return toComp(i + 1); }
+      case 'comp-del': return removeComp(i);
+      case 'comp-up': case 'comp-down':
+        if (swap(state.comparables, i, i + (a === 'comp-up' ? -1 : 1))) { changed(true); $(`.comp.open [data-action="${a}"]`).focus({ preventScroll: true }); }
+        return;
       case 'comp-toggle': { const c = state.comparables[i]; c.include = c.include === false; selComp = c.id; return changed(true); }
       // Style and brand: the colours of the report are set in the agency card further down the same page.
       case 'goto-brand': return setStyleSec('brand', true);
-      // From the comparison view to the card of the comparable: opened, in view, with the focus on its title.
+      // From the table to the form of a comparable, in view and with the focus on its title; the title itself opens and closes it.
       case 'comp-open': {
+        const c = state.comparables[i];
+        if (!c) return;
+        const own = b.dataset.key === 'card';
+        const top = b.getBoundingClientRect().top;
+        compOpen = own && openComp() === c.id ? null : c.id;
+        selComp = c.id;
+        renderTab();
+        if (!own) return toComp(i);
+        const head = $(`.comp[data-i="${i}"] .comp-o`);
+        $('#main').scrollTop += head.getBoundingClientRect().top - top; // it stays under the finger, also when another one has closed
+        return head.focus({ preventScroll: true });
+      }
+      case 'level-auto': if (AppCore.followAgain(state, selComp, b.dataset.key)) { changed(true); const x = $(`.rate[data-f="${b.dataset.key}"] input:checked`); if (x) x.focus({ preventScroll: true }); } return;
+      case 'suggest-all': {
+        const [id, was] = [state.meta.id, state.comparables.map((c) => AppCore.clone({ id: c.id, ratings: c.ratings, follow: c.follow }))];
+        const n = AppCore.applySuggestions(state);
+        changed(true);
+        return toast(t('toastSuggestAll')(n), [[t('bUndo'), () => {
+          if (state.meta.id !== id) return;
+          was.forEach((x) => { const c = state.comparables.find((y) => y.id === x.id); if (c) Object.assign(c, { ratings: x.ratings, follow: x.follow }); });
+          changed(true);
+        }]]);
+      }
+      case 'omog-sel': selComp = b.dataset.id; return renderTab();
+      // From what a comparable counts to its levels.
+      case 'comp-levels': {
         if (!state.comparables[i]) return;
         selComp = state.comparables[i].id;
-        renderTab();
-        const d = $(`.comp[data-i="${i}"]`);
-        if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); const s = d.querySelector('summary'); if (s) s.focus({ preventScroll: true }); }
-        return;
+        goStep('adjust');
+        const box = $('.rates');
+        box.scrollIntoView({ block: 'start' });
+        return $('.comp-pills .active', box).focus({ preventScroll: true });
       }
-      case 'comp-suggest': { const n = AppCore.applySuggestions(state, state.comparables[i].id); toast(t('toastSuggest')(state.comparables[i].id, n)); return changed(true); }
-      case 'suggest-all': { if (!confirm(t('confirmSuggestAll'))) return; toast(t('toastSuggestAll')(AppCore.applySuggestions(state))); return changed(true); }
-      case 'omog-sel': selComp = b.dataset.id; return renderTab();
       case 'photo-add': return PHOTOS.pick();
-      case 'photo-del': state.photos.splice(i, 1); return changed(true);
-      case 'photo-up': if (swap(state.photos, i, i - 1)) changed(true); return;
-      case 'photo-down': if (swap(state.photos, i, i + 1)) changed(true); return;
       case 'txt-reset': clearLoc(state.texts, b.dataset.key, RL()); return changed(true);
       case 'logo-upload': logoTarget = b.dataset.key; return $('#file-logo').click();
       case 'logo-remove': state.brand[b.dataset.key] = null; return changed(true);
@@ -2898,7 +3151,9 @@
       }
       case 'cs-add':
         (state.customSections = state.customSections || []).push({ id: 'cs' + Date.now().toString(36), enabled: true, after: 'end', title: { [RL()]: t('csNew') }, kicker: '', body: '' });
-        return changed(true);
+        changed(true);
+        focusAt(`[data-bind="customSections.${state.customSections.length - 1}.title"]`);
+        return document.activeElement.select && document.activeElement.select();
       case 'cs-tpl': {
         const c = Report.chapter(b.dataset.key, state);
         if (!c) return;
@@ -2907,26 +3162,11 @@
       }
       case 'cs-up': if (swap(state.customSections, i, i - 1)) changed(true); return;
       case 'cs-down': if (swap(state.customSections, i, i + 1)) changed(true); return;
-      case 'cs-del': if (!confirm(t('confirmDelCs')(I18N.loc(state.customSections[i].title, RL()) || '—'))) return; state.customSections.splice(i, 1); return changed(true);
+      case 'cs-del': return removeFrom(() => state.customSections, i, I18N.loc(state.customSections[i].title, RL()));
       case 'sig-remove': state.meta.advisor.signature = null; return changed(true);
-      case 'brand-reset': {
-        if (!confirm(t('confirmResetBrand'))) return;
-        const r = AppCore.applyProfile(state, Profiles.get(Profiles.DEFAULT_ID).profile);
-        state = r.state;
-        state.brand.profileId = Profiles.DEFAULT_ID;
-        return changed(true);
-      }
-      case 'prof-use': {
-        const p = findProfile(b.dataset.id);
-        if (!p || !confirm(t('confirmProfile')(p.label))) return;
-        const r = AppCore.applyProfile(state, p.profile);
-        if (!r.ok) return toast(t('invalidProfile'));
-        state = r.state;
-        state.brand.profileId = p.id;
-        renderChrome();
-        changed(true);
-        return toast(t('toastProfile'));
-      }
+      case 'brand-reset': return wear(Profiles.get(Profiles.DEFAULT_ID).profile, Profiles.DEFAULT_ID);
+      case 'prof-more': return openPop('profile', b, b.dataset.id);
+      case 'prof-use': { const p = findProfile(b.dataset.id); if (p) wear(p.profile, p.id); return; }
       case 'prof-default': {
         const p = findProfile(b.dataset.id);
         if (!p) return;
@@ -2938,7 +3178,7 @@
         const p = findProfile(b.dataset.id);
         if (!p) return;
         askName(t('dlgDupT')(p.label), freeLabel(t('profCopyName')(p.label))).then((label) => label && putProfile({ id: newProfileId(), label, profile: Object.assign(AppCore.clone(p.profile), { name: label }) })
-          .then(() => { renderTab(); refocus(`[data-action="prof-dup"][data-id="${p.id}"]`); toast(t('toastProfSaved')); }));
+          .then(() => { renderTab(); refocus(`[data-action="prof-more"][data-id="${p.id}"]`); toast(t('toastProfSaved')); }));
         return;
       }
       case 'prof-rename': {
@@ -2950,9 +3190,14 @@
       }
       case 'prof-del': {
         const p = findProfile(b.dataset.id);
-        if (!p || p.builtin || !confirm(t('confirmProfDel')(p.label))) return;
-        if (defaultProfileId() === p.id) { try { localStorage.removeItem(DEFAULT_PROFILE_KEY); } catch (e) { /* ignore */ } }
-        deleteProfile(p.id).then(renderTab);
+        if (!p || p.builtin) return;
+        const first = defaultProfileId() === p.id;
+        const mark = (on) => { try { if (on) localStorage.setItem(DEFAULT_PROFILE_KEY, p.id); else localStorage.removeItem(DEFAULT_PROFILE_KEY); } catch (e) { /* ignore */ } };
+        if (first) mark(false);
+        deleteProfile(p.id).then(() => {
+          renderTab();
+          toast(t('svDelDone')(p.label), [[t('bUndo'), () => putProfile({ id: p.id, label: p.label, profile: p.profile }).then(() => { if (first) mark(true); renderTab(); })]]);
+        });
         return;
       }
       case 'prof-export': {
@@ -3103,17 +3348,10 @@
   function applyProfileObject(obj) {
     if (!AppCore.isProfile(obj)) return toast(t('invalidProfile'));
     const label = String(obj.name || obj.brand.name || 'Profile').slice(0, 80);
-    if (!confirm(t('confirmProfile')(label))) return;
-    const r = AppCore.applyProfile(state, obj);
-    if (!r.ok) return toast(t('invalidProfile'));
     const id = newProfileId();
-    state = r.state;
-    state.brand.profileId = id;
+    if (!wear(obj, id)) return;
     // An imported profile joins the library (validated copy: only safe logos and images).
-    putProfile({ id, label, profile: Object.assign(AppCore.makeProfile(state), { name: label }) }).catch(() => null);
-    renderChrome();
-    changed(true);
-    toast(t('toastProfile'));
+    putProfile({ id, label, profile: Object.assign(AppCore.makeProfile(state), { name: label }) }).then(() => { if (step === 'style') renderTab(); }).catch(() => null);
   }
   function importProfile(file) {
     const rd = new FileReader();
@@ -3139,7 +3377,11 @@
     if (!NATIVE && !window.ValestaMobile.apple()) toast(t('toastPrint'), null, 7000);
     await pagesReady();
     const over = atFullSize(fitAndCheck);
-    if (over.length && !confirm(t('confirmOverflow')(over.join(', ')))) return;
+    if (over.length) {
+      const what = await askChoice(t('ovT'), t('confirmOverflow')(over.join(', ')), [['go', t('ovGo')], ['see', t('ovSee'), true]]);
+      if (what === 'see') { setView('preview'); showPage($(`#report .page[data-page="${over[0]}"]`)); }
+      if (what !== 'go') return;
+    }
     if (NATIVE) {
       const pr = nativePlugin('ValestaPrint');
       beforePrint();
@@ -3300,7 +3542,7 @@
   };
   // The open valuation can be deleted too: the example takes its place in the memory, and nothing brings it back at the next start.
   async function archiveDelete(id) {
-    if (!confirm(t('confirmArchDel')(HOME.title(id)))) return;
+    if (await askChoice(t('profDel'), t('confirmArchDel')(HOME.title(id)), [['no', t('cancel')], ['yes', t('profDel'), 'danger']]) !== 'yes') return;
     if (id === state.meta.id) await replaceOpen(() => loadState(example(), { fresh: true }));
     await forget(id);
     HOME.drop(id);
@@ -3484,9 +3726,7 @@
     if (pvSc) pvSc.addEventListener('scroll', debounce(() => { pvPrefs.top = Math.round(pvSc.scrollTop); savePv(); }, 400), { passive: true });
     body.addEventListener('toggle', (e) => {
       const d = e.target;
-      if (d.classList && d.classList.contains('comp') && d.open) selComp = state.comparables[+d.dataset.i].id;
-      // The advanced coordinates stay open across redraws of the step once opened.
-      if (d.classList && d.classList.contains('loc-adv')) geoUi.adv = d.open;
+      if (d.dataset && d.dataset.fold) folds.set(d.dataset.fold, d.open);
     }, true);
     $('#file-open').addEventListener('change', (e) => { if (e.target.files[0]) openProject(e.target.files[0]); e.target.value = ''; });
     $('#file-logo').addEventListener('change', (e) => { addLogo(e.target.files[0]); e.target.value = ''; });
@@ -3513,7 +3753,7 @@
     window.addEventListener('resize', debounce(() => {
       if (window.innerWidth === wide && !$('#pop').hidden && placePop.at.isConnected) placePop(); else closePop();
       wide = window.innerWidth;
-      applyZoom();
+      applyZoom(true);
     }, 120));
     window.addEventListener('resize', () => { if (pvStale) showPages(); }); // the panel is back beside the steps
     // The page goes behind another one, or is closed: what has just been typed is saved now.
@@ -3530,12 +3770,21 @@
     document.addEventListener('focusout', (e) => { amount(e, fmtAmount); fieldLeft(e.target); });
     document.addEventListener('pointerdown', (e) => { pressed = !!e.target.closest('button, a, summary, [data-action]'); }, true);
     ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { pressed = false; }); }, true));
+    // Undo inside a field of one line is that of Valesta, a step for each field: the list of the browser holds single keys, and
+    // writes them again over an amount that meanwhile has its thousands or has lost them. Also from the menu of the right button.
+    const oneLine = (el) => !!el.matches && el.matches('input[data-bind], select[data-bind]') && !el.closest('dialog');
+    document.addEventListener('beforeinput', (e) => {
+      if (!/^history(Undo|Redo)$/.test(e.inputType) || !oneLine(e.target)) return;
+      e.preventDefault();
+      if (e.inputType === 'historyUndo') undo(); else redo();
+    });
     document.addEventListener('keydown', (e) => {
       const mod = e.ctrlKey || e.metaKey;
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); }
-      if (mod && !typing && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-      if (mod && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+      const ours = mod && (!typing || oneLine(typing));
+      if (ours && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      if (ours && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
       if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); return $('#palette').hidden ? openPalette() : closePalette(); }
       if (e.key === '/' && !typing && $('#palette').hidden) { e.preventDefault(); return openPalette(); }
       if (!$('#palette').hidden) {
@@ -3552,9 +3801,10 @@
         if (e.key === 'Escape') { e.preventDefault(); return closePalette(); }
         return;
       }
+      if (!$('#pop').hidden && onPopKey(e)) return;
       if (e.key === 'Escape') {
         closeMenu();
-        if (!$('#pop').hidden) return closePop();
+        if (!$('#pop').hidden) return leavePop();
         if (document.body.classList.contains('pv-full')) return setFullPreview(false);
         if (drawerMode()) closeCtx();
       }
@@ -3604,7 +3854,7 @@
     });
     QUICK.mount({
       t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, short: shortMoney, loanNote, langName, toolNote,
-      go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
+      screen: () => screen, drawResult, go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
       fields: { card, fText, fNum, fSel, fDate, triRow, fmtIn, fmtAmount, conditionOpts, floorOpts, orientOpts, sourceOpts, energyOpts: ENERGY },
     });
     if (GUEST) { state = AppCore.blankState(DEFAULT_STATE); state.meta.reportLang = uiLang; screen = 'link'; } else {
@@ -3641,8 +3891,9 @@
       // A photo is in: on the screen and saved at once, without drawing the report.
       added: () => { recordHistory(); if (screen !== 'visit') setPlace({ screen: 'step', step: 'photos' }); renderTab(); touched(); },
     });
+    PHOTOGRID.mount({ t, ic, card, toast, changed, closeStep, state: () => state, lang: RL, draw: renderTab });
     VISIT.mount({
-      t, ic, N, langTag, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
+      t, ic, N, langTag, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, place: placeText, here: CAN_LOCATE ? locateMe : null, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
       fields: { card, fNum, fSel, fDate, triRow, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
     });
     // A phone can close the page any time after it goes behind another one, without a word.

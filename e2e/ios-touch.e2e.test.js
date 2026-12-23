@@ -21,6 +21,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { app, safari, finger, simctl, results, pause, DEVICE, ID, SAFARI } = require('./ios-kit.js');
 const { computer, make, phase, soon, until } = require('./link-kit.js');
@@ -127,21 +128,21 @@ test('touch: the photos of the device go in the valuation, without the place whe
   await p.page.screenshot('65-photos');
 });
 
-const saved = async (p, end) => { // what is in Files: «iPhone» or «iPad»
-  const data = (await p.look()).home.replace(/\/data\/Containers\/.*$/, '/data/Containers/Shared/AppGroup');
+const saved = async (end) => { // what is in Files: «iPhone» or «iPad»
+  const data = path.join(os.homedir(), 'Library/Developer/CoreSimulator/Devices', DEVICE, 'data/Containers/Shared/AppGroup');
   return fs.readdirSync(data).map((x) => path.join(data, x, 'File Provider Storage')).filter((x) => fs.existsSync(x)).flatMap((x) => fs.readdirSync(x).filter((f) => f.endsWith(end)).map((f) => path.join(x, f)));
 };
-const empty = async (p) => { for (const end of ['.pdf', '.json']) for (const x of await saved(p, end)) fs.unlinkSync(x); };
+const empty = async () => { for (const end of ['.pdf', '.json']) for (const x of await saved(end)) fs.unlinkSync(x); };
 
 test('touch: the PDF goes in Files with its name', { skip }, async (t) => {
   const p = await app(t);
-  await empty(p);
+  await empty();
   await step(p, 'deliver');
   await touch.tap(p.page, '#main [data-action="print"]');
   await touch.press(['Salva su File', 'Save to Files'], { time: 25 });
   await touch.press(['Salva', 'Save'], { type: 'button', time: 20 });
-  await soon(async () => (await saved(p, '.pdf')).length === 1, 'the PDF is in Files');
-  const [pdf] = await saved(p, '.pdf');
+  await soon(async () => (await saved('.pdf')).length === 1, 'the PDF is in Files');
+  const [pdf] = await saved('.pdf');
   t.diagnostic(path.basename(pdf));
   assert.match(path.basename(pdf), /Valesta.*Magnolie.*\.pdf$/);
   assert.equal(fs.readFileSync(pdf).toString('latin1', 0, 5), '%PDF-');
@@ -150,17 +151,22 @@ test('touch: the PDF goes in Files with its name', { skip }, async (t) => {
 
 test('touch: a valuation saved in Files opens again', { skip }, async (t) => {
   const p = await app(t);
-  await empty(p);
+  await empty();
   await make(p, 'vfile0001', 'Via Dei File 5');
   await show(p, () => document.querySelector('[data-action="save"]').click());
   await touch.press(['Salva', 'Save', 'Sposta', 'Move'], { type: 'button', time: 20 });
-  await soon(async () => (await saved(p, '.json')).length === 1, 'the valuation is in Files');
-  const name = path.basename((await saved(p, '.json'))[0]);
+  await soon(async () => (await saved('.json')).length === 1, 'the valuation is in Files');
+  const name = path.basename((await saved('.json'))[0]);
   await p.page.waitForFunction((x) => document.querySelector('#toast').innerText.includes(x), name);
   await show(p, () => { window.__valesta.state.subject.address = 'Un’altra via'; window.__valesta.goHome(); });
   await touch.tap(p.page, '#tab-body [data-action="open"]');
-  await pause(3000);
-  const file = (await see(p, '67-open', ID)).find((x) => x.type === 75 && (x.id || '').startsWith(name));
+  // Among the recent files; when iOS has not listed it there yet, in the folder of the iPhone.
+  let file = null;
+  const find = async () => { for (let i = 0; i < 8 && !file; i++) { await pause(700); file = (await touch.see(ID)).find((x) => x.type === 75 && (x.id || '').startsWith(name)); } };
+  await find();
+  if (!file) { await touch.press(['Sfoglia', 'Browse'], { type: 'button' }); await find(); }
+  if (!file) { await see(p, '67-browse', ID); await touch.press(['iPhone', 'Su iPhone', 'On My iPhone', 'iPad', 'Su iPad', 'On My iPad'], { time: 5 }); await find(); }
+  await see(p, '67-open', ID);
   assert.ok(file, 'the file is in the window of iOS');
   await touch.at(file.at[0] + file.at[2] / 2, file.at[1] + 50); // its picture: on its name iOS does nothing
   await p.page.waitForSelector('#dlg [data-action="dlg-pick"][data-v="replace"]'); // the archive has another version of it
@@ -233,14 +239,14 @@ test('touch: on the page of the computer, where Safari gives no clipboard, the i
 });
 
 test('touch: Safari prints the report', { skip }, async (t) => {
+  await empty();
   const { page } = await safari(t, path.join(__dirname, '..', 'dist', 'Web'));
   const p = { page };
   await step(p, 'deliver');
   await advice();
   const all = await see(p, '71-safari', SAFARI);
-  t.diagnostic(JSON.stringify(all.filter((x) => /PDF/.test(x.label || ''))));
-  const pdf = all.find((x) => /^PDF/.test(x.label || '') && x.at[2] > 100);
-  await touch.at(pdf.at[0] + pdf.at[2] / 2, pdf.at[1] + pdf.at[3] / 2, { app: SAFARI });
+  const { at } = all.find((x) => /^PDF/.test(x.label || '') && x.at[2] > 100);
+  await touch.at(at[0] + at[2] / 2, at[1] + at[3] / 2, { app: SAFARI });
   await touch.press(['Continua', 'Continue'], { app: SAFARI, type: 'button' });
   await pause(12000);
   await see(p, '72-safari-print', SAFARI);
@@ -248,8 +254,13 @@ test('touch: Safari prints the report', { skip }, async (t) => {
   await touch.at(340, 104, { app: SAFARI });
   await pause(4000);
   await see(p, '73-safari-share', SAFARI);
-  await see(p, '74-safari-share-board', BOARD);
-  t.diagnostic(await touch.press(['Salva su File', 'Save to Files'], { app: SAFARI, time: 5 }).then(() => 'pressed', (e) => e.message));
+  await touch.press(['Salva su File', 'Save to Files'], { app: SAFARI });
   await pause(4000);
   await see(p, '75-safari-files', SAFARI);
+  await touch.press(['Salva', 'Save'], { app: SAFARI, type: 'button' });
+  await soon(async () => (await saved('.pdf')).length === 1, 'the PDF is in Files');
+  const [pdf] = await saved('.pdf');
+  t.diagnostic(`${path.basename(pdf)}: ${fs.statSync(pdf).size} bytes`);
+  assert.match(path.basename(pdf), /^Rapporto_Valutazione_Valesta_/);
+  assert.equal(fs.readFileSync(pdf).subarray(0, 5).toString(), '%PDF-');
 });

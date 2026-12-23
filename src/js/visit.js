@@ -30,7 +30,7 @@
   let open = null; // the room or the place that is open: one at a time
   const S = () => ed.state().subject;
   const rooms = () => S().rooms || [];
-  const camera = () => window.matchMedia('(pointer: coarse)').matches; // a phone or a tablet: it takes the photo itself
+  const { camera } = PHOTOS;
   const nameOf = (id) => Rooms.placeName(id, rooms(), ed.lang()) || t('room');
   const num = (v) => { const c = Math.round(v * 100); return ed.N(v, c % 100 === 0 ? 0 : c % 10 === 0 ? 1 : 2); };
 
@@ -52,6 +52,8 @@
     $$('.vs-item').forEach((li) => { $('.vs-t', li).textContent = nameOf(li.dataset.id); $('.vs-n', li).innerHTML = line(li.dataset.id); });
     const total = $('[data-live="sv-total"]');
     if (total) total.textContent = area();
+    const pos = $('[data-live="sv-pos"]');
+    if (pos) pos.textContent = ed.place();
   }
   const area = () => { const m = rooms().reduce((a, r) => a + (r.m2 > 0 ? r.m2 : 0), 0); return m ? `${num(m)} m²` : ''; };
 
@@ -95,9 +97,11 @@
       ${f.fNum(`${s}.bedrooms`, t(home ? 'bedrooms' : 'roomsN'), { int: true })}${f.fNum(`${s}.bathrooms`, t(home ? 'bathrooms' : 'wcN'), { int: true })}${f.fSel(`${s}.orientation`, t('orientation'), f.orientOpts())}
       ${f.fSel(`${s}.energyCert`, t('energy'), f.energyOpts)}${f.fNum(`${s}.terraceM2`, t('terrace'), { unit: 'm²' })}${f.fNum(`${s}.galleryM2`, t('gallery'), { unit: 'm²' })}</div>`)}
       ${f.card(t('cEquip'), f.triRow(Object.keys(t('eq')).map((k) => [`${s}.${k}`, t('eq')[k]])))}
-      ${f.card(t('cNotes'), `${f.fArea(`${s}.notes`, t('notes'), { rows: 4 })}<div class="vs-date">${f.fDate('meta.visitDate', t('visitDate'))}${ed.state().meta.visitDate === today() ? '' : `<button type="button" class="btn" data-action="vs-today">${esc(t('svToday'))}</button>`}</div>`)}
+      ${f.card(t('cNotes'), `${f.fArea(`${s}.notes`, t('notes'), { rows: 4 })}<div class="vs-date">${f.fDate('meta.visitDate', t('visitDate'))}${ed.state().meta.visitDate === today() ? '' : `<button type="button" class="btn" data-action="vs-today">${esc(t('svToday'))}</button>`}</div>${cam && ed.here ? where() : ''}`)}
       ${ed.appCard()}`;
   }
+  // Whoever visits the property stands where it is: the place on the map of the report, from the phone.
+  const where = () => `<div class="vs-pos"><p><b>${esc(t('locMapT'))}</b><span data-live="sv-pos">${esc(ed.place())}</span></p><button type="button" class="btn" data-action="vs-here">${ed.ic('target')}${esc(t('geoMine'))}</button></div>`;
   const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
   // After the screen is written: the small pictures.
   const drawn = (root) => PHOTOS.paint(root);
@@ -161,6 +165,7 @@
       if (above < 0) $('#main').scrollTop += above; // the new room is what comes next: it is on the screen
     },
     'vs-del': (b) => removeRoom(b.dataset.id),
+    'vs-here': () => ed.here(),
     'vs-today': () => { ed.state().meta.visitDate = today(); ed.changed(true); },
   };
   window.ValestaVisit = {
@@ -177,6 +182,6 @@
       });
     },
     act(name, b) { if (!actions[name]) return false; actions[name](b); return true; },
-    view, drawn, live, addRoom,
+    view, drawn, live, addRoom, removeRoom,
   };
 })();

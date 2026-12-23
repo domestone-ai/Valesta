@@ -60,7 +60,7 @@ for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
     assert.match(seen, /Anno di costruzione: 1978/, 'a year has no thousands');
     assert.match(seen, /Consumo: 142 kWh\/m²/);
     assert.match(seen, /Data del sopralluogo: 22 dic 2026/);
-    assert.match(seen, /Vani: 6 elementi/);
+    assert.match(seen, /Ambienti: 6 elementi/);
     assert.equal(await page.inputValue('#pb-who'), 'Claude', 'the name that the chat gives itself, to correct when it is wrong');
     assert.match(seen, /6 annunci/);
     assert.match(seen, /via dei Tigli.*238\.000.*2026/, 'the date of the listing is there to be checked');

@@ -94,3 +94,30 @@ test('value plot: comparables that do not count are not points; without a value 
   none.subject.areaBuilt = null;
   assert.equal(plot(none), null);
 });
+
+// ---------- how solid the value is ----------
+test('spread of the value: the bars stand side by side, the tallest fills the height, those of eight calculations in ten are marked', () => {
+  for (const ex of [DEFAULT_STATE, EXAMPLE_IT]) {
+    const st = clone(ex);
+    const total = MCA.compute(st).total;
+    const { mc } = MCA.robustness(st, { n: 300 });
+    const m = ValuePlot.spread(mc, total);
+    assert.equal(m.bars.length, mc.hist.filter((b) => b.count).length);
+    assert.equal(Math.max(...m.bars.map((b) => b.h)), 100);
+    m.bars.forEach((b, i) => {
+      assert.ok(b.x >= 0 && b.x + b.w <= 100.01 && b.h > 0, JSON.stringify(b));
+      if (i) assert.ok(b.x >= m.bars[i - 1].x + m.bars[i - 1].w - 0.01);
+      assert.equal(b.in, (b.a + b.b) / 2 >= mc.p10 && (b.a + b.b) / 2 <= mc.p90);
+    });
+    assert.ok(m.low.x < m.value.x && m.value.x < m.high.x);
+    assert.ok(m.ticks.length >= 2 && m.ticks.length <= 4, String(m.ticks.length));
+  }
+});
+test('spread of the value: a value outside the calculations is still in the drawing; equal results are one bar', () => {
+  const mc = { p10: 100000, p90: 100000, hist: Array.from({ length: 14 }, (_, i) => ({ x0: 100000 + i, x1: 100001 + i, count: i ? 0 : 50 })) };
+  const one = ValuePlot.spread(mc, 100000);
+  assert.equal(one.bars.length, 1);
+  assert.ok([one.value.x, one.low.x, one.high.x].every((x) => x >= 0 && x <= 100));
+  const far = ValuePlot.spread(Object.assign({}, mc, { p90: 100005 }), 120000);
+  assert.ok(far.value.x <= 100 && far.value.x > far.high.x);
+});

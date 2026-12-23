@@ -52,6 +52,23 @@ test('example: both are known as examples, and lend nothing to a new valuation',
   assert.equal(AppCore.isExample(AppCore.blankState(DEFAULT_STATE)), false);
 });
 
+test('the starting settings are the same in every language, whatever example was open; what the person changed there goes on', () => {
+  const start = AppCore.newValuation(DEFAULT_STATE, null, { country: 'IT' }).settings;
+  assert.equal(start.negotiationDefault, 0.94);
+  for (const lang of I18N.LANGS) {
+    const st = AppCore.newValuation(DEFAULT_STATE, AppCore.exampleFor(lang), { country: 'IT' });
+    assert.deepEqual(st.settings, start, lang);
+    assert.deepEqual(st.factors, DEFAULT_STATE.factors, lang);
+  }
+  const tried = AppCore.exampleFor('it');
+  Object.assign(tried.settings, { estimator: 'median', negotiationDefault: 0.97 });
+  const own = AppCore.newValuation(DEFAULT_STATE, tried, { country: 'IT' });
+  assert.deepEqual(own.settings, Object.assign({}, start, { estimator: 'median', negotiationDefault: 0.97 }));
+  // One's own valuation gives its settings to the next one, also a number that an example has too.
+  own.settings.negotiationDefault = 0.95;
+  assert.equal(AppCore.newValuation(DEFAULT_STATE, own, { country: 'IT' }).settings.negotiationDefault, 0.95);
+});
+
 for (const [lang, ex] of all) {
   test(`example ${lang}: complete, with a value that the comparables support`, () => {
     const v = AppCore.validateState(clone(ex), DEFAULT_STATE);

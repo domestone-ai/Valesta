@@ -84,7 +84,8 @@ const wrong = ([top, right, bottom, left]) => {
   const FINGER = 32;
   if (matchMedia('(pointer: coarse)').matches) for (const el of on.querySelectorAll('button:enabled, summary, a[href], input[type="checkbox"], input[type="radio"]')) {
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('#report') || (el.localName === 'a' && getComputedStyle(el).display === 'inline')) continue;
-    const r = (el.localName === 'input' && el.closest('label') || el).getBoundingClientRect();
+    const same = el.parentElement.closest('[data-action]'); // the cell around a button that does the same
+    const r = (el.localName === 'input' && el.closest('label') || (same && same.dataset.action === el.dataset.action && same.dataset.id === el.dataset.id && same) || el).getBoundingClientRect();
     let [l, u, w, h] = [r.left, r.top, r.right, r.bottom];
     for (const x of ['::before', '::after']) {
       const s = getComputedStyle(el, x);
