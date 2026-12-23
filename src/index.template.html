@@ -37,7 +37,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 <style id="css-brand"></style>
 </head>
 <body class="ui2">
-<div class="app" id="app">
+<div class="app" id="app" data-screen="home">
   <header class="top">
     <a class="brand" href="#" data-action="go-home" id="brand-link"><span class="app-icon" id="app-icon"><!--@APP_ICON@--></span><span class="tb-name"><span class="sr-only">Valesta</span><!--@WORDMARK@--></span></a>
     <!-- header zones: navigation · the valuation (title, country · type · language) · state (value, quality) · tools · view · actions -->
@@ -60,19 +60,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
   </header>
   <div class="menu" id="menu" role="menu">
     <div class="menu-sec"><div class="menu-t" id="menu-title-file"></div>
-      <button type="button" data-action="new"><span class="mi">＋</span><span class="lbl"></span></button>
-      <button type="button" data-action="open"><span class="mi">⤒</span><span class="lbl"></span></button>
-      <button type="button" data-action="save"><span class="mi">⤓</span><span class="lbl"></span></button>
-      <button type="button" data-action="archive"><span class="mi">☰</span><span class="lbl"></span></button>
-      <button type="button" data-action="export-html"><span class="mi">&lt;/&gt;</span><span class="lbl"></span></button>
-      <button type="button" data-action="print"><span class="mi">⎙</span><span class="lbl"></span></button>
-      <button type="button" data-action="share" id="m-share" hidden><span class="mi">↗</span><span class="lbl"></span></button>
-      <button type="button" data-action="phone"><span class="mi">▯</span><span class="lbl"></span></button>
-      <button type="button" data-action="privacy"><span class="mi">◎</span><span class="lbl"></span></button>
+      <button type="button" data-action="new"><span class="mi" data-icon="plus"></span><span class="lbl"></span></button>
+      <button type="button" data-action="open"><span class="mi" data-icon="upload"></span><span class="lbl"></span></button>
+      <button type="button" data-action="save"><span class="mi" data-icon="save"></span><span class="lbl"></span></button>
+      <button type="button" data-action="archive"><span class="mi" data-icon="list"></span><span class="lbl"></span></button>
+      <button type="button" data-action="export-html"><span class="mi" data-icon="code"></span><span class="lbl"></span></button>
+      <button type="button" data-action="print"><span class="mi" data-icon="printer"></span><span class="lbl"></span></button>
+      <button type="button" data-action="share" id="m-share" hidden><span class="mi" data-icon="share"></span><span class="lbl"></span></button>
+      <button type="button" data-action="phone"><span class="mi" data-icon="phone"></span><span class="lbl"></span></button>
+      <button type="button" data-action="privacy"><span class="mi" data-icon="shield"></span><span class="lbl"></span></button>
     </div>
     <div class="menu-sec"><div class="menu-t" id="menu-title-profile"></div>
-      <button type="button" data-action="profile-export"><span class="mi">⤓</span><span class="lbl"></span></button>
-      <button type="button" data-action="profile-import"><span class="mi">⤒</span><span class="lbl"></span></button>
+      <button type="button" data-action="profile-export"><span class="mi" data-icon="download"></span><span class="lbl"></span></button>
+      <button type="button" data-action="profile-import"><span class="mi" data-icon="upload"></span><span class="lbl"></span></button>
     </div>
     <div class="menu-sec"><div class="menu-t" id="menu-title-lang"></div>
       <button type="button" class="lang-pick lang-pick--both" data-action="pop-lang" data-key="both" aria-haspopup="listbox"><span class="cc"></span><span class="lbl"></span><span class="caret" aria-hidden="true">▾</span></button>
@@ -86,11 +86,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         <button type="button" role="radio" data-theme-choice="dark"><span class="lbl"></span></button>
         <button type="button" role="radio" data-theme-choice="auto"><span class="lbl"></span></button>
       </div>
-      <button type="button" data-action="layout-reset" class="lay-reset"><span class="mi">↺</span><span class="lbl"></span></button>
+      <button type="button" data-action="layout-reset" class="lay-reset"><span class="mi" data-icon="again"></span><span class="lbl"></span></button>
     </div>
     <div class="menu-sec"><div class="menu-t" id="menu-title-help"></div>
-      <button type="button" data-action="support"><span class="mi">☆</span><span class="lbl"></span></button>
-      <button type="button" data-action="feedback"><span class="mi">✎</span><span class="lbl"></span></button>
+      <button type="button" data-action="support"><span class="mi" data-icon="heart"></span><span class="lbl"></span></button>
+      <button type="button" data-action="feedback"><span class="mi" data-icon="message"></span><span class="lbl"></span></button>
     </div>
     <div class="menu-foot">Valesta · <span id="menu-version"></span><br>IVS 2025 · RICS · EVS</div>
   </div>
@@ -160,6 +160,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 <script>/*@REFERENCES_JS@*/</script>
 <script>/*@METHOD_JS@*/</script>
 <script>/*@ROOMS_JS@*/</script>
+<script>/*@DATA_IT_JS@*/</script>
 <script>/*@REPORT_JS@*/</script>
 <script>/*@PROFILES_ASSETS_JS@*/</script>
 <script>/*@PROFILES_JS@*/</script>
@@ -190,6 +191,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 <script>/*@MOBILE_JS@*/</script>
 <script>/*@PHOTOS_JS@*/</script>
 <script>/*@VISIT_JS@*/</script>
+<script>/*@VALUEPLOT_JS@*/</script>
+<script>/*@HOME_JS@*/</script>
+<script>/*@QUICK_JS@*/</script>
 <script>/*@EDITOR_JS@*/</script>
 </body>
 </html>

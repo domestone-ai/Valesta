@@ -49,13 +49,12 @@ before(async () => {
 });
 after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-// A phone after the privacy window of the first start (every service off), with outside requests stopped and recorded.
+// A phone at the first start (every service off), with outside requests stopped and recorded.
 async function phone(t, o) {
   const context = await browser.newContext(Object.assign({}, PHONE, o));
   t.after(() => context.close());
   const outside = [];
   await context.route((u) => /^https?:$/.test(u.protocol) && !u.href.startsWith(base), (r) => { outside.push(r.request().url()); return r.abort(); });
-  await context.addInitScript(() => { if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' })); });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

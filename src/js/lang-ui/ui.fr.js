@@ -485,7 +485,6 @@
     fbGhPaste: '(Collez ici le texte copié depuis Valesta.)',
     fbSecurity: 'Vulnérabilités ou problèmes de sécurité : n’utilisez ni ce formulaire ni les signalements publics, et ne publiez aucun détail.',
     fbSecurityLink: 'Signalement privé sur GitHub', fbDiscard: 'Fermer le formulaire ? Le texte saisi sera perdu.',
-    toolNote: 'Valesta est un outil d’aide : il ne remplace pas l’évaluateur, qui reste responsable des données, de la méthode et des conclusions.',
   },
   labels: {
     ' ({doc})': ' ({doc})', ', with the {doc}': ', avec {doc}', 'ANEVAR authorised valuers': 'évaluateurs agréés ANEVAR', 'Accessory units': 'Locaux annexes',

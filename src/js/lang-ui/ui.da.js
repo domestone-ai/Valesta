@@ -483,7 +483,6 @@
     fbGhPaste: '(Indsæt her teksten, der er kopieret fra Valesta.)',
     fbSecurity: 'Sårbarheder eller sikkerhedsproblemer: brug ikke denne formular eller offentlige sager, og offentliggør ikke detaljer.',
     fbSecurityLink: 'Privat rapport på GitHub', fbDiscard: 'Vil du lukke formularen? Den tekst, du har skrevet, går tabt.',
-    toolNote: 'Valesta er et hjælpeværktøj: det erstatter ikke vurderingspersonen, som fortsat er ansvarlig for data, metode og konklusioner.',
   },
   labels: {
     ' ({doc})': ' ({doc})', ', with the {doc}': ', med {doc}', 'ANEVAR authorised valuers': 'vurderingsmænd godkendt af ANEVAR', 'Accessory units': 'Tilhørende bygninger',

@@ -1589,11 +1589,14 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
       '</body></html>';
   }
 
+  // What Valesta is and who answers for the data: shown by the app and given to the assistants connected to it, never in the report.
+  const supportNote = (lang) => (RI()[lang] || RI().en).support;
+
   // Backwards-compatible helpers
   const numberToWords = (n, lang) => I().numberToWords(n, lang || 'es');
   const dateEs = (iso) => I().dateLong(iso, 'es');
 
-  return { render, sensitivityRows, uncertaintyKpis, inlineImages, fileTitle, autoTexts: autoTextsFor, documentHtml, documentTitle, brandCss, palette, numberToWords, dateEs, SECTION_IDS, roomGroup,
+  return { render, supportNote, sensitivityRows, uncertaintyKpis, inlineImages, fileTitle, autoTexts: autoTextsFor, documentHtml, documentTitle, brandCss, palette, numberToWords, dateEs, SECTION_IDS, roomGroup,
     designOf, usedFonts, filterFontCss, fitPages, FONT_STACKS, EMBEDDED_FONTS, LEGACY_FONTS, SECTION_KEYS, PRESETS, DEFAULT_DESIGN, COVER_STYLES, coverTexts, chapter,
     coverModel, colorOf, contrast, coverInk, COVER_OPTIONS };
 });

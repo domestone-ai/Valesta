@@ -55,20 +55,21 @@ after(async () => {
   if (server) server.close();
 });
 
-// A fresh browser profile in Italian, as after the privacy window of the first start (every service off).
+// A fresh browser profile in Italian (every service off).
 async function session(t) {
   const context = await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 } });
   const outside = [];
   await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => { outside.push(route.request().url()); return route.abort(); });
   await context.addInitScript(() => {
     if (!localStorage.getItem('valesta-ui-lang')) localStorage.setItem('valesta-ui-lang', 'it');
-    if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ seen: '2026-01-01T00:00:00.000Z' }));
   });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('page error: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(`${base}/Valesta.html`);
+  await page.waitForFunction(() => !!window.__valesta);
+  await page.evaluate(() => { if (window.__valesta.screen !== 'step') window.__valesta.goStep('identity'); }); // the first screen has tests of its own (start.e2e.test.js)
   await page.waitForSelector('#side [data-step]', { state: 'attached' });
   t.after(() => context.close());
   return { page, outside, errors };

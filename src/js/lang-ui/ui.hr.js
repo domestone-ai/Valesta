@@ -489,7 +489,6 @@
       fbGhPaste: '(Ovdje zalijepite tekst kopiran iz Valeste.)',
       fbSecurity: 'Ranjivosti ili sigurnosni problemi: ne koristite ovaj obrazac ni javne prijave i ne objavljujte pojedinosti.',
       fbSecurityLink: 'Privatna prijava na GitHubu', fbDiscard: 'Zatvoriti obrazac? Napisani tekst bit će izgubljen.',
-      toolNote: 'Valesta je pomoćni alat: ne zamjenjuje procjenitelja, koji ostaje odgovoran za podatke, metodu i zaključke.',
     },
     labels: {
       ' ({doc})': ' ({doc})', ', with the {doc}': ', uz dokument {doc}', 'ANEVAR authorised valuers': 'procjenitelji ovlašteni od ANEVAR-a', 'Accessory units': 'Pomoćne građevine',

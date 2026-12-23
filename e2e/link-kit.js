@@ -64,7 +64,6 @@ async function computer(t) {
   await context.exposeFunction('__stop', async () => { const h = c.hub; c.hub = null; if (h) await h.stop(); });
   await context.exposeFunction('__firewall', async () => { c.firewall += 1; return true; });
   await context.addInitScript(() => {
-    if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' }));
     let fn = null;
     const bytes = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
     const text = (b) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
@@ -136,7 +135,6 @@ async function app(t, o) {
       r.end(Buffer.from(body, 'base64'));
     }));
     await context.addInitScript(() => {
-      if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ at: '2026-01-01' }));
       const heard = {};
       window.__fire = (name) => heard[name] && heard[name]();
       window.Capacitor = {

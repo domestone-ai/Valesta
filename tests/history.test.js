@@ -46,7 +46,7 @@ function app(first) {
   const w = browser();
   const a = { w, view: first || { screen: 'home' }, open: [], scroll: 0 };
   a.trail = AppHistory.create({
-    win: w, home: { screen: 'home' }, view: () => a.view, passing: (v) => v.screen === 'start',
+    win: w, home: { screen: 'home' }, view: () => a.view, passing: (v, now) => v.screen === 'start' || (!!v.fresh && now.id !== v.id),
     show: (v) => { a.view = { ...v }; }, close: () => !!a.open.pop(),
     scroll: { get: () => a.scroll, set: (y) => { a.scroll = y; } },
   });
@@ -102,12 +102,82 @@ test('history: the screen for a new valuation is not kept once it is left', asyn
   await a.back(); assert.deepEqual(a.view, step('photos'), 'from the new valuation straight to where the user was');
 });
 
+test('history: whether a screen is kept can depend on what comes after it', async () => {
+  const a = app();
+  const sheet = (part, id) => ({ screen: 'quick', part, id, fresh: true });
+  a.go(sheet(1, 'v2')); a.go(sheet(2, 'v2'));
+  await a.back(); assert.equal(a.view.part, 1, 'its own screens stay');
+  a.go(step('photos'));
+  await a.back(); assert.equal(a.view.screen, 'home', 'another valuation takes the place of the empty sheet');
+});
+
 test('history: Forward works too, and the place on the page comes back', async () => {
   const a = app();
   a.go(step('photos')); a.scroll = 420; a.go(step('result')); a.scroll = 0;
   await a.back(); assert.equal(a.scroll, 420);
   a.w.history.forward(); await settle(); assert.equal(a.view.step, 'result');
   await a.back(); assert.equal(a.view.step, 'photos');
+});
+
+// The page loaded again: the entries stay, the program starts from the beginning.
+function again(a, view) {
+  a.w.listeners = [];
+  const b = { w: a.w, view: view || { screen: 'home' }, open: [], scroll: 0 };
+  b.trail = AppHistory.create({
+    win: a.w, home: { screen: 'home' }, view: () => b.view, show: (v) => { b.view = { ...v }; }, close: () => !!b.open.pop(),
+    scroll: { get: () => b.scroll, set: (y) => { b.scroll = y; } },
+  });
+  b.go = (v) => { b.view = v; b.trail.went(); };
+  b.back = async () => { a.w.history.back(); await settle(); };
+  return b;
+}
+
+test('history: the page loaded again goes on from the same screen, and Back from there', async () => {
+  const a = app();
+  assert.equal(AppHistory.create({ win: browser(), home: { screen: 'home' }, view: () => ({}), show() {}, close: () => false }).last(), null, 'a new start has no last screen');
+  a.go(step('identity')); a.go(step('photos'));
+  const n = a.w.entries.length;
+  const b = again(a);
+  assert.deepEqual(b.trail.last(), step('photos'));
+  b.view = b.trail.last();
+  b.trail.start();
+  assert.equal(a.w.entries.length, n, 'no new entry');
+  assert.equal(a.w.at, n - 1);
+  await b.back(); assert.equal(b.view.step, 'identity');
+  await b.back(); assert.equal(b.view.screen, 'home');
+  await b.back(); await settle(); assert.equal(a.w.left, true, 'from the list Back leaves the app');
+});
+
+test('history: the page loaded again after a Back keeps what comes after', async () => {
+  const a = app();
+  a.go(step('identity')); a.go(step('photos'));
+  await a.back();
+  const b = again(a, a.trail.last());
+  b.trail.start();
+  assert.deepEqual(b.view, step('identity'));
+  a.w.history.forward(); await settle();
+  assert.deepEqual(b.view, step('photos'));
+});
+
+test('history: the last screen cannot be shown any more: its entry takes the screen shown in its place', async () => {
+  const a = app();
+  a.go(step('photos', 'gone'));
+  const b = again(a, { screen: 'home' });
+  b.trail.start();
+  assert.deepEqual(b.trail.last(), { screen: 'home' });
+  b.go(step('identity'));
+  await b.back(); assert.equal(b.view.screen, 'home');
+});
+
+test('history: a state of another script, or the entry before the first screen, is no last screen', () => {
+  for (const state of [{ other: 1 }, { app: 'valesta', n: 0, view: { screen: 'home' } }, { app: 'valesta', n: 2 }, { app: 'valesta', n: 'x', view: {} }]) {
+    const w = browser();
+    w.entries[0].state = state;
+    const t = AppHistory.create({ win: w, home: { screen: 'home' }, view: () => ({ screen: 'home' }), show() {}, close: () => false });
+    assert.equal(t.last(), null, JSON.stringify(state));
+    t.start();
+    assert.equal(w.entries.length, 2, 'it starts from the beginning');
+  }
 });
 
 test('history: the Back of the Android app (ValestaBack) says if there was something to go back to', async () => {

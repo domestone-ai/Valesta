@@ -485,7 +485,6 @@
     fbGhPaste: '(Cole aqui o texto copiado da Valesta.)',
     fbSecurity: 'Vulnerabilidades ou problemas de segurança: não use este formulário nem os pedidos públicos, e não publique detalhes.',
     fbSecurityLink: 'Comunicação privada no GitHub', fbDiscard: 'Fechar o formulário? O texto escrito será perdido.',
-    toolNote: 'A Valesta é uma ferramenta de apoio: não substitui o avaliador, que continua responsável pelos dados, pelo método e pelas conclusões.',
   },
   labels: {
     ' ({doc})': ' ({doc})', ', with the {doc}': ', com {doc}', 'ANEVAR authorised valuers': 'avaliadores autorizados pela ANEVAR', 'Accessory units': 'Anexos',

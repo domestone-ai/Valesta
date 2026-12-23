@@ -88,6 +88,17 @@ test('outside map tiles are used only after they are allowed on this device', ()
   } finally { Maps.setAllowed(false); }
 });
 
+test('the services that receive the requests are named one by one, also for a map made of two', () => {
+  assert.deepEqual(Maps.servicesOf('it-hybrid'), ['eu-topplus', 'it-cadastre']);
+  assert.deepEqual(Maps.servicesOf('es-ign'), ['es-ign']);
+  for (const id of Object.keys(Maps.PROVIDERS)) {
+    // Every address that a map asks for is of one of the services named.
+    const hosts = (x) => [4, 10, 16, 18].map((z) => new URL(Maps.PROVIDERS[x].tile(z, 1, 1)).host);
+    const named = Maps.servicesOf(id).flatMap(hosts);
+    assert.ok(hosts(id).every((h) => named.includes(h)), id);
+    assert.ok(Maps.servicesOf(id).every((s) => Maps.PROVIDERS[s].seat), id);
+  }
+});
 test('every map service states the country where it is run', () => {
   Object.keys(Maps.PROVIDERS).forEach((id) => assert.match(String(Maps.PROVIDERS[id].seat || ''), /^[A-Z]{2}( · [A-Z]{2})?$/, id));
 });

@@ -41,6 +41,15 @@
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   const isLtext = (v) => isObj(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => LKEYS.includes(k) && (v[k] == null || typeof v[k] !== 'object'));
 
+  // The levels that follow the data (AppCore.followData) are worked out, not written: by themselves they are no change.
+  function bare(c) {
+    if (!isObj(c) || !isObj(c.follow)) return c;
+    const ratings = Object.assign({}, c.ratings);
+    Object.keys(c.follow).forEach((f) => { if (c.follow[f]) delete ratings[f]; });
+    return Object.assign({}, c, { ratings });
+  }
+  const sameComp = (a, b) => same(bare(a), bare(b));
+
   function diff(before, after) {
     const out = [];
     const walk = (a, b, path) => {
@@ -60,7 +69,7 @@
         if (!c || c.id == null) return;
         const prev = ida.get(String(c.id));
         if (!prev) out.push({ path: 'comparables', kind: 'comp-add', id: String(c.id), after: clone(c) });
-        else if (!same(prev, c)) out.push({ path: `comparables#${c.id}`, kind: 'comp-replace', id: String(c.id), before: clone(prev), after: clone(c) });
+        else if (!sameComp(prev, c)) out.push({ path: `comparables#${c.id}`, kind: 'comp-replace', id: String(c.id), before: clone(prev), after: clone(c) });
       });
     };
     walk(before || {}, after || {}, '');
@@ -135,9 +144,9 @@
     if (c.big) return false;
     const list = Array.isArray(state.comparables) ? state.comparables : (state.comparables = []);
     const at = list.findIndex((x) => x && String(x.id) === c.id);
-    if (c.kind === 'comp-add') { if (at < 0) return true; if (!same(list[at], c.after)) return false; list.splice(at, 1); return true; }
+    if (c.kind === 'comp-add') { if (at < 0) return true; if (!sameComp(list[at], c.after)) return false; list.splice(at, 1); return true; }
     if (c.kind === 'comp-remove') { if (at >= 0) return false; list.splice(Math.min(c.index, list.length), 0, clone(c.before)); return true; }
-    if (c.kind === 'comp-replace') { if (at < 0 || !same(list[at], c.after)) return false; list[at] = clone(c.before); return true; }
+    if (c.kind === 'comp-replace') { if (at < 0 || !sameComp(list[at], c.after)) return false; list[at] = clone(c.before); return true; }
     if (!same(getPath(state, c.path), c.after)) return false;
     setPath(state, c.path, c.before);
     return true;

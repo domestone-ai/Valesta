@@ -20,8 +20,8 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 // Modules of the app, published as globals in the page (and on `global` in Node).
-const APP = Object.fromEntries(['AITools', 'AIReview', 'AppCore', 'AppHistory', 'ASSETS', 'Charts', 'Checks', 'DEFAULT_STATE', 'Geo', 'Geocode', 'I18N', 'Link', 'MapView', 'Maps',
-  'MCA', 'Method', 'Profiles', 'Providers', 'QR', 'QRRead', 'References', 'Report', 'Review', 'Rooms', 'Sealed', 'Sync', 'Taxonomy', 'UI_I18N', 'ValestaStore', 'Wire', 'Workflow', 'Zip'].map((n) => [n, 'readonly']));
+const APP = Object.fromEntries(['AITools', 'AIReview', 'AppCore', 'AppHistory', 'ASSETS', 'Charts', 'Checks', 'DEFAULT_STATE', 'EXAMPLE_IT', 'Geo', 'Geocode', 'I18N', 'Link', 'MapView', 'Maps',
+  'MCA', 'Method', 'Profiles', 'Providers', 'QR', 'QRRead', 'References', 'Report', 'Review', 'Rooms', 'Sealed', 'Sync', 'Taxonomy', 'UI_I18N', 'ValestaStore', 'ValuePlot', 'Wire', 'Workflow', 'Zip'].map((n) => [n, 'readonly']));
 
 export default [
   { ignores: ['dist/**', '**/node_modules/**', 'native/**', 'dev/**', 'tools/**', 'desktop/app/**', 'desktop/build/**'] },

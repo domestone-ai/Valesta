@@ -1293,9 +1293,6 @@
   });
 
   // ---------- the note that Valesta supports the valuer and does not replace them (Result and Delivery steps) ----------
-  Object.assign(it, { toolNote: 'Valesta è uno strumento di supporto: non sostituisce il valutatore, che resta responsabile di dati, metodo e conclusioni.' });
-  Object.assign(en, { toolNote: 'Valesta is a support tool: it does not replace the valuer, who remains responsible for the data, the method and the conclusions.' });
-  Object.assign(es, { toolNote: 'Valesta es una herramienta de apoyo: no sustituye al tasador, que sigue siendo responsable de los datos, el método y las conclusiones.' });
 
   // ---------- the phone and the computer (phone.js) ----------
   Object.assign(it, {
@@ -1467,6 +1464,71 @@
   Object.assign(es, { tri: { yes: 'sí', no: 'no', na: 'sin indicar' }, triHint: 'Un toque para sí, dos para no. Lo que no indicas no entra en la comparación, y el informe no lo afirma.',
     mkLoan: (c) => `Estos datos vienen de la valoración anterior y valen para ${c}. Si el inmueble está en otro municipio, Valesta los quita sola.`,
     mkGone: (c) => `Quitados los datos de mercado de ${c}: no valen aquí.`, rolePh: 'Propietario, comprador, heredero…' });
+
+  // ---------- the first screen (home.js) and the short path (quick.js) ----------
+  Object.assign(it, {
+    hmT: 'Quanto vale un immobile, e perché', hmLead: 'Descrivi l’immobile, aggiungi qualche annuncio simile e Valesta calcola un valore spiegato passo per passo, con un report in PDF che tu controlli e firmi.',
+    hmTry: 'Prova con il tuo immobile', hmDemo: 'Guarda l’esempio', hmFile: 'Ho già un file di Valesta', hmHow: 'Come funziona',
+    hmSteps: ['Indirizzo, tipo e superficie: bastano per cominciare.', 'Prezzo e superficie di tre annunci simili. Con sei il valore è più solido.', 'Il valore, da dove viene e il report da consegnare, in 17 lingue.'],
+    hmPriv: (n) => (n ? `Valesta lavora su questo dispositivo. Servizi esterni accesi da te: ${n}.` : 'Valesta lavora su questo dispositivo: i servizi esterni sono spenti, li accendi tu quando servono.'),
+    hmLead2: 'Si salvano da sole, su questo dispositivo.', hmNone: (q) => `Nessuna valutazione con «${q}».`, hmEx: 'Esempio', hmExLead: 'Una valutazione completa e inventata, per vedere come viene il report.',
+    hmPhoneT: 'Sopralluogo con il telefono', hmPhone: 'Le foto e le misure arrivano nella valutazione mentre le fai.',
+    qkParts: ['L’immobile', 'I confronti', 'Valore e PDF'], qkOf: (a, b) => `Percorso breve · ${a} di ${b}`,
+    qkLeads: ['Bastano indirizzo, tipo e superficie. Il resto rende la stima più precisa: aggiungilo quando vuoi.', 'Immobili simili, in vendita o venduti da poco: di ognuno bastano prezzo e superficie. Con tre c’è un primo valore, con sei è più solido.', 'Il valore viene dai confronti, corretti per le differenze con il tuo immobile. Controllalo, completa le firme e crea il PDF.'],
+    qkAll: 'Tutti i passi', qkShort: 'Percorso breve', qkWays: 'Hai già i dati?', qkTell: 'Detta o carica un documento', qkPhone: 'Usa il telefono',
+    qkWhere: 'Dove si trova', qkWhat: 'Che cosa valuti', qkOther: 'Altri tipi', qkFind: 'Cerca il tipo di immobile', qkArea: 'Superficie', qkAreaStd: (v) => `Da misurare secondo: ${v}`,
+    qkMoreT: 'Rende la stima più precisa', qkMoreLead: 'Facoltativo: Valesta confronta questi dati con quelli degli annunci e corregge i prezzi.',
+    qkAddr: 'Indirizzo o zona', qkLink: 'Link dell’annuncio', qkData: 'Altri dati', qkNew: 'Nuovo confronto', qkDel: (v) => `Togli ${v}`, qkDelDone: (v) => `Confronto tolto: ${v}`,
+    qkN: (n) => (n === 1 ? '1 confronto' : `${n} confronti`), qkMiss: { price: 'manca il prezzo', area: 'manca la superficie' }, qkOdd: 'lontano dagli altri: controlla',
+    qkNeedT: 'Per il valore serve ancora', qkNeed: { type: 'tipo di immobile', area: 'superficie', comps: (n) => (n === 1 ? '1 confronto' : `${n} confronti`) },
+    qkNow: 'valore provvisorio', qkNext: ['Avanti: i confronti', 'Avanti: valore e PDF'], qkPdf: 'Crea il PDF', qkSee: 'Vedi il report', qkRange: (a, b) => `tra ${a} e ${b}`,
+    qkPlot: 'Il valore secondo ogni confronto', qkPlotHow: 'Ogni punto è un confronto, già corretto per le differenze. La fascia è l’intervallo del valore. Tocca un punto per vederne i dati.',
+    qkAsk: 'Prezzo', qkAdj: 'Correzione', qkGives: 'Valore che ne viene', qkWeight: 'Peso nella stima',
+    qkSolid: 'Che cosa la rende più solida', qkChecks: (n) => `Tutti i controlli (${n})`, qkReport: 'Nel report', qkClient: 'Per chi è', qkSigner: 'Chi firma', qkBrand: 'Marchio, logo e stile',
+    exT: 'Questo è un esempio inventato', exLead: 'Immobile, persone e prezzi non esistono: cambia quello che vuoi.', exAgain: 'Ricomincia l’esempio',
+  });
+  Object.assign(en, {
+    hmT: 'What a property is worth, and why', hmLead: 'Describe the property, add a few similar listings, and Valesta works out a value explained step by step, with a PDF report that you check and sign.',
+    hmTry: 'Try it with your property', hmDemo: 'See the example', hmFile: 'I already have a Valesta file', hmHow: 'How it works',
+    hmSteps: ['Address, type and area: enough to start.', 'Price and area of three similar listings. With six, the value is more solid.', 'The value, where it comes from, and the report to deliver, in 17 languages.'],
+    hmPriv: (n) => (n ? `Valesta works on this device. Outside services that you turned on: ${n}.` : 'Valesta works on this device: outside services are off, and you turn them on when you need them.'),
+    hmLead2: 'They are saved by themselves, on this device.', hmNone: (q) => `No valuation with “${q}”.`, hmEx: 'Example', hmExLead: 'A complete, invented valuation, to see what the report looks like.',
+    hmPhoneT: 'Site visit with the phone', hmPhone: 'Photos and measurements arrive in the valuation while you take them.',
+    qkParts: ['The property', 'The comparables', 'Value and PDF'], qkOf: (a, b) => `Short path · ${a} of ${b}`,
+    qkLeads: ['Address, type and area are enough. The rest makes the estimate more precise: add it when you like.', 'Similar properties, for sale or sold recently: price and area are enough for each one. Three give a first value; with six it is more solid.', 'The value comes from the comparables, adjusted for the differences from your property. Check it, complete the signatures and create the PDF.'],
+    qkAll: 'All the steps', qkShort: 'Short path', qkWays: 'Do you already have the data?', qkTell: 'Dictate or add a document', qkPhone: 'Use the phone',
+    qkWhere: 'Where it is', qkWhat: 'What you are valuing', qkOther: 'Other types', qkFind: 'Find the type of property', qkArea: 'Area', qkAreaStd: (v) => `To be measured by: ${v}`,
+    qkMoreT: 'Makes the estimate more precise', qkMoreLead: 'Optional: Valesta compares these data with those of the listings and adjusts the prices.',
+    qkAddr: 'Address or district', qkLink: 'Link of the listing', qkData: 'More data', qkNew: 'New comparable', qkDel: (v) => `Take away ${v}`, qkDelDone: (v) => `Comparable taken away: ${v}`,
+    qkN: (n) => (n === 1 ? '1 comparable' : `${n} comparables`), qkMiss: { price: 'price missing', area: 'area missing' }, qkOdd: 'far from the others: check it',
+    qkNeedT: 'The value still needs', qkNeed: { type: 'type of property', area: 'area', comps: (n) => (n === 1 ? '1 comparable' : `${n} comparables`) },
+    qkNow: 'provisional value', qkNext: ['Next: the comparables', 'Next: value and PDF'], qkPdf: 'Create the PDF', qkSee: 'See the report', qkRange: (a, b) => `between ${a} and ${b}`,
+    qkPlot: 'The value according to each comparable', qkPlotHow: 'Each point is a comparable, already adjusted for the differences. The band is the range of the value. Touch a point to see its data.',
+    qkAsk: 'Price', qkAdj: 'Adjustment', qkGives: 'Value it gives', qkWeight: 'Weight in the estimate',
+    qkSolid: 'What makes it more solid', qkChecks: (n) => `All the checks (${n})`, qkReport: 'In the report', qkClient: 'Who it is for', qkSigner: 'Who signs', qkBrand: 'Brand, logo and style',
+    exT: 'This is an invented example', exLead: 'The property, the people and the prices do not exist: change whatever you like.', exAgain: 'Start the example again',
+  });
+  Object.assign(es, {
+    hmT: 'Cuánto vale un inmueble, y por qué', hmLead: 'Describe el inmueble, añade algunos anuncios parecidos y Valesta calcula un valor explicado paso a paso, con un informe en PDF que tú revisas y firmas.',
+    hmTry: 'Prueba con tu inmueble', hmDemo: 'Mira el ejemplo', hmFile: 'Ya tengo un archivo de Valesta', hmHow: 'Cómo funciona',
+    hmSteps: ['Dirección, tipo y superficie: bastan para empezar.', 'Precio y superficie de tres anuncios parecidos. Con seis, el valor es más sólido.', 'El valor, de dónde sale y el informe para entregar, en 17 idiomas.'],
+    hmPriv: (n) => (n ? `Valesta trabaja en este dispositivo. Servicios externos que has activado: ${n}.` : 'Valesta trabaja en este dispositivo: los servicios externos están apagados y los activas tú cuando hacen falta.'),
+    hmLead2: 'Se guardan solas, en este dispositivo.', hmNone: (q) => `Ninguna valoración con «${q}».`, hmEx: 'Ejemplo', hmExLead: 'Una valoración completa e inventada, para ver cómo queda el informe.',
+    hmPhoneT: 'Visita con el teléfono', hmPhone: 'Las fotos y las medidas llegan a la valoración mientras las haces.',
+    qkParts: ['El inmueble', 'Los testigos', 'Valor y PDF'], qkOf: (a, b) => `Recorrido corto · ${a} de ${b}`,
+    qkLeads: ['Bastan dirección, tipo y superficie. Lo demás hace la estimación más precisa: añádelo cuando quieras.', 'Inmuebles parecidos, en venta o vendidos hace poco: de cada uno bastan precio y superficie. Con tres hay un primer valor; con seis es más sólido.', 'El valor sale de los testigos, corregidos por las diferencias con tu inmueble. Revísalo, completa las firmas y crea el PDF.'],
+    qkAll: 'Todos los pasos', qkShort: 'Recorrido corto', qkWays: '¿Ya tienes los datos?', qkTell: 'Dicta o añade un documento', qkPhone: 'Usa el teléfono',
+    qkWhere: 'Dónde está', qkWhat: 'Qué valoras', qkOther: 'Otros tipos', qkFind: 'Busca el tipo de inmueble', qkArea: 'Superficie', qkAreaStd: (v) => `Se mide según: ${v}`,
+    qkMoreT: 'Hace la estimación más precisa', qkMoreLead: 'Opcional: Valesta compara estos datos con los de los anuncios y corrige los precios.',
+    qkAddr: 'Dirección o zona', qkLink: 'Enlace del anuncio', qkData: 'Más datos', qkNew: 'Nuevo testigo', qkDel: (v) => `Quitar ${v}`, qkDelDone: (v) => `Testigo quitado: ${v}`,
+    qkN: (n) => (n === 1 ? '1 testigo' : `${n} testigos`), qkMiss: { price: 'falta el precio', area: 'falta la superficie' }, qkOdd: 'lejos de los demás: revísalo',
+    qkNeedT: 'Para el valor falta todavía', qkNeed: { type: 'tipo de inmueble', area: 'superficie', comps: (n) => (n === 1 ? '1 testigo' : `${n} testigos`) },
+    qkNow: 'valor provisional', qkNext: ['Siguiente: los testigos', 'Siguiente: valor y PDF'], qkPdf: 'Crear el PDF', qkSee: 'Ver el informe', qkRange: (a, b) => `entre ${a} y ${b}`,
+    qkPlot: 'El valor según cada testigo', qkPlotHow: 'Cada punto es un testigo, ya corregido por las diferencias. La franja es el intervalo del valor. Toca un punto para ver sus datos.',
+    qkAsk: 'Precio', qkAdj: 'Corrección', qkGives: 'Valor que resulta', qkWeight: 'Peso en la estimación',
+    qkSolid: 'Qué la hace más sólida', qkChecks: (n) => `Todos los controles (${n})`, qkReport: 'En el informe', qkClient: 'Para quién es', qkSigner: 'Quién firma', qkBrand: 'Marca, logo y estilo',
+    exT: 'Este es un ejemplo inventado', exLead: 'El inmueble, las personas y los precios no existen: cambia lo que quieras.', exAgain: 'Empezar el ejemplo de nuevo',
+  });
 
   // ---------- the other languages of the report: packs in src/js/lang-ui (drafts) ----------
   // A pack gives { strings, labels }: strings with the keys of English (a missing one stays in English); labels translate

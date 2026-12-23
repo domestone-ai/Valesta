@@ -48,13 +48,17 @@ PARTS["THEME_JS"] = "src/js/theme.js"  # light, dark or automatic theme of the i
 PARTS["LAYOUT_JS"] = "src/js/layout.js"  # workspace modes (Form, Form + document, Document review) and the preview divider
 PARTS["MOTION_JS"] = "src/js/motion.js"  # sliding indicators of segmented controls and tabs
 PARTS["HISTORY_JS"] = "src/js/history.js"  # the Back button: entries of the browser history for the screens
+PARTS["DATA_IT_JS"] = "src/js/data_it.js"  # the Italian example (data.js: that of the other languages); after the engine and the rooms
 PARTS["ROOMS_JS"] = "src/js/rooms.js"  # the names of rooms and places in every language, measures, names and order of the photos
 PARTS["PHOTOS_JS"] = "src/js/photos.js"  # the photos on the screen: import, small pictures, the window of a photo
 PARTS["VISIT_JS"] = "src/js/visit.js"  # the screen of the site visit: room by room, photos and measures together
+PARTS["VALUEPLOT_JS"] = "src/js/valueplot.js"  # the comparables, the range and the value on one line
+PARTS["HOME_JS"] = "src/js/home.js"  # the first screen: what Valesta is, then the valuations of this device
+PARTS["QUICK_JS"] = "src/js/quick.js"  # the short path: a value and its report in three screens
 # The phone and the computer on one valuation: QR code, sealed boxes, union of the changes, messages, session, page.
 PARTS.update({"QR_JS": "src/js/qr.js", "QRREAD_JS": "src/js/qrread.js", "SEALED_JS": "src/js/sealed.js", "SYNC_JS": "src/js/sync.js", "WIRE_JS": "src/js/wire.js", "LINK_JS": "src/js/link.js",
               "PHONE_JS": "src/js/phone.js", "MOBILE_JS": "src/js/mobile.js"})
-MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js", "rooms.js"]
+MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_i18n.js", "references.js", "method.js", "report.js", "profiles_assets.js", "profiles.js", "appcore.js", "review.js", "aitools.js", "taxonomy.js", "checks.js", "aireview.js", "maps.js", "numwords.js", "rooms.js", "data_it.js"]
 # Brand files (not under AGPL-3.0, see brand/README.md): app icons, favicon and the name in the header.
 BRAND = os.path.join(ROOT, "brand")
 

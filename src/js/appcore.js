@@ -27,16 +27,19 @@
   const MCA = () => G.MCA;
   const Profiles = () => G.Profiles || (typeof require === 'function' ? (G.Profiles = require('./profiles.js')) : null);
   const Example = () => G.DEFAULT_STATE || (typeof require === 'function' ? (G.DEFAULT_STATE = require('./data.js')) : null);
+  const ExampleIt = () => G.EXAMPLE_IT || (typeof require === 'function' ? (G.EXAMPLE_IT = require('./data_it.js')) : null);
   const Taxonomy = () => G.Taxonomy || (typeof require === 'function' ? (G.Taxonomy = require('./taxonomy.js')) : null);
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   // "85,60" → 85.6 · "592.000" → 592000 · "1.234,5" → 1234.5 · "495000 €" → 495000
   // "CHF 1’250’000" → 1250000 · "£1,250,000" → 1250000 · "1,234.5" → 1234.5 ("350,000" stays 350: comma is the decimal mark)
-  function parseNum(v) {
+  // amount: a sum of money has at most two decimals, so "350,000" is 350000 and "1245.000" is 1245000.
+  function parseNum(v, amount) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
     if (v == null) return null;
     let s = String(v).replace(/[€£\s%]|m²|m2|\b(EUR|GBP|CHF|PLN|CZK|HUF|RON|DKK|NOK|SEK)\b|zł|Kč|Ft\b|kr\b|lei\b/gi, '').trim();
     if (!s) return null;
+    if (amount) s = s.replace(/[.,'’](?=\d{3}(?!\d))/g, '');
     if (/^-?\d{1,3}(['’]\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/['’]/g, '');
     else if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
     else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) && (s.includes('.') || s.split(',').length > 2)) s = s.replace(/,/g, '');
@@ -63,21 +66,52 @@
     return obj;
   }
 
-  // Applies MCA.suggestRatings to the comparables (all, or one id). 'loc' and factors with a note stay manual.
+  // ---------- levels of the comparables ----------
+  // The app works out a level from the data (MCA.suggestRatings) and it follows them when they change, until somebody sets it
+  // or writes the reason for it: from then on it is theirs. A comparable names in "follow" the factors whose level follows.
+  // The location ('loc') is always of the valuer. A comparable without "follow" (earlier versions) keeps the levels it has.
+  const FOLLOWING = () => MCA().FACTORS.map((f) => f.id).filter((id) => id !== 'loc');
+  const noted = (c, f) => { const n = (c.ratingNotes || {})[f]; return !!(n && (typeof n === 'object' ? Object.values(n).join('') : String(n)).trim()); };
+  const suggested = (state, c) => MCA().suggestRatings(state.subject || {}, c, state.settings || {});
+  // Works out the levels of the comparables (all, or one id), which follow the data from now on. Those with a note stay.
   function applySuggestions(state, compId) {
     let changed = 0;
     (state.comparables || []).forEach((c) => {
       if (compId && c.id !== compId) return;
-      const sug = MCA().suggestRatings(state.subject || {}, c, state.settings || {});
+      const sug = suggested(state, c);
       c.ratings = c.ratings || {};
-      const notes = c.ratingNotes || {};
-      Object.keys(sug).forEach((f) => {
-        if (f === 'loc') return;
-        if (notes[f] && String(notes[f]).trim()) return;
-        if ((c.ratings[f] || 0) !== sug[f]) { c.ratings[f] = sug[f]; changed++; }
+      c.follow = {};
+      FOLLOWING().forEach((f) => {
+        const known = f in sug; // without the data of the factor the level that somebody set stays
+        if (noted(c, f) || (!known && c.ratings[f])) return;
+        c.follow[f] = true;
+        if (known && (c.ratings[f] || 0) !== sug[f]) { c.ratings[f] = sug[f]; changed++; }
       });
     });
     return changed;
+  }
+  // To call after a change of the data: moves the levels that follow them. Returns how many moved.
+  function followData(state) {
+    let moved = 0;
+    (state.comparables || []).forEach((c) => {
+      if (!c || !c.follow) return;
+      const sug = suggested(state, c);
+      c.ratings = c.ratings || {};
+      Object.keys(c.follow).forEach((f) => { if ((c.ratings[f] || 0) !== (sug[f] || 0)) { c.ratings[f] = sug[f] || 0; moved++; } });
+    });
+    return moved;
+  }
+  // To call when a level, or the note that explains it, is written at a path of the state ("comparables.0.ratings.cond").
+  function setByHand(state, path) {
+    const m = /^comparables\.(\d+)\.(?:ratings|ratingNotes)\.(\w+)$/.exec(String(path));
+    const c = m && (state.comparables || [])[+m[1]];
+    if (c && c.follow) delete c.follow[m[2]];
+  }
+  // Is it a level that follows the data? The path is that of a change between two devices (Sync): each works it out by itself.
+  function derived(state, path) {
+    if (!Array.isArray(path) || path[0] !== 'comparables' || !Array.isArray(path[1])) return false;
+    const c = (state.comparables || []).find((x) => x && x.id === path[1][0]);
+    return !!(c && c.follow && ((path[2] === 'ratings' && c.follow[path[3]]) || path[2] === 'follow'));
   }
 
   const BLANK_SUBJECT = {
@@ -179,6 +213,8 @@
     out.ratings = Object.assign({}, out.ratings || {});
     factorIds(state).forEach((id) => { if (typeof out.ratings[id] !== 'number') out.ratings[id] = 0; });
     out.ratingNotes = Object.assign({}, out.ratingNotes || {});
+    const follow = out.follow && typeof out.follow === 'object' && !Array.isArray(out.follow) ? FOLLOWING().filter((f) => out.follow[f] === true) : [];
+    if (follow.length) out.follow = Object.fromEntries(follow.map((f) => [f, true])); else delete out.follow;
     out.include = out.include !== false;
     out.id = String(out.id || '');
     return out;
@@ -375,8 +411,19 @@
   // in that town, and leave as soon as the town or the country is another. The data of the example are never lent.
   const sayAll = (v) => (v && typeof v === 'object' ? Object.values(v).join(' ') : String(v || ''));
   const isDemo = (v) => /\(demo\)/i.test(sayAll(v));
-  // The valuation of the example, as long as its property is the invented one.
-  const isExample = (state) => !!(Example() && state && state.subject && state.subject.address === Example().subject.address);
+  // ---------- the example ----------
+  // An invented flat in Modena for the Italian interface, one in Castelldefels for the other languages.
+  const EXAMPLES = [{ id: 'vexampledemo01', data: Example }, { id: 'vexampledemo02', data: ExampleIt, lang: 'it' }];
+  const examples = () => EXAMPLES.map((x) => x.data()).filter(Boolean);
+  function exampleFor(lang) {
+    const x = EXAMPLES.find((e) => e.lang === lang && e.data()) || EXAMPLES[0];
+    const st = clone(x.data());
+    st.meta.id = x.id;
+    return st;
+  }
+  const isExampleId = (id) => EXAMPLES.some((x) => x.id === id);
+  // The valuation of an example, as long as its property is the invented one.
+  const isExample = (state) => !!(state && state.subject && examples().some((x) => state.subject.address === x.subject.address));
   const townKey = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^()]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   function lentMarket(current) {
     const m = current && current.market;
@@ -412,7 +459,7 @@
     const t = today();
     // The demo's advisor is fictional: a new valuation starts without a name rather than signing as the sample person.
     const curAdv = cur.meta && cur.meta.advisor;
-    const demoAdv = !curAdv || (d.meta.advisor && curAdv.name === d.meta.advisor.name);
+    const demoAdv = !curAdv || [d].concat(examples()).some((x) => x.meta.advisor && curAdv.name === x.meta.advisor.name);
     const advisor = demoAdv ? { name: '', role: clone(d.meta.advisor.role), signature: null } : curAdv;
     return {
       version: 2,
@@ -450,6 +497,25 @@
       if (UI_LANGS.includes(l)) return l;
     }
     return 'en';
+  }
+
+  // The country of a new valuation: that of the person's last one; else the region of the browser's first language, unless it is
+  // English, which many use outside its countries; else that of the clock; else any region of the browser; else the country of a
+  // language of the browser or of the app. o: { last, langs (navigator.languages), zone (IANA name of the time zone), ui }.
+  const ZONES = { 'Europe/Rome': 'IT', 'Europe/Madrid': 'ES', 'Atlantic/Canary': 'ES', 'Africa/Ceuta': 'ES', 'Europe/Paris': 'FR', 'Europe/Berlin': 'DE', 'Europe/Busingen': 'DE',
+    'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Europe/Brussels': 'BE', 'Europe/Amsterdam': 'NL', 'Europe/Lisbon': 'PT', 'Atlantic/Madeira': 'PT', 'Atlantic/Azores': 'PT',
+    'Europe/London': 'GB', 'Europe/Belfast': 'GB', 'Europe/Dublin': 'IE', 'Europe/Warsaw': 'PL', 'Europe/Prague': 'CZ', 'Europe/Budapest': 'HU', 'Europe/Bucharest': 'RO',
+    'Europe/Zagreb': 'HR', 'Europe/Copenhagen': 'DK', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Arctic/Longyearbyen': 'NO' };
+  const HOME_OF = { it: 'IT', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', nl: 'NL', pl: 'PL', cs: 'CZ', hu: 'HU', ro: 'RO', hr: 'HR', da: 'DK', sv: 'SE', nb: 'NO', no: 'NO', nn: 'NO', en: 'GB' };
+  function countryFor(o) {
+    const { last, langs, zone, ui } = Object.assign({ last: '', langs: [], zone: '', ui: 'en' }, o);
+    const has = (cc) => (cc && Taxonomy() && Taxonomy().country(cc) ? cc : '');
+    const tags = (Array.isArray(langs) ? langs : []).map((x) => String(x || '').split(/[-_]/));
+    const language = (x) => x[0].toLowerCase();
+    const region = (x) => has((x.slice(1).find((p) => /^[a-z]{2}$/i.test(p)) || '').toUpperCase());
+    const own = tags.filter((x) => language(x) !== 'en');
+    return has(last) || (tags[0] && language(tags[0]) !== 'en' && region(tags[0])) || has(ZONES[zone]) || tags.map(region).find(Boolean)
+      || own.map((x) => HOME_OF[language(x)]).find(Boolean) || HOME_OF[ui] || 'ES';
   }
 
   // The languages in alphabetical order of their own names, as the pickers show them (Čeština, Dansk, Deutsch,
@@ -519,7 +585,7 @@
     let n = 1;
     while (used.has('T' + n)) n++;
     const c = normalizeComp({ id: 'T' + n, municipality: (state.subject && state.subject.municipality) || '', zone: (state.subject && state.subject.zone) || '',
-      date: (state.meta && state.meta.valuationDate) || today() }, state);
+      date: (state.meta && state.meta.valuationDate) || today(), follow: Object.fromEntries(FOLLOWING().map((f) => [f, true])) }, state);
     return c;
   }
 
@@ -608,6 +674,6 @@
     return !!r.ok && profileLook(light, read) !== profileLook(r.state, read);
   }
 
-  return { parseNum, getPath, setPath, roundingFor, uiLangFor, langsByName, applySuggestions, validateState, blankState, newValuation, setPropertyType, setCountry, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
+  return { parseNum, getPath, setPath, roundingFor, uiLangFor, countryFor, langsByName, applySuggestions, followData, setByHand, derived, validateState, blankState, newValuation, setPropertyType, setCountry, exampleFor, isExampleId, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
     ensureId, newId, makeProfile, applyProfile, isProfile, profileChanged, normalizeTechnical, normalizeAttachments, syncTechnical, ENERGY_CLASSES, SEISMIC_CLASSES, STRUCTURES, SYSTEMS, SYSTEM_STATUS, ATT_KINDS };
 });

@@ -478,7 +478,6 @@
       fbGh: '在 GitHub 上创建公开议题', fbGhWarn: '该议题将公开，并且需要 GitHub 账号。', fbGhOpened: 'GitHub 已在新标签页中打开：只有您在那里提交后，议题才会送达我们。',
       fbGhLong: '文本太长，无法直接传给 GitHub：请用“复制反馈”复制文本，再次点击该按钮，然后粘贴到描述中。', fbGhPaste: '（请在此粘贴从 Valesta 复制的文本。）', fbSecurity: '漏洞或安全问题：请勿使用此表单或公开议题，也不要公开细节。',
       fbSecurityLink: '在 GitHub 上私密报告', fbDiscard: '关闭表单？已填写的文本将会丢失。',
-      toolNote: 'Valesta 是辅助工具，不能取代估价师；数据、方法和结论仍由估价师负责。',
     },
     labels: {
       ' ({doc})': '（{doc}）', ', with the {doc}': '，并附{doc}', 'ANEVAR authorised valuers': 'ANEVAR 授权估价师', 'Accessory units': '附属单元',

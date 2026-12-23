@@ -348,6 +348,12 @@ test('AI log: entries with a known status are kept, the rest is dropped', () => 
   assert.deepEqual(AppCore.validateState(JSON.parse(JSON.stringify(old)), DEFAULT_STATE).state.aiLog, []);
 });
 
+test('parseNum: an amount has two decimals at most, so what stands before three digits separates the thousands', () => {
+  for (const [typed, value] of [['350,000', 350000], ['1245.000', 1245000], ['£1,250,000', 1250000], ['245 000', 245000], ['1.234,50', 1234.5], ['1,234.5', 1234.5], ['99,90', 99.9], ['1.250.000,00 €', 1250000], ['245000', 245000]]) {
+    assert.equal(AppCore.parseNum(typed, true), value, typed);
+  }
+  assert.equal(AppCore.parseNum('350,000'), 350, 'an area or a coordinate can have three decimals');
+});
 test('parseNum reads amounts typed with other currencies and separators', () => {
   assert.equal(AppCore.parseNum('CHF 1’250’000'), 1250000);
   assert.equal(AppCore.parseNum("1'250'000.50"), 1250000.5);
@@ -632,4 +638,26 @@ test('a new valuation and a new comparable say nothing that nobody entered', () 
   const old = JSON.parse(JSON.stringify(DEFAULT_STATE));
   delete old.comparables[0].pool;
   assert.equal(AppCore.validateState(old, DEFAULT_STATE).state.comparables[0].pool, null);
+});
+
+test('the country of a new valuation: the last one, else what the browser and the clock say, else the language of the app', () => {
+  const of = (o) => AppCore.countryFor(Object.assign({ last: '', langs: [], zone: '', ui: 'en' }, o));
+  assert.equal(of({ last: 'PT', langs: ['it-IT'], zone: 'Europe/Rome', ui: 'it' }), 'PT');
+  assert.equal(of({ last: 'XX', langs: ['it-IT', 'it'], ui: 'it' }), 'IT', 'a country that Valesta does not have is no answer');
+  assert.equal(of({ langs: ['de-AT', 'de'], zone: 'Europe/Vienna', ui: 'de' }), 'AT');
+  assert.equal(of({ langs: ['fr-CH'], ui: 'fr' }), 'CH');
+  // English is the language of many browsers outside its countries: the clock says more.
+  assert.equal(of({ langs: ['en-US', 'en'], zone: 'Europe/Rome' }), 'IT');
+  assert.equal(of({ langs: ['en-GB'], zone: 'Europe/Madrid' }), 'ES');
+  assert.equal(of({ langs: ['en-GB'], zone: 'Europe/London' }), 'GB');
+  assert.equal(of({ langs: ['en-IE'], zone: 'UTC' }), 'IE');
+  assert.equal(of({ langs: ['it'], ui: 'it' }), 'IT');
+  assert.equal(of({ langs: ['zh-Hant-TW', 'zh'], zone: 'Atlantic/Canary', ui: 'zh' }), 'ES');
+  assert.equal(of({ langs: ['pt-BR'], zone: 'America/Sao_Paulo', ui: 'pt' }), 'PT');
+  assert.equal(of({ langs: ['en-US', 'nl'], zone: 'America/New_York' }), 'NL');
+  assert.equal(of({ langs: ['en-US'], zone: 'America/New_York' }), 'GB');
+  assert.equal(of({ ui: 'cs' }), 'CZ');
+  assert.equal(of({ ui: 'nb' }), 'NO');
+  assert.equal(of({ ui: 'ru', langs: ['ru'] }), 'ES');
+  assert.equal(AppCore.countryFor(), 'GB');
 });

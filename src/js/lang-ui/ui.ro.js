@@ -491,7 +491,6 @@
       fbGhPaste: '(Lipiți aici textul copiat din Valesta.)',
       fbSecurity: 'Vulnerabilități sau probleme de securitate: nu folosiți acest formular sau sesizările publice și nu publicați detalii.',
       fbSecurityLink: 'Raportare privată pe GitHub', fbDiscard: 'Închideți formularul? Textul scris se va pierde.',
-      toolNote: 'Valesta este un instrument de sprijin: nu înlocuiește evaluatorul, care rămâne responsabil pentru date, metodă și concluzii.',
     },
     labels: {
       ' ({doc})': ' ({doc})', ', with the {doc}': ', cu {doc}', 'ANEVAR authorised valuers': 'evaluatori autorizați ANEVAR', 'Accessory units': 'Unități anexe',

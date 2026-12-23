@@ -485,7 +485,6 @@
     fbGhPaste: '(Plak hier de uit Valesta gekopieerde tekst.)',
     fbSecurity: 'Kwetsbaarheden of beveiligingsproblemen: gebruik dit formulier en openbare meldingen niet, en publiceer geen details.',
     fbSecurityLink: 'Privémelding op GitHub', fbDiscard: 'Formulier sluiten? De geschreven tekst gaat verloren.',
-    toolNote: 'Valesta is een hulpmiddel: het vervangt de taxateur niet, die verantwoordelijk blijft voor de gegevens, de methode en de conclusies.',
   },
   labels: {
     ' ({doc})': ' ({doc})', ', with the {doc}': ', met {doc}', 'ANEVAR authorised valuers': 'door ANEVAR erkende taxateurs', 'Accessory units': 'Bijgebouwen',

@@ -491,7 +491,6 @@
       fbGhPaste: '(Wklej tutaj tekst skopiowany z Valesty.)',
       fbSecurity: 'Luki lub problemy z bezpieczeństwem: nie używaj tego formularza ani publicznych zgłoszeń i nie publikuj szczegółów.',
       fbSecurityLink: 'Prywatne zgłoszenie na GitHubie', fbDiscard: 'Zamknąć formularz? Wpisany tekst zostanie utracony.',
-      toolNote: 'Valesta to narzędzie pomocnicze: nie zastępuje rzeczoznawcy, który pozostaje odpowiedzialny za dane, metodę i wnioski.',
     },
     labels: {
       ' ({doc})': ' ({doc})', ', with the {doc}': ', z dokumentem {doc}', 'ANEVAR authorised valuers': 'rzeczoznawcy uprawnieni przez ANEVAR', 'Accessory units': 'Budynki pomocnicze',

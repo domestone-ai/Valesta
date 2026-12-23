@@ -490,7 +490,6 @@
       fbGhPaste: '(Ide illessze be a Valestából másolt szöveget.)',
       fbSecurity: 'Sebezhetőségek vagy biztonsági problémák: ne ezt az űrlapot és ne nyilvános bejelentést használjon, és ne tegyen közzé részleteket.',
       fbSecurityLink: 'Privát bejelentés a GitHubon', fbDiscard: 'Bezárja az űrlapot? A beírt szöveg elvész.',
-      toolNote: 'A Valesta támogató eszköz: nem helyettesíti az értékbecslőt, aki továbbra is felel az adatokért, a módszerért és a következtetésekért.',
     },
     labels: {
       ' ({doc})': ' ({doc})', ', with the {doc}': ', a következő dokumentummal: {doc}', 'ANEVAR authorised valuers': 'az ANEVAR által feljogosított értékbecslők', 'Accessory units': 'Kiegészítő helyiségek',

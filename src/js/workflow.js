@@ -136,6 +136,15 @@
     return { byStep, phases, issues, completeness: need ? Math.round((got / need) * 100) : 0 };
   }
 
+  // What a value still needs, in the order of the short path (quick.js): [{ key: 'type' | 'area' | 'comps', part, n }]. The engine
+  // gives a value also with one comparable; a sample needs at least three.
+  const SAMPLE = 3;
+  function needs(state, res) {
+    const s = state.subject || {};
+    const n = ((res && res.comps) || []).filter((c) => c && c.include && c.valid).length;
+    return [!(s.propertyType && s.propertyType.code) && { key: 'type', part: 1 }, !(res && res.refArea > 0) && { key: 'area', part: 1 }, n < SAMPLE && { key: 'comps', part: 2, n: SAMPLE - n }].filter(Boolean);
+  }
+
   // ---------- command bar ----------
   const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const ACTIONS = [
@@ -159,6 +168,7 @@
     const items = [
       { id: 'go:home', group: 'go', label: L('Valuations', 'Valoraciones', 'Pratiche') },
       { id: 'go:new', group: 'go', label: L('New valuation', 'Nueva valoración', 'Nuova valutazione') },
+      { id: 'go:quick', group: 'go', label: L('Short path', 'Recorrido corto', 'Percorso breve') },
       { id: 'go:visit', group: 'go', label: L('Site visit', 'Visita al inmueble', 'Sopralluogo') },
     ];
     PHASES.forEach((p) => p.steps.forEach((s) => items.push({ id: 'go:' + s, group: 'go', label: STEPS[s].label, hint: p.label })));
@@ -180,5 +190,5 @@
     return list.some((x) => !x.ai) ? list.concat(ask) : [ask].concat(list);
   }
 
-  return { PHASES, STEPS, TAB_STEP, phaseOf, position, stepLabel, phaseLabel, stepForTab, stepForPath, stepStatus, commands };
+  return { PHASES, STEPS, TAB_STEP, phaseOf, position, stepLabel, phaseLabel, stepForTab, stepForPath, stepStatus, needs, commands };
 });

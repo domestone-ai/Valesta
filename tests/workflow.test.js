@@ -106,3 +106,28 @@ test('the other approaches have their own optional step', () => {
   assert.deepEqual(Workflow.PHASES.find((p) => p.id === 'analysis').steps, ['adjust', 'methods', 'result', 'checks']);
   assert.equal(Workflow.stepLabel('methods', 'it'), 'Altri metodi');
 });
+
+test('what a value still needs, in the order in which the short path asks for it', () => {
+  const st = AppCore.newValuation(DEFAULT_STATE, null, { country: 'IT' });
+  const needs = () => Workflow.needs(st, MCA.compute(st)).map((x) => [x.key, x.part, x.n].filter((v) => v !== undefined));
+  assert.deepEqual(needs(), [['type', 1], ['area', 1], ['comps', 2, 3]]);
+  AppCore.setPropertyType(st, 'RES.APARTMENT');
+  st.subject.areaBuilt = 90;
+  st.comparables.push(Object.assign(AppCore.newComparable(st), { price: 200000, areaBuilt: 88 }));
+  st.comparables.push(Object.assign(AppCore.newComparable(st), { price: 210000 }));
+  assert.deepEqual(needs(), [['comps', 2, 2]], 'a comparable without its area does not count');
+  st.comparables[1].areaBuilt = 95;
+  st.comparables.push(Object.assign(AppCore.newComparable(st), { price: 190000, areaBuilt: 84, include: false, excludeReason: 'x' }));
+  assert.deepEqual(needs(), [['comps', 2, 1]], 'nor does one that is left out');
+  st.comparables[2].include = true;
+  assert.deepEqual(needs(), []);
+  st.subject.areaBuilt = null;
+  st.subject.rooms = [{ id: 'r1', name: 'x', m2: 80 }];
+  assert.equal(Workflow.needs(st, MCA.compute(st)).some((x) => x.key === 'area'), !(MCA.compute(st).refArea > 0), 'the area can come from the rooms');
+  assert.deepEqual(Workflow.needs({}, null).map((x) => x.key), ['type', 'area', 'comps']);
+});
+
+test('command bar: the short path has its entry', () => {
+  assert.equal(Workflow.commands('percorso breve', 'it')[0].id, 'go:quick');
+  assert.equal(Workflow.commands('short path', 'en')[0].id, 'go:quick');
+});

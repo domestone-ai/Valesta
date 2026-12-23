@@ -15,7 +15,9 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /* Layout of the workspace.
-   Wide screens (more than 1240 px) have three modes: Form (steps and form), Form + document (the preview takes the width
+   The steps have it all; the first screen, the short path and the page of a phone have the whole width (data-screen, editor.js):
+   no steps beside them, and the panel opens over them. The site visit has the steps, and the panel over it.
+   For a step, wide screens (more than 1240 px) have three modes: Form (steps and form), Form + document (the preview takes the width
    left beyond a form of reading width, with a divider that can be dragged or moved with the keyboard) and Document review
    (the document first, the form in a narrow column). When the steps, a form of reading width and a useful preview do not
    fit side by side, and in Document review, the steps become a drawer opened from the strip at the top of the step; on
@@ -53,7 +55,7 @@
   const state = read();
   const save = () => { try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* kept for this visit only */ } };
   const matches = (q) => typeof window.matchMedia === 'function' && window.matchMedia(q).matches;
-  const wide = () => matches('(min-width: 1241px)');
+  const wide = () => matches('(min-width: 1241px)') && app.dataset.screen === 'step'; // the panel stands beside the form
   const phone = () => matches('(max-width: 760px)');
   const px = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
   const sideWidth = () => px(getComputedStyle(root).getPropertyValue('--side'), 216);
@@ -66,7 +68,7 @@
 
   // Where the steps go: in the grid ("side"), in a drawer ("drawer") or nowhere (phone: the bottom bar has the phases).
   function navMode() {
-    if (phone()) return 'none';
+    if (phone() || !['step', 'visit'].includes(app.dataset.screen)) return 'none';
     if (!wide()) return window.innerWidth <= DRAWER_MAX ? 'drawer' : 'side';
     if (state.mode === 'review') return 'drawer';
     if (state.mode === 'split' && window.innerWidth - sideWidth() - DIVIDER < FORM_MIN + pad() + MIN_CTX) return 'drawer';
@@ -312,7 +314,16 @@
     bindResizer();
     bindPanel();
     bindNav();
-    if (typeof MutationObserver === 'function') new MutationObserver(label).observe(root, { attributes: true, attributeFilter: ['lang'] });
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(label).observe(root, { attributes: true, attributeFilter: ['lang'] });
+      let shown = app.dataset.screen;
+      new MutationObserver(() => {
+        if (shown === app.dataset.screen) return;
+        shown = app.dataset.screen;
+        paint();
+        requestAnimationFrame(refit);
+      }).observe(app, { attributes: true, attributeFilter: ['data-screen'] });
+    }
     label();
     paint();
   }

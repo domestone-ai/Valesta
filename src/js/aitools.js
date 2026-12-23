@@ -398,6 +398,7 @@
             if (u.path === 'subject.municipality') AppCore().settleMarket(state);
             if (lent && FIRST.includes(u.path) && !state.market.loan) result.note = `The market data of the previous valuation (${lent.town}) were removed: this property is in another town. Enter those of its own town.`;
           });
+          AppCore().followData(state);
           return { ok: rejected.length === 0, changed: applied.length > 0, result };
         }
         case 'add_comparable': {
@@ -447,7 +448,8 @@
           const c = AppCore().normalizeComp(f, state);
           (state.comparables = state.comparables || []).push(c);
           if (args.suggest_ratings !== false) AppCore().applySuggestions(state, c.id);
-          if (ratings && typeof ratings === 'object') Object.keys(ratings).forEach((k) => { if (k in c.ratings) c.ratings[k] = Math.max(-2, Math.min(2, Math.round(Number(ratings[k]) || 0))); });
+          const at = state.comparables.indexOf(c);
+          if (ratings && typeof ratings === 'object') Object.keys(ratings).forEach((k) => { if (k in c.ratings) { c.ratings[k] = Math.max(-2, Math.min(2, Math.round(Number(ratings[k]) || 0))); AppCore().setByHand(state, `comparables.${at}.ratings.${k}`); } });
           return answer(c);
         }
         case 'update_comparable': {
@@ -461,6 +463,8 @@
             const sub = (k === 'ratings' || k === 'ratingNotes') && fields[k] && typeof fields[k] === 'object' ? Object.keys(fields[k]).map((f) => [`comparables.${i}.${k}.${f}`, fields[k][f]]) : [[`comparables.${i}.${k}`, fields[k]]];
             sub.forEach(([p, v]) => { const r = COMP_FIELDS.includes(k) || k === 'ratings' || k === 'ratingNotes' ? setField(state, p, v, lang) : { ok: false, error: 'unknown field' }; if (r.ok) applied.push(p); else rejected.push(Object.assign({ path: p, error: r.error }, r.error === 'unknown field' ? unknown(k, COMP_FIELDS) : null)); });
           });
+          applied.forEach((p) => AppCore().setByHand(state, p));
+          AppCore().followData(state);
           const res = MCA().compute(state);
           const id = state.comparables[i].id;
           const r = res.comps[state.comparables.findIndex((c) => c.id === id)];

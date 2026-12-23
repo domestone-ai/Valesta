@@ -63,14 +63,14 @@ async function session(t, file) {
   await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => { outside.push(route.request().url()); return route.abort(); });
   await context.addInitScript(() => {
     if (!localStorage.getItem('valesta-ui-lang')) localStorage.setItem('valesta-ui-lang', 'it');
-    // The privacy window of the first start has a test of its own: here the app starts as after it, with every service off.
-    if (!localStorage.getItem('valesta-privacy-notice')) localStorage.setItem('valesta-privacy-notice', JSON.stringify({ seen: '2026-01-01T00:00:00.000Z' }));
   });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('page error: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(`${base}/${file || 'Valesta.html'}`);
+  await page.waitForFunction(() => !!window.__valesta);
+  await page.evaluate(() => { if (window.__valesta.screen !== 'step') window.__valesta.goStep('identity'); }); // the first screen has tests of its own (start.e2e.test.js)
   await page.waitForSelector('#side [data-step]', { state: 'attached' });
   t.after(() => context.close());
   return { page, outside, errors };
@@ -91,15 +91,14 @@ const goStep = async (page, step) => {
   await page.click(`#side [data-step="${step}"]`);
   await page.waitForSelector(`#side [data-step="${step}"][aria-current="step"]`, { state: 'attached' });
 };
-// A new valuation of the first type of property, from the start screen.
+// A new valuation of an apartment, as a person begins it, then in its steps.
 const newValuation = async (page, country) => {
   await openSteps(page);
   await page.click('#side [data-action="new"]');
-  if (country) await page.selectOption('#wiz-country', country);
-  await page.click('[data-action="wiz-cat"]');
-  await page.click('[data-action="wiz-type"]');
-  await page.click('[data-action="wiz-create"]');
-  await page.waitForSelector('#side [data-step="identity"][aria-current="step"]', { state: 'attached' });
+  if (country) await page.selectOption('#q-country', country);
+  await page.click('[data-action="q-type"][data-key="RES.APARTMENT"]');
+  await page.click('[data-action="q-steps"]');
+  await page.waitForSelector('#side [data-step="features"][aria-current="step"]', { state: 'attached' });
 };
 const topValue = (page) => page.textContent('.top [data-action="goto-step"][data-key="result"]');
 
@@ -192,7 +191,7 @@ test('header and steps: the value has a state, the quality check is named, every
   assert.match(head.quality, /^Controllo di qualità: \d{1,3} su 100, classe [A-E]$/, head.quality);
   assert.doesNotMatch(head.search, /AI/, 'search and assistant are two different entries');
   assert.match(head.ai, /assistente AI/);
-  const steps = await page.$$eval('#side .step', (els) => els.map((b) => ({ shape: b.querySelector('svg.st').getAttribute('class'), name: b.querySelector('.sr-only').textContent })));
+  const steps = await page.$$eval('#side .step[data-step]', (els) => els.map((b) => ({ shape: b.querySelector('svg.st').getAttribute('class'), name: b.querySelector('.sr-only').textContent })));
   assert.ok(steps.every((s) => /st-(ok|part|warn|todo|opt)/.test(s.shape) && s.name.trim().length > 3), JSON.stringify(steps));
   assert.ok(steps.some((s) => /st-ok/.test(s.shape)) && steps.some((s) => /st-warn/.test(s.shape)), 'the demo has complete steps and steps with open checks');
   assert.deepEqual(errors, []);
@@ -293,11 +292,11 @@ test('outside maps wait for the user’s choice, exported reports keep no outsid
   await page.waitForSelector('[data-action="maps-consent"]');
   assert.deepEqual(outside, [], 'nothing before the choice');
   await page.click('[data-action="maps-consent"]');
-  assert.match(await page.textContent('#geo-panel'), /IGN · Mapa base \(Spagna\)/);
+  assert.match(await page.textContent('#geo-panel'), /da Mappa stradale \(BKG TopPlusOpen\) e Catasto \(Agenzia delle Entrate\) \(Germania, Italia\)/, 'the services that receive the requests');
   await page.click('[data-action="maps-on"]');
   await page.waitForFunction(() => window.Maps && Maps.isAllowed());
   await page.waitForTimeout(800);
-  assert.ok(outside.some((u) => /^https:\/\/www\.ign\.es\//.test(u)), 'tiles requested only after the choice');
+  assert.ok(outside.some((u) => /^https:\/\/sgx\.geodatenzentrum\.de\//.test(u)), 'tiles requested only after the choice');
   assert.ok(await page.evaluate(() => !!localStorage.getItem('valesta-maps-consent')));
   await goStep(page, 'deliver');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#tab-body [data-action="export-html"]')]);
@@ -325,17 +324,16 @@ test('the assistant keeps the geodata services off and shows where the AI provid
   assert.deepEqual(errors, []);
 });
 
-test('a new valuation needs a property type, then starts blank from the identification step', async (t) => {
+test('a new valuation from the steps begins in the short path, with nothing of the one before; its steps are one click away', async (t) => {
   const { page, outside, errors } = await session(t);
   await openSteps(page);
   await page.click('#side [data-action="new"]');
-  await page.click('[data-action="wiz-create"]');
-  await page.waitForFunction(() => /tipologia/i.test(document.body.textContent), null, { timeout: 5000 });
-  await page.click('[data-action="wiz-cat"]');
-  await page.click('[data-action="wiz-type"]');
-  await page.click('[data-action="wiz-create"]');
-  await page.waitForSelector('#side [data-step="identity"][aria-current="step"]', { state: 'attached' });
-  await goStep(page, 'features');
+  await page.waitForFunction(() => window.__valesta.screen === 'quick');
+  assert.equal(await page.inputValue('[data-bind="subject.address"]'), '');
+  assert.equal(await page.locator('[data-action="q-type"][aria-checked="true"]').count(), 0, 'the type is asked, not supposed');
+  await page.click('[data-action="q-type"][data-key="RES.APARTMENT"]');
+  await page.click('[data-action="q-steps"]');
+  await page.waitForSelector('#side [data-step="features"][aria-current="step"]', { state: 'attached' });
   assert.equal(await page.inputValue('[data-bind="subject.address"]'), '', 'blank property');
   assert.deepEqual(outside, []);
   assert.deepEqual(errors, []);
@@ -374,35 +372,35 @@ test('market data of the previous valuation stay only in its town; a message say
   const { page, errors } = await session(t);
   // The data of the example are invented: with a source of their own they are real, and the next valuation gets them on loan.
   await page.evaluate(() => { window.Valesta.state.market.source = 'Osservatorio comunale'; });
-  await newValuation(page, 'ES');
+  await newValuation(page, 'IT');
   await goStep(page, 'marketdata');
-  assert.match(await page.textContent('.loan-note'), /Castelldefels/, 'the step says where the data come from');
+  assert.match(await page.textContent('.loan-note'), /Modena/, 'the step says where the data come from');
   assert.ok(await held(page, 'market.cityAvg') > 0);
 
   const town = async (v) => { await goStep(page, 'features'); await page.fill('[data-bind="subject.municipality"]', v); await page.press('[data-bind="subject.municipality"]', 'Tab'); };
-  await town('Castelldefels');
+  await town('Modena');
   assert.ok(await held(page, 'market.cityAvg') > 0, 'the same town');
-  await town('Sitges');
+  await town('Carpi');
   await page.waitForSelector('#toast.show button');
-  assert.match(await page.textContent('#toast span'), /Castelldefels/);
+  assert.match(await page.textContent('#toast span'), /Modena/);
   assert.equal(await held(page, 'market.cityAvg'), null);
   await page.click('#toast button');
   assert.ok(await held(page, 'market.cityAvg') > 0, 'given back');
-  assert.equal(await held(page, 'subject.municipality'), 'Sitges', 'the town that the person wrote stays');
+  assert.equal(await held(page, 'subject.municipality'), 'Carpi', 'the town that the person wrote stays');
   await goStep(page, 'marketdata');
   assert.equal(await page.locator('.loan-note').count(), 0, 'now they belong to this valuation');
-  await town('Modena');
+  await town('Sassuolo');
   assert.ok(await held(page, 'market.cityAvg') > 0);
 
   // Another country: the same, with the same way back. Data that the person edits are theirs.
-  await newValuation(page, 'ES');
+  await newValuation(page, 'IT');
   await page.click('#chips [data-action="pop-country"]');
-  await page.click('#pop [data-key="IT"]');
-  assert.match(await page.textContent('#toast span'), /Italia.*Modena/);
-  assert.deepEqual([await held(page, 'meta.country'), await held(page, 'market.cityAvg')], ['IT', null]);
+  await page.click('#pop [data-key="ES"]');
+  assert.match(await page.textContent('#toast span'), /Spagna.*Sassuolo/);
+  assert.deepEqual([await held(page, 'meta.country'), await held(page, 'market.cityAvg')], ['ES', null]);
   await page.click('#toast button');
   assert.ok(await held(page, 'market.cityAvg') > 0);
-  await newValuation(page, 'IT');
+  await newValuation(page, 'ES');
   await goStep(page, 'marketdata');
   assert.equal(await page.locator('.loan-note').count(), 0, 'a valuation without a town has nothing to lend');
   assert.deepEqual(errors, []);
@@ -415,7 +413,7 @@ test('the words of the editor follow the country: the Spanish ones only in Spain
   await goStep(page, 'identity');
   assert.match(await page.getAttribute('[data-bind="meta.purpose"]', 'placeholder'), /valore di mercato/i);
   await goStep(page, 'features');
-  assert.equal(await page.getAttribute('[data-bind="subject.type"]', 'placeholder'), 'Casa unifamiliare indipendente', 'the property type');
+  assert.equal(await page.getAttribute('[data-bind="subject.type"]', 'placeholder'), 'Appartamento in condominio', 'the property type');
   assert.doesNotMatch((await page.getAttribute('[data-bind="subject.floorDoor"]', 'placeholder')) || '', /3º/);
   await goStep(page, 'areas');
   const cadastre = page.locator('.card', { has: page.locator('[data-bind="subject.cadastralRef"]') });
@@ -443,18 +441,18 @@ test('the proposals of the AI are named in words, not in codes', async (t) => {
   await page.evaluate(() => {
     const V = window.Valesta;
     const before = JSON.parse(JSON.stringify(Object.assign({}, V.state, { photos: [] })));
-    V.state.meta.country = 'IT'; V.state.meta.purposeCode = 'inheritance'; V.state.meta.reportLang = 'fr';
-    V.state.subject.propertyType.code = 'RES.VILLA'; V.state.subject.condition = 'reformado'; V.state.subject.orientation = 'S'; V.state.subject.elevator = false;
+    V.state.meta.country = 'ES'; V.state.meta.purposeCode = 'inheritance'; V.state.meta.reportLang = 'fr';
+    V.state.subject.propertyType.code = 'RES.VILLA'; V.state.subject.condition = 'muy_bueno'; V.state.subject.orientation = 'S'; V.state.subject.elevator = false;
     V.aiProposal({ before, request: 'Prova' });
   });
   await page.waitForSelector('#ai-queue .aip', { state: 'attached' });
   const lines = await page.$$eval('#ai-queue .aip-ch li', (els) => els.map((e) => e.textContent));
   const all = lines.join(' | ');
-  assert.match(all, /Paese: Spagna → Italia/);
+  assert.match(all, /Paese: Italia → Spagna/);
   assert.match(all, /Lingua del report: Italiano → Français/);
   assert.match(all, /Scopo: Vendita → Successione/);
   assert.match(all, /Tipologia: Appartamento[^|]* → Villa/);
-  assert.match(all, /Stato di conservazione: Ottimo stato → Ristrutturato/);
+  assert.match(all, /Stato di conservazione: Ristrutturato → Ottimo stato/);
   assert.doesNotMatch(all, /muy_bueno|reformado|RES\.|inheritance/);
   assert.deepEqual(errors, []);
 });
@@ -505,7 +503,7 @@ test('until the user picks a language, the interface and the example report foll
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push('page error: ' + e.message));
     await page.goto(`${base}/Valesta.html`);
-    await page.waitForSelector('#side [data-step]', { state: 'attached' });
+    await page.waitForFunction(() => !!window.__valesta);
     return page.evaluate(() => [document.documentElement.lang, window.__valesta.state.meta.reportLang, localStorage.getItem('valesta-ui-lang')]);
   };
   assert.deepEqual(await firstStart('es-ES'), ['es', 'es', null], 'Spanish browser: Spanish; nothing stored until the user chooses');
@@ -551,19 +549,27 @@ test('one language button sets app and report in any of the 17 languages; the me
   assert.deepEqual(errors, []);
 });
 
-test('the demo opens with the report in the language of the app', async (t) => {
+test('the example opens with the report in the language of the app; what a person wrote in it stays, until they ask for the first one', async (t) => {
   const { page, outside, errors } = await session(t);
   const reportLang = () => page.evaluate(() => window.__valesta.state.meta.reportLang);
   assert.equal(await reportLang(), 'it', 'first start');
+  await goStep(page, 'identity');
   await page.click('#tab-body [data-action="pop-lang"][data-key="report"]');
   await page.click('#pop [data-rl="fr"]');
   assert.equal(await reportLang(), 'fr');
   await page.click('#brand-link');
-  await page.waitForSelector('[data-action="home-demo"]');
-  page.once('dialog', (d) => d.accept());
   await page.click('[data-action="home-demo"]');
-  await page.waitForSelector('#side [data-step="identity"][aria-current="step"]', { state: 'attached' });
-  assert.equal(await reportLang(), 'it');
+  await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3); // the example opens on its value
+  assert.equal(await reportLang(), 'it', 'nobody has written in it');
+  const client = () => page.inputValue('[data-bind="meta.client.name"]');
+  await page.fill('[data-bind="meta.client.name"]', 'Bruno Prova');
+  await page.click('#brand-link');
+  await page.click('[data-action="home-demo"]');
+  assert.equal(await client(), 'Bruno Prova', 'what the person wrote in the example stays');
+  await page.click('[data-action="example-again"]');
+  await page.waitForFunction(() => window.__valesta.state.meta.client.name === 'Mario Esempio');
+  assert.equal(await client(), 'Mario Esempio');
+  assert.equal(await page.locator('[data-action="example-again"]').count(), 0);
   assert.deepEqual(outside, []);
   assert.deepEqual(errors, []);
 });
@@ -579,70 +585,53 @@ test('the menu shows the version, when the app was built and from which code', a
   assert.deepEqual(errors, []);
 });
 
-test('at the first start a privacy window asks which outside services to use: refusing is as easy as accepting', async (t) => {
+test('at the first start every outside service is off and no window asks; each one is turned on by itself, from the first screen too', async (t) => {
+  const context = await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 } });
+  t.after(() => context.close());
+  const outside = [];
   const errors = [];
-  const start = async () => {
-    const context = await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 } });
-    t.after(() => context.close());
-    const outside = [];
-    await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => { outside.push(route.request().url()); return route.abort(); });
-    const page = await context.newPage();
-    page.on('pageerror', (e) => errors.push('page error: ' + e.message));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    await page.goto(`${base}/Valesta.html`);
-    await page.waitForSelector('#dlg[open] [data-action="priv-accept-all"]');
-    return { page, outside };
-  };
-  const stored = (page) => page.evaluate(() => ['valesta-maps-consent', 'valesta-geocoder', 'valesta-geodata', 'valesta-privacy-notice']
-    .map((k) => JSON.parse(localStorage.getItem(k) || 'null')));
-  const closed = (page) => page.waitForFunction(() => !document.querySelector('#dlg').open);
+  await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => { outside.push(route.request().url()); return route.abort(); });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push('page error: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.goto(`${base}/Valesta.html`);
+  await page.waitForFunction(() => !!window.__valesta);
+  const on = () => page.evaluate(() => ['valesta-maps-consent', 'valesta-geocoder', 'valesta-geodata', 'valesta-voice'].filter((k) => { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x && x.provider !== 'off' && x.use !== 'system'; }));
+  const said = () => page.innerText('.hm-priv');
+  assert.equal(await page.evaluate(() => document.querySelector('#dlg').open), false, 'no window');
+  assert.deepEqual(await on(), []);
+  assert.match(await said(), /i servizi esterni sono spenti/);
 
-  // Refuse all: nothing is chosen in advance, nothing turns on or leaves the device, and the window does not come back.
-  let { page, outside } = await start();
+  // The maps alone, from the window that the first screen opens; closing it turns on nothing else.
+  await page.click('.hm-priv .link');
   assert.match(await page.textContent('#dlg h2'), /Privacy e servizi esterni/);
-  assert.equal(await page.$$eval('#dlg [data-priv]', (els) => els.length), 3, 'maps, address search, geodata of the assistant');
-  assert.equal(await page.$$eval('#dlg [data-priv]:checked', (els) => els.length), 0, 'nothing chosen in advance');
-  await page.click('#dlg [data-action="priv-reject-all"]');
-  await closed(page);
-  let [maps, geo, geodata, notice] = await stored(page);
-  assert.ok(!maps && !(geo && geo.provider !== 'off') && !geodata && notice && notice.seen, JSON.stringify([maps, geo, geodata, notice]));
-  await page.reload();
-  await page.waitForSelector('#side [data-step]', { state: 'attached' });
-  await page.waitForTimeout(300);
-  assert.equal(await page.evaluate(() => document.querySelector('#dlg').open), false, 'shown once');
-  assert.deepEqual(outside, []);
-
-  // Accept all: maps, address search (Nominatim) and the geodata of the assistant are on, with the date; tiles follow.
-  ({ page, outside } = await start());
-  await page.click('#dlg [data-action="priv-accept-all"]');
-  await closed(page);
-  [maps, geo, geodata, notice] = await stored(page);
-  assert.ok(maps.accepted && geo.provider === 'nominatim' && geo.accepted && geodata.accepted && notice.seen, JSON.stringify([maps, geo, geodata]));
-  assert.ok(await page.evaluate(() => Maps.isAllowed()));
-  await goStep(page, 'features');
-  await page.waitForTimeout(800);
-  assert.ok(outside.some((u) => /^https:\/\/www\.ign\.es\//.test(u)), 'map tiles after the choice');
-
-  // One service only (the maps, so their tiles may load); then the close button, which keeps everything off as refusing does.
-  ({ page } = await start());
-  await page.check('#dlg [data-priv="maps"]');
-  await page.click('#dlg [data-action="priv-save"]');
-  await closed(page);
-  [maps, geo, geodata] = await stored(page);
-  assert.ok(maps && maps.accepted && !geo && !geodata, JSON.stringify([maps, geo, geodata]));
-  ({ page, outside } = await start());
-  await page.check('#dlg [data-priv="geo"]');
+  assert.equal(await page.locator('#dlg .priv-st.on').count(), 0);
+  await page.click('#dlg [data-action="priv-maps"]');
   await page.click('#dlg [data-action="dlg-close"]');
-  await closed(page);
-  [maps, geo, geodata, notice] = await stored(page);
-  assert.ok(!maps && !geo && !geodata && notice && notice.seen, 'closing turns on nothing, not even what was ticked');
-  assert.deepEqual(outside, []);
-  assert.deepEqual(errors, []);
+  await page.waitForFunction(() => !document.querySelector('#dlg').open);
+  assert.deepEqual(await on(), ['valesta-maps-consent']);
+  assert.match(await said(), /Servizi esterni accesi da te: 1/, 'the first screen says what is on');
+  assert.deepEqual(outside, [], 'nothing is asked before a map is shown');
+  await page.evaluate(() => window.__valesta.goStep('features'));
+  await page.waitForTimeout(800);
+  assert.ok(outside.length && outside.every((u) => /^https:\/\/(sgx\.geodatenzentrum\.de|wms\.cartografia\.agenziaentrate\.gov\.it)\//.test(u)), 'the map of the step, from the two services that were named: ' + outside[0]);
+
+  // Off again: the page loaded again asks nothing and contacts nobody.
+  await page.click('#menu-btn');
+  await page.click('#menu [data-action="privacy"]');
+  await page.click('#dlg [data-action="priv-maps"]');
+  await page.click('#dlg [data-action="dlg-close"]');
+  outside.length = 0;
+  await page.reload();
+  await page.waitForFunction(() => !!window.__valesta);
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => document.querySelector('#dlg').open), false);
+  assert.deepEqual([await on(), outside, errors], [[], [], []]);
 });
 
 test('the Result and Delivery steps say that Valesta supports the valuer and does not replace them; the report does not', async (t) => {
   const { page, errors } = await session(t);
-  const note = 'Valesta è uno strumento di supporto: non sostituisce il valutatore, che resta responsabile di dati, metodo e conclusioni.';
+  const note = 'Valesta è uno strumento di supporto e non sostituisce il valutatore immobiliare. Spetta al valutatore verificare, rettificare o correggere i dati adottati e pubblicati, di cui resta responsabile.';
   for (const step of ['result', 'deliver']) {
     await goStep(page, step);
     assert.equal((await page.textContent('#tab-body .tool-note')).trim(), note, step);
@@ -661,7 +650,6 @@ async function voice(t, o) {
   await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => route.abort());
   await context.addInitScript((x) => {
     localStorage.setItem('valesta-ui-lang', 'it');
-    localStorage.setItem('valesta-privacy-notice', JSON.stringify({ seen: '2026-01-01T00:00:00.000Z' }));
     localStorage.setItem('valesta-ai', JSON.stringify({ provider: 'compatible', baseUrl: 'http://localhost:11434/v1' }));
     window.heard = [];
     class SR { start() { window.heard.push({ lang: this.lang, local: !!this.processLocally }); window.mic = this; } stop() { this.onend(); } }
@@ -671,8 +659,8 @@ async function voice(t, o) {
   }, { gone: !!o.gone, local: o.local, desktop: !!o.desktop });
   const page = await context.newPage();
   await page.goto(`${base}/Valesta.html`);
-  await page.waitForSelector('#side [data-step]', { state: 'attached' });
-  await page.evaluate(() => window.ValestaAI.open());
+  await page.waitForFunction(() => !!window.__valesta);
+  await page.evaluate(() => { window.__valesta.goStep('identity'); window.ValestaAI.open(); });
   const mic = () => page.click('#ai-panel [data-ai="mic"]');
   const says = async (re) => { await page.waitForFunction((x) => new RegExp(x).test((document.querySelector('#toast') || {}).textContent || ''), re.source); };
   return { page, mic, says, heard: () => page.evaluate(() => window.heard), field: () => page.evaluate(() => document.activeElement.id) };

@@ -20,7 +20,7 @@
 // Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { computer, phone, ready, phase, soon, until, png, note } = require('./link-kit.js');
+const { computer, phone, make, ready, phase, soon, until, png, note } = require('./link-kit.js');
 
 test('link: the phone opens the valuation of the computer with the code, and each sees the work of the other', async (t) => {
   const c = await computer(t);
@@ -97,6 +97,7 @@ test('link: without the network the phone keeps its work, also after a reload, a
 
 test('link: a value changed on both sides while the phone was away: the newer stays, with a list to choose and a copy in the archive', async (t) => {
   const c = await computer(t);
+  await make(c, 'vboth0001', 'Via Prima 1');
   const p = await phone(t, await c.url());
   await c.page.click('#dlg [data-action="dlg-close"]');
   await p.context.setOffline(true);

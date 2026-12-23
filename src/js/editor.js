@@ -27,12 +27,12 @@
   let state = null;
   let res = null;
   let step = 'identity';   // current step of the valuation (Workflow.PHASES)
-  let screen = 'step';     // 'home' (valuations) | 'start' (new valuation) | 'step'
+  let part = 1;            // current screen of the short path: 1 the property | 2 the comparables | 3 the value and the report
+  let screen = 'home';     // 'home' (valuations) | 'quick' (short path) | 'step' | 'visit' (site visit) | 'link' (page of a phone)
+  let bare = false;        // nobody has written in the open valuation yet: it is not kept
   let ctxTab = 'preview';  // context panel: 'preview' | 'ai' | 'issues'
   let flow = null;         // Workflow.stepStatus of the last refresh
   let rv = null;           // Review.run of the last refresh
-  let wiz = null;          // choices of the start screen
-  let homeQ = '';
   let palItems = [];
   let palIdx = 0;
   let selComp = null;
@@ -51,7 +51,6 @@
   let lastFit = {};
   let robCache = { key: '', value: null };
   let storeOk = false;
-  let archiveList = [];
   let mapView = null;            // interactive map of the location card (MapView)
   const geoUi = { panel: null, results: null, target: null, after: null, crs: '', view: null, focusPoi: null };
   const GEO_KEY = 'valesta-geocoder';  // address search service chosen on this device
@@ -59,11 +58,10 @@
   const MAPS_KEY = 'valesta-maps-consent'; // outside map tiles allowed on this device (with the date)
   const GEODATA_KEY = 'valesta-geodata';   // public geodata services for the assistant (with the date)
   const VOICE_KEY = 'valesta-voice';       // who writes what is dictated: { use: 'browser' | 'system' }, with the date (assistant.js)
-  const NOTICE_KEY = 'valesta-privacy-notice'; // the privacy window of the first start was answered (date): not shown again
   const hist = { undo: [], redo: [], last: null, timer: null };
   const LIVE = { on: false, version: 0, timer: null, pushTimer: null, busy: false, failures: 0, synced: null };
   const CURRENT_KEY = 'valesta-current';
-  const EXAMPLE_ID = 'vexampledemo01';
+  const WAY_KEY = 'valesta-way'; // how a valuation opens on this device: 'quick' (the short path) or 'steps'
   const VERSION = '1.1';
   const PROFILE_KEY = 'valesta-profiles';
   const DEFAULT_PROFILE_KEY = 'valesta-default-profile';
@@ -73,11 +71,16 @@
   const NATIVE = !!(CAP && typeof CAP.isNativePlatform === 'function' && CAP.isNativePlatform());
   // The link between the phone and the computer: the phone's side (mobile.js) or the computer's (phone.js).
   const LINK = window.ValestaMobile.on ? window.ValestaMobile : window.ValestaPhone;
+  // The phone and the computer together, as the label of the button: in the app of the phone the link to the computer, on a computer
+  // the link to the phone. The browser of a phone has neither.
+  const linkLabel = () => (LINK === window.ValestaMobile ? 'mtLink' : !(window.ValestaDesktop && window.ValestaDesktop.link) && window.matchMedia('(pointer: coarse)').matches ? '' : 'phLink');
   // The page that the computer gives to a phone: one valuation, nothing kept on the phone.
   const GUEST = LINK.guest();
-  // The photos and the screen of the site visit: modules of their own.
+  // The photos, the site visit, the first screen and the short path: modules of their own.
   const PHOTOS = window.ValestaPhotos;
   const VISIT = window.ValestaVisit;
+  const HOME = window.ValestaHome;
+  const QUICK = window.ValestaQuick;
   const nativePlugin = (name) => { if (!CAP) return null; try { return (CAP.Plugins && CAP.Plugins[name]) || (CAP.registerPlugin ? CAP.registerPlugin(name) : null); } catch (e) { return null; } };
 
   // ---------- i18n ----------
@@ -89,6 +92,12 @@
   const RL = () => (state && state.meta && state.meta.reportLang) || 'es';
   const N = (v, d) => I18N.fmt(v, d || 0, uiLang);
   const EUR = (v) => I18N.money(v, uiLang);
+  const shortMoney = (v) => (v < 1e6 ? EUR(v) : new Intl.NumberFormat(I18N.LOCALE[uiLang], { style: 'currency', currency: I18N.currency(), notation: 'compact', maximumFractionDigits: 2 }).format(v));
+  // An amount of a valuation that is not the open one, in the currency of its country.
+  function moneyOf(v, country) {
+    I18N.setCurrency(Taxonomy.currencyOf({ meta: { country } }));
+    try { return EUR(v); } finally { I18N.setCurrency(Taxonomy.currencyOf(state)); }
+  }
   const CURS = () => I18N.sym();
   const ENERGY = [['', '—'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'E'], ['F', 'F'], ['G', 'G']];
   const orientOpts = () => ['', 'N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO', 'TODAS'].map((k) => [k, t('orient')[k]]);
@@ -118,7 +127,7 @@
   const saveRest = () => (unsaved ? saveNow() : Promise.resolve(true));
   function saveNow() {
     unsaved = false;
-    if (GUEST) return Promise.resolve(true); // the link keeps what the computer does not have yet (mobile.js)
+    if (GUEST || bare) return Promise.resolve(true); // for a guest the link keeps what the computer does not have yet (mobile.js)
     AppCore.ensureId(state);
     try { localStorage.setItem(CURRENT_KEY, state.meta.id); } catch (e) { /* ignore */ }
     const archived = storeOk ? ValestaStore.put(record()).then(() => true, () => false) : Promise.resolve(false);
@@ -129,10 +138,11 @@
     });
   }
   const scheduleSave = debounce(saveNow, 800);
+  const lastId = () => { try { return localStorage.getItem(CURRENT_KEY); } catch (e) { return null; } };
   // Another valuation takes the place of the open one: the open one is saved first, and the changes that come from the phone wait.
   let replaced = Promise.resolve();
   function replaceOpen(job) {
-    const done = replaced.then(saveNow).then(job);
+    const done = replaced.then(leave).then(saveNow).then(job);
     replaced = done.catch(() => {});
     return done;
   }
@@ -186,6 +196,8 @@
   // ---------- field builders ----------
   const get = (p) => AppCore.getPath(state, p);
   const fmtIn = (v) => (v == null || v === '' ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v));
+  // An amount shows its thousands; while somebody writes in its field it is a plain number (bindGlobal).
+  const fmtAmount = (v) => (typeof v === 'number' ? N(v, v % 1 ? 2 : 0) : fmtIn(v));
   const cls = (o) => (o && o.cls ? ' ' + o.cls : '');
   const langTag = () => `<i class="lt" title="${esc(t('langBadge')(RL().toUpperCase()))}">${RL().toUpperCase()}</i>`;
   function fText(p, label, o) {
@@ -290,11 +302,20 @@
     image: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17.5l5-4.5 3.5 3 3.5-3.5 4 4"/>',
     door: '<path d="M6 20.5v-16a1 1 0 011-1h10a1 1 0 011 1v16"/><path d="M3.5 20.5h17"/><path d="M14.5 12.5h.01"/>',
     phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    save: '<path d="M4.5 4h12l3 3v13h-15z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>',
+    printer: '<path d="M7 9V4h10v5"/><path d="M7 17H4a1 1 0 01-1-1v-6a1 1 0 011-1h16a1 1 0 011 1v6a1 1 0 01-1 1h-3"/><path d="M7 14h10v6H7z"/>',
+    shield: '<path d="M12 3l7.5 2.8v5.4c0 4.6-3.1 8-7.5 9.8-4.4-1.8-7.5-5.2-7.5-9.8V5.8z"/><path d="M8.8 12l2.3 2.3 4.2-4.6"/>',
+    again: '<path d="M4 12a8 8 0 108-8 8 8 0 00-6.3 3.1L4 9"/><path d="M4 4v5h5"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7a4.3 4.3 0 017.5 2.8C19.5 15.4 12 20 12 20z"/>',
+    message: '<path d="M4 5h16v11h-8.5L7 20v-4H4z"/><path d="M8 9h8M8 12.5h5"/>',
+    copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="1.5"/><path d="M15.5 8.5v-4a1 1 0 00-1-1h-10a1 1 0 00-1 1v10a1 1 0 001 1h4"/>',
+    back: '<path d="M15 6l-6 6 6 6"/>',
     qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5M20.5 14v3M14 20.5h3M20.5 20.5h.01"/>',
   };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
   const langName = (l) => (I18N.LANG_NAMES && I18N.LANG_NAMES[l]) || String(l).toUpperCase();
-  const drawerMode = () => window.matchMedia('(max-width: 1240px)').matches;
+  // The panel (preview, AI, checks) stands beside the steps on wide screens; everywhere else it opens over the page.
+  const drawerMode = () => screen !== 'step' || window.matchMedia('(max-width: 1240px)').matches;
   const phoneMode = () => window.matchMedia('(max-width: 760px)').matches;
   // A label of the modules ({ it, en, es } object) in the language of the app; other languages from the packs.
   const L3 = (o) => (!o ? '' : typeof o === 'string' ? o : UI_I18N.text(o, uiLang));
@@ -332,6 +353,7 @@
       b.title = t(l[1]);
       b.setAttribute('aria-label', t(l[0]));
     });
+    $$('#menu .mi[data-icon]').forEach((x) => { x.innerHTML = ic(x.dataset.icon); });
     $('#menu-btn').title = t('bMenu');
     $('#menu-btn').setAttribute('aria-label', t('bMenu'));
     [['#menu-title-file', 'menuFile'], ['#menu-title-profile', 'profileT'], ['#menu-title-lang', 'langBoth'], ['#menu-lang-hint', 'langMenuHint'],
@@ -364,7 +386,7 @@
     $('#export-lbl').textContent = t('bExport');
     $('#tb-export').title = t('tExport');
     $('#tb-export').setAttribute('aria-label', t('bExport'));
-    $('#ctx-toggle').innerHTML = ic('panel');
+    $('#ctx-toggle').innerHTML = ic('eye');
     $('#ctx-toggle').title = t('tPanel');
     $('#ctx-toggle').setAttribute('aria-label', t('tPanel'));
     // The assistant has its own entry, apart from the search: it opens the AI tab of the panel.
@@ -418,20 +440,20 @@
     if (before !== ctxTab) replay($({ preview: '#preview-pane', ai: '#pane-ai', issues: '#pane-issues' }[ctxTab]), 'pane-enter');
     renderCtxTabs();
     if (ctxTab === 'issues') renderIssues();
-    if (ctxTab === 'preview') requestAnimationFrame(applyZoom);
     if (open) $('#ctx').classList.add('open');
+    showPages();
   }
   function toggleCtx() {
     const c = $('#ctx');
     if (document.body.classList.contains('pv-full')) return setFullPreview(false);
     c.classList.toggle('open');
-    if (c.classList.contains('open') && ctxTab === 'preview') requestAnimationFrame(applyZoom);
+    showPages();
   }
   function setFullPreview(on) {
     document.body.classList.toggle('pv-full', !!on);
     if (on) setCtx('preview');
     paintFullBtn(on);
-    requestAnimationFrame(applyZoom);
+    showPages();
   }
   function renderIssues() {
     const el = $('#pane-issues');
@@ -441,8 +463,10 @@
       : `<div class="iss ok">${ic('check')}<div><b>${esc(t('issNone'))}</b></div></div>`;
   }
   // The preview follows the step, unless "follow the step" is off: it scrolls to the report page linked to it.
+  let pvStep = ''; // the step that it has followed
   function syncPreview() {
-    if (!pvFollow || ctxTab !== 'preview' || screen !== 'step') return;
+    if (!pvFollow || screen !== 'step' || !pvSeen()) return;
+    pvStep = step;
     const a = Workflow.STEPS[step] && Workflow.STEPS[step].anchor;
     const el = step === 'style' ? stylePage() : a === 'cover' ? $('#report .page--cover') : a ? $('#sec-' + a) : null;
     const page = el && el.closest('.page');
@@ -500,7 +524,7 @@
   function closePalette() { if (!$('#palette').hidden) $('#palette').hidden = true; }
   function renderPal(q) {
     const share = NATIVE || (navigator.canShare && typeof File === 'function');
-    const off = GUEST ? ['go:home', 'go:new', 'act:open', 'act:save', 'act:phone'] : [];
+    const off = GUEST ? ['go:home', 'go:new', 'go:quick', 'act:open', 'act:save', 'act:phone'] : [];
     palItems = Workflow.commands(q, uiLang).filter((x) => (x.ai ? !!window.ValestaAI && !GUEST : true) && (x.id !== 'act:share' || share) && !off.includes(x.id));
     palIdx = 0;
     paintPal();
@@ -516,7 +540,7 @@
     if (!it) return;
     closePalette();
     const [kind, key] = it.id.split(':');
-    if (kind === 'go') return key === 'home' ? goHome() : key === 'new' ? goStart() : key === 'visit' ? goVisit() : goStep(key);
+    if (kind === 'go') return key === 'home' ? goHome() : key === 'new' ? goNew() : key === 'visit' ? goVisit() : key === 'quick' ? takeWay('quick') : takeWay('steps', key);
     if (kind === 'act') {
       if (key === 'save') return saveProject();
       if (key === 'open') return $('#file-open').click();
@@ -530,14 +554,20 @@
     }
     if (kind === 'ai' && window.ValestaAI) window.ValestaAI.ask(it.text);
   }
+  // The language is no word of the valuation: one in which nobody has written stays so, and the untouched example is the one of
+  // the new language.
+  let wordless = false;
+  function reportIn(l) {
+    state.meta.reportLang = l;
+    wordless = true;
+    try { renderChrome(); changed(true); } finally { wordless = false; }
+  }
   function setLangBoth(l) {
     l = I18N.LANGS.includes(l) ? l : 'en';
     uiLang = l;
     try { localStorage.setItem(UILANG_KEY, uiLang); } catch (e) { /* ignore */ }
-    state.meta.reportLang = l;
-    renderChrome();
+    if (bare && AppCore.isExample(state)) loadState(example(), { fresh: true }); else reportIn(l);
     if (window.ValestaAI) window.ValestaAI.relabel();
-    changed(true);
   }
 
   // ---------- sidebar: phases and steps ----------
@@ -565,7 +595,9 @@
     const comp = f ? f.completeness : 0;
     const comps = (res && res.comps) || [];
     const keep = focusKey($('#side'));
+    const here = screen === 'visit';
     $('#side').innerHTML = `<button type="button" class="btn newval" data-action="new">${ic('plus')}${esc(t('newValuation'))}</button>` +
+      `<button type="button" class="step side-visit${here ? ' on' : ''}" data-action="visit"${here ? ' aria-current="page"' : ''}>${ic('camera')}<span class="step-l">${esc(t('svNav'))}</span></button>` +
       Workflow.PHASES.map((p, n) => {
         const ph = f && f.phases[p.id];
         // "2/4": steps complete without open checks, out of the steps of the phase.
@@ -594,7 +626,6 @@
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
   }
-  function renderTabs() { renderSide(); }
 
   // ---------- AI review queue: the AI proposes, the professional decides ----------
   const PATH_LABELS = { 'subject.yearBuilt': 'year', 'subject.areaBuilt': 'built', 'subject.areaBuiltCommon': 'builtCommon', 'subject.address': 'address',
@@ -693,7 +724,7 @@
 
   // ---------- main area: home, start screen or the current step ----------
   // Valesta supports the valuer and does not replace them: said on the Result and Delivery steps, never in the report.
-  const toolNote = () => `<p class="tool-note" role="note">${esc(t('toolNote'))}</p>`;
+  const toolNote = () => `<p class="tool-note" role="note">${esc(Report.supportNote(uiLang))}</p>`;
   const STEP_RENDER = {
     identity: () => identityCard() + tabPratica(), features: () => tabImmobile(), areas: () => tabSuperfici(), photos: () => tabFoto(),
     comps: () => tabComparabili(), marketdata: () => tabMercato('data'), sources: () => tabMercato('sources'),
@@ -706,7 +737,7 @@
     // Strip of the phase's steps: on phones, and on wider screens when the steps are a drawer (layout.js), whose button comes first.
     const navBtn = `<button type="button" class="strip-nav" data-nav-toggle aria-controls="side" aria-expanded="false" title="${esc(t('navStepsT'))}">${ic('list')}<span>${esc(t('navSteps'))}</span></button>`;
     const strip = `<nav class="step-strip" aria-label="${esc(Workflow.phaseLabel(pos.phase, uiLang))}">${navBtn}${ph.steps.map((x) => `<button type="button" data-step="${x}" class="${x === id ? 'on' : ''}"${x === id ? ' aria-current="step"' : ''}>${stepIcon(x)}${esc(Workflow.stepLabel(x, uiLang))}</button>`).join('')}</nav>`;
-    return `${strip}<div class="v-head"><div class="kick">${esc(Workflow.phaseLabel(pos.phase, uiLang))} · ${esc(t('stepOf')(pos.n, pos.of))}</div><h1>${esc(Workflow.stepLabel(id, uiLang))}</h1><p class="vlead">${esc(t('stepLead')[id] || '')}</p></div>`;
+    return `${strip}<div class="v-head"><div class="kick">${esc(Workflow.phaseLabel(pos.phase, uiLang))} · ${esc(t('stepOf')(pos.n, pos.of))}</div><button type="button" class="link v-way" data-action="quick">${esc(t('qkShort'))}</button><h1>${esc(Workflow.stepLabel(id, uiLang))}</h1><p class="vlead">${esc(t('stepLead')[id] || '')}</p></div>`;
   }
   function stepFooter(id) {
     const all = Workflow.PHASES.reduce((acc, p) => acc.concat(p.steps), []);
@@ -715,41 +746,40 @@
     const next = all[k + 1];
     return `<div class="step-nav">${prev ? `<button type="button" class="btn" data-step="${prev}">← ${esc(Workflow.stepLabel(prev, uiLang))}</button>` : '<span></span>'}${next ? `<button type="button" class="btn btn-primary" data-step="${next}">${esc(Workflow.stepLabel(next, uiLang))} →</button>` : ''}</div>`;
   }
-  // The screens where the open valuation is written: a step, the site visit.
-  const inCase = () => screen === 'step' || screen === 'visit';
+  // The screens where the open valuation is written: a step, the site visit, the short path.
+  const inCase = () => ['step', 'visit', 'quick'].includes(screen);
+  // The example says what it is where its data can be changed, with the way to a valuation of one's own next to it.
+  const demoBar = () => (!AppCore.isExample(state) ? '' : `<div class="demo-bar" role="note"><p><b>${esc(t('exT'))}.</b> <span>${esc(t('exLead'))}</span></p>${bare ? '' : `<button type="button" class="link" data-action="example-again">${esc(t('exAgain'))}</button>`}<button type="button" class="btn btn-sm btn-primary" data-action="new">${esc(t('hmTry'))}</button></div>`);
   // The text of the work area, from the valuation alone: applyRemote compares it.
   function viewHtml() {
-    if (screen === 'home') return homeView();
-    if (screen === 'start') return startView();
+    if (screen === 'home') return HOME.view();
     if (screen === 'link') return LINK.view();
     if (screen === 'visit') return VISIT.view();
-    return stepHeader(step) + (STEP_RENDER[step] || STEP_RENDER.identity)() + stepFooter(step);
+    if (screen === 'quick') return demoBar() + QUICK.view(part);
+    return demoBar() + stepHeader(step) + (STEP_RENDER[step] || STEP_RENDER.identity)() + stepFooter(step);
   }
   function renderTab() {
-    if (window.ValestaSupport && !GUEST) window.ValestaSupport.view(screen === 'step' ? step : screen);
+    const at = screen === 'step' ? step : screen;
+    if (window.ValestaSupport && !GUEST) window.ValestaSupport.view(at);
     const body = $('#tab-body');
     const main = $('#main');
     const top = main.scrollTop;
-    // The width of the workspace follows the task (app.css: forms, comparison and analysis). Not "data-step": that attribute
-    // makes a click go to a step.
-    body.dataset.view = screen === 'step' ? step : screen;
+    // The shell follows the screen (layout.js, app.css). The width of the workspace follows the task (forms, comparison and
+    // analysis): not "data-step", which makes a click go to a step.
+    $('#app').dataset.screen = screen;
+    body.dataset.view = at;
     trail.went();
     LINK.screen();
-    if (!inCase()) {
-      body.innerHTML = viewHtml();
-      if (screen !== 'home') main.scrollTop = top;
-      refreshTop();
-      if (screen === 'home') loadHome();
-      return;
-    }
     const keep = focusKey(body);
     body.innerHTML = viewHtml();
     main.scrollTop = top;
+    if (screen === 'home') HOME.drawn(body);
     if (screen === 'visit') VISIT.drawn(body);
-    else { stripToCurrent(body); mountLocationMap(); }
-    refreshLive();
-    markAi();
+    if (screen === 'quick') QUICK.drawn(body);
+    if (screen === 'step') { stripToCurrent(body); mountLocationMap(); }
+    if (inCase()) { refreshLive(); markAi(); } else refreshTop();
     restoreFocus(keep, body);
+    if (pvSeen()) freshPages();
   }
   // The strip of the steps (phones, steps in a drawer) scrolls sideways at once, so that the current step shows whole,
   // also beside the "Steps" button, which stays at the start of the strip (app.css).
@@ -783,7 +813,24 @@
     const d = all.indexOf(to) - all.indexOf(from);
     return !from || !d ? 'in' : d > 0 ? 'fwd' : 'back';
   }
+  // Before another screen: the numbers of what has just been typed, and no comparable in which nothing is left.
+  function leave() {
+    const swept = screen === 'quick' && QUICK.sweep();
+    if (swept) recordHistory();
+    if (swept || late) recompute();
+    if (swept) { pvStale = true; touched(); }
+  }
+  // A field that was asked for comes in view with the focus. A screen opened from inside the page (the buttons at its foot) would
+  // leave the focus nowhere: it goes to the title.
+  function focusAt(sel, moved) {
+    const f = sel && $(sel, $('#tab-body'));
+    if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); return; }
+    if (!moved || (document.activeElement && document.activeElement !== document.body)) return;
+    const h = $('.v-head h1');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
   function goStep(id, path) {
+    leave();
     const x = Workflow.stepForTab(id) || 'identity';
     const moved = screen !== 'step' || x !== step;
     const from = screen === 'step' ? step : null;
@@ -799,30 +846,63 @@
       requestAnimationFrame(() => { const s = $('#side .step.on'); if (s) s.classList.add('just'); });
     }
     if (phoneMode() || (drawerMode() && ctxTab !== 'ai')) $('#ctx').classList.remove('open');
-    if (path) {
-      const f = $(`[data-bind="${path}"]`);
-      if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); }
-    } else if (moved && (!document.activeElement || document.activeElement === document.body)) {
-      // A step opened from inside the page (the buttons at its foot) would leave the focus nowhere: it goes to the title.
-      const h = $('.v-head h1');
-      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
-    }
+    focusAt(path && `[data-bind="${path}"]`, moved);
   }
-  function goVisit() {
-    const moved = screen !== 'visit';
+  // The other screens have the whole width: what is open over them is closed first.
+  function clear() {
     closePop();
     setFullPreview(false);
+    $('#ctx').classList.remove('open');
+  }
+  // The short path (quick.js). Without a number: the screen with the data of the step where one is.
+  const PART_OF = { identity: 1, features: 1, areas: 1, photos: 1, comps: 2, marketdata: 2, sources: 2, adjust: 2 }; // the others: 3
+  function goQuick(n, field) {
+    leave();
+    const was = screen === 'quick' ? part : 0;
+    part = n || (screen === 'step' ? PART_OF[step] || 3 : part);
+    clear();
+    screen = 'quick';
+    renderTab();
+    if (part !== was) {
+      $('#main').scrollTop = 0;
+      enter(!was ? 'in' : part > was ? 'fwd' : 'back');
+    }
+    focusAt(field, part !== was);
+  }
+  // The person chooses how to work: from now on the valuations open in that way.
+  let way = 'quick';
+  function takeWay(w, key) {
+    way = w;
+    try { localStorage.setItem(WAY_KEY, w); } catch (e) { /* this visit only */ }
+    if (w === 'quick') goQuick(key); else goStep(key);
+  }
+  // Where a valuation opens: in the short path where it needs something, in the steps on the first one. The place is set before
+  // the valuation is loaded, so it is drawn once.
+  function viewOf(st) {
+    if (way === 'steps') return { screen: 'step', step: 'identity' };
+    const need = Workflow.needs(st, MCA.compute(st));
+    return { screen: 'quick', part: need.length ? need[0].part : 3 };
+  }
+  function setPlace(v) {
+    clear();
+    screen = v.screen;
+    step = v.step || step;
+    part = v.part || part;
+  }
+  function goVisit() {
+    leave();
+    const moved = screen !== 'visit';
+    clear();
     screen = 'visit';
     renderTab();
-    if (drawerMode()) $('#ctx').classList.remove('open');
     if (!moved) return;
     $('#main').scrollTop = 0;
     enter('in');
   }
   function goHome() {
     if (GUEST) { if (screen !== 'link') goVisit(); return; }
-    closePop();
-    setFullPreview(false);
+    leave();
+    clear();
     screen = 'home';
     renderTab();
     $('#main').scrollTop = 0;
@@ -841,48 +921,78 @@
     if (drawerMode() && $('#ctx').classList.contains('open')) { $('#ctx').classList.remove('open'); return true; }
     return false;
   }
-  // The step of another valuation: it is opened from the archive first; if it is no longer there, the list.
+  // A screen of another valuation: it is opened from the archive first. The example and a new valuation in which nobody has written
+  // are not there: another one like it. If a valuation is no longer there, the list.
   async function showView(v) {
-    if (v.screen === 'start') return goStart();
-    if (!['step', 'visit'].includes(v.screen)) return goHome();
-    if (v.id && v.id !== state.meta.id && !(await archiveLoad(v.id))) return goHome();
-    if (v.screen === 'visit') goVisit(); else goStep(v.step);
+    if (!['step', 'visit', 'quick'].includes(v.screen)) return goHome();
+    if (v.id && v.id !== state.meta.id) {
+      if (await archiveLoad(v.id, v)) return undefined;
+      return AppCore.isExampleId(v.id) ? openExample(v) : v.fresh ? goNew(v) : goHome();
+    }
+    return v.screen === 'visit' ? goVisit() : v.screen === 'quick' ? goQuick(v.part) : goStep(v.step);
   }
+  const place = (v) => [v.screen, v.step, v.part].join();
   const trail = AppHistory.create({
-    win: window, home: GUEST ? { screen: 'visit' } : { screen: 'home' }, close: closeTop, show: showView, passing: (v) => v.screen === 'start',
-    view: () => Object.assign({ screen }, screen === 'step' && { step }, inCase() && !GUEST && { id: state.meta.id }),
+    win: window, home: GUEST ? { screen: 'visit' } : { screen: 'home' }, close: closeTop, show: showView,
+    // The empty sheet of a new valuation: its first word, or what is opened in its place, takes its entry.
+    passing: (v, now) => !!v.fresh && (now.id !== v.id || place(now) === place(v)),
+    view: () => Object.assign({ screen }, screen === 'step' && { step }, screen === 'quick' && { part }, inCase() && !GUEST && { id: state.meta.id },
+      inCase() && bare && !AppCore.isExample(state) && { fresh: true }),
     scroll: { get: () => Math.round($('#main').scrollTop), set: (y) => { $('#main').scrollTop = y; } },
   });
 
-  // ---------- home: the valuations on this device ----------
-  function homeView() {
-    return `<div class="v-head"><div class="kick">Valesta</div><h1>${esc(t('homeT'))}</h1><p class="vlead">${esc(t('homeLead'))}</p></div>
-      <div class="home-actions"><button type="button" class="btn btn-primary btn-lg" data-action="new">${ic('plus')}${esc(t('newValuation'))}</button>
-      <button type="button" class="btn btn-lg" data-action="open">${ic('upload')}${esc(t('homeOpenFile'))}</button>
-      <button type="button" class="btn btn-lg" data-action="home-demo">${ic('play')}${esc(t('homeDemo'))}</button></div>
-      <input type="search" class="home-search" id="home-q" value="${esc(homeQ)}" placeholder="${esc(t('archSearch'))}" aria-label="${esc(t('archSearch'))}">
-      <ul class="plist" id="home-list"><li class="empty">…</li></ul>`;
+  // ---------- a new valuation, the example ----------
+  // The example for the language of the app, with the report in that language.
+  function example() {
+    const ex = AppCore.exampleFor(uiLang);
+    ex.meta.reportLang = uiLang;
+    return ex;
   }
-  async function loadHome() {
-    if (!storeOk) { const el = $('#home-list'); if (el) el.innerHTML = `<li class="empty">${esc(t('archUnavailable'))}</li>`; return; }
-    await saveRest();
-    try { archiveList = await ValestaStore.list(); } catch (e) { archiveList = []; }
-    paintHome();
+  // A valuation that somebody made out of an example still has its id: it gets one of its own before the example is opened again.
+  // Returns the example that somebody has changed, when there is one.
+  async function freeExample(id) {
+    const rec = storeOk ? await ValestaStore.get(id).catch(() => null) : null;
+    if (!rec || AppCore.isExample(rec.state)) return rec;
+    delete rec.state.meta.id;
+    await ValestaStore.put(Object.assign(rec, { id: AppCore.ensureId(rec.state) }));
+    await ValestaStore.del(id);
+    if (lastId() === id) try { localStorage.setItem(CURRENT_KEY, rec.id); } catch (e) { /* it is in the archive */ }
+    return null;
   }
-  const homeAgain = debounce(() => { if (screen === 'home') loadHome(); }, 400); // the link wrote in the archive
-  function paintHome() {
-    const el = $('#home-list');
-    if (!el) return;
-    const cur = state.meta.id;
-    const q = homeQ.trim().toLowerCase();
-    const items = archiveList.filter((r) => !q || [r.title, r.municipality, r.ref, r.brand].join(' ').toLowerCase().includes(q));
-    el.innerHTML = items.length ? items.map((r) => `<li class="${r.id === cur ? 'cur' : ''}"><div><div class="pt">${esc(r.title)}</div>
-      <div class="pm">${r.country ? `<span class="cc">${esc(r.country)}</span>` : ''}<span>${esc([r.municipality, r.ref, (r.reportLang || '').toUpperCase(), t('archUpdated')(fmtDate(r.updated))].filter(Boolean).join(' · '))}${r.id === cur ? ` · <b>${esc(t('archCurrent'))}</b>` : ''}</span>${r.copy ? `<span class="copy-chip">${esc(r.copy)}</span>` : ''}${LINK.chip(r)}</div></div>
-      <div class="pv">${esc(EUR(r.value))}</div><div class="pa">${r.id === cur ? btn('home-resume', esc(t('homeResume')), { cls: 'btn-primary' }) : btn('arch-open', esc(t('archOpen')), { id: r.id, cls: 'btn-primary' })}${btn('arch-dup', esc(t('archDup')), { id: r.id })}${r.id !== cur ? btn('arch-del', esc(t('archDel')), { id: r.id, cls: 'btn-danger' }) : ''}</div></li>`).join('')
-      : `<li class="empty">${esc(t('archEmpty'))}</li>`;
+  // Takes a valuation away from this device, also from the place of the last one: it would come back at the next start.
+  async function forget(id) {
+    if (lastId() === id) try { localStorage.removeItem(CURRENT_KEY); localStorage.removeItem(STORE_KEY); } catch (e) { /* nothing was kept there */ }
+    await ValestaStore.del(id).catch(() => null);
   }
-
-  // ---------- start screen: source, property type, country, language, purpose ----------
+  // v: the screen (history); again: from the beginning, without what somebody had changed.
+  const openExample = (v, again) => replaceOpen(async () => {
+    const ex = example();
+    const rec = await freeExample(ex.meta.id);
+    if (again) await forget(ex.meta.id);
+    const old = rec && !again && AppCore.validateState(rec.state, DEFAULT_STATE);
+    setPlace(v || { screen: 'quick', part: 3 });
+    if (old && old.ok) loadState(old.state, { at: Date.parse(rec.updated), link: rec.link }); else loadState(ex, { fresh: true });
+    $('#main').scrollTop = 0;
+    enter('in');
+  });
+  // The country of the last valuation, else the one where the device seems to be; the brand of the person. id: the one that it had
+  // before the page was loaded again, so the screens of the history are still its own.
+  function emptyValuation(id) {
+    const country = AppCore.countryFor({ last: HOME.country(), langs: navigator.languages, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ui: uiLang });
+    let st = AppCore.newValuation(DEFAULT_STATE, state, { country, purposeCode: 'sale', reportLang: uiLang });
+    if (id) st.meta.id = id; else delete st.meta.id;
+    const def = findProfile(defaultProfileId());
+    if (def) { const r = AppCore.applyProfile(st, def.profile); if (r.ok) { st = r.state; st.brand.profileId = def.id; } }
+    return st;
+  }
+  // A new valuation begins with the short path. It is kept when something is written in it.
+  const goNew = (v) => replaceOpen(() => {
+    setPlace(v || { screen: 'quick', part: 1 });
+    loadState(emptyValuation(v && v.id), { fresh: true });
+    $('#main').scrollTop = 0;
+    enter('in');
+    if (window.matchMedia('(pointer: fine)').matches) focusAt('[data-bind="subject.address"]');
+  });
   function packBox(code) {
     const c = Taxonomy.country(code);
     if (!c) return '';
@@ -894,82 +1004,6 @@
     const c = Taxonomy.country(code);
     return purpose === 'loan_security' && c ? `<p class="note-warn">${esc(t('loanWarn')(Taxonomy.countryName(code, uiLang), L3(c.reserved)))}</p>` : '';
   };
-  function guessHtml() {
-    const q = String((wiz && wiz.desc) || '').trim();
-    if (q.length < 3) return '';
-    const g = Taxonomy.classifyType(q);
-    if (!g) return `<div class="guess none">${ic('sparkle')}<span>${esc(t('typeUnsure'))}</span></div>`;
-    const cat = Taxonomy.categoryOf(g.code);
-    return `<div class="guess">${ic('sparkle')}<span>${t('typeGuess')(`<b>${esc(L3(cat.label))} › ${esc(Taxonomy.typeLabel(g.code, uiLang))}</b>`)}</span>${g.code === wiz.code ? '' : `<button type="button" class="btn btn-sm" data-action="wiz-type" data-key="${g.code}">${esc(t('typeUse'))}</button>`}</div>`;
-  }
-  function startView() {
-    const w = wiz;
-    const T = Taxonomy;
-    const type = w.code ? T.typeByCode(w.code) : null;
-    const cat = w.cat || (type && type.category) || null;
-    const catObj = cat ? T.CATEGORIES.find((c) => c.id === cat) : null;
-    const srcs = [['addr', 'pin', t('srcAddr')], ['docs', 'upload', t('srcDocs')], ['blank', 'file', t('srcBlank')], ['demo', 'play', t('srcDemo')]];
-    const docs = w.src === 'docs';
-    return `<div class="v-head"><div class="kick">${esc(t('startKick'))}</div><h1>${esc(t('startT'))}</h1><p class="vlead">${esc(t('startLead'))}</p></div>
-    <section class="card"><h2 class="c-t"><span class="n">1</span>${esc(t('sSrcT'))}</h2>
-      <div class="opts" role="radiogroup" aria-label="${esc(t('sSrcT'))}">${srcs.map(([id, i, l]) => `<button type="button" class="ocard${w.src === id ? ' on' : ''}" role="radio" aria-checked="${w.src === id}" data-action="wiz-src" data-key="${id}">${ic(i)}<b>${esc(l[0])}</b><span>${esc(l[1])}</span></button>`).join('')}</div>
-      ${w.src === 'addr' ? `<label class="fld mt"><span>${esc(t('addrLabel'))}</span><input id="wiz-address" value="${esc(w.address)}" autocomplete="street-address"></label>` : ''}</section>
-    ${w.src === 'demo' ? '' : `<section class="card" id="wiz-type-card"><h2 class="c-t"><span class="n">2</span>${esc(t('sTypeT'))}</h2>
-      <div class="describe">${ic('search')}<input id="wiz-desc" value="${esc(w.desc)}" placeholder="${esc(t('typePh'))}" autocomplete="off" aria-label="${esc(t('sTypeT'))}"></div>
-      <div id="wiz-guess" aria-live="polite">${guessHtml()}</div>
-      <div class="types" role="radiogroup" aria-label="${esc(t('sTypeT'))}">${T.CATEGORIES.map((c) => `<button type="button" class="tcard${c.id === cat ? ' on' : ''}" role="radio" aria-checked="${c.id === cat}" data-action="wiz-cat" data-key="${c.id}">${ic(c.icon)}<b>${esc(L3(c.label))}</b><span>${esc(L3(c.hint))}</span></button>`).join('')}</div>
-      ${catObj ? `<div class="subs"><div class="subs-h">${esc(t('typeSub')(L3(catObj.label)))}</div>${T.typesOf(cat).map((x) => `<button type="button" class="sub-btn${x.code === w.code ? ' on' : ''}" aria-pressed="${x.code === w.code}" data-action="wiz-type" data-key="${x.code}">${esc(L3(x.label))}</button>`).join('')}</div>` : ''}
-      ${type ? `<div class="type-sum"><div><span class="muted">${esc(t('typeSel'))}</span><b>${esc(L3(catObj.label))} › ${esc(L3(type.label))}</b></div><div><span class="muted">${esc(t('typeMethods'))}</span><b>${esc(type.approaches.map((x) => T.approachLabel(x, uiLang)).join(' · '))}</b></div></div>${type.approaches[0] !== 'sales_comparison' ? `<p class="note-info">${esc(t('typeNoteMca'))}</p>` : ''}` : ''}</section>
-    <section class="card"><h2 class="c-t"><span class="n">3</span>${esc(t('sWhereT'))}</h2><div class="grid grid-3">
-      <label class="fld"><span>${esc(t('tCountry'))}</span><select id="wiz-country">${T.countries(uiLang).map((c) => `<option value="${c.code}"${c.code === w.country ? ' selected' : ''}>${esc(T.countryName(c.code, uiLang))} (${c.currency})</option>`).join('')}</select><small>${esc(t('countryHint'))}</small></label>
-      <label class="fld"><span>${esc(t('reportLang'))}</span><select id="wiz-lang">${AppCore.langsByName(uiLang).map((l) => `<option value="${l}"${l === w.lang ? ' selected' : ''}>${esc(langName(l))}</option>`).join('')}</select><small>${esc(t('langHint'))}</small></label>
-      <label class="fld"><span>${esc(t('purposeLabel'))}</span><select id="wiz-purpose">${T.PURPOSES.map((p) => `<option value="${p.code}"${p.code === w.purpose ? ' selected' : ''}>${esc(L3(p.label))}</option>`).join('')}</select><small>${esc(t('purposeHint'))}</small></label>
-    </div>${packBox(w.country)}${loanNote(w.country, w.purpose)}</section>`}
-    <div class="actions"><button type="button" class="btn" data-action="wiz-cancel">${esc(t('wizCancel'))}</button><button type="button" class="btn btn-lg ${docs ? 'btn-ai' : 'btn-primary'}" data-action="wiz-create">${ic(docs ? 'sparkle' : 'check')}${esc(docs ? t('wizCreateDocs') : t('wizCreate'))}</button></div>`;
-  }
-  function goStart() {
-    closePop();
-    setFullPreview(false);
-    wiz = { src: 'addr', address: '', desc: '', cat: null, code: '', country: (state.meta && state.meta.country) || 'ES', lang: uiLang, purpose: 'sale', back: screen === 'step' ? step : 'home' };
-    screen = 'start';
-    renderTab();
-    $('#main').scrollTop = 0;
-    enter('in');
-    const a = $('#wiz-address');
-    if (a && !phoneMode()) a.focus();
-  }
-  // The example valuation, with the report in the language of the app.
-  function freshExample() {
-    const ex = AppCore.clone(DEFAULT_STATE);
-    ex.meta.id = EXAMPLE_ID;
-    ex.meta.reportLang = uiLang;
-    return ex;
-  }
-  function loadExample() {
-    screen = 'step';
-    step = 'identity';
-    loadState(freshExample());
-    $('#main').scrollTop = 0;
-  }
-  async function createFromWizard() {
-    const w = wiz;
-    if (w.src === 'demo') return replaceOpen(loadExample);
-    if (!w.code) { toast(t('wizNeedType')); const d = $('#wiz-desc'); if (d) d.focus(); return; }
-    return replaceOpen(() => createValuation(w));
-  }
-  function createValuation(w) {
-    let b = AppCore.newValuation(DEFAULT_STATE, state, { country: w.country, purposeCode: w.purpose, reportLang: w.lang,
-      propertyType: { code: w.code, description: w.desc || '' }, typeLabel: Taxonomy.typeByCode(w.code).label, address: w.src === 'addr' ? w.address.trim() : '' });
-    delete b.meta.id;
-    const def = findProfile(defaultProfileId());
-    if (def) { const r = AppCore.applyProfile(b, def.profile); if (r.ok) { b = r.state; b.brand.profileId = def.id; } }
-    screen = 'step';
-    step = 'identity';
-    loadState(b, t('toastCreated'));
-    $('#main').scrollTop = 0;
-    saveNow();
-    if (w.src === 'docs' && window.ValestaAI) { window.ValestaAI.open(); $('#file-ai').click(); }
-  }
   // Summary of the case: property type, country, report language, purpose, recommended approaches and the rules of the country.
   function identityCard() {
     const T = Taxonomy;
@@ -1343,19 +1377,18 @@
   function mapSvc() {
     const b = state.map && state.map.base;
     const id = b && b !== 'none' && b !== 'custom' && Maps.get(b) ? b : Maps.defaultFor(state.meta.country || 'ES');
-    return [Maps.labelOf(id, uiLang), placeOf((Maps.get(id) || {}).seat)];
+    const names = Maps.servicesOf(id).map((x) => Maps.labelOf(x, uiLang));
+    return [new Intl.ListFormat(uiLang, { type: 'conjunction' }).format(names), placeOf((Maps.get(id) || {}).seat)];
   }
-  function refreshAll() { renderTab(); renderPreview(); }
   function setMapsAllowed(on) {
     if (on) writeJson(MAPS_KEY, { accepted: new Date().toISOString() }); else { try { localStorage.removeItem(MAPS_KEY); } catch (e) { /* ignore */ } }
     Maps.setAllowed(on);
-    refreshAll();
+    redraw();
   }
   const geocoderOn = (cfg) => !!(cfg && cfg.provider && cfg.provider !== 'off' && (cfg.provider !== 'custom' || cfg.url));
-  // Privacy and outside services: what leaves the device, to whom, and the switches (kept on this device). At the first
-  // start (first = true) the same window asks for a choice before any service is used: nothing is ticked in advance,
-  // "Reject all" weighs as much as "Accept all", and closing the window keeps every service off.
-  function openPrivacy(first) {
+  // Privacy and outside services: what leaves the device, to whom, and the switches (kept on this device). Every service is off
+  // until somebody turns it on, here or where it is needed.
+  function openPrivacy() {
     const dlg = $('#dlg');
     const [svc, place] = mapSvc();
     const maps = readJson(MAPS_KEY);
@@ -1367,46 +1400,20 @@
     const voice = ((v) => (v && v.use === 'browser' ? v : null))(readJson(VOICE_KEY));
     const status = (on, when) => `<b class="priv-st${on ? ' on' : ''}">${esc(on ? t('privOn')(when ? fmtDate(when) : '—') : t('privOff'))}</b>`;
     const row = (title, desc, st, actions) => `<section class="priv-row"><div class="priv-h"><h3>${esc(title)}</h3>${st}</div><p>${esc(desc)}</p>${actions ? `<div class="row-actions">${actions}</div>` : ''}</section>`;
-    const use = (key, on) => `<label class="chk"><input type="checkbox" data-priv="${key}"${on ? ' checked' : ''}><span>${esc(t('privUse'))}</span></label>`;
-    const services = first
-      ? row(t('privMaps'), t('privMapsDesc')(svc, place), '', use('maps', !!maps))
-        + row(t('privGeo'), t('privGeoDesc'), '', `${use('geo', geoOn)}<a class="hint" href="${Geocode.POLICY}" target="_blank" rel="noopener">${esc(t('geoPolicy'))}</a>`)
-        + row(t('privGeodata'), t('privGeodataDesc'), '', use('geodata', !!geodata))
-      : row(t('privMaps'), t('privMapsDesc')(svc, place), status(!!maps, maps && maps.accepted), btn('priv-maps', esc(maps ? t('privTurnOff') : t('privTurnOn')), { key: maps ? 'off' : 'on', cls: maps ? '' : 'btn-primary' }))
+    const services = row(t('privMaps'), t('privMapsDesc')(svc, place), status(!!maps, maps && maps.accepted), btn('priv-maps', esc(maps ? t('privTurnOff') : t('privTurnOn')), { key: maps ? 'off' : 'on', cls: maps ? '' : 'btn-primary' }))
         + row(t('privGeo'), t('privGeoDesc'), status(geoOn, geo && geo.accepted), geoOn ? btn('priv-geo-off', esc(t('privTurnOff'))) : `<span class="hint">${esc(t('privGeoHow'))}</span>`)
         + row(t('privGeodata'), t('privGeodataDesc'), status(!!geodata, geodata && geodata.accepted), btn('priv-geodata', esc(geodata ? t('privTurnOff') : t('privTurnOn')), { key: geodata ? 'off' : 'on' }))
         + (hears ? row(t('privVoice'), t('privVoiceDesc'), status(voice, voice && voice.accepted), btn('priv-voice', esc(voice ? t('privTurnOff') : t('privTurnOn')), { key: voice ? 'off' : 'on' })) : '');
-    if (first) dlg.dataset.first = '1'; else delete dlg.dataset.first;
-    dlg.classList.toggle('priv-first', !!first);
     dlg.setAttribute('aria-labelledby', 'dlg-title');
     dlg.innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t('privT'))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>
-      <div class="dlg-body priv">${first ? `<p class="priv-lead">${esc(t('privFirstLead'))}</p>` : ''}<p class="hint">${esc(t('privIntro'))}</p>
+      <div class="dlg-body priv"><p class="hint">${esc(t('privIntro'))}</p>
       ${services}
       ${row(t('privAi'), t('privAiDesc'), '', '')}
-      ${row(t('privReports'), t('privReportsDesc'), '', '')}</div>
-      ${first ? `<div class="dlg-foot">${btn('priv-save', esc(t('privSaveChoices')))}<span class="grow"></span>${btn('priv-reject-all', esc(t('privRejectAll')), { cls: 'btn-primary' })}${btn('priv-accept-all', esc(t('privAcceptAll')), { cls: 'btn-primary' })}</div>` : ''}`;
+      ${row(t('privReports'), t('privReportsDesc'), '', '')}</div>`;
     if (!dlg.open) { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); }
   }
-  // The privacy window of the first start was answered or closed: it is not shown again on this device.
-  function privacyNoticeDone() {
-    const d = $('#dlg');
-    if (!d.dataset.first) return;
-    delete d.dataset.first;
-    d.classList.remove('priv-first');
-    writeJson(NOTICE_KEY, { seen: new Date().toISOString() });
-  }
-  // The choice of the first start: each service on (with the date) or off; services already set the same way stay as they are.
-  function applyPrivacy(choice) {
-    const now = new Date().toISOString();
-    const geo = geocoderCfg();
-    if (choice.geo && !geocoderOn(geo)) writeJson(GEO_KEY, { provider: 'nominatim', accepted: now });
-    if (!choice.geo && geocoderOn(geo)) writeJson(GEO_KEY, { provider: 'off' });
-    if (choice.geodata && !readJson(GEODATA_KEY)) writeJson(GEODATA_KEY, { accepted: now });
-    if (!choice.geodata) { try { localStorage.removeItem(GEODATA_KEY); } catch (e) { /* ignore */ } }
-    closeDialog();
-    if ($('#geo-panel')) paintGeo();
-    if (choice.maps !== !!readJson(MAPS_KEY)) setMapsAllowed(choice.maps);
-  }
+  // How many outside services are on, for the first screen.
+  const servicesOn = () => [readJson(MAPS_KEY), geocoderOn(geocoderCfg()), readJson(GEODATA_KEY), (readJson(VOICE_KEY) || {}).use === 'browser'].filter(Boolean).length;
   function mapBaseSelect() {
     const cc = state.meta.country || 'ES';
     const cur = (state.map && state.map.base) || Maps.defaultFor(cc);
@@ -2172,6 +2179,7 @@
       $$('textarea[data-kind="textov"]').forEach((ta) => { if (!hasOverride(ta.dataset.key) && document.activeElement !== ta) ta.value = auto[ta.dataset.key] || ''; });
     }
     refreshTop();
+    if (screen === 'quick') QUICK.live(); // after the checks, which it shows
   }
 
   // The category of the property (taxonomy.js): homes until the type is known.
@@ -2181,7 +2189,7 @@
     rv = Review.run(state, res);
     flow = Workflow.stepStatus(state, res, rv);
     const onStep = screen === 'step';
-    $('#crumbs').innerHTML = `<a href="#" data-action="go-home">${esc(t('crumbHome'))}</a>${screen !== 'home' ? `<span aria-hidden="true">/</span><b>${esc(screen === 'start' ? t('newValuation') : docTitle())}</b>` : ''}`;
+    $('#crumbs').innerHTML = `<a href="#" data-action="go-home">${esc(t('crumbHome'))}</a>${screen !== 'home' ? `<span aria-hidden="true">/</span><b>${esc(docTitle())}</b>` : ''}`;
     const code = (state.subject.propertyType || {}).code;
     const cat = Taxonomy.categoryOf(code);
     const c = state.meta.country || 'ES';
@@ -2208,13 +2216,29 @@
 
   // ---------- compute & preview ----------
   // Amounts in the app follow the currency of the valuation (country pack or meta.currency).
+  let late = false; // something has been typed and the numbers are not worked out yet
   function recompute() {
+    late = false;
     AppCore.syncTechnical(state);
     I18N.setCurrency(Taxonomy.currencyOf(state));
     if (Charts.setCurrency) Charts.setCurrency(I18N.sym());
     res = MCA.compute(state);
   }
-  function renderPreview() {
+  // The pages of the report are the longest work of the app, above all with many photos: they are drawn when somebody can see
+  // them, or when they are measured (atFullSize).
+  let pvStale = true;
+  const pvSeen = () => document.body.classList.contains('pv-full') || (ctxTab === 'preview' && (drawerMode() ? $('#ctx').classList.contains('open') : $('#app').dataset.layout !== 'compile'));
+  function renderPreview() { pvStale = true; if (pvSeen()) freshPages(); }
+  function redraw() { pvStale = true; renderTab(); }
+  // The panel with the pages has come on the screen, or its width has changed.
+  function showPages() {
+    if (!pvSeen()) return;
+    freshPages();
+    requestAnimationFrame(() => { applyZoom(); if (pvStep !== step) syncPreview(); });
+  }
+  function freshPages() {
+    if (!pvStale) return;
+    pvStale = false;
     const sc = $('#pv-scroll');
     const top = sc.scrollTop;
     $('#css-brand').textContent = Report.brandCss(state);
@@ -2226,8 +2250,8 @@
     $('#pv-info').innerHTML = `<b>${esc(t('pages')(pages))}</b> · ${esc(state.photos.length ? t('photosN')(state.photos.length) : t('noPhotos'))}`;
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fitAndCheck);
     // First drawing: the page of the step, or, with "follow the step" off, the place where the preview was left last time.
-    if (!renderPreview.done) {
-      renderPreview.done = true;
+    if (!freshPages.done) {
+      freshPages.done = true;
       requestAnimationFrame(() => { if (pvFollow) syncPreview(); else if (pvPrefs.top) sc.scrollTop = pvPrefs.top; });
     }
   }
@@ -2240,12 +2264,20 @@
     $('#pv-fit').textContent = n ? t('fitInfo')(n) : '';
     return checkOverflow();
   }
-  // Measures at 100 % (as printed): zoom levels round line breaks slightly differently.
+  // Measures at 100 % (as printed): zoom levels round line breaks slightly differently. A page that is not laid out has no
+  // height: while nobody sees them (panel closed, another tab, another screen) the pages are laid out off the screen (app.css).
   function atFullSize(fn) {
+    freshPages();
     const rep = $('#report');
     rep.classList.remove('spread');
     rep.style.setProperty('--zoom', 1);
-    try { return fn(); } finally { applyZoom(); }
+    document.body.classList.toggle('measuring', !pvSeen());
+    try { return fn(); } finally { document.body.classList.remove('measuring'); applyZoom(); }
+  }
+  // The pages as they are now, with their fonts: before they are exported or printed.
+  async function pagesReady() {
+    atFullSize(() => $('#report').offsetHeight);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
   }
   function checkOverflow() {
     const over = [];
@@ -2261,9 +2293,12 @@
   const schedule = debounce(() => { recompute(); renderPreview(); refreshLive(); }, 260);
   function changed(structural) {
     recordHistory();
-    if (structural) { recompute(); renderTabs(); renderTab(); renderPreview(); } else schedule();
+    AppCore.followData(state);
+    if (structural) { recompute(); redraw(); } else { late = true; schedule(); }
     touched();
   }
+  // The first word of a person, or of an assistant: from now on the valuation is kept.
+  function written() { if (bare && !wordless) { bare = false; trail.went(); } }
   // The valuation changed here: it is saved, and the other places that have it open are told.
   function touched() {
     editedAt = Date.now();
@@ -2287,6 +2322,7 @@
     state = remote.length > sn.at ? Sync.patch(st, Sync.copy([].concat(...remote.slice(sn.at)))) : st;
   }
   function recordHistory() {
+    written();
     if (!hist.timer) {
       hist.undo.push(hist.last || snap());
       if (hist.undo.length > 80) hist.undo.shift();
@@ -2308,8 +2344,7 @@
     hist.last = snap();
     recompute();
     renderChrome();
-    renderTab();
-    renderPreview();
+    redraw();
     touched();
   }
   function undo() {
@@ -2328,17 +2363,20 @@
     afterRestore();
     toast(t('toastRedo'));
   }
-  // Replaces the whole case (archive, file, MCP): history starts again. at: when it was changed the last time. link: what it
-  // agreed with the computers.
-  function loadState(st, msg, at, link) {
+  // Replaces the whole case (archive, file, MCP): history starts again. o: at (when it was changed the last time), link (what it
+  // agreed with the computers), fresh (nobody has written in it yet), msg (for the person).
+  function loadState(st, o) {
+    const { at, link, fresh, msg } = o || {};
     settleHistory();
     state = st;
+    bare = !!fresh;
     held = link || null;
     AppCore.ensureId(state);
     hist.undo = [];
     hist.redo = [];
     remote.length = 0;
     selComp = state.comparables[0] && state.comparables[0].id;
+    QUICK.reset();
     afterRestore();
     if (at) editedAt = at;
     if (msg) toast(msg);
@@ -2366,13 +2404,15 @@
   }
   // Draws the open valuation as somebody else left it, only where it is different, and saves it.
   function adopt(next) {
+    written();
+    AppCore.followData(next);
     const shown = viewHtml();
     state = next;
     if (!state.comparables.some((c) => c.id === selComp)) selComp = state.comparables[0] && state.comparables[0].id;
     hist.last = snap();
     editedAt = Date.now();
     recompute();
-    if (viewHtml() !== shown) renderTab(); else refreshLive();
+    if (viewHtml() !== shown) renderTab(); else if (inCase()) refreshLive(); else refreshTop();
     PHOTOS.refresh();
     renderPreview();
     updateUndoButtons();
@@ -2464,13 +2504,13 @@
       if (tag) { const has = hasOverride(k); tag.textContent = has ? t('custom') : t('automatic'); tag.classList.toggle('auto', !has); }
       return changed(false);
     }
-    const p = el.dataset.bind;
+    let p = el.dataset.bind;
     if (!p) return;
     if (p.startsWith('market.')) ownMarket();
     const kind = el.dataset.kind;
     let v;
-    if (kind === 'num' || kind === 'int' || kind === 'pct') {
-      v = AppCore.parseNum(el.value);
+    if (['num', 'int', 'pct', 'amount'].includes(kind)) {
+      v = AppCore.parseNum(el.value, kind === 'amount');
       const bad = el.value.trim() !== '' && v == null;
       const fld = el.closest('.fld') || el.closest('td');
       if (fld) fld.classList.toggle('invalid', bad);
@@ -2492,6 +2532,8 @@
       const twin = $$(`[data-bind="${p}"]`).find((x) => x !== el);
       if (twin) twin.value = v;
     } else v = el.value;
+    // In the short path the first thing written in an empty card makes a comparable.
+    if (screen === 'quick') { p = QUICK.place(p, el, v); if (!p) return; }
     const layer = /^design\.cover\.(bg|shade|motif|logo|text)\./.test(p);
     if (layer) ensureLayers();
     if (el.type === 'range') { const o = $(`output[for="${el.id}"]`); if (o) o.textContent = fmtOut(v, el.dataset.fmt); }
@@ -2501,6 +2543,7 @@
       const r = Rooms.measure(state.subject.rooms[room[2]], room[3], v);
       ['l', 'w', 'm2'].forEach((k) => { const x = k !== room[3] && $(`[data-bind="${room[1]}${k}"]`); if (x) x.value = fmtIn(r[k]); });
     } else AppCore.setPath(state, p, v);
+    if (/^comparables\.\d+\.rating/.test(p)) AppCore.setByHand(state, p); // the level no longer follows the data
     if (layer) legacyCover();
     aiTouch(p, el);
     if (/^design\.sections\./.test(p)) state.design.preset = '';
@@ -2514,6 +2557,18 @@
     else delete obj[k];
   }
 
+  function putType(code) { AppCore.setPropertyType(state, code); changed(true); }
+  // Another country: the message says the currency and the market data that left with the town.
+  function putCountry(code) {
+    const was = Taxonomy.currencyOf(state);
+    const market = state.market;
+    const town = AppCore.setCountry(state, code);
+    const now = Taxonomy.currencyOf(state);
+    const name = Taxonomy.countryName(code, uiLang);
+    marketLeft(town, market, now !== was ? t('toastCountryCur')(name, now) : t('toastCountry')(name));
+    changed(true);
+  }
+
   function swap(arr, i, j) { if (j < 0 || j >= arr.length) return false; const x = arr[i]; arr[i] = arr[j]; arr[j] = x; return true; }
 
   function onAction(e) {
@@ -2525,7 +2580,7 @@
     const S = state.subject;
     const M = state.market;
     if (a !== 'menu') closeMenu();
-    if (LINK.act(a, b) || PHOTOS.act(a, b) || VISIT.act(a, b)) return;
+    if (LINK.act(a, b) || PHOTOS.act(a, b) || VISIT.act(a, b) || QUICK.act(a, b)) return;
     if (/^(ser|dis|ref)-(add|del)$/.test(a)) ownMarket();
     switch (a) {
       case 'visit': return goVisit();
@@ -2533,23 +2588,15 @@
       case 'menu': return toggleMenu();
       case 'phone': return LINK.open();
       case 'dlg-pick': { const w = nameWait; nameWait = null; closeDialog(); if (w) w(b.dataset.v); return; }
-      case 'new': return goStart();
+      case 'new': return goNew();
       case 'open': return $('#file-open').click();
       case 'save': return saveProject();
       case 'export-html': return exportHtml();
       case 'export-dossier': return exportDossier();
       case 'print': return printPdf();
       case 'support': case 'feedback': return window.ValestaSupport && window.ValestaSupport.open(a, b);
-      case 'set-lang': {
-        const l = I18N.LANGS.includes(b.dataset.lang) ? b.dataset.lang : 'en';
-        uiLang = l;
-        try { localStorage.setItem(UILANG_KEY, uiLang); } catch (e) { /* ignore */ }
-        state.meta.reportLang = l;
-        renderChrome();
-        if (window.ValestaAI) window.ValestaAI.relabel();
-        return changed(true);
-      }
-      case 'set-rl': if (!I18N.LANGS.includes(b.dataset.rl)) return; state.meta.reportLang = b.dataset.rl; renderChrome(); return changed(true);
+      case 'set-lang': return setLangBoth(b.dataset.lang);
+      case 'set-rl': if (I18N.LANGS.includes(b.dataset.rl)) reportIn(b.dataset.rl); return;
       case 'set-ul': setUiLang(b.dataset.ul); return;
       case 'view-edit': return setView('edit');
       case 'view-preview': return setView('preview');
@@ -2561,23 +2608,14 @@
       case 'preview-full': return setFullPreview(!document.body.classList.contains('pv-full'));
       // From the menu (closed by now) the list opens under the menu button.
       case 'pop-country': case 'pop-type': case 'pop-lang': case 'pop-purpose': return openPop(a.slice(4), b.closest('#menu') ? $('#menu-btn') : b, b.dataset.key);
-      case 'set-country': {
-        closePop();
-        const was = Taxonomy.currencyOf(state);
-        const market = state.market;
-        const town = AppCore.setCountry(state, b.dataset.key);
-        const now = Taxonomy.currencyOf(state);
-        const name = Taxonomy.countryName(b.dataset.key, uiLang);
-        marketLeft(town, market, now !== was ? t('toastCountryCur')(name, now) : t('toastCountry')(name));
-        return changed(true);
-      }
+      case 'set-country': closePop(); return putCountry(b.dataset.key);
       case 'set-type': {
         closePop();
         const ty = Taxonomy.typeByCode(b.dataset.key);
         if (!ty) return;
-        AppCore.setPropertyType(state, ty.code);
+        putType(ty.code);
         toast(t('toastType')(L3(ty.label)), [[t('bUndo'), undo]]);
-        return changed(true);
+        return;
       }
       case 'aiq-accept': AIReview.accept(state.aiLog, b.dataset.id); toast(t('aiqAccepted')); return changed(true);
       case 'aiq-accept-all': AIReview.acceptAll(state.aiLog); toast(t('aiqAccepted')); return changed(true);
@@ -2639,13 +2677,8 @@
       case 'set-purpose': closePop(); state.meta.purposeCode = b.dataset.key; return changed(true);
       case 'iss-go': { const x = flow && flow.issues[i]; if (x) goStep(x.step, x.path); return; }
       case 'iss-fix': { const x = flow && flow.issues[i]; if (x && window.ValestaAI) window.ValestaAI.ask(t('issFixPrompt')(L3(x.title), L3(x.detail))); return; }
-      case 'home-demo': if (!confirm(t('confirmExample'))) return; return replaceOpen(loadExample);
-      case 'home-resume': return goStep(step);
-      case 'wiz-src': wiz.src = b.dataset.key; renderTab(); return;
-      case 'wiz-cat': wiz.cat = b.dataset.key; if (wiz.code && Taxonomy.typeByCode(wiz.code).category !== wiz.cat) wiz.code = ''; renderTab(); return;
-      case 'wiz-type': { const ty = Taxonomy.typeByCode(b.dataset.key); if (ty) { wiz.code = ty.code; wiz.cat = ty.category; } renderTab(); return; }
-      case 'wiz-cancel': return wiz && wiz.back !== 'home' ? goStep(wiz.back) : goHome();
-      case 'wiz-create': return createFromWizard();
+      case 'home-demo': return openExample();
+      case 'example-again': return openExample(null, true);
       case 'zoom-in': zoom = Math.min(1.6, (typeof zoom === 'number' ? zoom : currentZoom()) + 0.1); savePv(); return applyZoom();
       case 'zoom-out': zoom = Math.max(0.25, (typeof zoom === 'number' ? zoom : currentZoom()) - 0.1); savePv(); return applyZoom();
       case 'zoom-fit': zoom = 'fit'; savePv(); return applyZoom();
@@ -2689,12 +2722,6 @@
       case 'maps-on': geoUi.panel = null; return setMapsAllowed(true);
       case 'maps-stay-off': geoUi.panel = null; return paintGeo();
       case 'privacy': closeMenu(); return openPrivacy();
-      case 'priv-accept-all': return applyPrivacy({ maps: true, geo: true, geodata: true });
-      case 'priv-reject-all': return applyPrivacy({ maps: false, geo: false, geodata: false });
-      case 'priv-save': {
-        const on = (k) => !!($(`#dlg [data-priv="${k}"]`) || {}).checked;
-        return applyPrivacy({ maps: on('maps'), geo: on('geo'), geodata: on('geodata') });
-      }
       case 'priv-maps': setMapsAllowed(b.dataset.key === 'on'); return openPrivacy();
       case 'priv-geo-off': writeJson(GEO_KEY, { provider: 'off' }); if ($('#geo-panel')) paintGeo(); return openPrivacy();
       case 'priv-geodata':
@@ -2866,9 +2893,7 @@
     uiLang = I18N.LANGS.includes(l) ? l : 'en';
     try { localStorage.setItem(UILANG_KEY, uiLang); } catch (e) { /* ignore */ }
     renderChrome();
-    renderTab();
-    refreshTop();
-    renderPreview();
+    redraw();
     if (window.ValestaAI) window.ValestaAI.relabel();
   }
 
@@ -2935,6 +2960,7 @@
     return new Promise((resolve) => { const fr = new FileReader(); fr.onload = () => resolve(String(fr.result)); fr.onerror = () => resolve(null); fr.readAsDataURL(blob); });
   }
   async function exportReportHtml() {
+    await pagesReady();
     const html = buildReportHtml();
     return Maps.isAllowed() ? Report.inlineImages(html, fetchDataUrl) : html;
   }
@@ -3002,17 +3028,19 @@
     if (ctxTab !== 'preview') setCtx('preview');
     if (printTitle == null) { printTitle = document.title; document.title = reportName('pdf').replace(/\.pdf$/, ''); }
     document.body.classList.add('printing');
+    atFullSize(fitAndCheck);
     const rep = $('#report');
     rep.classList.remove('spread');
     rep.style.setProperty('--zoom', 1);
-    fitAndCheck();
   }
   function afterPrint() {
     if (printTitle != null) { document.title = printTitle; printTitle = null; }
     document.body.classList.remove('printing');
     applyZoom();
   }
-  function printPdf() {
+  async function printPdf() {
+    if (!NATIVE) toast(t('toastPrint'), null, 7000);
+    await pagesReady();
     const over = atFullSize(fitAndCheck);
     if (over.length && !confirm(t('confirmOverflow')(over.join(', ')))) return;
     if (NATIVE) {
@@ -3023,7 +3051,6 @@
       } else { afterPrint(); toast(t('nativePrintNo')); shareReport(); }
       return;
     }
-    toast(t('toastPrint'), null, 7000);
     beforePrint();
     setTimeout(() => window.print(), 80);
   }
@@ -3050,10 +3077,11 @@
       if (!answer) return;
       if (answer === 'copy') delete st.meta.id;
     }
-    await replaceOpen(() => { screen = 'step'; loadState(st, t('toastOpened')(st.subject.address || name), 0, rec && st.meta.id === id ? rec.link : null); $('#main').scrollTop = 0; });
-  }
-  function resetExample() {
-    if (confirm(t('confirmExample'))) replaceOpen(loadExample);
+    await replaceOpen(() => {
+      setPlace(viewOf(st));
+      loadState(st, { msg: t('toastOpened')(st.subject.address || name), link: rec && st.meta.id === id ? rec.link : null });
+      $('#main').scrollTop = 0;
+    });
   }
 
   // ---------- images ----------
@@ -3112,18 +3140,23 @@
 
   // ---------- archive (IndexedDB) ----------
   const fmtDate = (iso) => { try { return new Date(iso).toLocaleString(I18N.LOCALE[uiLang] || 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso || ''; } };
-  function closeDialog() { const d = $('#dlg'); privacyNoticeDone(); if (d.open && d.close) d.close(); else d.removeAttribute('open'); }
-  // Loads a valuation of the archive in place of the open one (saved first); null when it cannot be read.
-  const archiveLoad = (id) => replaceOpen(async () => {
+  function closeDialog() { const d = $('#dlg'); if (d.open && d.close) d.close(); else d.removeAttribute('open'); }
+  // Loads a valuation of the archive in place of the open one (saved first), on the screen `v` or where it opens; null when it
+  // cannot be read.
+  const archiveLoad = (id, v) => replaceOpen(async () => {
     const rec = storeOk ? await ValestaStore.get(id).catch(() => null) : null;
-    const v = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
-    if (!v || !v.ok) return null;
-    screen = 'step';
-    step = 'identity';
-    loadState(v.state, '', Date.parse(rec.updated), rec.link);
+    const x = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
+    if (!x || !x.ok) return null;
+    setPlace(v || viewOf(x.state));
+    loadState(x.state, { at: Date.parse(rec.updated), link: rec.link });
     return rec;
   });
   async function archiveOpen(id) {
+    if (id === state.meta.id) { // it is in memory: on from where it is
+      closeDialog();
+      if (way === 'steps') goStep(step); else goQuick(viewOf(state).part);
+      return true;
+    }
     const rec = await archiveLoad(id);
     if (!rec) { toast(t('archUnavailable')); return false; }
     closeDialog();
@@ -3138,15 +3171,15 @@
     delete v.state.meta.id;
     delete v.state.meta.copy;
     closeDialog();
-    screen = 'step';
-    step = 'identity';
-    loadState(v.state, t('toastDup'));
+    setPlace(viewOf(v.state));
+    loadState(v.state, { msg: t('toastDup') });
     $('#main').scrollTop = 0;
     await saveNow();
   });
+  const homeAgain = debounce(() => { if (screen === 'home') HOME.refresh(); }, 400); // the link wrote in the archive
   // The archive for the link: the valuations that are not on the screen. link: what is agreed with a computer (mobile.js).
   const linkArchive = {
-    list: () => (storeOk ? saveRest().then(() => ValestaStore.list()) : Promise.resolve([])),
+    list: () => (storeOk ? saveRest().then(() => ValestaStore.list(HOME.describe)) : Promise.resolve([])),
     async get(id) {
       const rec = storeOk ? await ValestaStore.get(id) : null;
       const v = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
@@ -3167,12 +3200,13 @@
       return ValestaStore.put(recordOf(x, MCA.compute(x).total, Date.now()));
     },
   };
+  // The open valuation can be deleted too: the example takes its place in the memory, and nothing brings it back at the next start.
   async function archiveDelete(id) {
-    const rec = archiveList.find((r) => r.id === id);
-    if (!rec || id === state.meta.id || !confirm(t('confirmArchDel')(rec.title))) return;
-    await ValestaStore.del(id).catch(() => null);
-    archiveList = archiveList.filter((r) => r.id !== id);
-    paintHome();
+    if (!confirm(t('confirmArchDel')(HOME.title(id)))) return;
+    if (id === state.meta.id) await replaceOpen(() => loadState(example(), { fresh: true }));
+    await forget(id);
+    HOME.drop(id);
+    HOME.refresh();
   }
 
   // ---------- live link with the Valesta MCP server (app served by it on localhost) ----------
@@ -3215,9 +3249,10 @@
       const base = LIVE.synced;
       LIVE.version = data.version;
       LIVE.synced = Sync.copy(v.state);
-      if (initial || !base) return loadState(v.state);
+      const here = () => { if (screen === 'home') setPlace({ screen: 'step', step: 'identity' }); }; // what the assistant works on is shown
+      if (initial || !base) { here(); return loadState(v.state); }
       // Another valuation, opened by the assistant: it takes the place of the open one, which stays in the archive.
-      if (v.state.meta.id && v.state.meta.id !== state.meta.id) return await replaceOpen(() => loadState(v.state, t('liveUpdated')));
+      if (v.state.meta.id && v.state.meta.id !== state.meta.id) return await replaceOpen(() => { here(); loadState(v.state, { msg: t('liveUpdated') }); });
       if (!data.logged) { // an older server does not write the AI log
         const prop = AIReview.fromExternal(base, v.state, { provider: 'MCP', summary: t('mcpProposal') });
         if (prop) v.state.aiLog = (v.state.aiLog || []).concat([prop]);
@@ -3262,7 +3297,7 @@
       get state() { return state; }, get result() { return res; }, t, uiLang: () => uiLang, reportLang: () => RL(), toast, esc, compressImage, version: VERSION,
       snapshot: snap,
       beginChange: () => { settleHistory(); const sn = snap(); hist.undo.push(sn); if (hist.undo.length > 80) hist.undo.shift(); hist.redo = []; return sn; },
-      commitChange: () => { if (!state.comparables.some((c) => c.id === selComp)) selComp = state.comparables[0] && state.comparables[0].id; afterRestore(); },
+      commitChange: () => { written(); if (!state.comparables.some((c) => c.id === selComp)) selComp = state.comparables[0] && state.comparables[0].id; afterRestore(); },
       restore: (sn) => { settleHistory(); hist.undo.push(snap()); hist.redo = []; restoreSnap(sn); afterRestore(); },
       openTab: (tab) => { const x = Workflow.stepForTab(tab); if (x) goStep(x); },
       openStep: (x) => goStep(x),
@@ -3294,12 +3329,12 @@
       const pi = e.target.closest('[data-pi]');
       if (pi) return runCmd(palItems[+pi.dataset.pi]);
       const sb = e.target.closest('[data-step]');
-      if (sb) { e.preventDefault(); return goStep(sb.dataset.step); }
+      if (sb) { e.preventDefault(); return takeWay('steps', sb.dataset.step); }
       const pb = e.target.closest('[data-phase]');
       if (pb) {
         const ph = Workflow.PHASES.find((p) => p.id === pb.dataset.phase);
         const next = ph && (ph.steps.find((x) => flow && flow.byStep[x].status !== 'ok') || ph.steps[0]);
-        return next && goStep(next);
+        return next && takeWay('steps', next);
       }
       const cb = e.target.closest('[data-ctx]');
       if (cb) { if (cb.dataset.ctx === 'ai' && window.ValestaAI) return window.ValestaAI.open(); return setCtx(cb.dataset.ctx); }
@@ -3321,20 +3356,16 @@
         return;
       }
       if (!el.id) return;
-      if (el.id === 'home-q') { homeQ = el.value; return paintHome(); }
-      if (el.id === 'dlv-lang' && e.type === 'change') { state.meta.reportLang = el.value; renderChrome(); return changed(true); }
+      if (el.id === 'home-q' && e.type === 'input') return HOME.search(el.value);
+      if (el.id === 'q-find' && e.type === 'input') return QUICK.search(el.value);
+      if (el.id === 'q-country' && e.type === 'change') return putCountry(el.value);
+      if (el.id === 'dlv-lang' && e.type === 'change') return reportIn(el.value);
       if (el.id === 'geo-crs' && e.type === 'change') { geoUi.crs = el.value; return syncMap(); }
       if (el.id === 'map-base' && e.type === 'change') {
         if (el.value === 'custom' && !Maps.custom(readJson(TILES_KEY) || {})) { geoUi.panel = 'tiles'; return paintGeo(true); }
         state.map = Object.assign({}, state.map, { base: el.value });
-        return changed(true);
+        changed(true);
       }
-      if (!wiz || screen !== 'start') return;
-      if (el.id === 'wiz-address') wiz.address = el.value;
-      else if (el.id === 'wiz-desc') { wiz.desc = el.value; $('#wiz-guess').innerHTML = guessHtml(); }
-      else if (e.type === 'change' && el.id === 'wiz-country') { wiz.country = el.value; renderTab(); }
-      else if (e.type === 'change' && el.id === 'wiz-lang') wiz.lang = el.value;
-      else if (e.type === 'change' && el.id === 'wiz-purpose') { wiz.purpose = el.value; renderTab(); }
     };
     body.addEventListener('input', onUi);
     body.addEventListener('change', onUi);
@@ -3371,6 +3402,19 @@
     window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('afterprint', afterPrint);
     window.addEventListener('resize', debounce(() => { closePop(); applyZoom(); }, 120));
+    window.addEventListener('resize', () => { if (pvStale) showPages(); }); // the panel is back beside the steps
+    // The page goes behind another one, or is closed: what has just been typed is saved now.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveRest(); });
+    const amount = (e, show) => {
+      const el = e.target;
+      if (!el.matches || !el.matches('input[data-kind="amount"]') || el.closest('.invalid')) return false;
+      const v = show(get(el.dataset.bind));
+      if (el.value === v) return false;
+      el.value = v;
+      return true;
+    };
+    document.addEventListener('focusin', (e) => { if (amount(e, fmtIn)) e.target.select(); });
+    document.addEventListener('focusout', (e) => { amount(e, fmtAmount); });
     document.addEventListener('keydown', (e) => {
       const mod = e.ctrlKey || e.metaKey;
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
@@ -3402,26 +3446,58 @@
     });
   }
 
+  // ---------- start ----------
+  // The valuation to open: the one of the screen where the page is loaded again, else the last one of this device, else its copy.
+  async function lastState(id) {
+    for (const x of [id, lastId()]) {
+      const rec = storeOk && x ? await ValestaStore.get(x).catch(() => null) : null;
+      const v = AppCore.validateState(rec && rec.state, DEFAULT_STATE);
+      if (v.ok) { editedAt = Date.parse(rec.updated) || editedAt; held = rec.link || null; return v.state; }
+    }
+    return AppCore.validateState(AppCore.loadLocal(storage(), STORE_KEY), DEFAULT_STATE).state;
+  }
+  // The app begins with the first screen. A page loaded again shows the screen that it had (was); the example and a new valuation
+  // without a word in it are not in the archive: another one like it.
+  async function firstPlace(was) {
+    const own = !!state && !AppCore.isExample(state);
+    try { way = localStorage.getItem(WAY_KEY) || (own ? 'steps' : 'quick'); } catch (e) { /* the short path */ }
+    if (!state) { state = example(); bare = true; }
+    if (!own) await HOME.load(); // are there other valuations on this device?
+    if (!was || !['step', 'visit', 'quick'].includes(was.screen)) return;
+    if (was.id !== state.meta.id) {
+      if (AppCore.isExampleId(was.id)) state = example(); else if (was.fresh) state = emptyValuation(was.id); else return;
+      bare = true;
+      held = null;
+    }
+    setPlace(was);
+  }
+
   async function init() {
     storeOk = !GUEST && !!window.ValestaStore && await window.ValestaStore.available();
     Maps.setAllowed(!!readJson(MAPS_KEY));
     if (!GUEST) await loadProfiles();
     if (NATIVE) document.body.classList.add('native');
     if (GUEST) document.body.classList.add('guest');
-    let cur;
-    try { cur = localStorage.getItem(CURRENT_KEY); } catch (e) { cur = null; }
-    let saved = null;
-    if (storeOk && cur) { try { const rec = await ValestaStore.get(cur); saved = rec && rec.state; if (saved) { editedAt = Date.parse(rec.updated) || editedAt; held = rec.link || null; } } catch (e) { saved = null; } }
-    if (!saved) saved = AppCore.loadLocal(storage(), STORE_KEY);
     // The language of the app: the one chosen, else the browser's. The browser's is not stored, so the app keeps
     // following the browser until the user chooses.
     let ul;
     try { ul = localStorage.getItem(UILANG_KEY); } catch (e) { ul = null; }
     uiLang = AppCore.uiLangFor(ul, [].concat(navigator.languages || [], navigator.language || []));
-    let restored = false;
-    if (saved) { const v = AppCore.validateState(saved, DEFAULT_STATE); if (v.ok) { state = v.state; restored = true; } }
-    if (GUEST) { state = AppCore.blankState(DEFAULT_STATE); state.meta.reportLang = uiLang; screen = 'link'; }
-    if (!state) state = freshExample();
+    HOME.mount({
+      t, ic, state: () => state, result: () => res, untouched: () => bare, record, ui: () => uiLang, langName, money: moneyOf, date: fmtDate, chip: LINK.chip, archive: () => storeOk, phone: linkLabel,
+      saveRest, draw: renderTab, outside: servicesOn, toolNote,
+    });
+    QUICK.mount({
+      t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, short: shortMoney, loanNote, langName, toolNote,
+      go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
+      fields: { card, fText, fNum, fSel, fDate, triRow, fmtIn, fmtAmount, conditionOpts, floorOpts, orientOpts, sourceOpts, energyOpts: ENERGY },
+    });
+    if (GUEST) { state = AppCore.blankState(DEFAULT_STATE); state.meta.reportLang = uiLang; screen = 'link'; } else {
+      const was = trail.last();
+      state = await lastState(was && was.id);
+      if (state) recompute(); // for its record in the archive
+      await firstPlace(was);
+    }
     AppCore.ensureId(state);
     selComp = state.comparables[0] && state.comparables[0].id;
     recompute();
@@ -3441,14 +3517,14 @@
     PHOTOS.mount({
       t, ic, langTag, toast, closeDialog, changed, state: () => state, lang: RL, category, compress: compressImage, addRoom: VISIT.addRoom,
       // A photo is in: on the screen and saved at once, without drawing the report.
-      added: () => { recordHistory(); if (screen === 'step') step = 'photos'; renderTab(); touched(); },
+      added: () => { recordHistory(); if (screen !== 'visit') setPlace({ screen: 'step', step: 'photos' }); renderTab(); touched(); },
     });
     VISIT.mount({
       t, ic, N, langTag, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
       fields: { card, fNum, fSel, fDate, triRow, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
     });
     LINK.mount({
-      t, ic, toast, closeDialog, version: VERSION, example: EXAMPLE_ID, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
+      t, ic, toast, closeDialog, version: VERSION, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
       pathName, valueText, put: putChange, inStep: inCase, openArchived: archiveOpen,
       open: (st) => { screen = 'visit'; loadState(validated(st)); },
       links: () => held || {},
@@ -3456,23 +3532,19 @@
       archive: linkArchive,
     });
     renderChrome();
-    setCtx('preview');
     renderTab();
-    renderPreview();
+    setCtx('preview');
     if (!GUEST) setupPwa();
     if (window.ValestaAI) window.ValestaAI.init();
-    if (restored) toast(t('toastRestored'), [[t('toastBackExample'), resetExample]]);
     if (!GUEST) liveDetect();
-    // First start on this device: the privacy window asks which outside services to use (Esc counts as closing it).
-    $('#dlg').addEventListener('close', privacyNoticeDone);
+    $('#dlg').addEventListener('close', HOME.services); // the privacy window can have changed them
     $('#dlg').addEventListener('close', nameClosed);
     $('#dlg').addEventListener('close', () => { if ($('#dlg #toast')) toastBox(); }); // the message goes on without the window
     $('#dlg').addEventListener('submit', nameSubmit);
-    if (!GUEST && !readJson(NOTICE_KEY)) openPrivacy(true);
     trail.start();
     window.ValestaBack = trail.back; // the Back button of the Android app (MainActivity.java)
     if (NATIVE) nativeOpened();
-    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goVisit, goHome, goStart, openPalette, phone: LINK };
+    window.__valesta = { get state() { return state; }, get result() { return res; }, get fit() { return lastFit; }, get step() { return step; }, get part() { return part; }, get screen() { return screen; }, checkOverflow, fitAndCheck, setView, setUiLang, undo, redo, buildReportHtml, goStep, goQuick, goVisit, goHome, goNew: () => goNew(), openPalette, phone: LINK };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

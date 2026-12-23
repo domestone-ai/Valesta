@@ -17,8 +17,8 @@ simulation. For a given seed the result is always the same.
 Three places call it:
 
 - the report runs 600 iterations: `src/js/report.js:1450` (`n: 600`);
-- the editor runs 600 iterations: `src/js/editor.js:1658` (`n: 600`);
-- the AI tools run 300 iterations: `src/js/aitools.js:504` (`n: 300`).
+- the editor runs 600 iterations: `src/js/editor.js:1665` (`n: 600`);
+- the AI tools run 300 iterations: `src/js/aitools.js:508` (`n: 300`).
 
 ## 2.2 Leave-one-out
 
@@ -116,8 +116,8 @@ Valesta, not taken from a standard or estimated from data.
 | sensitive to the assumptions | otherwise |
 
 The report lists the assumptions of the simulation. It adds that the analysis is not a declaration of «material
-valuation uncertainty»: `src/js/report_i18n.js:580` (`material valuation uncertainty`). Its introduction says that the
-assumptions vary within the ranges it sets out: `src/js/report_i18n.js:574` (`within the ranges set out below`). The
+valuation uncertainty»: `src/js/report_i18n.js:583` (`material valuation uncertainty`). Its introduction says that the
+assumptions vary within the ranges it sets out: `src/js/report_i18n.js:577` (`within the ranges set out below`). The
 pre-release code referred there to «IVS 104 / RICS VPS 6», which [Part 4](4-international-framework.md) could not verify
 (finding F-16, fixed).
 

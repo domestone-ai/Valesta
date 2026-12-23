@@ -74,7 +74,7 @@
   async function list() {
     await ed.settled();
     const now = { id: ed.state().meta.id, title: ed.title(ed.state()), updated: ed.edited() };
-    const all = (await ed.archive.list()).filter((r) => r.id !== now.id && r.id !== ed.example && !r.copy);
+    const all = (await ed.archive.list()).filter((r) => r.id !== now.id && !AppCore.isExampleId(r.id) && !r.copy);
     return [now].concat(all.map((r) => ({ id: r.id, title: r.title, updated: Date.parse(r.updated) || 0 })));
   }
   async function write(id, state, info) {
@@ -228,7 +228,9 @@
 
   // ---------- values changed on both sides while the phone was away ----------
   let clash = null; // { id, list }
-  function collisions(id, state, all) {
+  function collisions(id, state, found) {
+    const all = found.filter((c) => !AppCore.derived(state, c.path)); // every device works these out by itself
+    if (!all.length) return;
     const next = { id, list: all.map((c) => ({ path: c.path, name: ed.pathName(c.path, state), kept: c.kept === 'mine' ? c.mine : c.theirs, other: c.kept === 'mine' ? c.theirs : c.mine, used: false })) };
     const d = dlg();
     const show = () => {
