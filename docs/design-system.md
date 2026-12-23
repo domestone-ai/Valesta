@@ -227,3 +227,24 @@ the phone layout. Form grids follow the work area (container queries): 4 columns
 | `src/js/editor.js` | state of the value, quality, step states, step strip, `data-view`, focus, comparison view, font sample, field errors, preview tools |
 | `src/js/ui_i18n.js`, `src/js/lang-ui/*` | labels in 17 languages |
 | `tests/theme.test.js`, `e2e/app.e2e.test.js` | contrast, layout, header and states |
+| `tools/drawings/*`, `tests/drawings.test.js` | drawings of the documents |
+
+## 11. Drawings of the documents
+
+One program makes the drawings of the README and of the other documents: `docs/images/<name>.<language>.svg` for a light page and
+`docs/images/<name>.<language>.dark.svg` for a dark page. They have the paper, the ink, the letters and the signs of the app.
+
+- **Change a drawing.** Edit its words or its shapes in `tools/drawings/drawings.js`. Then run `node tools/drawings/build.js`. Do not
+  edit the SVG files: `tests/drawings.test.js` compares them with the program.
+- **A text does not fit.** The program stops and shows the text, its width and its room. Make the text shorter. Do not make the letters
+  smaller: 15.5 units of 680 is the smallest size that a person can read on a phone.
+- **Numbers.** They come from the calculation of the Italian example, not from the hand.
+- **AI services.** Only the two groups: cloud AI services (e.g. Claude, ChatGPT, Gemini) and local AI (e.g. Qwen, DeepSeek, Glimmer).
+- **Use.** Give both themes and the words for a person who does not see the drawing:
+
+  ```html
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/privacy.en.dark.svg">
+    <img src="docs/images/privacy.en.svg" width="680" alt="Your data stay with you: …">
+  </picture>
+  ```

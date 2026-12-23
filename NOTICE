@@ -28,6 +28,9 @@ its own licence. The licence texts are in LICENSES/.
      (github.com/CatharsisFonts/Cormorant)
    - Open Sans. Copyright 2020 The Open Sans Project Authors
      (https://github.com/googlefonts/opensans)
+   A cut of Inter and Literata (the signs of English and Italian, made by
+   tools/drawings/fonts.py) is in tools/drawings/fonts.json and in the drawings that
+   tools/drawings makes in docs/images/.
    Fonts embedded in src/css/fonts-cjk.css (cut to the Chinese characters of the report by
    tools/subset_cjk.py, WOFF2). SIL Open Font License 1.1.
    - Noto Sans SC. Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font
