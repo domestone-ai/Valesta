@@ -326,7 +326,7 @@ test('the feedback form checks its fields, shows and lets remove the technical d
   assert.equal(await page.isChecked('#dlg [data-fb="tech"]'), true, 'technical details offered for a technical problem');
   const tech = await page.textContent('#fb-tech');
   const version = fs.readFileSync(path.join(__dirname, '..', 'build.py'), 'utf8').match(/^VERSION = "([^"]+)"$/m)[1];
-  for (const s of ['Versione', `Valesta ${version}`, 'Piattaforma', `Web · ${process.env.VALESTA_ENGINE || 'Chrome'}`, 'Lingua dell’app', 'Sezione', 'deliver']) assert.ok(tech.includes(s), s);
+  for (const s of ['Versione', `Valesta ${version}`, 'Piattaforma', `Web · ${process.env.VALESTA_ENGINE || process.env.VALESTA_NAME || 'Chrome'}`, 'Lingua dell’app', 'Sezione', 'deliver']) assert.ok(tech.includes(s), s);
   await page.fill('#fb-doing', 'Esportare il report');
   await page.fill('#fb-what', 'Il PDF esce senza la mappa.');
   assert.equal(await page.getAttribute('#fb-what', 'aria-invalid'), 'false');
