@@ -483,8 +483,7 @@ test('steps: the technical data of a check are closed and say what they hold', a
   assert.match(await line(), /B/);
   // On a phone each system is a small card: every field has its name and its room.
   await page.locator('details[data-fold="tech-installations"] summary').click();
-  const field = await page.locator('[data-bind="technical.systems.electrical.by"]').boundingBox();
-  assert.ok(field.width > 110, String(field.width));
+  await soon(page, () => document.querySelector('[data-bind="technical.systems.electrical.by"]').getBoundingClientRect().width > 110);
   assert.match(await page.locator('.tech-t tr', { has: page.locator('[data-bind="technical.systems.electrical.by"]') }).evaluate((tr) => [...tr.querySelectorAll('[data-l]')].map((x) => getComputedStyle(x, '::before').content).join(' ')), /Documentazione.*Data.*Ditta/);
 });
 

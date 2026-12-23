@@ -1034,7 +1034,7 @@ body.pv-full .ctx-tabs { display: none; }
 /* Above the bar with the value and the next step. */
 body:has(:is(.q-bar, .step-nav)) > .toast { bottom: calc(82px + var(--safe-b)); }
 /* A low window (a phone on its side, the keyboard on the screen): the bars at the foot go with the page. */
-@media (max-height: 520px) { .main :is(.q-bar, .step-nav) { position: static; } }
+@media (max-height: 520px) { .main :is(.q-bar, .step-nav) { position: static; } .app[data-screen="step"] .main { scroll-padding-block: 0; } }
 .toast.show { opacity: 1; transform: none; pointer-events: auto; transition: opacity var(--ui-dur-3) var(--ui-ease-out), transform var(--ui-dur-4) var(--ui-ease-out); }
 .toast button { background: color-mix(in srgb, currentColor 16%, transparent); border: 0; color: inherit; border-radius: 7px; padding: 5px 10px; font-weight: 600; }
 .bottomnav { display: none; }
@@ -1466,7 +1466,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .pal-in { display: flex; align-items: center; } .pal-in input { flex: 1; min-width: 0; } .pal-x { display: inline-flex; margin-right: 7px; border: 0; }
   .chk input { width: 20px; height: 20px; }
   .step { padding: 10px 10px 10px 14px; }
-  .seg:not(.seg-st) button, .lang-pick { min-height: 36px; }
+  .seg button, .lang-pick { min-height: 36px; } .seg-st button { min-height: 42px; }
   .tchip { height: 34px; } .chips { margin-block: -6px; }
   .pv-fitg button { width: 38px; }
   /* Small words and names keep their look, and answer also around them. */

@@ -61,6 +61,7 @@ test('touch: one writes with the keyboard of iOS, also with the device on its si
   await p.page.screenshot('60-keyboard');
   await touch.press(['Fine', 'Done', 'Nascondi tastiera', 'Hide keyboard'], { type: 'button' });
   await soon(() => show(p, (h) => innerHeight === h && document.activeElement === document.body, whole), 'the whole screen is there again');
+  t.after(() => touch.turn('')); // also after an error: the trials that follow hold it upright
   await touch.turn('left');
   await soon(() => show(p, () => innerWidth > innerHeight), 'on its side');
   await soon(async () => JSON.stringify(await show(p, () => ['t', 'r', 'b', 'l'].map((x) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${x}`))))) === JSON.stringify((await p.look()).edges), 'the room of the system');

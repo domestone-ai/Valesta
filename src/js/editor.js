@@ -3766,9 +3766,11 @@
       el.value = v;
       return true;
     };
-    // An amount is chosen whole when one comes in it. Safari puts the cursor in it after the focus: at the end of the click, once more.
+    // An amount is chosen whole when one comes in it. In Safari the end of the same click would leave the cursor in it, and the digits
+    // of before would stay in front of the new ones.
     let come = null;
     document.addEventListener('focusin', (e) => { come = amount(e, fmtIn) ? e.target : null; if (come) come.select(); });
+    document.addEventListener('mouseup', (e) => { if (come && e.target === come) e.preventDefault(); });
     document.addEventListener('click', (e) => { if (e.target === come && come.selectionStart === come.selectionEnd) come.select(); come = null; });
     document.addEventListener('focusout', (e) => { amount(e, fmtAmount); fieldLeft(e.target); });
     document.addEventListener('pointerdown', (e) => { pressed = !!e.target.closest('button, a, summary, [data-action]'); }, true);

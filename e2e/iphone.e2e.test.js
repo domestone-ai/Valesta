@@ -148,6 +148,11 @@ test('iphone: with the keyboard open the header stays, the field is in sight and
     await whole();
     assert.equal((await look()).bar, 0, 'the bar is back');
   }
+  // On its side little is left between the header and the keyboard: enough for the field.
+  await p.page.setViewportSize({ width: 956, height: 440 });
+  await p.page.evaluate(() => { const f = document.querySelector('[data-bind="subject.notes"]'); f.scrollIntoView({ block: 'end' }); f.focus({ preventScroll: true }); });
+  await p.page.setViewportSize({ width: 956, height: 164 });
+  await soon(async () => (await look()).field, 'the field is above the keyboard, on its side');
 });
 
 test('iphone: a list that opens while one writes stays there when the keyboard goes', { skip }, async (t) => {
