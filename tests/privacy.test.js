@@ -53,6 +53,15 @@ test('five services, each with what it receives and who it is; no AI service has
   }
 });
 
+test('the policy says how the consent for the AI service is given, and that one window turns every service off', () => {
+  assert.match(read('src/js/assistant.js'), /return askConsent\(/, 'the app asks before the first message');
+  assert.match(read('src/js/editor.js'), /case 'priv-ai'/, 'and the consent is taken back in the privacy window');
+  for (const [lang, asks, key] of [['en', /asks for your consent/, /delete its key/], ['it', /chiede il tuo consenso/, /cancella la sua chiave/]]) {
+    assert.match(text(/<div class="pn-svc">([\s\S]*?)<\/div>/.exec(part[lang])[1].split('</section>').at(-2)), asks, lang);
+    assert.doesNotMatch(text(part[lang]), key, lang);
+  }
+});
+
 test('the servers that the code knows are the ones of the policy', () => {
   // The maps and the AI service depend on what the person chooses, and the app names them before it uses them.
   const known = { 'nominatim.openstreetmap.org': 'Nominatim', 'overpass.private.coffee': 'Private.coffee', 'ovc.catastro.meh.es': /Cadastre|Catasto/ };

@@ -519,12 +519,13 @@
   }
 
   // The country of a new valuation: that of the person's last one; else the region of the browser's first language, unless it is
-  // English, which many use outside its countries; else that of the clock; else any region of the browser; else the country of a
-  // language of the browser or of the app. o: { last, langs (navigator.languages), zone (IANA name of the time zone), ui }.
+  // English, which many use outside its countries; else that of the clock (where Windows gives one name to many countries, the one
+  // among them that the browser names); else any region of the browser; else the country of a language of the browser or of the app. o: { last, langs (navigator.languages), zone (IANA name of the time zone), ui }.
   const ZONES = { 'Europe/Rome': 'IT', 'Europe/Madrid': 'ES', 'Atlantic/Canary': 'ES', 'Africa/Ceuta': 'ES', 'Europe/Paris': 'FR', 'Europe/Berlin': 'DE', 'Europe/Busingen': 'DE',
     'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Europe/Brussels': 'BE', 'Europe/Amsterdam': 'NL', 'Europe/Lisbon': 'PT', 'Atlantic/Madeira': 'PT', 'Atlantic/Azores': 'PT',
     'Europe/London': 'GB', 'Europe/Belfast': 'GB', 'Europe/Dublin': 'IE', 'Europe/Warsaw': 'PL', 'Europe/Prague': 'CZ', 'Europe/Budapest': 'HU', 'Europe/Bucharest': 'RO',
     'Europe/Zagreb': 'HR', 'Europe/Copenhagen': 'DK', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Arctic/Longyearbyen': 'NO' };
+  const SHARED = { 'Europe/Berlin': ['AT', 'CH', 'DE', 'IT', 'NL', 'NO', 'SE'], 'Europe/Paris': ['BE', 'DK', 'ES', 'FR'], 'Europe/Budapest': ['CZ', 'HU'], 'Europe/Warsaw': ['HR', 'PL'], 'Europe/London': ['GB', 'IE', 'PT'] };
   const HOME_OF = { it: 'IT', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', nl: 'NL', pl: 'PL', cs: 'CZ', hu: 'HU', ro: 'RO', hr: 'HR', da: 'DK', sv: 'SE', nb: 'NO', no: 'NO', nn: 'NO', en: 'GB' };
   function countryFor(o) {
     const { last, langs, zone, ui } = Object.assign({ last: '', langs: [], zone: '', ui: 'en' }, o);
@@ -533,7 +534,8 @@
     const language = (x) => x[0].toLowerCase();
     const region = (x) => has((x.slice(1).find((p) => /^[a-z]{2}$/i.test(p)) || '').toUpperCase());
     const own = tags.filter((x) => language(x) !== 'en');
-    return has(last) || (tags[0] && language(tags[0]) !== 'en' && region(tags[0])) || has(ZONES[zone]) || tags.map(region).find(Boolean)
+    const near = (SHARED[zone] || []).length ? tags.map((x) => region(x) || (language(x) !== 'en' ? HOME_OF[language(x)] : '')).find((cc) => SHARED[zone].includes(cc)) : '';
+    return has(last) || (tags[0] && language(tags[0]) !== 'en' && region(tags[0])) || near || has(ZONES[zone]) || tags.map(region).find(Boolean)
       || own.map((x) => HOME_OF[language(x)]).find(Boolean) || HOME_OF[ui] || 'ES';
   }
 

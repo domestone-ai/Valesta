@@ -56,7 +56,7 @@ test('iphone: a camera that was refused has its way to the settings, and another
   await p.page.evaluate(() => { window.__noCamera = true; window.__valesta.phone.open(); });
   assert.equal(await p.page.locator('#dlg [data-action="mt-settings"]').count(), 0);
   await p.page.click('#dlg [data-action="mt-scan"]');
-  await p.page.waitForFunction(() => /con la fotocamera del telefono/.test(document.querySelector('#dlg').innerText));
+  await p.page.waitForFunction(() => /con l’app Fotocamera/.test(document.querySelector('#dlg').innerText));
   await p.page.click('#dlg [data-action="mt-settings"]');
   assert.equal((await p.calls('settings')).length, 1);
   // The person allows it and comes back.
@@ -124,13 +124,16 @@ test('iphone: a notice with a button leaves the words their room', { skip }, asy
 });
 
 test('iphone: the text is dictated with the keyboard of iOS', { skip }, async (t) => {
-  const p = await iphone(t);
-  await p.page.evaluate(() => localStorage.setItem('valesta-ai', JSON.stringify({ provider: 'compatible', baseUrl: 'http://localhost:11434/v1' })));
-  await p.page.reload();
-  await p.page.waitForFunction(() => !!window.ValestaAI && !!window.__valesta);
-  await p.page.evaluate(() => { window.webkitSpeechRecognition = function no() { throw new Error('the page must not listen'); }; window.ValestaAI.open(); });
-  await p.page.click('[data-ai="mic"]');
-  await p.page.waitForFunction(() => /microfono sulla tastiera/.test(document.querySelector('#toast').innerText));
+  for (const screen of [{ width: 402, height: 874 }, { width: 1032, height: 1376 }]) {
+    const p = await app(t, { platform: 'ios', screen });
+    await p.page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }));
+    await p.page.evaluate(() => localStorage.setItem('valesta-ai', JSON.stringify({ v: 2, provider: 'ollama', models: { ollama: 'qwen3' } })));
+    await p.page.reload();
+    await p.page.waitForFunction(() => !!window.ValestaAI && !!window.__valesta);
+    await p.page.evaluate(() => { window.webkitSpeechRecognition = function no() { throw new Error('the page must not listen'); }; window.ValestaAI.open(); });
+    await p.page.click('[data-ai="mic"]');
+    await p.page.waitForFunction(() => /microfono sulla tastiera/.test(document.querySelector('#toast').innerText));
+  }
 });
 
 test('iphone: with the keyboard open the header stays, the field is in sight and the bar below leaves its room', { skip }, async (t) => {

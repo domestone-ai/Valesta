@@ -93,7 +93,7 @@ test('policy: the app leads to it from its privacy window, in the language of th
   assert.equal(await page.locator('#dlg .priv-st.on').count(), 0, 'every service is off until the person turns it on');
   // The defaults that the policy tells: the name of the client stays out, and the key is not kept.
   await page.evaluate(() => { document.querySelector('#dlg [data-action="dlg-close"]').click(); window.ValestaAI.open(); });
-  await page.evaluate(() => document.querySelector('[data-ai="settings"]').click());
+  await page.evaluate(() => { if (!document.querySelector('[data-ai="use"]')) document.querySelector('[data-ai="settings"]').click(); document.querySelector('[data-ai="use"]').click(); });
   assert.deepEqual(await page.$$eval('#ai-settings :is([data-set="redact"], [data-set="remember"])', (l) => l.map((x) => [x.dataset.set, x.checked]).sort()), [['redact', true], ['remember', false]]);
 });
 

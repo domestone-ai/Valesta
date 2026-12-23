@@ -81,7 +81,7 @@
       <div class="hm-pic" aria-hidden="true"></div></section>
       <h2 class="hm-how">${esc(t('hmHow'))}</h2><ol class="hm-s">${t('hmSteps').map((x, i) => `<li><b>${esc(t('qkParts')[i])}</b><span>${esc(x)}</span></li>`).join('')}</ol>${foot()}`;
   }
-  // Two pages of the example, as the report has them: the cover and the one with the value.
+  // Two pages of the example, as the report has them: the cover and, in front of it, the one with the value.
   let sample = null; // { lang, html, style }
   function pages() {
     const lang = ed.ui();
@@ -91,7 +91,7 @@
       const box = document.createElement('template');
       box.innerHTML = Report.render(st, MCA.compute(st));
       const all = Array.from(box.content.querySelectorAll('.page'));
-      const two = [all.find((p) => p.dataset.sections === 'result') || all[1], all[0]];
+      const two = [all[0], all.find((p) => p.dataset.sections === 'result') || all[1]];
       two.forEach((p) => p.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')));
       sample = { lang, html: two.map((p) => `<div class="hm-pg">${p.outerHTML}</div>`).join(''), style: Report.brandCss(st).replace(/^[^{]*\{|\}\s*$/g, '') };
       I18N.setCurrency(Taxonomy.currencyOf(ed.state())); // the report has set its own

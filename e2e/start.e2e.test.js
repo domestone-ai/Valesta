@@ -73,6 +73,18 @@ for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
   });
 }
 
+test('the two pages of the example stay in their place on the first screen, at every width', async (t) => {
+  for (const width of [1440, 1180, 820, 384]) {
+    const page = await first(t, width > 760 ? { viewport: { width, height: 900 } } : PHONE);
+    await page.waitForSelector('.hm-pg .page');
+    const [place, ...pages] = await page.$$eval('.hm-pic, .hm-pg .page', (l) => l.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+    assert.equal(pages.length, 2);
+    const turned = 12; // a page is turned by two degrees: its corners pass the edge by a few points
+    for (const p of pages) assert.ok(p[0] > place[0] - turned && p[1] > place[1] - turned && p[2] < place[2] + turned && p[3] < place[3] + turned, `${width}: ${p.map(Math.round)} in ${place.map(Math.round)}`);
+    assert.ok(pages[0][2] - pages[0][0] > 200, `${width}: a page is large enough to be seen`);
+  }
+});
+
 test('the example is in the country of the language, opens on its value and says that it is invented', async (t) => {
   const page = await first(t);
   await page.click('.hm-hero [data-action="home-demo"]');

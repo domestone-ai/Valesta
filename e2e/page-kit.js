@@ -69,7 +69,7 @@ async function visitor(t, o) {
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Cross-Origin Request Blocked/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Cross-Origin Request Blocked|blocked by CORS policy/.test(m.text())) errors.push(m.text()); });
   t.after(() => { assert.deepEqual(errors, [], 'no errors in the page'); assert.deepEqual(outside, [], 'nothing leaves the device'); });
   return page;
 }
@@ -95,7 +95,7 @@ const serve = (t, name, change) => { t.after(() => fresh.delete(name)); fresh.se
 // The network goes away, and comes back. In a test, the "offline" of Firefox stops a page before its service worker can answer: there only
 // the server goes.
 const network = async (page, on) => { gone = !on; if (process.env.VALESTA_ENGINE !== 'Firefox') await page.context().setOffline(!on); };
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const overflow = (page) => page.evaluate(() => Math.max(...[document.documentElement, document.querySelector('.main')].filter(Boolean).map((x) => x.scrollWidth - x.clientWidth)));
 
 // The nine data of a value: address, type, area, and price and area of three comparables.
 const COMPS = [[205000, 88], [231000, 97], [189000, 84]];

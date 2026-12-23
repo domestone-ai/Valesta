@@ -15,6 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 import UIKit
+import AVFoundation
 import CoreLocation
 import Capacitor
 
@@ -29,6 +30,7 @@ public class ValestaSystemPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "opened", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveAs", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "position", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "camera", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "settings", returnType: CAPPluginReturnPromise)
     ]
 
@@ -125,6 +127,13 @@ public class ValestaSystemPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
         }
+    }
+
+    /// Whether the person lets Valesta use the camera: { allowed }. Without it no photo can come from the camera, and the page says why.
+    /// A person whom iOS has not asked yet has not refused.
+    @objc func camera(_ call: CAPPluginCall) {
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        call.resolve(["allowed": status != .denied && status != .restricted])
     }
 
     /// The page of Valesta in the settings of iOS: there the person opens what they had refused (local network, position, camera).

@@ -186,7 +186,7 @@
       return Object.assign({ score }, it);
     }).filter(Boolean).sort((a, b) => a.score - b.score || a.i - b.i);
     const text = String(query).trim();
-    const ask = { id: 'ai:ask', group: 'ai', ai: true, text, label: pick(Lf('Ask the AI: “{0}”', 'Preguntar a la IA: «{0}»', 'Chiedi all’AI: «{0}»', text), lang), hint: '' };
+    const ask = { id: 'ai:ask', group: 'ai', ai: true, text, label: pick(Lf('Ask the AI: “{0}”', 'Preguntar a la IA: «{0}»', 'Chiedi all’IA: «{0}»', text), lang), hint: '' };
     const list = scored.map(({ score, i, ...rest }) => rest);
     return list.some((x) => !x.ai) ? list.concat(ask) : [ask].concat(list);
   }

@@ -360,7 +360,7 @@ async function handle(msg, conn) {
       case 'resources/read': {
         if (params.uri !== 'valesta://project/current') return err(id, -32002, 'resource not found');
         const st = project.state;
-        result = { contents: [{ uri: params.uri, mimeType: 'application/json', text: JSON.stringify(AITools.summarize(st, MCA.compute(st), { lang: st.meta.reportLang, uiLang: UI_LANG }), null, 1) }] };
+        result = { contents: [{ uri: params.uri, mimeType: 'application/json', text: JSON.stringify(AITools.summarize(st, MCA.compute(st), { lang: st.meta.reportLang, uiLang: UI_LANG, redact: REDACT }), null, 1) }] };
         break;
       }
       case 'logging/setLevel': result = {}; break;

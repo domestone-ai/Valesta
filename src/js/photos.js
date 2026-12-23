@@ -72,6 +72,12 @@
     target = place || null;
     $(shoot ? '#file-shot' : '#file-photos').click();
   }
+  // No photo came from the camera: the person went back, or Android keeps the camera closed for Valesta and opens nothing. That is said.
+  async function noPhoto() {
+    const sys = ed.plugin('ValestaSystem');
+    const may = sys && sys.camera ? await sys.camera().catch(() => null) : null;
+    if (may && !may.allowed) ed.toast(t('svNoCam'), [[t('mtSettings'), () => sys.settings()]], 9000);
+  }
   async function add(files, place) {
     const list = Array.from(files || []).filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
     if (!list.length) return;
@@ -205,6 +211,7 @@
       });
       d.addEventListener('close', () => { box = null; d.classList.remove('dlg-view'); });
       ['#file-shot', '#file-photos'].forEach((s) => $(s).addEventListener('change', (e) => { const files = Array.from(e.target.files); e.target.value = ''; add(files, target); target = null; }));
+      $('#file-shot').addEventListener('cancel', noPhoto);
     },
     act(name, b) { if (!actions[name]) return false; if (box) actions[name](b); return true; },
     thumb, paint, pick, add, view, refresh, loose, of, camera,

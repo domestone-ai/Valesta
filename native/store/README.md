@@ -11,7 +11,6 @@ their facts. The same texts fit Google Play, whose short description is `short`.
 | D-U-N-S number of the company | the company | Free. Apple asks for it for an account of an organisation. |
 | Apple Developer Program | the company | 99 USD a year. |
 | A trial on a real iPhone (TestFlight) | the company | Camera and QR code, permission of the local network, photos, low space: a simulator does not have them. |
-| The question before the first message to an AI service | the app | Apple's rule 5.1.2(i). **Not in the app yet** (23 December 2026): the notes for the review below count on it. |
 | Name | — | `Valesta`. If somebody has it: `Valesta – Property valuation`. |
 
 ## The fields

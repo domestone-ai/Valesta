@@ -58,6 +58,7 @@
   const TILES_KEY = 'valesta-maptiles'; // tile address set by the user
   const MAPS_KEY = 'valesta-maps-consent'; // outside map tiles allowed on this device (with the date)
   const GEODATA_KEY = 'valesta-geodata';   // public geodata services for the assistant (with the date)
+  const AI_KEY = 'valesta-ai-consent';     // the AI services that the person has agreed to, each with its date (assistant.js)
   const VOICE_KEY = 'valesta-voice';       // who writes what is dictated: { use: 'browser' | 'system' }, with the date (assistant.js)
   const hist = { undo: [], redo: [], last: null, timer: null, field: null }; // field: where the last step is being written
   const LIVE = { on: false, version: 0, timer: null, pushTimer: null, busy: false, failures: 0, synced: null };
@@ -1289,11 +1290,13 @@
     const pack = Taxonomy.country(state.meta.country || 'ES');
     const docs = pack ? pack.checkDocs : [];
     const rec = (topic) => (state.checks || []).find((r) => r.topic === topic) || {};
+    // A document has the name of its country: who works in another language is told so.
+    const where = pack && !pack.languages.includes(uiLang) ? `${esc(t('chkDocIn')(Taxonomy.countryIn(pack.code, uiLang)))} ` : '';
     const row = (c) => {
       const r = rec(c.topic);
       const st = r.status || '';
       const doc = c.doc != null && docs[c.doc] ? docs[c.doc] : '';
-      return `<div class="chk-row"><div class="chk-t"><b>${esc(L3(c.label))}</b>${doc ? `<span class="chk-doc">${esc(doc)}</span>` : ''}<span class="muted">${esc(L3(c.hint))} · ${esc(t('chkWho')(L3(c.who)))}</span></div>
+      return `<div class="chk-row"><div class="chk-t"><b>${esc(L3(c.label))}</b>${doc ? `<span class="chk-doc">${where}<span${pack.languages.length === 1 ? ` lang="${pack.languages[0]}"` : ''}>${esc(doc)}</span></span>` : ''}<span class="muted">${esc(L3(c.hint))} · ${esc(t('chkWho')(L3(c.who)))}</span></div>
         <div class="seg seg-st" role="radiogroup" aria-label="${esc(L3(c.label))}">${Checks.STATUSES.map((x) => `<button type="button" class="${st === x ? 'on st-' + x : ''}" role="radio" aria-checked="${st === x}" data-action="chk-status" data-key="${c.topic}" data-st="${x}">${esc(L3(Checks.STATUS_LABEL[x]))}</button>`).join('')}</div>
         ${st === 'verified' ? `<div class="chk-src"><label class="fld"><span>${esc(t('chkSource'))}</span><input data-chk="${c.topic}" data-field="source" value="${esc(r.source || '')}" placeholder="${esc(doc)}"></label><label class="fld"><span>${esc(t('chkDate'))}</span><input type="date" data-chk="${c.topic}" data-field="date" value="${esc(r.date || '')}"></label></div>` : ''}${techPanel(c.topic)}${attChips(c.topic)}</div>`;
     };
@@ -1435,7 +1438,7 @@
     position().then((p) => {
       if (!go(p.lat, p.lon)) return;
       toast(t('geoMineOk')(Math.round(p.accuracy || 0)), hasPos({ lat, lon }) ? [[t('bUndo'), () => go(lat, lon)]] : null);
-    }, (e) => toast(t([1, 'noPermission'].includes(e.code) ? 'geoMineNo' : 'geoMineErr'), e.code === 'noPermission' ? [[t('mtSettings'), () => nativePlugin('ValestaSystem').settings()]] : null, 7000));
+    }, (e) => toast(t(e.code === 1 ? 'geoMineNo' : 'geoMineErr'), e.code === 1 && NATIVE ? [[t('mtSettings'), () => nativePlugin('ValestaSystem').settings()]] : null, 7000));
   }
   async function geoSearch(target) {
     const S = state.subject;
@@ -1560,6 +1563,7 @@
     // The dictation of the browser is asked at the first use (assistant.js); the installed apps do not have it.
     const hears = !window.ValestaDesktop && !NATIVE && (window.SpeechRecognition || window.webkitSpeechRecognition);
     const voice = ((v) => (v && v.use === 'browser' ? v : null))(readJson(VOICE_KEY));
+    const agreed = aiAgreed();
     const status = (on, when) => `<b class="priv-st${on ? ' on' : ''}">${esc(on ? t('privOn')(when ? fmtDate(when) : '—') : t('privOff'))}</b>`;
     const row = (title, desc, st, actions) => `<section class="priv-row"><div class="priv-h"><h3>${esc(title)}</h3>${st}</div><p>${esc(desc)}</p>${actions ? `<div class="row-actions">${actions}</div>` : ''}</section>`;
     const services = row(t('privMaps'), t('privMapsDesc')(svc, place), status(!!maps, maps && maps.accepted), btn('priv-maps', esc(maps ? t('privTurnOff') : t('privTurnOn')), { key: maps ? 'off' : 'on', cls: maps ? '' : 'btn-primary' }))
@@ -1570,12 +1574,13 @@
     dlg.innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t('privT'))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>
       <div class="dlg-body priv"><p class="hint">${esc(t('privIntro'))} <a href="https://domestone-ai.github.io/Valesta/privacy/#${uiLang === 'it' ? 'it' : 'en'}" target="_blank" rel="noopener noreferrer">${esc(t('privPolicy'))}</a></p>
       ${services}
-      ${row(t('privAi'), t('privAiDesc'), '', '')}
+      ${row(t('privAi'), t('privAiDesc'), agreed.length ? '' : status(false), agreed.length ? `<ul class="priv-l">${agreed.map(([id, x]) => `<li><b>${esc(x.name || id)}</b>${status(true, x.accepted)}${btn('priv-ai', esc(t('privTurnOff')), { key: id })}</li>`).join('')}</ul>` : `<span class="hint">${esc(t('privAiHow'))}</span>`)}
       ${row(t('privReports'), t('privReportsDesc'), '', '')}</div>`;
     if (!dlg.open) { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); }
   }
+  const aiAgreed = () => Object.entries(readJson(AI_KEY) || {}).filter(([, x]) => x && x.accepted);
   // How many outside services are on, for the first screen.
-  const servicesOn = () => [readJson(MAPS_KEY), geocoderOn(geocoderCfg()), readJson(GEODATA_KEY), (readJson(VOICE_KEY) || {}).use === 'browser'].filter(Boolean).length;
+  const servicesOn = () => [readJson(MAPS_KEY), geocoderOn(geocoderCfg()), readJson(GEODATA_KEY), (readJson(VOICE_KEY) || {}).use === 'browser'].concat(aiAgreed()).filter(Boolean).length;
   function mapBaseSelect() {
     const cc = state.meta.country || 'ES';
     const cur = (state.map && state.map.base) || Maps.defaultFor(cc);
@@ -2738,8 +2743,8 @@
     changed(true);
   }
 
-  // Where the device is: { lat, lon, accuracy }. In the iPhone app iOS says it, with one question only (ValestaSystemPlugin.swift).
-  const position = () => (NATIVE && CAP.getPlatform() === 'ios' ? nativePlugin('ValestaSystem').position() : new Promise((resolve, reject) => { navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }), reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }));
+  // Where the device is: { lat, lon, accuracy }; the code 1 when the person has refused. In the iPhone app iOS says it, with one question only.
+  const position = () => (NATIVE && CAP.getPlatform() === 'ios' ? nativePlugin('ValestaSystem').position().catch((e) => Promise.reject({ code: e.code === 'noPermission' ? 1 : 2 })) : new Promise((resolve, reject) => { navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }), reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }));
   function placePop() {
     const pop = $('#pop');
     const r = placePop.at.getBoundingClientRect();
@@ -3077,6 +3082,11 @@
       case 'priv-geodata':
         if (b.dataset.key === 'on') writeJson(GEODATA_KEY, { accepted: new Date().toISOString() }); else { try { localStorage.removeItem(GEODATA_KEY); } catch (e) { /* ignore */ } }
         return openPrivacy();
+      case 'priv-ai': {
+        const left = Object.fromEntries(aiAgreed().filter(([id]) => id !== b.dataset.key));
+        if (Object.keys(left).length) writeJson(AI_KEY, left); else { try { localStorage.removeItem(AI_KEY); } catch (e) { /* ignore */ } }
+        return openPrivacy();
+      }
       case 'priv-voice':
         if (b.dataset.key === 'on') writeJson(VOICE_KEY, { use: 'browser', accepted: new Date().toISOString() }); else { try { localStorage.removeItem(VOICE_KEY); } catch (e) { /* ignore */ } }
         return openPrivacy();
@@ -3897,7 +3907,7 @@
       shareText: (text) => (NATIVE ? nativePlugin('Share').share({ text, dialogTitle: t('pbShare') }) : navigator.share({ text })).then(() => true, (e) => /abort|cancel/i.test(`${e && e.name} ${e && e.message}`)),
     });
     PHOTOS.mount({
-      t, ic, langTag, toast, closeDialog, changed, state: () => state, lang: RL, category, compress: compressImage, addRoom: VISIT.addRoom,
+      t, plugin: nativePlugin, ic, langTag, toast, closeDialog, changed, state: () => state, lang: RL, category, compress: compressImage, addRoom: VISIT.addRoom,
       // A photo is in: on the screen and saved at once, without drawing the report.
       added: () => { recordHistory(); if (screen !== 'visit') setPlace({ screen: 'step', step: 'photos' }); renderTab(); touched(); },
     });
@@ -3910,6 +3920,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveRest(); });
     LINK.mount({
       t, ic, toast, closeDialog, version: VERSION, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
+      lines: (list) => list.map((x) => `<li><span>${esc(x).replace(/Wi-Fi/g, '<span class="nowrap">$&</span>')}</span></li>`).join(''),
       pathName, valueText, put: putChange, inStep: inCase, openArchived: archiveOpen,
       open: (st) => { screen = 'visit'; loadState(validated(st)); },
       links: () => held || {},

@@ -140,12 +140,15 @@ function fakeCamera() {
     return canvas.captureStream(20);
   };
 }
+// The name that the page of the app gives itself on iOS: an iPad says that it is a Mac.
+const AGENT = { iphone: 'iPhone; CPU iPhone OS 18_7 like Mac OS X', ipad: 'Macintosh; Intel Mac OS X 10_15_7' };
+const agent = (screen) => ({ userAgent: `Mozilla/5.0 (${AGENT[screen && Math.min(screen.width, screen.height) > 700 ? 'ipad' : 'iphone']}) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148` });
 // The Android app: the page at the address of the app, with the native side replaced here (o.platform: 'ios' for the iPhone app). o.context:
 // the app started again, with the archive that it had. p.link(url): a code opened with the app. p.cut() and p.back(): the network goes and
 // comes back. p.calls(name): what the page asked to the native side. With VALESTA_IOS it is the real app, in a simulator (ios-kit.js).
 async function app(t, o) {
   if (process.env.VALESTA_IOS) return require('./ios-kit.js').app(t, o);
-  const context = (o && o.context) || await browser.newContext(Object.assign({}, PHONE, o && o.screen && { viewport: o.screen }));
+  const context = (o && o.context) || await browser.newContext(Object.assign({}, PHONE, o && o.platform === 'ios' && agent(o.screen), o && o.screen && { viewport: o.screen }));
   const side = context.side = context.side || { net: true, open: null, calls: new Set(), files: new Map(), first: true };
   if (side.first) {
     side.first = false;
@@ -185,7 +188,7 @@ async function app(t, o) {
         isNativePlatform: () => true, getPlatform: () => platform, convertFileSrc: (x) => x,
         Plugins: {
           ValestaSystem: {
-            theme: does('theme'), opened: () => window.__opened(), saveAs: does('saveAs', () => ({ saved: true })), settings: does('settings'), position: does('position', () => ({ lat: 45.4642, lon: 9.19, accuracy: 6 })),
+            theme: does('theme'), opened: () => window.__opened(), saveAs: does('saveAs', () => ({ saved: true })), settings: does('settings'), camera: does('camera', () => ({ allowed: !window.__noCamera })), position: does('position', () => ({ lat: 45.4642, lon: 9.19, accuracy: 6 })),
             addListener: (name, fn) => { heard[name] = fn; },
           },
           Filesystem: { writeFile: (x) => window.__fs('write', x), readFile: (x) => window.__fs('read', x), deleteFile: (x) => window.__fs('delete', x), readdir: (x) => window.__fs('list', x) },

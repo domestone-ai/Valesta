@@ -503,6 +503,14 @@ test('steps: a check has its four answers in one piece, two by two on a phone', 
     if (columns === 2) assert.ok(cells.flat().every((x) => x[2] >= 40), 'the size of a finger');
   }
 });
+test('steps: a document keeps the name of its country; who reads another language is told so', async (t) => {
+  const page = await example(t, 'checks', { locale: 'en-GB' });
+  const doc = page.locator('.chk-row', { hasText: 'Planning and building permits' }).locator('.chk-doc');
+  assert.equal((await doc.textContent()).trim(), 'Document in Spain: Certificado catastral · cédula de habitabilidad');
+  assert.equal(await doc.locator('[lang]').getAttribute('lang'), 'es');
+  const home = await example(t, 'checks');
+  assert.equal((await home.locator('.chk-doc').first().textContent()).trim(), 'Ispezioni ipotecarie');
+});
 test('steps: the technical data of a check are closed and say what they hold', async (t) => {
   const page = await example(t, 'checks', PHONE);
   const sheet = page.locator('details[data-fold="tech-energy"]');
