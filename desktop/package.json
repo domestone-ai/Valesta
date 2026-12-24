@@ -11,9 +11,10 @@
     "dist": "node prepare.js && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "45.4.1",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0"
   },
+  "overrides": { "minimatch@9 || 10": "^11.0.22", "semver@7": "^7.8.6", "tar@7": "^8.2.0" },
   "build": {
     "appId": "com.domestone.valesta",
     "productName": "Valesta",

@@ -15,7 +15,7 @@
 """Source images for the native app icons and splash screens (rendered with headless Chrome).
 
 Usage: python -I make_icons.py   →   assets/icon-only.png, icon-foreground.png, icon-background.png, splash.png, splash-dark.png
-Then: npx @capacitor/assets generate --android --ios
+Then: npx @capacitor/assets@4.0.0 generate --android --ios
 """
 import json
 import os
