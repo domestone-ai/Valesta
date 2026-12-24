@@ -34,6 +34,11 @@ export default [
     rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }], 'no-irregular-whitespace': ['error', { skipTemplates: true }] },
   },
   {
+    // The notice for a browser that is too old: that browser must be able to read it, so no JavaScript newer than 2009.
+    files: ['src/js/oldbrowser.js'],
+    languageOptions: { ecmaVersion: 5 },
+  },
+  {
     // The page that installs Valesta: its own small scripts, plus the QR code of the app.
     files: ['src/install/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, module: 'readonly', Device: 'readonly', InstallTexts: 'readonly', QR: 'readonly' } },
