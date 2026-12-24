@@ -144,3 +144,8 @@ test('android: the phone link speaks only with the local network, and the rest o
   assert.match(plugin, /if \(target == null\) \{ call\.reject\(/);
   assert.doesNotMatch(plugin + java('LinkCall'), /getByName|HttpURLConnection|new URL\(/, 'no name is looked up');
 });
+
+test('android: the two plugins of Capacitor that call any address outside the rules of the browser are off: Valesta does not use them', () => {
+  const { plugins } = JSON.parse(read(ROOT, 'native', 'capacitor.config.json'));
+  for (const p of ['CapacitorHttp', 'CapacitorCookies']) assert.deepEqual(plugins[p], { disabled: true }, p);
+});

@@ -9,6 +9,8 @@
   },
   "experimental": { "ios": { "spm": { "swiftToolsVersion": "6.0" } } },
   "plugins": {
+    "CapacitorHttp": { "disabled": true },
+    "CapacitorCookies": { "disabled": true },
     "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DEFAULT" }
   }
 }
