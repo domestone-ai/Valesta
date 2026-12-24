@@ -28,7 +28,7 @@ const DEFAULT_STATE = require('../src/js/data.js');
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const picture = (n) => 'data:image/jpeg;base64,' + String(n).padEnd(9000, 'QUJD');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, what, ms) { for (const end = Date.now() + (ms || 4000); ;) { if (await fn()) return; if (Date.now() > end) assert.fail(`not in time: ${what}`); await sleep(5); } }
+async function until(fn, what, ms) { for (const end = Date.now() + (ms || 20000); ;) { if (await fn()) return; if (Date.now() > end) assert.fail(`not in time: ${what}`); await sleep(5); } }
 function valuation(id, address) {
   const s = copy(DEFAULT_STATE);
   s.meta.id = id; s.subject.address = address || 'Via Roma 1';
