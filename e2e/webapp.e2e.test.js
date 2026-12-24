@@ -34,7 +34,7 @@ const UA = {
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1',
 };
 const PAGE = 'https://domestone-ai.github.io/Valesta/install/';
-const on = (ua, o) => Object.assign({ userAgent: ua }, /Mobile/.test(ua) ? PHONE : COMPUTER, o);
+const on = (ua, o) => Object.assign({}, /Mobile/.test(ua) ? PHONE : COMPUTER, { userAgent: ua }, o);
 const text = (page, sel) => page.$eval(sel, (x) => x.textContent.replace(/\s+/g, ' ').trim());
 const INSTALL = '[data-action="install"]';
 // What Chrome and Edge send when a site can be installed.

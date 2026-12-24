@@ -52,3 +52,29 @@ test('the same commit makes the same page at every hour; with changes that are n
   const changed = info();
   assert.deepEqual([changed.commit, changed.dirty, now(changed)], [clean.commit, true, true]);
 });
+
+// Without its icons the service worker does not install: no web app on the phone, nothing without a network.
+test('the icons of the web app: drawn again when a file is missing; without a browser a build on GitHub stops', { skip: PYTHON ? false : 'Python not found' }, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-build-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const web = path.join(dir, 'Web');
+  const icons = (browser, ci) => spawnSync(PYTHON, ['-I', '-c', `import sys; sys.path.insert(0, ${JSON.stringify(ROOT)}); sys.dont_write_bytecode = True; import build
+build.ROOT = ${JSON.stringify(dir)}
+build.find_chrome = lambda: ${browser ? '"browser"' : 'None'}
+build.screenshot = lambda browser, body, out, size, transparent=False: build.write(out, str(size))
+print(build.icons(${JSON.stringify(web)}))`], { encoding: 'utf8', windowsHide: true, env: { ...process.env, CI: ci ? 'true' : '' } });
+  const files = () => (fs.existsSync(path.join(web, 'icons')) ? fs.readdirSync(path.join(web, 'icons')).sort() : []);
+  const kept = [...fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8').match(/const ASSETS = .*/)[0].matchAll(/icons\/([\w-]+\.png)/g)].map((m) => m[1]).sort();
+  const none = icons(false, false);
+  assert.match(none.stdout, /icons skipped/, 'somebody without Chrome or Edge can still build the app');
+  const stop = icons(false, true);
+  assert.equal(stop.status, 1, stop.stdout);
+  assert.match(stop.stderr, /icons not rendered: Chrome or Edge not found/);
+  assert.deepEqual(files(), []);
+  assert.match(icons(true, true).stdout, /icons rendered/);
+  assert.deepEqual(files(), kept, 'every icon that the service worker keeps');
+  assert.match(icons(true, false).stdout, /icons up to date/);
+  fs.rmSync(path.join(web, 'icons', kept[0]));
+  assert.match(icons(true, false).stdout, /icons rendered/);
+  assert.deepEqual(files(), kept);
+});

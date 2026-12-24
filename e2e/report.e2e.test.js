@@ -97,7 +97,7 @@ test('the exported file breaks its lines on a phone as on paper, with no empty r
     await page.waitForFunction(() => document.fonts.status === 'loaded' && [...document.querySelectorAll('.pg-body')].some((b) => b.style.getPropertyValue('--fit')));
     return page.evaluate(() => {
       const pages = [...document.querySelectorAll('.page')];
-      return { texts: pages.map((p) => [...p.querySelectorAll('p, li, td')].reduce((n, x) => n + x.offsetHeight, 0)), fit: pages.map((p) => { const b = p.querySelector('.pg-body'); return b ? b.style.getPropertyValue('--fit') : ''; }),
+      return { texts: pages.map((p) => [...p.querySelectorAll('p, li, td')].map((x) => x.offsetHeight)), fit: pages.map((p) => { const b = p.querySelector('.pg-body'); return b ? b.style.getPropertyValue('--fit') : ''; }),
         wide: document.documentElement.scrollWidth - innerWidth, after: Math.round(document.documentElement.scrollHeight - scrollY - pages.at(-1).getBoundingClientRect().bottom), page: Math.round(pages[0].getBoundingClientRect().width) };
     });
   };
@@ -105,7 +105,9 @@ test('the exported file breaks its lines on a phone as on paper, with no empty r
   const [paper, phone] = [await look({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 }), await look({ viewport: { width: 384, height: 752 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })];
   assert.equal(paper.page, 794);
   assert.ok(phone.page > 340 && phone.page <= 384, `a page is as wide as the phone: ${phone.page}`);
-  assert.deepEqual(phone.texts, paper.texts);
+  // One more line is 10 px or more. On a screen with another density a box can round to the next pixel.
+  assert.deepEqual(phone.texts.map((l) => l.length), paper.texts.map((l) => l.length));
+  assert.deepEqual(paper.texts.flatMap((l, i) => l.map((h, j) => [`page ${i + 1}`, h, phone.texts[i][j]]).filter(([, a, b]) => Math.abs(a - b) > 2)), []);
   assert.deepEqual(phone.fit, paper.fit);
   for (const x of [paper, phone]) { assert.equal(x.wide, 0); assert.ok(x.after >= 0 && x.after < 80, `after the last page: ${x.after}`); }
 });

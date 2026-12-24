@@ -23,10 +23,11 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { chromium } = require('playwright-core');
+const ANDROID = require('./android.js');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
-const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true };
+const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true, ...ANDROID };
 let server = null;
 let browser = null;
 let base = '';

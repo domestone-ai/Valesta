@@ -27,10 +27,11 @@ const zlib = require('node:zlib');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 const { createHub } = require('../desktop/hub.js');
+const ANDROID = require('./android.js');
 const { appleLetters } = require('./edges.js');
 
 const APP = path.join(__dirname, '..', 'dist', 'Valesta.html');
-const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...ANDROID };
 let browser = null;
 let desk = null;
 let page0 = null;
@@ -49,7 +50,7 @@ after(async () => { if (browser) await browser.close(); if (desk && desk !== bro
 const watch = (t, page, who) => {
   const errors = [];
   page.on('pageerror', (e) => { if (!/^Fetch API cannot load/.test(e)) errors.push(String(e)); }); // WebKit writes so of a request that ended with its page or its server
-  page.setDefaultTimeout(process.env.VALESTA_ENGINE ? 40000 : 15000); // a step that cannot go on says where it is before the time of the test ends
+  page.setDefaultTimeout(process.env.VALESTA_ENGINE ? 40000 : 20000); // a step that cannot go on says where it is before the time of the test ends
   t.after(() => assert.deepEqual(errors, [], `no errors in the page of the ${who}`));
 };
 const ready = (page) => page.waitForFunction(() => !!window.__valesta);

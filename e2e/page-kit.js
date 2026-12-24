@@ -25,14 +25,15 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { chromium } = require('playwright-core');
+const ANDROID = require('./android.js');
 
 const DIST = path.join(__dirname, '..', 'dist', 'Web');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const COMPUTER = { viewport: { width: 1360, height: 860 } };
-const PHONE = { viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true };
+const PHONE = { viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true, ...ANDROID };
 // How long a test waits for the page, in milliseconds: a good answer comes at once. The limit is for a computer that is busy with other work,
 // and for the engine of Safari, that is slower there.
-const WAIT = process.env.VALESTA_ENGINE ? 40000 : 15000;
+const WAIT = process.env.VALESTA_ENGINE ? 40000 : 20000;
 let server = null;
 let browser = null;
 let base = '';

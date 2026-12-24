@@ -271,11 +271,11 @@ test('visit: the position of the device is not offered where the system never gi
 test('visit: on the page of the computer it is the first screen; the bar brings back to it, and the computer sees the room at once', async (t) => {
   const c = await computer(t);
   await c.state((s) => { s.subject.rooms = [{ id: 'r1', name: 'Cucina', m2: 10 }]; s.photos = []; });
-  const p = await phone(t, await c.url());
+  const p = await phone(t, await c.url(), { as: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36' } });
   await p.page.waitForSelector('.vs-rooms');
   assert.equal(await p.page.evaluate(() => window.__valesta.screen), 'visit');
   assert.ok(await p.page.locator('#bottomnav [data-action="visit"].on').count(), 'the bar shows where we are');
-  assert.equal(await p.page.locator('.vs-app').count(), 0, 'no Android, no app');
+  assert.equal(await p.page.locator('.vs-app').count(), 0, 'a tablet with Windows has no app of a phone');
   await p.page.click('#bottomnav [data-phase="property"]');
   assert.equal(await p.page.evaluate(() => window.__valesta.screen), 'step');
   await p.page.goBack();

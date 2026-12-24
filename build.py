@@ -297,17 +297,20 @@ def screenshot(browser, body, out, size, transparent=False, timeout=90):
 
 
 def icons(web):
-    """PNG icons rendered from the SVG mark with headless Chrome (kept if Chrome is missing)."""
+    """PNG icons rendered from the SVG mark with headless Chrome. Without them the service worker does not install, so a build
+    on GitHub, where the web app is published, stops when there is no browser."""
     out = os.path.join(web, "icons")
     os.makedirs(out, exist_ok=True)
     stamp = os.path.join(ROOT, ".icons-stamp")
     digest = hashlib.sha1((ICON_ROUND + ICON_FULL).encode()).hexdigest()
-    if os.path.exists(stamp) and open(stamp).read() == digest:
+    jobs = [("icon-192.png", ICON_ROUND, 192, True), ("icon-512.png", ICON_ROUND, 512, True), ("maskable-512.png", ICON_FULL, 512, False), ("apple-touch-icon.png", ICON_FULL, 180, False)]
+    if os.path.exists(stamp) and open(stamp).read() == digest and all(os.path.isfile(os.path.join(out, name)) for name, *_ in jobs):
         return "icons up to date"
     chrome = find_chrome()
     if not chrome:
+        if os.environ.get("CI"):
+            sys.exit("icons not rendered: Chrome or Edge not found")
         return "icons skipped (Chrome/Edge not found)"
-    jobs = [("icon-192.png", ICON_ROUND, 192, True), ("icon-512.png", ICON_ROUND, 512, True), ("maskable-512.png", ICON_FULL, 512, False), ("apple-touch-icon.png", ICON_FULL, 180, False)]
     for name, svg, size, transparent in jobs:
         try:
             screenshot(chrome, svg.replace("<svg ", f'<svg width="{size}" height="{size}" style="display:block" ', 1), os.path.join(out, name), size, transparent)
