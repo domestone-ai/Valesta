@@ -275,7 +275,10 @@ The percentages are for a window of 360 px or more. On 320 px, letters at 130 % 
   its price stop at 24 px, because they stand side by side on 320 px.
 - The pages of the report are paper. They keep their sizes in points at every size of the letters. Android enlarges them too, thus
   their sizes are divided by `--letters-paper` (`report.js`, `brandCss`). On an iPhone, the percentage is not for them (`app.css`).
-- A number stays on one line, and a word on two lines or fewer. Each text stays in its box. What moves up and down does not move to
+- A number stays on one line. A short word stays whole, because it is easier to read. Only a word of 12 letters or more can be divided, with a
+  hyphen (9 letters or more in a window narrower than 360 px). An iPhone, an Android phone and Firefox have the dictionaries to divide words.
+  Chrome on a computer can be without them, and then it does not show what a person sees: do the test in Firefox too.
+- Each text stays in its box. What moves up and down does not move to
   the sides: only a table does, in a box of its own.
 - The test is `e2e/letters.e2e.test.js`. It uses letters at 130, 170 and 200 %, and a phone of 320 px. `e2e/iphone.e2e.test.js`
   goes through every screen and every window with letters at 135 and 200 %, and does the checks of `e2e/edges.js`. Two of

@@ -115,6 +115,8 @@ const wrong = (own) => {
     }
     if (away) continue;
     if (cut) { out.add('cut: ' + cut + ' «' + word + '»'); continue; }
+    // A browser with the dictionary of the language also divides the words that have room in the next line. This one may have no dictionary.
+    if (style(p).hyphens === 'auto') out.add('left to the browser to divide: ' + name(p.closest('button, label') || p) + ' «' + word + '»');
     // A word that goes on in the next line without a hyphen (a Chinese text goes to a new line anywhere).
     if (r.getClientRects().length > 1 && !p.closest('pre, code')) {
       for (const m of n.data.matchAll(/[\p{L}\p{M}\u00ad]{4,}/gu)) {

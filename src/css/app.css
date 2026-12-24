@@ -530,7 +530,7 @@ table.contrib th { white-space: normal; vertical-align: bottom; } table.contrib 
 .q-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 8px; }
 .q-type { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; text-align: left; border: 1px solid var(--ui-line-soft); border-radius: 10px; background: var(--ui-panel); font-size: 14px; font-weight: 500; line-height: 1.25; color: var(--ui-ink-2); transition: background-color var(--ui-dur-1) var(--ui-ease), border-color var(--ui-dur-1) var(--ui-ease); }
 .q-type svg.i { color: var(--ui-muted); }
-.q-type span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } /* long words, as in German and Dutch */
+.q-type span { min-width: 0; overflow-wrap: anywhere; } /* long words, as in German and Dutch; a browser that divides them does it also where they have room */
 :is(.q-type, .q-visit):hover { background: var(--ui-surface-2); border-color: var(--ui-line-2); }
 .q-type[aria-checked="true"], .q-type[aria-pressed="true"] { border-color: var(--ui-accent); background: var(--ui-accent-50); color: var(--ui-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--ui-accent); }
 .q-type[aria-checked="true"] svg.i, .q-type[aria-pressed="true"] svg.i { color: var(--ui-accent); }
@@ -1790,7 +1790,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 }
 /* The names of the buttons on one line, as far as they can. */
 @media (max-width: 400px) { .q-bar { gap: 8px; } .q-go .btn-lg { padding: 0 10px; } .vs-acts .btn { padding: 0 6px; } }
-@media (max-width: 355px) { .vs-sides .unit em, .q-type svg.i, .ctx-tabs button[data-ctx] > svg.i { display: none; } .vs-sides .unit input { padding: 0 6px; } .q-nav button + button { margin-left: 16px; } .q-nav button + button::before { width: 10px; } .q-bar:has(.q-see) .q-sum { display: none; } .q-bar:has(.q-see) :is(.q-go, .btn-primary) { flex: 1; } .rate-w > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } }
+@media (max-width: 355px) { .vs-sides .unit em, .q-type svg.i, .ctx-tabs button[data-ctx] > svg.i { display: none; } .vs-sides .unit input { padding: 0 6px; } .q-nav button + button { margin-left: 16px; } .q-nav button + button::before { width: 10px; } .q-bar:has(.q-see) .q-sum { display: none; } .q-bar:has(.q-see) :is(.q-go, .btn-primary) { flex: 1; } .rate-w > span { min-width: 0; overflow-wrap: anywhere; } }
 /* The narrowest phones: thinner margins, more room for the floor; a date, and the level of a factor, need the line for themselves. */
 @media (max-width: 355px) { :root { --ws-pad: 8px; } .fig { padding-inline: 8px; } .grid > .flr { grid-column: span 4; } .grid > .flr + * { grid-column: span 2; } .qc-said { overflow-wrap: anywhere; } .rate > .rate-w { grid-column: 1 / -1; min-height: 0; } .main .grid > .fld:has(> input[type="date"]), .sys-t td:has(input[type="date"]), .sys-t td:has(input[type="date"]) + td { grid-column: 1 / -1; } }
 /* style step: six sections as tabs (editor.js styleStep), choices, sliders, cover layers, font pairs */
@@ -2081,6 +2081,10 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
  * it. What stands in a bar, a circle or a tag grows up to a quarter, a title up to a half. From 145 % on what stood side by side
  * goes one under the other. */
 :root[data-letters] { --most: min(1, 1.25 / var(--letters)); --half: min(1, 1.5 / var(--letters)); --nav: var(--most); --pop-w: min(300px * min(1.5, var(--letters)), 100vw - 16px); }
+/* A browser that has the dictionary of the language divides also the words that have room in the next line. Here only a long one may be
+ * divided: a short one is read better whole. The first two are for a Safari that does not know the third. */
+:root[data-letters] { -webkit-hyphenate-limit-before: 6; -webkit-hyphenate-limit-after: 6; hyphenate-limit-chars: 12 4 4; }
+@media (max-width: 359px) { :root[data-letters] { -webkit-hyphenate-limit-before: 5; -webkit-hyphenate-limit-after: 4; hyphenate-limit-chars: 9 4 4; } }
 /* the bars, the circles and the tags */
 [data-letters] .crumbs { font-size: calc(14px * var(--most)); line-height: calc(19px * var(--most)); }
 [data-letters] :is(.tkpi-v, .tq-v) { font-size: calc(16px * var(--most)); line-height: calc(20px * var(--most)); }
@@ -2205,5 +2209,6 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 [data-letters] .tkpi-l .vstate::before { content: none; }
 @media (max-width: 860px) { [data-letters] .top > :is(.cmd, .tb-phone) { display: none; } }
 [data-letters="largest"] .tag-draft { flex: 0 1 auto; }
-[data-letters="largest"] :is(.main, .dlg) :is(h1, h2, h3, h4, p, dt, summary, .fld > span, .fold-b, .ap-h, .kv-live, .chk-t, .rate-w, .chk, .method, .ql li, .q-solid li, .q-list li, .warn-list li) { overflow-wrap: anywhere; hyphens: auto; }
+[data-letters="largest"] :is(.main, .dlg) :is(h1, h2, h3, h4, p, dt, summary, .fld > span, .fold-b, .ap-h, .kv-live, .chk-t, .rate-w, .chk, .method, .ql li, .q-solid li, .q-list li, .warn-list li, .hm-s li, .kick, .fl, .rm-h span, .sum-item b, .seg-st button) { overflow-wrap: anywhere; hyphens: auto; }
+[data-letters="largest"] .seg-st button { hyphenate-limit-chars: 13 4 4; -webkit-hyphenate-limit-after: 7; }
 [data-letters="largest"] .pop-i > span:not(.cc, .r) { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }

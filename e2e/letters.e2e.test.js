@@ -20,6 +20,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PHONE, COMPUTER, address, serve, visitor, first, ready, is, next, overflow, larger, property, comparables } = require('./page-kit.js');
 const { appleLetters } = require('./edges.js');
+const I18N = require('../src/js/i18n.js');
 // WebKit on Linux and on Windows measures the letters in the dots of the screen: there both screens have the same ones. An iPhone and a Mac do not.
 const DESK = process.env.VALESTA_ENGINE === 'Safari' ? { ...COMPUTER, deviceScaleFactor: PHONE.deviceScaleFactor } : COMPUTER;
 
@@ -136,4 +137,50 @@ for (const [k, size] of [[1.3, PHONE], [1.7, PHONE], [2, PHONE], [1, NARROW], [1
     await page.evaluate(() => window.__valesta.goHome());
     await look('home with a valuation');
   });
+}
+
+// A browser that has the dictionary of the language (an iPhone, an Android phone, Firefox) also divides the words that have room in the next
+// line. With large letters a short word is read better whole: only a long one is divided, and with a hyphen. Chrome on a computer may have no
+// dictionary: there the rules are looked at.
+const divided = (limit) => {
+  const out = new Set();
+  const range = document.createRange();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const p = n.parentElement;
+    if (!n.data.trim() || p.closest('script, style, svg, select, .report, .bottomnav, [hidden]') || !p.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const c = getComputedStyle(p);
+    const auto = c.hyphens === 'auto';
+    const name = `${p.tagName.toLowerCase()}.${p.className || p.parentElement.className}`;
+    if (auto && !(parseInt(c.hyphenateLimitChars, 10) >= limit)) out.add(`${name}: divides any word`);
+    const article = n === p.firstChild && /’$/.test((p.previousSibling || {}).textContent || '') ? '’’' : '';
+    for (const m of n.data.matchAll(/[\p{L}\p{M}\u00ad’]{4,}/gu)) {
+      if (/[\u2e80-\u9fff\u00ad]/.test(m[0])) continue;
+      // For a browser a word is all that has no usual space in it: also its article, its full stop, what a no-break space joins.
+      const whole = (article + n.data.slice(0, m.index)).match(/[^ \n]*$/)[0] + n.data.slice(m.index).match(/^[^ \n]*/)[0];
+      if (auto && whole.length >= limit) continue;
+      range.setStart(n, m.index);
+      range.setEnd(n, m.index + m[0].length);
+      if (new Set([...range.getClientRects()].filter((r) => r.width > 0.5).map((r) => Math.round(r.top))).size > 1) out.add(`${name}: «${m[0]}»${auto ? '' : ' without a hyphen'}`);
+    }
+  }
+  return [...out];
+};
+const LANGS = process.env.VALESTA_LANGS ? I18N.LANGS : ['it', 'de'];
+for (const lang of LANGS) {
+  for (const [size, limit] of [[PHONE, 12], [NARROW, 9]]) {
+    test(`letters: ${lang}, at 200 % on a phone of ${size.viewport.width} px only a word of ${limit} letters or more is divided, with a hyphen`, async (t) => {
+      serve(t, 'index.html', larger(2));
+      const page = await first(t, { ...size, locale: lang });
+      const look = async (where) => { await page.waitForTimeout(100); assert.deepEqual(await page.evaluate(divided, limit), [], where); };
+      await look('home');
+      await page.locator('[data-action="home-demo"]').filter({ visible: true }).first().click();
+      await is(page, 'quick 3');
+      await look('value');
+      for (const n of [1, 2]) { await page.evaluate((x) => window.__valesta.goQuick(x), n); await look(`part ${n}`); }
+      await page.evaluate(() => window.__valesta.goVisit());
+      await look('visit');
+      for (const step of ['identity', 'features', 'areas', 'comps', 'marketdata', 'adjust', 'methods', 'result', 'checks', 'content', 'deliver']) { await page.evaluate((x) => window.__valesta.goStep(x), step); await look(step); }
+    });
+  }
 }
