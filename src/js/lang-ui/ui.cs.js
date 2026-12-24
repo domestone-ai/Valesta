@@ -142,7 +142,7 @@
       langBadge: (l) => `text v jazyce: ${l}`,
       toastSaved: 'Ocenění uloženo. Znovu ho otevřete tlačítkem „Otevřít“ a pokračujte.',
       toastHtml: 'Zpráva stažena jako HTML: otevře se v každém prohlížeči a tiskne se na A4.',
-      toastPrint: 'V okně tisku zvolte „Uložit jako PDF“ (A4, okraje: žádné).', pdfMaking: 'Připravuji PDF…', pdfLocked: 'Soubor nelze uložit: možná je otevřený v jiném programu. Zavřete ho a zkuste to znovu, nebo zvolte jiný název.',
+      toastPrint: 'V okně tisku zvolte „Uložit jako PDF“ (A4, okraje: žádné).', fileWhere: 'Otevírá se okno systému Windows: zvolte, kam soubor uložit.', pdfMaking: 'Připravuji PDF…', pdfLocked: 'Soubor nelze uložit: možná je otevřený v jiném programu. Zavřete ho a zkuste to znovu, nebo zvolte jiný název.',
       toastStorage: 'Automatické ukládání selhalo (úložiště prohlížeče je plné, nejspíš kvůli fotografiím). Použijte „Uložit“.',
       toastOpened: (n) => `Ocenění otevřeno: ${n}`,
       toastPhotos: (n, bad) => `Přidáno: ${photos(n)}.${bad ? ` Nečitelné: ${bad} (převeďte soubory HEIC na JPG).` : ''}`,

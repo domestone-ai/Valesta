@@ -136,7 +136,7 @@
     langBadge: (l) => `texte en ${l}`,
     toastSaved: 'Évaluation enregistrée. Rouvrez-la avec « Ouvrir » pour continuer.',
     toastHtml: 'Rapport téléchargé en HTML : il s’ouvre dans n’importe quel navigateur et s’imprime en A4.',
-    toastPrint: 'Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » (A4, marges : aucune).', pdfMaking: 'Préparation du PDF…', pdfLocked: 'Impossible d’écrire le fichier : il est peut-être ouvert dans un autre programme. Fermez-le et réessayez, ou choisissez un autre nom.',
+    toastPrint: 'Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » (A4, marges : aucune).', fileWhere: 'La fenêtre de Windows s’ouvre : choisissez où enregistrer le fichier.', pdfMaking: 'Préparation du PDF…', pdfLocked: 'Impossible d’écrire le fichier : il est peut-être ouvert dans un autre programme. Fermez-le et réessayez, ou choisissez un autre nom.',
     toastStorage: 'Échec de l’enregistrement automatique (stockage du navigateur plein, probablement à cause des photos). Utilisez « Enregistrer ».',
     toastOpened: (n) => `Évaluation ouverte : ${n}`,
     toastPhotos: (n, bad) => `${n} ${h.pl(n, { one: 'photo ajoutée', other: 'photos ajoutées' })}.${bad ? ` Illisibles : ${bad} (convertissez les fichiers HEIC en JPG).` : ''}`,

@@ -146,8 +146,9 @@ test('desktop: the name that the page proposes is only a name, and the file is a
 test('desktop: the page hears whether a file that it saves is there or the window was closed', (t) => {
   const d = files(t);
   for (const [state, ok] of [['completed', true], ['cancelled', false], ['interrupted', false]]) {
-    const item = new EventEmitter();
+    const item = Object.assign(new EventEmitter(), { options: [], setSaveDialogOptions(x) { this.options.push(x); } });
     d.session.emit('will-download', {}, item);
+    assert.deepEqual(item.options, [{ title: 'Valesta' }], 'without a title the window shows the address of the file in the page');
     item.emit('done', {}, state);
     assert.deepEqual(d.seen.sent.pop(), ['file:done', ok], state);
   }

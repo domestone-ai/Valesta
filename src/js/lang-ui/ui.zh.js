@@ -143,7 +143,7 @@
       langBadge: (l) => `文字语言：${l}`,
       toastSaved: '估价已保存。用“打开”重新打开即可继续。',
       toastHtml: '报告已下载为 HTML：可在任何浏览器中打开，并按 A4 打印。',
-      toastPrint: '在打印窗口中选择“另存为 PDF”（A4，页边距：无）。', pdfMaking: '正在生成 PDF…', pdfLocked: '无法保存文件：它可能已在其他程序中打开。请关闭后重试，或换一个文件名。',
+      toastPrint: '在打印窗口中选择“另存为 PDF”（A4，页边距：无）。', fileWhere: '正在打开 Windows 窗口：请选择文件的保存位置。', pdfMaking: '正在生成 PDF…', pdfLocked: '无法保存文件：它可能已在其他程序中打开。请关闭后重试，或换一个文件名。',
       toastStorage: '自动保存失败（浏览器存储已满，可能是照片过多）。请使用“保存”。',
       toastOpened: (n) => `已打开估价：${n}`,
       toastPhotos: (n, bad) => `已添加 ${photos(n)}。${bad ? `无法读取：${bad}（请将 HEIC 文件转换为 JPG）。` : ''}`,

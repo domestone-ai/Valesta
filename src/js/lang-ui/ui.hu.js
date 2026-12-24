@@ -142,7 +142,7 @@
       langBadge: (l) => `a szöveg nyelve: ${l}`,
       toastSaved: 'Az értékbecslés mentve. A folytatáshoz nyissa meg újra a „Megnyitás” gombbal.',
       toastHtml: 'A jelentés HTML-ként letöltve: bármely böngészőben megnyílik, és A4-re nyomtatható.',
-      toastPrint: 'A nyomtatási ablakban válassza a „Mentés PDF-ként” lehetőséget (A4, margó: nincs).', pdfMaking: 'A PDF készül…', pdfLocked: 'A fájl nem menthető: talán egy másik programban van megnyitva. Zárja be, és próbálja újra, vagy válasszon másik nevet.',
+      toastPrint: 'A nyomtatási ablakban válassza a „Mentés PDF-ként” lehetőséget (A4, margó: nincs).', fileWhere: 'Megnyílik a Windows ablaka: válassza ki, hová menti a fájlt.', pdfMaking: 'A PDF készül…', pdfLocked: 'A fájl nem menthető: talán egy másik programban van megnyitva. Zárja be, és próbálja újra, vagy válasszon másik nevet.',
       toastStorage: 'Az automatikus mentés nem sikerült (a böngésző tárhelye megtelt, valószínűleg a fényképek miatt). Használja a „Mentés” gombot.',
       toastOpened: (n) => `Értékbecslés megnyitva: ${n}`,
       toastPhotos: (n, bad) => `Hozzáadva: ${photos(n)}.${bad ? ` Nem olvasható: ${bad} (alakítsa a HEIC fájlokat JPG-vé).` : ''}`,

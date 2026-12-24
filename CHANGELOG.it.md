@@ -188,7 +188,9 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Alcuni telefoni segnalano un mouse che non c'è. Su quelli i pulsanti erano piccoli, e il nome di uno strumento restava sullo
   schermo dopo un tocco.
 - In Valesta per Windows, «Valutazione salvata» compariva anche se chiudevi la finestra senza salvare. Ora compare solo quando
-  il file c'è.
+  il file c'è. Il titolo di quella finestra era un indirizzo tecnico: ora è il nome dell'app.
+- Windows può metterci molti secondi ad aprire la sua finestra. Intanto Valesta per Windows lo dice, e un secondo tocco non
+  apre un'altra finestra.
 
 #### Android
 

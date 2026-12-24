@@ -136,7 +136,7 @@
     langBadge: (l) => `tekst på ${l}`,
     toastSaved: 'Vurderingen er gemt. Åbn den igen med »Åbn« for at fortsætte.',
     toastHtml: 'Rapporten er hentet som HTML: den åbner i enhver browser og udskrives på A4.',
-    toastPrint: 'Vælg »Gem som PDF« i udskriftsvinduet (A4, margener: ingen).', pdfMaking: 'Gør PDF’en klar…', pdfLocked: 'Filen kan ikke gemmes: Måske er den åben i et andet program. Luk den og prøv igen, eller vælg et andet navn.',
+    toastPrint: 'Vælg »Gem som PDF« i udskriftsvinduet (A4, margener: ingen).', fileWhere: 'Windows-vinduet åbner: Vælg, hvor filen skal gemmes.', pdfMaking: 'Gør PDF’en klar…', pdfLocked: 'Filen kan ikke gemmes: Måske er den åben i et andet program. Luk den og prøv igen, eller vælg et andet navn.',
     toastStorage: 'Automatisk lagring mislykkedes (browserens lager er fuldt, formentlig på grund af fotos). Brug »Gem«.',
     toastOpened: (n) => `Vurdering åbnet: ${n}`,
     toastPhotos: (n, bad) => `${n} ${h.pl(n, { one: 'foto tilføjet', other: 'fotos tilføjet' })}.${bad ? ` Kan ikke læses: ${bad} (konvertér HEIC-filer til JPG).` : ''}`,

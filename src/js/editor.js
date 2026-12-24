@@ -3339,17 +3339,31 @@
     // true once shared, false if the user cancelled the share sheet
     try { await sh.share({ title: title || name, dialogTitle: title || name, files: [w.uri] }); return true; } catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; return false; }
   }
+  // In the Windows app a window of Windows asks where a file goes, and Windows can take many seconds to open it. Until it is answered the
+  // page says so, and another touch opens no other window (after a minute it does: a window that never came stops nothing).
+  let filing = 0;
+  const isFiling = () => !!FILES && Date.now() - filing < 60000;
+  async function whereTo(ask) {
+    const words = t('fileWhere');
+    filing = Date.now();
+    toast(words, null, 600000);
+    try { return await ask(); } finally {
+      filing = 0;
+      if ($('#toast').textContent === words) $('#toast').classList.remove('show');
+    }
+  }
   // Hands the file over. Resolves to true when the browser received the download (it does not tell whether the file
   // was then saved) or, in the Android and iOS apps, when the file is saved; false when cancelled or failed.
   function download(blob, name) {
     if (NATIVE) return nativeSaveFile(blob, name).then((saved) => { if (saved) toast(t('nativeSaved')(name)); return saved; }, (e) => { toast(t('aiError')(e.message || e)); return false; });
+    if (isFiling()) return Promise.resolve(false);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    return FILES ? FILES.saved() : Promise.resolve(true);
+    return FILES ? whereTo(FILES.saved) : Promise.resolve(true);
   }
   // With a message when the file is there. (A browser does not say whether its window was closed without saving.)
   function handOver(blob, name, message) {
@@ -3445,17 +3459,20 @@
   }
   // In the Windows app the window writes the PDF by itself: the person says only where.
   async function writePdf() {
-    if (!await FILES.choose(reportName('pdf'))) return;
+    if (isFiling() || !await whereTo(() => FILES.choose(reportName('pdf')))) return;
+    filing = Date.now();
     toast(t('pdfMaking'), null, 60000);
     beforePrint();
     let name = '';
     try { name = await FILES.write(); } catch (e) { /* no file: the message says it */ }
     afterPrint();
+    filing = 0;
     reportExported(!!name);
     if (name) toast(t('nativeSaved')(name), [[t('bOpen'), () => FILES.open()]]);
     else toast(t('pdfLocked'), null, 9000);
   }
   async function printPdf() {
+    if (isFiling()) return;
     if (!NATIVE && !FILES && !window.ValestaMobile.apple()) toast(t('toastPrint'), null, 7000);
     await pagesReady();
     const over = atFullSize(fitAndCheck);

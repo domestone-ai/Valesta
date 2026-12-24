@@ -22,18 +22,19 @@ const assert = require('node:assert/strict');
 const { address, visitor, ready, is, soon } = require('./page-kit.js');
 
 // The example on its value, in the Windows app. In the page: __did (what it asked), __place (the window that asks where is confirmed),
-// __file (the name written, '' when the file cannot be written) and __end (the end of a "Save as").
+// __file (the name written, '' when the file cannot be written) and __end (the end of a "Save as"). With __slow the window that asks where
+// the PDF goes waits for __answer(), as when Windows takes long to open it.
 async function windowsApp(t) {
   const page = await visitor(t, { viewport: { width: 1440, height: 860 } });
   await page.addInitScript(() => {
-    Object.assign(window, { __did: [], __place: true, __file: 'Mio report.pdf' });
+    Object.assign(window, { __did: [], __place: true, __slow: false, __file: 'Mio report.pdf' });
     const did = (...what) => { window.__did.push(what); };
     window.print = () => did('print');
     window.ValestaDesktop = { files: {
-      choose: async (name) => { did('choose', name, document.body.classList.contains('printing')); return window.__place; },
+      choose: async (name) => { did('choose', name, document.body.classList.contains('printing')); if (window.__slow) await new Promise((resolve) => { window.__answer = resolve; }); return window.__place; },
       write: async () => { did('write', document.title, document.body.classList.contains('printing')); return window.__file; },
       open: async () => { did('open'); return true; },
-      saved: () => new Promise((resolve) => { window.__end = resolve; }),
+      saved: () => { did('saved'); return new Promise((resolve) => { window.__end = resolve; }); },
     } };
   });
   await page.goto(address());
@@ -76,6 +77,30 @@ test('windows: who closes the window that asks where finds the page as it was', 
   assert.equal(await counted(page), 0);
 });
 
+const WHERE = 'Si apre la finestra di Windows: scegli dove salvare il file.';
+test('windows: while its window opens the app says so, and another touch opens no other window', async (t) => {
+  const page = await windowsApp(t);
+  await page.evaluate(() => { window.__slow = true; });
+  const pdf = page.locator('.q-bar [data-action="print"]');
+  await pdf.click();
+  await soon(page, () => !!window.__answer);
+  assert.equal(await said(page), WHERE);
+  await pdf.click();
+  await page.waitForTimeout(300);
+  assert.equal((await did(page)).length, 1, 'one window');
+  await page.evaluate(() => window.__answer());
+  await soon(page, () => /Mio report\.pdf/.test(document.getElementById('toast').innerText));
+  assert.equal((await did(page)).length, 1, 'one PDF');
+  // closed without a place: the message goes, and the button works again
+  await page.evaluate(() => { window.__place = false; });
+  await pdf.click();
+  await soon(page, () => window.__did.length === 1);
+  await page.evaluate(() => window.__answer());
+  await soon(page, () => !document.querySelector('#toast.show'));
+  await pdf.click();
+  await soon(page, () => window.__did.length === 2);
+});
+
 test('windows: when the file cannot be written, the app says why and what to do', async (t) => {
   const page = await windowsApp(t);
   await page.evaluate(() => { window.__file = ''; });
@@ -101,7 +126,10 @@ test('windows: a valuation, a report and a digital file are said to be there onl
       await page.locator(`#tab-body [data-action="${action}"]`).first().click();
       await soon(page, () => !!window.__end);
       await page.waitForTimeout(150);
-      assert.equal(await said(page), '', `${action}: nothing is said while the window asks where`);
+      assert.equal(await said(page), WHERE, `${action}: while the window asks where`);
+      await page.locator(`#tab-body [data-action="${action}"]`).first().click();
+      await page.waitForTimeout(150);
+      assert.deepEqual(await did(page), [['saved']], `${action}: one window`);
       await page.evaluate((x) => window.__end(x), ok);
       await page.waitForTimeout(150);
       assert.ok(ok ? (await said(page)).startsWith(words) : await said(page) === '', `${action}, ${ok ? 'saved' : 'closed'}: ${await said(page)}`);

@@ -136,7 +136,7 @@
     langBadge: (l) => `tekst in het ${l}`,
     toastSaved: 'Taxatie opgeslagen. Open die opnieuw met „Openen” om verder te gaan.',
     toastHtml: 'Rapport gedownload als HTML: het opent in elke browser en drukt af op A4.',
-    toastPrint: 'Kies in het afdrukvenster „Opslaan als PDF” (A4, marges: geen).', pdfMaking: 'De pdf wordt gemaakt…', pdfLocked: 'Het bestand kan niet worden opgeslagen: misschien is het in een ander programma geopend. Sluit het en probeer het opnieuw, of kies een andere naam.',
+    toastPrint: 'Kies in het afdrukvenster „Opslaan als PDF” (A4, marges: geen).', fileWhere: 'Het venster van Windows wordt geopend: kies waar u het bestand wilt opslaan.', pdfMaking: 'De pdf wordt gemaakt…', pdfLocked: 'Het bestand kan niet worden opgeslagen: misschien is het in een ander programma geopend. Sluit het en probeer het opnieuw, of kies een andere naam.',
     toastStorage: 'Automatisch opslaan mislukt (browseropslag vol, waarschijnlijk door de foto’s). Gebruik „Opslaan”.',
     toastOpened: (n) => `Taxatie geopend: ${n}`,
     toastPhotos: (n, bad) => `${n} ${h.pl(n, { one: 'foto toegevoegd', other: 'foto’s toegevoegd' })}.${bad ? ` Onleesbaar: ${bad} (zet HEIC-bestanden om naar JPG).` : ''}`,

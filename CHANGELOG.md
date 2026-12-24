@@ -190,7 +190,9 @@ Read this part before you open a valuation of an earlier version.
 - Some phones report a mouse that is not there. On them the buttons were small, and the words of a tool stayed on the
   screen after a touch.
 - In Valesta for Windows, "Valuation saved" came also when you closed the window without a file. Now it comes only when
-  the file is there.
+  the file is there. The title of that window was a technical address: now it is the name of the app.
+- Windows can take many seconds to open its window. Until then Valesta for Windows says it, and a second touch does not
+  open a second window.
 
 #### Android
 

@@ -142,7 +142,7 @@
       langBadge: (l) => `text în limba: ${l}`,
       toastSaved: 'Evaluare salvată. Redeschideți-o cu „Deschide” pentru a continua.',
       toastHtml: 'Raport descărcat ca HTML: se deschide în orice browser și se tipărește pe A4.',
-      toastPrint: 'În fereastra de tipărire alegeți „Salvare ca PDF” (A4, margini: niciuna).', pdfMaking: 'Se pregătește PDF-ul…', pdfLocked: 'Fișierul nu poate fi salvat: poate este deschis în alt program. Închideți-l și încercați din nou sau alegeți alt nume.',
+      toastPrint: 'În fereastra de tipărire alegeți „Salvare ca PDF” (A4, margini: niciuna).', fileWhere: 'Se deschide fereastra Windows: alegeți unde salvați fișierul.', pdfMaking: 'Se pregătește PDF-ul…', pdfLocked: 'Fișierul nu poate fi salvat: poate este deschis în alt program. Închideți-l și încercați din nou sau alegeți alt nume.',
       toastStorage: 'Salvarea automată nu a reușit (spațiul browserului este plin, probabil din cauza fotografiilor). Folosiți „Salvează”.',
       toastOpened: (n) => `Evaluare deschisă: ${n}`,
       toastPhotos: (n, bad) => `Fotografii adăugate: ${n}.${bad ? ` Ilizibile: ${bad} (convertiți fișierele HEIC în JPG).` : ''}`,

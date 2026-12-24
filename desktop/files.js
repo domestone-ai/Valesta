@@ -48,9 +48,12 @@ function appFiles(o) {
     return path.basename(file);
   }));
   o.ipcMain.handle('pdf:open', guarded(async () => !!last && await o.shell.openPath(last) === ''));
-  o.session.on('will-download', (event, item) => item.once('done', (e, state) => {
-    const win = o.window();
-    if (win) win.webContents.send('file:done', state === 'completed');
-  }));
+  o.session.on('will-download', (event, item) => {
+    item.setSaveDialogOptions({ title: 'Valesta' }); // or its title is the address of the file in the page, "blob:file:///…"
+    item.once('done', (e, state) => {
+      const win = o.window();
+      if (win) win.webContents.send('file:done', state === 'completed');
+    });
+  });
 }
 module.exports = { appFiles };
