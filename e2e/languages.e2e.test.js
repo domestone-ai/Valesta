@@ -105,8 +105,8 @@ const wrong = (own) => {
     for (let a = p; a && !cut; a = a.parentElement) {
       const c = style(a);
       const q = a.getBoundingClientRect();
+      if (/hidden|clip/.test(c.overflowY) && (b.top >= q.bottom - 1 || b.bottom <= q.top + 1)) break; // not on the screen at all
       if (/hidden|clip/.test(c.overflowX) && (b.right > q.right + 1 || b.left < q.left - 1)) cut = true;
-      else if (/hidden|clip/.test(c.overflowY) && (b.top >= q.bottom - 1 || b.bottom <= q.top + 1)) break; // not on the screen at all
       else if (/hidden|clip/.test(c.overflowY) && (b.bottom > q.bottom + 1.5 || b.top < q.top - 1.5)) cut = true;
       if (cut) out.add('cut: ' + name(a) + ' «' + word + '»');
       if (/auto|scroll/.test(c.overflowX) && a.scrollWidth > a.clientWidth + 1 && !a.matches('.main')) strip = true;
@@ -134,15 +134,16 @@ const wrong = (own) => {
     else if (!strip && (b.right > W + 1 || b.left < -1)) out.add('out of the window: ' + name(p) + ' «' + word + '»');
   }
   for (const e of layer.querySelectorAll('select')) {
-    const o = e.selectedOptions[0];
-    if (!o || !seen(e) || !e.clientWidth) continue;
-    const one = e.cloneNode(false); // as wide as the chosen name needs
-    one.append(new Option(o.text));
+    if (!e.options.length || !seen(e) || !e.clientWidth) continue;
+    const one = e.cloneNode(true); // as wide as its longest choice needs
     ['id', 'name', 'data-bind'].forEach((a) => one.removeAttribute(a));
     const c = style(e);
     one.style.cssText = 'position:absolute;visibility:hidden;width:auto;min-width:0;max-width:none;font:' + c.font + ';padding:' + c.padding;
     e.after(one);
-    if (one.offsetWidth > e.offsetWidth + 1 && !(e.dataset.bind || '').startsWith('settings.')) out.add('cut: ' + (e.dataset.bind || name(e)) + ' «' + o.text + '»');
+    if (one.offsetWidth > e.offsetWidth + 1 && !(e.dataset.bind || '').startsWith('settings.')) {
+      const long = [...e.options].map((o) => o.text).filter((text) => { one.replaceChildren(new Option(text)); return one.offsetWidth > e.offsetWidth + 1; });
+      if (long.length) out.add('cut: ' + (e.dataset.bind || name(e)).replace(/\.\d+\./, '.*.') + ' «' + long.join('», «') + '»');
+    }
     one.remove();
   }
   const ruler = document.body.appendChild(document.createElement('span'));
@@ -174,12 +175,14 @@ const wrong = (own) => {
   }));
   return [...out];
 };
-const OWN = '.crumbs, #chips .lbl, .comp-t';
+const OWN = '.crumbs, #chips .c-type .lbl, .comp-t';
 const OPEN = { menu: '[data-action="menu"]', privacy: '[data-action="privacy"]', paste: '[data-action="paste"]', phone: '[data-action="phone"]', assistant: '#tb-ai' };
-// The languages with the longest words. VALESTA_LANGS=1: all of them, also on a small laptop (before a release, some minutes).
+// The languages with the longest words. VALESTA_LANGS=1: all of them, and more windows (before a release, some minutes).
 const ALL = !!process.env.VALESTA_LANGS;
 const LANGS = ALL ? I18N.LANGS : ['de', 'nl', 'fr', 'ro', 'ru', 'it']; // Italian: its example has the certificates, with their dates
-const WINDOWS = { 'a phone': SMALL, 'a computer': COMPUTER, ...(ALL ? { 'a small laptop': { viewport: { width: 1100, height: 760 } } } : {}) };
+const size = (width, height) => ({ viewport: { width, height } });
+const touch = (width, height) => ({ ...PHONE, ...size(width, height) });
+const WINDOWS = { 'a phone': SMALL, 'a computer': COMPUTER, 'a laptop': size(1440, 900), ...(ALL ? { 'the narrow screen of a phone that folds': touch(344, 700), 'a tablet': touch(768, 1024), 'a tablet on its side': touch(1180, 820), 'a small laptop': size(1100, 760), 'a low screen': size(1280, 720), 'a larger laptop': size(1536, 864), 'a large screen': size(1920, 1080) } : {}) };
 for (const lang of LANGS) {
   for (const [name, o] of Object.entries(WINDOWS)) {
     test(`languages: ${lang} on ${name}, every word is whole and in its place`, async (t) => {

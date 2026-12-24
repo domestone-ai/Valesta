@@ -21,8 +21,9 @@
    left beyond a form of reading width, with a divider that can be dragged or moved with the keyboard) and Document review
    (the document first, the form in a narrow column). When the steps, a form of reading width and a useful preview do not
    fit side by side, and in Document review, the steps become a drawer opened from the strip at the top of the step; on
-   tablets in portrait they are a drawer in every mode. The mode and the widths chosen with the divider are kept on the
-   device ("valesta-layout"). The editor fits the preview on every window resize, so a resize event is enough here.
+   tablets in portrait and phones on their side they are a drawer in every mode. The mode and the widths chosen with the
+   divider are kept on the device ("valesta-layout"). The editor fits the preview on every window resize, so a resize event
+   is enough here.
    A phone can enlarge the letters of every app (Android: Settings, Display, Font size), and the interface follows it.
    --letters says how much (1.3 for 130 %): the bars with no room for it have a limit (app.css, "Large letters"), and the
    pages of the report keep the sizes that they have on paper (report.js). */
@@ -40,7 +41,7 @@
   const REVIEW_MAX = 1100; // …and the page grows up to about 125 %
   const DIVIDER = 9;
   const STEP = 24;
-  const DRAWER_MAX = 900; // tablets in portrait: the steps are a drawer in every mode
+  const DRAWER_MAX = 960; // tablets in portrait, phones on their side: the steps are a drawer in every mode
   const app = document.getElementById('app');
   const root = document.documentElement;
   if (!app) return;

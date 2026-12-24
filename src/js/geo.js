@@ -238,17 +238,12 @@
   }
   const LABELS = {
     wgs84: { it: 'WGS84 · gradi decimali', en: 'WGS84 · decimal degrees', es: 'WGS84 · grados decimales' },
-    dms: { it: 'WGS84 · gradi, primi, secondi', en: 'WGS84 · degrees, minutes, seconds', es: 'WGS84 · grados, minutos, segundos' },
-    'gb-ovest': { it: 'Gauss-Boaga Roma40 · fuso Ovest (EPSG:3003)', en: 'Gauss-Boaga Roma40 · West zone (EPSG:3003)', es: 'Gauss-Boaga Roma40 · huso Oeste (EPSG:3003)' },
-    'gb-est': { it: 'Gauss-Boaga Roma40 · fuso Est (EPSG:3004)', en: 'Gauss-Boaga Roma40 · East zone (EPSG:3004)', es: 'Gauss-Boaga Roma40 · huso Este (EPSG:3004)' },
+    dms: { it: 'WGS84 · gradi ° ′ ″', en: 'WGS84 · degrees ° ′ ″', es: 'WGS84 · grados ° ′ ″' },
+    'gb-ovest': { it: 'Gauss-Boaga Ovest (EPSG:3003)', en: 'Gauss-Boaga West (EPSG:3003)', es: 'Gauss-Boaga Oeste (EPSG:3003)' },
+    'gb-est': { it: 'Gauss-Boaga Est (EPSG:3004)', en: 'Gauss-Boaga East (EPSG:3004)', es: 'Gauss-Boaga Este (EPSG:3004)' },
   };
-  function label(crs, lang) {
-    const l = lang === 'en' || lang === 'es' ? lang : 'it';
-    if (LABELS[crs]) return LABELS[crs][l];
-    const c = CRS[crs];
-    if (!c) return crs;
-    return { it: `UTM ETRS89 · fuso ${c.zone} (EPSG:${c.epsg})`, en: `UTM ETRS89 · zone ${c.zone} (EPSG:${c.epsg})`, es: `UTM ETRS89 · huso ${c.zone} (EPSG:${c.epsg})` }[l];
-  }
+  // The name of a system, for UI_I18N.text: the UTM zones are written in the same way in every language.
+  const label = (crs) => LABELS[crs] || (CRS[crs] ? `ETRS89 UTM ${CRS[crs].zone}N (EPSG:${CRS[crs].epsg})` : crs);
 
   return { tmForward, tmInverse, helmert, fromWgs84, toWgs84, parse, toLatLon, format, systemsFor, label, utmZone, isProjected, CRS };
 });

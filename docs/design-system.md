@@ -203,9 +203,10 @@ A screen shows only the zones that it needs. The first screen has the brand, the
 path and the site visit have no state, no view and no "Export": an eye opens the report.
 
 When space is short, the title of the valuation stays on a computer. These items go first, in this order: the text
-mark (below 1600 px), the text of the search (from 1366 px down; the icon stays, with a tooltip), "Valuations /" (from 1320 px
-down), the names of the figures and the quality (from 1240 px down), undo, redo and the word of the assistant (from 1080 px
-down). On a phone the header has the icon, the title with the value, the assistant, the report and the menu.
+mark and the shortcut of the search (below 1600 px), the text of the search (from 1440 px down; the icon stays, with a tooltip),
+"Valuations /" (from 1320 px down), the names of the figures and the quality (from 1240 px down), undo, redo and the word of the
+assistant (from 1080 px down). Under the title, the property type and then the country keep only their sign. On a phone the
+header has the icon, the title with the value, the assistant, the report and the menu.
 
 ## 7. Screens and workspace layout
 

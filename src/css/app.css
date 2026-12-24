@@ -145,9 +145,14 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .tchip .cc { height: 16px; min-width: 22px; }
 /* State: the value with its state, and the quality check named for what it is. */
 .tkpi-wrap { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px; margin: 0 4px; border-left: 1px solid var(--ui-border); border-right: 1px solid var(--ui-border); }
-/* Country and language are short and stay whole; the type gives way first. */
+/* Country and language are short and stay whole; the type gives way first: before two letters and dots its sign alone, then the
+   country keeps its code. */
 .chips .tchip { flex: none; }
-.chips .tchip.c-type { flex: 0 1 auto; min-width: 48px; }
+.chips .tchip:first-child { flex: 0 1 auto; min-width: 34px; }
+.chips .tchip.c-type { flex: 0 999 auto; min-width: 48px; }
+@media (min-width: 761px) { .tb-doc { container: doc / inline-size; } }
+@container doc (max-width: 262px) { .chips .tchip.c-type { min-width: 26px; } .c-type .lbl { display: none; } }
+@container doc (max-width: 240px) { .chips .tchip:first-child .lbl { display: none; } }
 .tkpi, .tq { display: flex; flex-direction: column; justify-content: center; gap: 1px; line-height: 1.2; padding: 3px 8px; border: 0; border-radius: 8px; background: none; text-align: left; color: inherit; }
 .tkpi:hover, .tq:hover { background: var(--ui-surface-2); }
 .tkpi-l { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--ui-muted); white-space: nowrap; }
@@ -165,9 +170,9 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .tb-ai { color: var(--ui-ai); border-color: var(--ui-ai-line); padding: 0 11px; gap: 6px; }
 .tb-ai:hover { background: var(--ui-ai-50); }
 .tb-ai svg.i { width: 16px; height: 16px; }
-.cmd { display: flex; align-items: center; gap: 8px; width: 240px; height: 38px; padding: 0 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface-2); color: var(--ui-muted); text-align: left; }
+.cmd { display: flex; flex: none; align-items: center; gap: 8px; min-width: 190px; height: 38px; padding: 0 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface-2); color: var(--ui-muted); text-align: left; }
 .cmd:hover { border-color: var(--ui-line-soft); }
-.cmd .cph { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmd .cph { flex: 1 0 auto; font-size: 13px; white-space: nowrap; }
 .cmd svg.i { width: 17px; height: 17px; }
 kbd { font: 600 12px/1 var(--ui-font); border: 1px solid var(--ui-line-soft); border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px; background: var(--ui-panel); color: var(--ui-ink-2); }
 .top .ctx-toggle { display: none; }
@@ -285,6 +290,7 @@ svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linec
 .fld > span { font-size: 13px; font-weight: 500; color: var(--ui-ink-2); display: flex; align-items: center; gap: 6px; }
 .fld > small { font-size: 12px; color: var(--ui-muted); }
 .fld input, .fld select, .fld textarea { width: 100%; border: 1px solid var(--ui-line-2); border-radius: 6px; background: var(--ui-field); transition: border-color var(--ui-dur-1) var(--ui-ease), box-shadow var(--ui-dur-2) var(--ui-ease); padding: 0 12px; height: 40px; font-size: 14px; min-width: 0; }
+.fld select { padding-right: 4px; } /* the arrow has its own air */
 /* A text box is as high as its text (where the browser cannot do it, as high as its "rows"). */
 .fld textarea { resize: vertical; min-height: 72px; height: auto; field-sizing: content; padding: 9px 12px; line-height: 1.5; }
 .fld input:focus, .fld select:focus, .fld textarea:focus { outline: 2px solid var(--ui-focus); outline-offset: 1px; border-color: var(--ui-accent); }
@@ -317,6 +323,7 @@ table.edt td.num, table.edt th.num { text-align: right; font-variant-numeric: ta
 table.edt td.num input { text-align: right; }
 table.edt tfoot td { font-weight: 600; border-bottom: 0; padding-top: 9px; }
 table.edt .x { width: 40px; text-align: center; }
+.sys-t td.w { min-width: 202px; } /* as wide as its longest answer, in Portuguese */
 .kv-live { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; font-size: 14px; }
 .kv-live span { color: var(--ui-muted); }
 .kv-live b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -935,8 +942,10 @@ details.q-ok { margin-top: 8px; }
 /* The tools stay on one line: the page count gets shorter (truncated). A warning about text that
    overflows stays whole: only then the tools may wrap. */
 .pv-toolbar:has(.ovf:not(:empty)) { flex-wrap: wrap; }
-/* The number of the photos, on a second line that is not seen, goes away whole where there is no room for it. */
+/* Where there is no room, the number of the photos, and then that of the pages, go whole on a second line that is not seen: the
+   first line starts with an empty box, or a long word would stay in it, cut. */
 .pv-toolbar .info { flex: 1 1 0; min-width: 0; height: 18px; line-height: 18px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 4px; white-space: nowrap; font-size: 12px; color: var(--ui-muted); }
+.pv-toolbar .info::before { content: ''; width: 0; height: 18px; }
 .pv-toolbar .info b { color: var(--ui-text); font-weight: 600; }
 .pv-toolbar .ovf { border: 0; background: none; padding: 4px 0; text-align: left; font-size: 12px; color: var(--ui-danger); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .pv-toolbar .ovf:empty { display: none; }
@@ -1088,8 +1097,7 @@ table.ct .ct-use { width: 68px; min-width: 68px; }
 table.ct tr > :last-child { padding-right: 24px; }
 table.ct th[scope="row"], table.ct thead .ct-idc { min-width: 44px; }
 table.ct .ct-2 { white-space: normal; min-width: 130px; }
-table.ct .ct-src { max-width: 190px; }
-table.ct .ct-src span, table.ct .ct-src small { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.ct .ct-src { overflow-wrap: anywhere; }
 table.ct tbody tr { cursor: pointer; }
 table.ct tbody tr:hover > * { background: var(--ui-surface-2); }
 table.ct .ct-wide { display: none; }
@@ -1106,7 +1114,7 @@ table.ct tr.is-ai > :first-child { box-shadow: inset 3px 0 0 var(--ui-ai); }
 .ct-id { border: 0; background: none; padding: 2px 6px; margin: -2px -6px; border-radius: 6px; font: inherit; font-weight: 600; color: var(--ui-accent); text-decoration: underline; text-underline-offset: 2px; }
 .ct-id:hover { background: var(--ui-accent-50); }
 .ct-legend { margin: 0; padding: 10px 24px 0; border-top: 1px solid var(--ui-border); font-size: 12px; line-height: 16px; }
-@container work (min-width: 900px) { table.ct .ct-wide { display: table-cell; } table.ct .ct-narrow { display: none; } table.ct .ct-key { padding-right: 8px; } }
+@container work (min-width: 950px) { table.ct .ct-wide { display: table-cell; white-space: normal; } table.ct small.ct-narrow { display: none; } table.ct .ct-key { padding-right: 8px; } }
 @container work (max-width: 640px) {
   .ct-wrap, .card:has(> .ct-wrap) > .hint { display: none; }
   .comp, .comp.open { display: block; margin-bottom: 10px; } .comp-more { display: flex; margin: 16px 0 20px; }
@@ -1316,8 +1324,6 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 .strip-nav svg.i { width: 16px; height: 16px; }
 /* The sidebar foot (completeness and checks) stays in view while the steps scroll. */
 .side-foot { position: sticky; bottom: -12px; background: var(--ui-panel); padding-bottom: 12px; }
-/* The command bar keeps its full label; the shortcut stays in its tooltip and in the palette. */
-@media (max-width: 1440px) { .cmd kbd { display: none; } }
 /* Form grids follow the width of the workspace (it changes with the layout mode and the divider), not of the window. */
 .main { container: work / inline-size; }
 @container work (max-width: 700px) {
@@ -1356,12 +1362,12 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 
 /* ---------- top bar density ---------- */
 /* The title of the valuation is never hidden on a computer: the wordmark and the shortcut give way first. */
-@media (max-width: 1599px) { .tb-name { display: none; } }
-@media (max-width: 1440px) { :root { --ws-pad: 24px; } .cmd { width: 190px; } }
+@media (max-width: 1599px) { .tb-name, .cmd kbd { display: none; } }
+@media (max-width: 1440px) { :root { --ws-pad: 24px; } }
 /* On laptops the search keeps its icon, its name in the tooltip and Ctrl K: the title of the valuation needs the width. */
 .cmd.tb-tip::after { display: none; }
-@media (max-width: 1366px) {
-  .cmd { width: 38px; padding: 0; justify-content: center; } .cmd .cph, .cmd kbd { display: none; }
+@media (max-width: 1440px) {
+  .cmd { min-width: 38px; padding: 0; justify-content: center; } .cmd .cph { display: none; }
   .cmd.tb-tip::after { display: block; }
 }
 @media (max-width: 1320px) { .crumbs a, .crumbs > span { display: none; } }
@@ -1381,6 +1387,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .tb-hist, .tb-ai .lbl { display: none; }
   .tb-ai { min-width: 38px; padding: 0; }
 }
+@media (max-width: 819px) { .tb-export { min-width: 38px; padding: 0; } .tb-export .lbl { display: none; } }
 @media (max-width: 900px) {
   .tchip.c-type .lbl { display: none; } .chips .tchip.c-type { min-width: 34px; justify-content: center; }
   :root { --ws-pad: 22px; }
@@ -1722,9 +1729,9 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
   .vw-img { height: 40vh; border-radius: 0; }
   .vw-side { padding: 0 16px; }
 }
-@media (max-width: 340px) { .vs-sides .unit em, .q-type svg.i, .ctx-tabs button[data-ctx] > svg.i { display: none; } .vs-sides .unit input { padding: 0 6px; } .q-nav button + button { margin-left: 16px; } .q-nav button + button::before { width: 10px; } .q-bar:has(.q-see) .q-sum { display: none; } .q-bar:has(.q-see) :is(.q-go, .btn-primary) { flex: 1; } .rate-w > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } }
-/* The narrowest phones: a date needs the line for itself. */
-@media (max-width: 355px) { .main .grid > .fld:has(> input[type="date"]), .sys-t td:has(input[type="date"]), .sys-t td:has(input[type="date"]) + td { grid-column: 1 / -1; } }
+@media (max-width: 355px) { .vs-sides .unit em, .q-type svg.i, .ctx-tabs button[data-ctx] > svg.i { display: none; } .vs-sides .unit input { padding: 0 6px; } .q-nav button + button { margin-left: 16px; } .q-nav button + button::before { width: 10px; } .q-bar:has(.q-see) .q-sum { display: none; } .q-bar:has(.q-see) :is(.q-go, .btn-primary) { flex: 1; } }
+/* The narrowest phones: thinner margins, more room for the floor; a date, and the level of a factor, need the line for themselves. */
+@media (max-width: 355px) { :root { --ws-pad: 8px; } .grid > .flr { grid-column: span 4; } .grid > .flr + * { grid-column: span 2; } .qc-said { overflow-wrap: anywhere; } .rate > .rate-w { grid-column: 1 / -1; min-height: 0; } .main .grid > .fld:has(> input[type="date"]), .sys-t td:has(input[type="date"]), .sys-t td:has(input[type="date"]) + td { grid-column: 1 / -1; } }
 /* style step: six sections as tabs (editor.js styleStep), choices, sliders, cover layers, font pairs */
 /* One line: on a narrow screen it moves sideways, and the chosen part is in view (editor.js tabToCurrent). */
 .st-tabs { display: flex; gap: 4px; margin: 0 0 18px; box-shadow: inset 0 -1px 0 var(--ui-border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
