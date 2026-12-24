@@ -40,7 +40,7 @@ test('the two languages have the same parts, in the same order, with the same li
 test('the names of the buttons are the ones of the app', () => {
   for (const lang of ['en', 'it']) {
     const said = all(text(part[lang]), /[“«]([^”»]+)[”»]/g);
-    assert.deepEqual([...new Set(said)].sort(), [names[lang].privT, names[lang].geoMine].sort(), lang);
+    assert.deepEqual([...new Set(said)].sort(), [names[lang].privT, names[lang].geoMine, names[lang].verNew].sort(), lang);
   }
 });
 
