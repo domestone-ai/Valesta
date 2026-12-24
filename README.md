@@ -138,7 +138,7 @@ Take the photos and the measurements on site, and write the report at your desk.
 | Way | What you do | Without a network |
 |---|---|---|
 | **The browser of the phone** | In Valesta for Windows, select **Connect the phone**. Point the camera of the phone at the QR code. The valuation opens on the phone, with nothing to install. | No |
-| **The Android app** | In the app, open the menu **⋯**, select **Connect to the computer** and scan the QR code. | Yes: the data go to the computer when the phone finds it again |
+| **The Android app** | In the app, open the menu **⋯**, select **Connect to the computer** and scan the QR code. Or scan it with the camera of the phone, and in the page that opens touch **Open in the Valesta app**. | Yes: the data go to the computer when the phone finds it again |
 | **A file** | **Save** makes a file with the valuation and its photos. Open the file on the other device. | Yes |
 
 <p align="center">

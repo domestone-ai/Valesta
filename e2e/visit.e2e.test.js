@@ -338,6 +338,18 @@ test('visit: on an Android phone the page of the computer offers the app, with t
   const key = url.split('#')[1];
   assert.ok(href.startsWith(`intent://link/${key}?h=127.0.0.1:${c.port}#Intent;scheme=valesta;package=com.domestone.valesta;`), href);
   assert.match(decodeURIComponent(href), /S\.browser_fallback_url=https:\/\/domestone-ai\.github\.io\/Valesta\/install\/;end$/);
+  // Who has the app and scans the code with the camera of the phone sees the way at once: it is over the title too, not only at the end of the visit.
+  assert.equal(await p.page.getAttribute('.v-head a', 'href'), href);
+  assert.equal(await p.page.innerText('.v-head a'), 'Apri nell’app Valesta');
+  for (const lang of ['it', 'hu', 'da', 'zh']) for (const width of [320, 384]) { // the longest way, the longest name of the visit, the shortest
+    await p.page.setViewportSize({ width, height: 640 });
+    await p.page.evaluate((l) => { window.__valesta.setUiLang(l); window.__valesta.goVisit(); }, lang);
+    const [kick, way, title, main] = await p.page.evaluate(() => ['.v-head .kick', '.v-head a', '.v-head h1', '#main'].map((x) => { const r = document.querySelector(x).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+    const where = `${lang} on ${width}: ${JSON.stringify({ kick, way, title })}`;
+    assert.ok(way.bottom <= title.top + 6 && way.bottom < 320 && way.left >= main.left && way.right <= main.right, where);
+    assert.ok(way.left >= kick.right || way.top >= kick.bottom - 1, where);
+    assert.ok(await p.page.evaluate(() => { const k = document.querySelector('.v-head .kick'); return k.scrollWidth <= k.clientWidth; }), where);
+  }
 });
 
 test('visit: on a computer the photos come from its files or from the phone', async (t) => {

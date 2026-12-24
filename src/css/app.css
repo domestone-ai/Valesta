@@ -1742,6 +1742,8 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 .vs-pos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ui-border-2); }
 .vs-pos p { flex: 1 1 170px; min-width: 0; margin: 0; } .vs-pos b, .vs-pos span { display: block; }
 .vs-pos b { font-size: 14px; } .vs-pos span { font-size: 13px; line-height: 18px; color: var(--ui-muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+/* Over the title of the visit: its name and, on the page of the computer, the way to the app; one under the other where there is no room for both. */
+.vs-over { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
 .vs-app { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: var(--ui-accent-50); border-color: var(--ui-accent-line); }
 .vs-app > svg.i { width: 28px; height: 28px; color: var(--ui-accent-deep); }
 .vs-app > div { flex: 1 1 220px; }

@@ -88,7 +88,7 @@
     const lost = PHOTOS.loose();
     const top = cam ? `<button type="button" class="btn btn-primary btn-lg" data-action="vs-shoot">${ed.ic('camera')}${esc(t('svShoot'))}</button><button type="button" class="btn btn-lg" data-action="vs-pick">${ed.ic('image')}${esc(t('svPick'))}</button>`
       : `<button type="button" class="btn btn-primary btn-lg" data-action="vs-pick">${ed.ic('image')}${esc(t('svAdd'))}</button><button type="button" class="btn btn-lg" data-action="phone">${ed.ic('phone')}${esc(t('svPhone'))}</button>`;
-    return `<div class="v-head"><div class="kick">${esc(t('svT'))}</div><h1>${esc(ed.title(ed.state()))}</h1><p class="vlead" data-live="sv-sum">${esc(sum())}</p></div>
+    return `<div class="v-head"><div class="vs-over"><div class="kick">${esc(t('svT'))}</div>${ed.appWay()}</div><h1>${esc(ed.title(ed.state()))}</h1><p class="vlead" data-live="sv-sum">${esc(sum())}</p></div>
       <div class="vs-top">${top}</div>
       ${lost.length ? `<section class="card vs-loose"><h3>${esc(t('svLooseT'))} <span class="sub">${lost.length}</span></h3><p class="hint">${esc(t('svLooseLead'))}</p><div class="vs-photos">${lost.map(photoBtn).join('')}</div></section>` : ''}
       <section class="card vs-rooms"><h3>${esc(t('svRooms'))} <span class="sub" data-live="sv-total">${esc(area())}</span></h3>${rooms().length ? `<ul class="vs-list">${rooms().map(room).join('')}</ul>` : `<p class="hint">${esc(t('svRoomsNone'))}</p>`}${add()}</section>

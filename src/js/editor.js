@@ -3979,7 +3979,7 @@
     });
     PHOTOGRID.mount({ t, ic, card, toast, changed, closeStep, state: () => state, lang: RL, draw: renderTab });
     VISIT.mount({
-      t, ic, N, langTag, soft: I18N.soft, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, place: placeText, here: CAN_LOCATE ? locateMe : null, appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
+      t, ic, N, langTag, soft: I18N.soft, toast, changed, state: () => state, lang: RL, category, title: titleOf, draw: renderTab, place: placeText, here: CAN_LOCATE ? locateMe : null, appWay: () => (window.ValestaMobile.on ? window.ValestaMobile.way() : ''), appCard: () => (window.ValestaMobile.on ? window.ValestaMobile.card() : ''),
       fields: { card, fNum, fSel, fDate, triRow, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
     });
     // A phone can close the page any time after it goes behind another one, without a word.

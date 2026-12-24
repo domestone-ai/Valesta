@@ -33,6 +33,7 @@
   const LAST_KEY = 'valesta-link-last'; // the last computer of the app: while its link is open the app finds it by itself
   const LAST_DAYS = 30;
   const INSTALL = 'https://domestone-ai.github.io/Valesta/install/'; // where the button of the app goes on a phone that does not have it
+  const android = () => /Android/.test(navigator.userAgent);
   let ed = null; // the functions of the editor (mount)
   let t = (k) => k;
   const stored = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
@@ -579,11 +580,14 @@
       const done = !l.open && l.at >= Date.parse(r.updated);
       return `<span class="lk-chip${done ? '' : ' todo'}">${ed.ic(done ? 'check' : 'phone')}${esc(t(done ? 'mtChipDone' : 'mtChipTodo')(l.name))}</span>`;
     },
-    // On the page of the computer, on a phone: the same valuation in the app, that works without a network too. On an iPhone only when the
-    // App Store has it (build.py); Safari cannot tell whether the app is on the phone, so the way to get it is always in sight.
+    // On the page of the computer, on an Android phone: the app with one touch, over the title of the visit, for who has it and scanned the
+    // code with the camera. A phone without the app opens the page that installs it.
+    way() { return page && android() ? `<a class="link" href="${esc(Link.intentUrl(page.host, page.key, INSTALL))}">${esc(t('mtAppOpen'))}</a>` : ''; },
+    // The same at the end of the visit, with what the app is for: it works without a network too. On an iPhone only when the App Store has
+    // it (build.py); Safari cannot tell whether the app is on the phone, so the way to get it is always in sight.
     card() {
       const apple = /^iP/.test(deviceName());
-      if (!page || !(apple ? (window.VALESTA_BUILD || {}).store : /Android/.test(navigator.userAgent))) return '';
+      if (!page || !(apple ? (window.VALESTA_BUILD || {}).store : android())) return '';
       const href = apple ? Link.appUrl(page.host, page.key) : Link.intentUrl(page.host, page.key, INSTALL);
       return `<section class="card vs-app">${ed.ic('phone')}<div><h3>${esc(t('mtAppT'))}</h3><p>${esc(t('mtAppLead'))}</p></div><a class="btn" href="${esc(href)}">${esc(t('mtAppOpen'))}</a>${apple ? `<a class="hint" href="${INSTALL}">${esc(t('mtAppGet'))}</a>` : ''}</section>`;
     },

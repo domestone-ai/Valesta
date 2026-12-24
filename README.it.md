@@ -142,7 +142,7 @@ Fai le foto e le misure sul posto, e scrivi il report alla scrivania. Ci sono tr
 | Modo | Che cosa fai | Senza rete |
 |---|---|---|
 | **Il browser del telefono** | In Valesta per Windows scegli **Collega il telefono**. Inquadra il codice QR con la fotocamera del telefono. La valutazione si apre sul telefono, senza installare niente. | No |
-| **L'app per Android** | Nell'app apri il menu **⋯**, scegli **Collega al computer** e inquadra il codice QR. | Sì: i dati passano al computer quando il telefono lo ritrova |
+| **L'app per Android** | Nell'app apri il menu **⋯**, scegli **Collega al computer** e inquadra il codice QR. Oppure inquadralo con la fotocamera del telefono e, nella pagina che si apre, tocca **Apri nell'app Valesta**. | Sì: i dati passano al computer quando il telefono lo ritrova |
 | **Un file** | **Salva** crea un file con la valutazione e le sue foto. Apri il file sull'altro dispositivo. | Sì |
 
 <p align="center">
