@@ -117,7 +117,8 @@ rapporto lo stampa: `src/js/editor.js` (`negotiationReason`). Il rapporto indica
 
 > K_t = (1 + g)^(m/12)
 
-- **g** è `settings.timeTrendAnnual`, un tasso annuo scritto come frazione e limitato a [−0,5; +0,5].
+- **g** è `settings.timeTrendAnnual` (nell'app «Trend annuo»), un tasso annuo scritto come frazione e limitato a
+  [−0,5; +0,5].
 - **m** è il numero di mesi dalla data del comparabile alla data di valutazione. Un mese è di 30,4375 giorni:
   `src/js/engine.js` (`30.4375`).
 - **m non è mai negativo.** Un comparabile con una data successiva alla valutazione, o senza data, ha m = 0.
@@ -448,7 +449,7 @@ Che cosa significa l'intervallo, e quali approssimazioni contiene:
    - Il passo del paese sostituisce quello di prima solo se quello era il passo predefinito del paese di prima:
      `src/js/appcore.js` (`roundingFor(state.meta.country)`).
 6. **Valore unitario del totale.** V ÷ S_rif.
-7. **Prezzo di vendita consigliato.** V × (1 + m/100), arrotondato a cinque passi di arrotondamento (5.000 con il passo di
+7. **Prezzo di uscita.** V × (1 + m/100), arrotondato a cinque passi di arrotondamento (5.000 con il passo di
    1.000), dove m = `settings.listingMarginPct` (5 nell'esempio): `src/js/engine.js` (`listingMarginPct`),
    `src/js/engine.js` (`const listingStep`). Il codice precedente alla pubblicazione arrotondava sempre a 5.000 (rilievo
    F-08, corretto).
@@ -566,7 +567,7 @@ I numeri qui sotto escono dal motore di questa versione, fatto girare con Node.j
 | V_abitazione = 4.388,54 × 113 | 495.905,10 |
 | + pertinenze 22.000, arrotondato a 1.000 | **518.000** |
 | Intervallo: (4.129,68 × 113 + 22.000) e (4.647,40 × 113 + 22.000), arrotondati | 489.000 – 547.000 |
-| Prezzo di vendita consigliato: 518.000 × 1,05, arrotondato a 5.000 | 545.000 |
+| Prezzo di uscita: 518.000 × 1,05, arrotondato a 5.000 | 545.000 |
 | Fattori confrontati, in media | 10,43 su 12 |
 | Affidabilità | media (CV oltre il 10%) |
 | Avvisi | T6 e T7: aggiustamento lordo oltre il 35% |

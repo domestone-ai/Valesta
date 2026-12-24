@@ -25,7 +25,7 @@ La usano tre parti:
 
 ## 2.2 Esclusione di un comparabile alla volta
 
-Per ogni comparabile in uso, il motore:
+È l'analisi che il rapporto chiama «leave-one-out». Per ogni comparabile in uso, il motore:
 
 1. toglie quel comparabile: `src/js/engine.js` (`include = false`);
 2. ricalcola tutta la valutazione con le stesse impostazioni;

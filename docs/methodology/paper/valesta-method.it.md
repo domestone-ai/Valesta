@@ -264,7 +264,7 @@ V = \mathrm{round}\left(p^{*} \cdot S_0 + A_0 - D;\ r\right) \qquad (12)
 dove A<sub>0</sub> è il valore delle pertinenze dell'immobile, D le detrazioni indicate dal valutatore (per esempio il
 costo di regolarizzazione di un impianto) e r il passo di arrotondamento della valutazione. Gli estremi dell'intervallo
 dell'equazione (10) si convertono allo stesso modo e sono mostrati solo quando il confronto di mercato concorre al
-valore. Il prezzo di vendita consigliato è V × (1 + m), arrotondato a cinque passi di arrotondamento, dove m è il
+valore. Il prezzo di uscita è V × (1 + m), arrotondato a cinque passi di arrotondamento, dove m è il
 margine scelto dal valutatore: è una raccomandazione commerciale, non un valore. La base di valore è il valore di
 mercato come definito dagli International Valuation Standards (IVS 102, *Bases of Value*) [IVSC-2025].
 
@@ -272,8 +272,8 @@ mercato come definito dagli International Valuation Standards (IVS 102, *Bases o
 
 ### 4.1 Esclusione di un comparabile alla volta
 
-Per ogni comparabile i in uso la valutazione è ricalcolata senza di esso, e si riporta la variazione relativa
-Δ<sub>i</sub> = (V<sub>−i</sub> − V) / V. Un |Δ<sub>i</sub>| elevato indica che il valore dipende da un solo
+Per ogni comparabile i in uso la valutazione è ricalcolata senza di esso (*leave-one-out*), e si riporta la variazione
+relativa Δ<sub>i</sub> = (V<sub>−i</sub> − V) / V. Un |Δ<sub>i</sub>| elevato indica che il valore dipende da un solo
 comparabile. Poiché si confrontano valori arrotondati, le variazioni procedono per passi di arrotondamento.
 
 ### 4.2 Simulazione Monte Carlo dei dati di giudizio

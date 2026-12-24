@@ -69,7 +69,7 @@ Per i clienti, [7-proposal-report-app.md](7-proposal-report-app.md) propone i ca
   - L'*immobile* è quello da valutare; un *comparabile* è un immobile il cui prezzo serve al confronto.
   - I giudizi confrontano sempre l'immobile con il comparabile.
   - Nel codice le percentuali sono frazioni (0,05 = 5%). Due tipi di dati si scrivono invece come percentuali (5 = 5%): i
-    dati degli altri metodi e il margine del prezzo consigliato, `listingMarginPct`.
+    dati degli altri metodi e il margine del prezzo di uscita, `listingMarginPct`.
   - `trimPct` è una frazione, nonostante il nome.
 - **Numeri.** Il punto separa le migliaia e la virgola i decimali. Gli importi sono nella valuta della valutazione; quelli
   dell'esempio sono in euro.
