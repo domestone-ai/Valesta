@@ -60,6 +60,8 @@ l'impronta di ogni file. `Valesta-MCP-1.1.0.zip` serve solo per il collegamento 
 
 - **Windows mostra un avviso.** Scegli **Ulteriori informazioni**, poi **Esegui comunque**. L'avviso compare perché il
   programma di installazione non ha una firma digitale a pagamento. Fallo solo con un file di questo repository.
+- **Su Android il browser mostra un avviso.** Il browser può dire che il file potrebbe essere dannoso, perché l'app non arriva
+  da uno store. Scegli **Scarica comunque**. Fallo solo con un file di questo repository.
 - **Sul telefono non succede niente.** Sui telefoni Samsung la protezione **Blocco automatico** può fermare le app che non
   vengono da uno store. La pagina di installazione dice che cosa fare.
 - **Un browser vecchio.** Valesta richiede Chrome o Edge 111, Firefox 121 o Safari 16.2, o una versione successiva. Su Android

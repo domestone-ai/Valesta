@@ -144,6 +144,16 @@ test('the language is the one of the browser; another one, chosen here, is the o
   assert.equal(await asked.evaluate(() => localStorage.getItem('valesta-ui-lang')), null, 'a link chooses nothing for Valesta');
 });
 
+test('the page follows the browser that changes its language, until the person chooses one here', async (t) => {
+  const page = await open(t, phone(UA.android));
+  const now = (...list) => page.evaluate((l) => { Object.defineProperty(navigator, 'languages', { configurable: true, get: () => l }); window.dispatchEvent(new Event('languagechange')); }, list);
+  await now('fr-FR', 'en');
+  assert.deepEqual([await page.getAttribute('html', 'lang'), await text(page, 'h1'), await page.inputValue('#lang')], ['fr', TEXTS.fr.title, 'fr']);
+  await page.selectOption('#lang', 'de');
+  await now('es-ES');
+  assert.equal(await page.getAttribute('html', 'lang'), 'de', 'the choice of the person stays');
+});
+
 test('Android: the names of the buttons as the phone writes them, and what to do when nothing happens', async (t) => {
   const page = await open(t, phone(UA.android));
   const steps = await page.$$eval('#panel ol.st > li > p', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
@@ -155,6 +165,15 @@ test('Android: the names of the buttons as the phone writes them, and what to do
   const samsung = await open(t, phone(UA.samsung));
   await soon(samsung, () => document.getElementById('nothing').open);
   assert.ok(await samsung.isVisible('#nothing ol'), 'open on a Samsung, where it happens');
+});
+
+test('Android: what the browser can say of the file is told under the button, before the person presses it', async (t) => {
+  const page = await open(t, phone(UA.android));
+  const at = (sel) => page.$eval(sel, (el) => Math.round(el.getBoundingClientRect().top));
+  assert.equal(await text(page, '#before'), IT.appWarn);
+  assert.ok(await at('#panel a.get') < await at('#before') && await at('#before') < await at('#panel ol.st'), 'between the button and the steps');
+  await page.click('[data-way="windows"]');
+  assert.equal(await page.$('#before'), null, 'the way of Windows has it in its first step');
 });
 
 test('the download starts and the first step comes into view', async (t) => {

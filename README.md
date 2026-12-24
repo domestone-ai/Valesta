@@ -59,6 +59,8 @@ gives the checksum of each file. `Valesta-MCP-1.1.0.zip` is only for the connect
 
 - **Windows shows a notice.** Select **More info**, then **Run anyway**. The notice shows because the installer has no paid
   digital signature. Do this only for a file from this repository.
+- **On Android the browser shows a notice.** The browser can say that the file might be harmful, because the app does not come
+  from a store. Select **Download anyway**. Do this only for a file from this repository.
 - **On the phone nothing happens.** On Samsung phones, the protection **Auto Blocker** can stop the apps that do not come
   from a store. The installation page tells you what to do.
 - **An old browser.** Valesta needs Chrome or Edge 111, Firefox 121 or Safari 16.2, or a later version. On Android it needs

@@ -36,8 +36,10 @@
   const handheld = device === 'android' || device === 'ios';
   const fromAddress = () => { const w = location.hash.slice(1); return WAYS.includes(w) ? w : ''; };
   let way = fromAddress() || device;
-  let lang = Device.language({ query: location.search, kept: kept(), list: navigator.languages }, Object.keys(TEXTS));
+  const spoken = () => Device.language({ query: location.search, kept: kept(), list: navigator.languages }, Object.keys(TEXTS));
+  let lang = spoken();
   let offer = null; // what Chrome and Edge give when the web app can be installed
+  let picked = false; // the person chose the language here
   let installed = media('(display-mode: standalone)') || navigator.standalone === true;
   let samsung = Device.samsung(navigator.userAgent, '');
   let [T, W] = [TEXTS[lang], WORDS[lang]];
@@ -128,7 +130,7 @@
   const card = (title, text, acts, rest, side) => `<section class="card"><div class="head"><div><h2>${esc(title)}</h2><p>${esc(text)}</p>${acts}</div>${side || ''}</div>${rest}</section>`;
 
   const PANEL = {
-    android: () => card(T.appT, T.appL, get(RELEASE.apk, T.appGet), steps(['aOpen', 'aAllow', 'aInstall']) + nothing(), code()) + web(T.webA, T.webMenu),
+    android: () => card(T.appT, T.appL, `${get(RELEASE.apk, T.appGet)}<p class="soft" id="before">${esc(T.appWarn)}</p>`, steps(['aOpen', 'aAllow', 'aInstall']) + nothing(), code()) + web(T.webA, T.webMenu),
     ios: () => card(T.iosT, T.iosL, RELEASE.store ? `<div class="acts"><a class="btn btn-primary get" href="${esc(RELEASE.store)}">${esc(T.iosStore)}</a></div>` : '',
       `${steps(['i1', 'i2', 'i3'])}<p class="tip">${say(T.iosKeep)}</p><div class="acts">${browser()}</div>`, code()),
     windows: () => card(T.winT, T.winL, send() || get(RELEASE.exe, T.winGet), steps(['w1', 'w2', 'w3']), code()) + web(T.macL, T.m2, T.macNote),
@@ -213,9 +215,12 @@
   });
   $('#lang').addEventListener('change', (e) => {
     lang = e.target.value;
+    picked = true;
     try { localStorage.setItem(KEPT, lang); } catch (err) { /* the choice lasts for this visit */ }
     draw();
   });
+  // Chrome on a phone whose language has changed knows the new one only after the page is open.
+  window.addEventListener('languagechange', () => { if (picked || spoken() === lang) return; lang = $('#lang').value = spoken(); draw(); });
   window.addEventListener('hashchange', () => { const w = fromAddress(); if (w && w !== way) choose(w); });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; panel(); });
   window.addEventListener('appinstalled', done);
