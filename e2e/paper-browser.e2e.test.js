@@ -30,7 +30,9 @@ const { withBrowser, findBrowser } = require(BROWSER_JS);
 
 const TMP = os.tmpdir();
 const WIN = process.platform === 'win32';
-const OPTIONS = { skip: !WIN && 'Windows only: the paper tools run there, and there Edge relaunches itself and locks its profile', timeout: 60000 };
+const skip = !WIN ? 'Windows only: the paper tools run there, and there Edge relaunches itself and locks its profile'
+  : process.env.VALESTA_ENGINE ? 'the paper tools open Chrome or Edge by themselves: nothing of another engine is tried here' : false;
+const OPTIONS = { skip, timeout: 60000 };
 const folders = () => fs.readdirSync(TMP).filter((n) => n.startsWith('valesta-paper-'));
 
 // The browser processes, of any type, whose command line names a folder of the paper tools in this temporary folder.
@@ -54,7 +56,7 @@ async function leftovers(before, ms = 25000) {
 const html = (text) => 'data:text/html,' + encodeURIComponent(`<!doctype html><title>${text}</title><h1>${text}</h1>`);
 
 // Whatever a failing test leaves is removed, so that the tests themselves leave nothing behind.
-if (WIN) {
+if (!skip) {
   const start = snapshot();
   test.after(() => {
     for (const p of browsers().filter((x) => !start.pids.includes(x.pid))) spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });

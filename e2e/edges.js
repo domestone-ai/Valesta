@@ -181,6 +181,11 @@ const wrong = ([top, right, bottom, left]) => {
     const off = Math.min(...[whole, ...texts, ...lines].map((r) => Math.abs(middle(r) - middle(i))));
     if (off > 1.7 * letters) out.push(`${box.localName} ${box.dataset.action || box.id || box.className}: its icon is ${off.toFixed(1)} from the middle of its words`);
   }
+  // A number that counts what a word names is not larger than the word.
+  for (const n of on.querySelectorAll('.cnt, .sbadge')) {
+    const [own, word] = [n, n.parentElement].map((x) => parseFloat(getComputedStyle(x).fontSize));
+    if (own > word + 0.5 && !n.closest('#report') && n.checkVisibility({ visibilityProperty: true, opacityProperty: true })) out.push(`«${n.parentElement.innerText.trim().replace(/\s+/g, ' ')}»: the number is of ${own}, the word of ${word}`);
+  }
   // A title, and the small line over it, never leave one number or one letter alone on their last line.
   for (const el of on.querySelectorAll('.kick, h1')) {
     const text = [...el.childNodes].reverse().find((n) => n.nodeType === 3 && n.data.trim());

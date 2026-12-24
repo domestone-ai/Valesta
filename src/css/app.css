@@ -2102,6 +2102,8 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 [data-letters] .ctx { min-width: 0; max-width: 100vw; }
 [data-letters] .ctx-tabs button[data-ctx] { flex: 1 1 auto; font-size: calc(13px * min(1, 1.1 / var(--letters))); min-width: 40px; padding-inline: 4px; }
 [data-letters] .ctx-tabs button[data-ctx] > svg.i { display: none; }
+[data-letters] .ctx-tabs .cnt { font-size: .92em; line-height: 1.5; }
+[data-letters] .ctx-tabs .ctx-close { font-size: calc(14px * var(--most)); }
 [data-letters] .pv-toolbar :is(.btn, .info) { font-size: calc(12px * var(--most)); }
 [data-letters] .pv-toolbar .info { line-height: calc(18px * var(--most)); }
 [data-letters] .pv-toolbar .info, [data-letters] .pv-toolbar .info::before { height: calc(18px * var(--most) * var(--letters)); }
