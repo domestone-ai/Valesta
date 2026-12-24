@@ -102,8 +102,8 @@ test('paper browser: an Edge that relaunches itself (compatibility layer, de-ele
 
 test('paper browser: a call that gets no answer fails in time, and the browser is closed all the same', OPTIONS, async () => {
   const before = snapshot();
-  const t0 = Date.now();
-  await assert.rejects(withBrowser((page) => page.send('Runtime.evaluate', { expression: 'new Promise(() => {})', awaitPromise: true }, 1000)), /no answer/);
+  let t0 = 0; // the browser is open: on a computer that is busy that alone can take 20 seconds
+  await assert.rejects(withBrowser((page) => { t0 = Date.now(); return page.send('Runtime.evaluate', { expression: 'new Promise(() => {})', awaitPromise: true }, 1000); }), /no answer/);
   assert.ok(Date.now() - t0 < 20000, `failed after ${Date.now() - t0} ms`);
   assert.deepEqual(await leftovers(before), { folders: [], processes: [] });
 });
