@@ -20,7 +20,7 @@
 // Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { computer, app, make, filed, phase, sight, bar, soon, until, png, note } = require('./link-kit.js');
+const { computer, app, make, filed, phase, sight, hold, bar, soon, until, png, note } = require('./link-kit.js');
 
 const text = (d, sel) => d.page.innerText(sel);
 const tap = (d, action, id) => d.page.click(`#dlg [data-action="${action}"]${id ? `[data-id="${id}"]` : ''}`);
@@ -83,6 +83,32 @@ test('app: a valuation of the computer opens on the site visit, also one that is
   await tap(p, 'mt-take');
   await p.page.waitForFunction(() => !document.querySelector('#dlg').open);
   assert.deepEqual(await p.page.evaluate(() => [window.__valesta.screen, window.__valesta.step]), ['step', 'photos']);
+});
+
+// While the window is open the phone asks the computer every four seconds what it has. An iPhone gives a tap to a button only when the one
+// under the finger at the end is the one of the start.
+test('app: the window of the link stays as it is while nothing changes, and a button held down does its work also when something does', { skip: process.env.VALESTA_IOS ? 'the trial of the simulators has no finger that stays down' : false }, async (t) => {
+  const c = await computer(t);
+  await make(c, 'vcasa0001', 'Via Prova 7');
+  const p = await app(t);
+  await p.link(await c.url());
+  await p.page.waitForSelector('#dlg [data-action="mt-take"]');
+  await c.page.click('#dlg [data-action="dlg-close"]');
+  await p.page.waitForTimeout(500);
+  const asks = () => p.page.evaluate(() => window.dispatchEvent(new Event('online'))); // now, not in four seconds
+  await p.page.evaluate(() => { document.querySelector('#dlg [data-action="mt-take"]').dataset.mark = 'same'; });
+  await asks();
+  await p.page.waitForTimeout(800);
+  assert.equal(await p.page.evaluate(() => document.querySelector('#dlg [data-action="mt-take"]').dataset.mark), 'same', 'who hears the screen stays where it is');
+
+  await c.page.evaluate(() => { window.__valesta.goQuick(1); });
+  await hold(p, '#dlg [data-action="mt-take"]', async () => {
+    await c.page.fill('[data-bind="subject.address"]', 'Via Prova 9');
+    await c.page.waitForTimeout(500);
+    await asks();
+    await p.page.waitForTimeout(800);
+  });
+  await until(p, (s) => s.meta.id === 'vcasa0001' && s.subject.address === 'Via Prova 9', null, 'the valuation of the computer opens');
 });
 
 test('app: a photo made with the camera over the app arrives, and nobody speaks of a lost connection', async (t) => {

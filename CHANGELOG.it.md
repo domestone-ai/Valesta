@@ -175,7 +175,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Rifiutare una proposta dell'IA non toglie più i documenti allegati.
 - **Annulla** e **Ripeti** in un prezzo potevano unire due numeri.
 - Ciò che scrivi nell'ultimo secondo resta quando chiudi la finestra, o quando il telefono mette da parte l'app.
-- Un pulsante premuto mentre Valesta ridisegnava la pagina poteva non fare niente.
+- Un pulsante premuto mentre Valesta ridisegnava la pagina poteva non fare niente. Succedeva anche quando in quel
+  momento arrivava una foto o una misura dal telefono.
 - «1,250» è milleduecentocinquanta in inglese, e «1.250» in italiano.
 - Per un immobile in un altro paese, i documenti avevano un «in» inglese prima del nome del paese, in 14 lingue.
 - Il report diceva che gli annunci erano stati consultati nella data della valutazione. Ora dice il giorno in cui sono stati

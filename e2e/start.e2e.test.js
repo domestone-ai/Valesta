@@ -201,6 +201,20 @@ test('the type of the property is found by writing what it is, with one click', 
   assert.match(await page.innerText('.q-types [aria-checked="true"]'), /negozio/i);
 });
 
+// On a Mac the menu of the right button opens when the button goes down, and the page does not hear when it goes up.
+test('after the menu of the right button the report goes on following what is typed', async (t) => {
+  const page = await first(t);
+  await page.click('[data-action="home-demo"]');
+  await is(page, 'quick 3');
+  await page.evaluate(() => window.__valesta.goStep('identity'));
+  const box = await page.locator('.step-nav .btn-primary').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down({ button: 'right' });
+  await put(page, 'meta.client.name', 'Ada Bianchi');
+  await soon(page, () => /Ada Bianchi/.test(document.getElementById('report').textContent));
+  await page.mouse.up({ button: 'right' });
+});
+
 test('the levels of the comparables follow the data, until a person sets one', async (t) => {
   const page = await first(t);
   await page.click('.hm-hero [data-action="new"]');

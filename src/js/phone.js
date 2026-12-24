@@ -93,7 +93,7 @@
     const old = fresh.find((x) => x.id === id);
     const x = { id, title, made: made || (!!old && old.made) };
     fresh = [x].concat(fresh.filter((y) => y !== old)).slice(0, 4);
-    if (shown()) draw(); else ed.toast(freshText(x), [[t('archOpen'), () => openFresh(id)]]);
+    if (shown()) paint(); else ed.toast(freshText(x), [[t('archOpen'), () => openFresh(id)]]);
   }
   const freshText = (x) => t(x.made ? 'phNew' : 'phWork')(x.title);
   function openFresh(id) { fresh = fresh.filter((x) => x.id !== id); ed.openArchived(id); }
@@ -164,7 +164,7 @@
     if (!d.open) d.showModal();
     if (bridge && !host) begin();
     clearTimeout(helpTimer);
-    helpTimer = setTimeout(() => { if (shown() && !came) { help = true; draw(); } }, HELP_AFTER);
+    helpTimer = setTimeout(() => { if (shown() && !came) { help = true; paint(); } }, HELP_AFTER);
   }
   function closed() {
     const d = dlg();
@@ -222,6 +222,7 @@
       <section class="ph-none ph-web"><div class="ph-qr">${QR.svg(web.code, { title: t('phWebT') })}</div><div><h3>${esc(t('phWebT'))}</h3><p>${esc(t('phWeb'))}</p></div></section>${file}</div>`;
   }
   function paint() {
+    if (ed.pressing(paint)) return;
     const b = $('#tb-phone');
     if (b) {
       const on = peers.some((p) => p.on);

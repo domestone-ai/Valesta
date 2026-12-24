@@ -20,7 +20,7 @@
 // Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { computer, phone, make, ready, phase, sight, bar, soon, until, png, note } = require('./link-kit.js');
+const { computer, phone, make, ready, phase, sight, hold, bar, soon, until, png, note } = require('./link-kit.js');
 
 test('link: the phone opens the valuation of the computer with the code, and each sees the work of the other', async (t) => {
   const c = await computer(t);
@@ -70,6 +70,24 @@ test('link: what is typed on the computer stays in its field while the phone sen
   assert.equal(await c.state((s) => s.photos.length), 1, 'the photo of the phone stays');
   await c.page.evaluate(() => window.__valesta.redo());
   assert.deepEqual(await c.state((s) => [s.meta.client.name, s.photos.length]), ['Ada Bianchi', 1]);
+});
+
+// The page is drawn again when the other device says something new. The button under the finger must still be there when it goes up.
+test('link: a button held down does its work, also when something of the other device arrives in that moment', async (t) => {
+  const c = await computer(t);
+  const url = await c.url();
+  let p = null;
+  await hold(c, '#dlg .dlg-head [data-action="dlg-close"]', async () => {
+    p = await phone(t, url, { quick: true });
+    await p.page.waitForFunction(() => window.__valesta.screen === 'visit'); // it has the valuation
+    await c.page.waitForTimeout(300);
+  });
+  await soon(() => c.page.evaluate(() => !document.querySelector('#dlg').open), 'the window with the code closes, also when a phone has just come');
+  await phase(p.page, 'on');
+  await c.page.evaluate(() => window.__valesta.goStep('features'));
+  await hold(c, '.step-nav .btn-primary', async () => { await note(p.page, 'Infissi nuovi'); await c.page.waitForTimeout(1500); });
+  await soon(() => c.page.evaluate(() => window.__valesta.step !== 'features'), 'the next step opens, also when a note of the phone comes');
+  await until(c, (s) => /Infissi nuovi/.test(JSON.stringify(s.subject.notes)), null, 'the note of the phone');
 });
 
 test('link: without the network the phone keeps its work, also after a reload, and sends it when the network is back', async (t) => {

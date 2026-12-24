@@ -101,14 +101,14 @@
         if (started) ed.apply(state); else { started = true; session(state.meta.id); ed.open(state); others(state.meta.id, me); }
         if (info.conflicts.length) ed.toast(t('cfPhone')(info.conflicts.length));
       },
-      onStatus: (s) => { status = s; bar(); },
+      onStatus: (s) => { status = s; heard(); },
     });
     guest.start();
     window.addEventListener('hashchange', () => location.reload()); // a new code in the same tab
     // The same phone in two tabs: the last one opened goes on.
     if (typeof BroadcastChannel === 'function') {
       const all = new BroadcastChannel('valesta-link');
-      all.onmessage = (e) => { if (e.data !== TAB && guest) { guest.stop(); guest = null; status = Object.assign({}, status, { phase: 'refused', why: 'tab' }); bar(); } };
+      all.onmessage = (e) => { if (e.data !== TAB && guest) { guest.stop(); guest = null; status = Object.assign({}, status, { phase: 'refused', why: 'tab' }); heard(); } };
       all.postMessage(TAB);
     }
   }
@@ -395,10 +395,12 @@
   let asking = false;
   const dlg = () => $('#dlg');
   const shown = () => dlg().dataset.phone === '1';
+  let drawn = ''; // what the window says: the same words are not written again, so a button stays under its finger and a screen reader in its place
   function show() {
     const d = dlg();
     if (d.open && !shown()) { d.addEventListener('close', show, { once: true }); return; } // after the window that is there now
     d.dataset.phone = '1';
+    drawn = '';
     d.classList.add('dlg-phone');
     d.setAttribute('aria-labelledby', 'dlg-title');
     draw();
@@ -432,7 +434,9 @@
     const body = camera ? scanning() : on ? list(m) : m && m.phase === 'connecting' ? looking(m) : start(m);
     const at = document.activeElement && dlg().contains(document.activeElement) ? document.activeElement.dataset : {};
     const top = on && $('#mt-list') ? $('#mt-list').scrollTop : 0;
-    dlg().innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${on ? `<i class="lk-dot"></i>${esc(m.name)}` : esc(t('mtLink'))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>${body}`;
+    const now = `<div class="dlg-head"><h2 id="dlg-title">${on ? `<i class="lk-dot"></i>${esc(m.name)}` : esc(t('mtLink'))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>${body}`;
+    if (now === drawn) return;
+    dlg().innerHTML = drawn = now;
     if (top) $('#mt-list').scrollTop = top;
     const again = at.action && [...dlg().querySelectorAll(`[data-action="${at.action}"]`)].find((b) => b.dataset.id === at.id);
     if (again) again.focus();
@@ -503,7 +507,9 @@
     const v = $('#link-view');
     if (v) v.outerHTML = view();
   }
+  function heard() { if (!ed.pressing(heard)) bar(); }
   function paint() {
+    if (ed.pressing(paint)) return;
     bar();
     const b = $('#tb-phone');
     const on = !!mate && mate.phase === 'on';

@@ -105,6 +105,14 @@ const phase = (page, p) => page.waitForFunction((x) => { const b = document.quer
 // The page of a phone goes out of sight, as when the camera is over it, or comes back. (Playwright keeps every page in sight.)
 // touch: the phone does not say that the page is back; the first thing that the page hears is a finger.
 const sight = (page, seen, touch) => page.evaluate(([x, finger]) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => !x }); if (finger) document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); else document.dispatchEvent(new Event('visibilitychange')); }, [seen, !!touch]);
+// A button that a finger, or the mouse, holds down while something else happens.
+const hold = async (d, sel, meanwhile) => {
+  const r = await d.page.locator(sel).boundingBox();
+  await d.page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await d.page.mouse.down();
+  await meanwhile();
+  await d.page.mouse.up();
+};
 // What the bar of the link says from now on: bar(page) → a function that gives it all.
 const bar = async (page) => {
   await page.evaluate(() => { const el = document.querySelector('#link-bar'); const said = window.__said = [el.innerText.trim()]; new MutationObserver(() => { const x = el.innerText.trim(); if (x !== said[said.length - 1]) said.push(x); }).observe(el, { childList: true, subtree: true, characterData: true, attributes: true }); });
@@ -236,4 +244,4 @@ async function make(d, id, address, change) {
 // A valuation in the archive of a device: its record, or null.
 const filed = (d, id) => d.page.evaluate((x) => window.ValestaStore.get(x).then((r) => r || null), id);
 
-module.exports = { computer, phone, app, make, filed, ready, phase, sight, bar, soon, until, png, note, fakeCamera };
+module.exports = { computer, phone, app, make, filed, ready, phase, sight, hold, bar, soon, until, png, note, fakeCamera };

@@ -152,11 +152,11 @@
     list = await ValestaStore.list(describe).catch(() => []);
   }
   // The archive has changed: the cards again, or the whole screen when the first valuation has come or the last one has gone.
-  async function refresh() {
-    await load();
-    if (!shown()) return;
+  function renew() {
+    if (!shown() || ed.pressing(renew)) return;
     if (!!$('#home-list') !== !!mine().length) ed.draw(); else paint();
   }
+  const refresh = () => load().then(renew);
   window.ValestaHome = {
     mount(functions) { ed = functions; t = ed.t; },
     describe, load, refresh,

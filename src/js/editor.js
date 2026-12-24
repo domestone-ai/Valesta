@@ -2598,6 +2598,12 @@
   let drawing = 0;     // the timer of the next drawing
   let down = false;    // the mouse or a finger is down: what moves in this moment would not get the click
   let pressed = false; // it is down on a button
+  // What another device says is drawn when the button is up again: one that is new under the finger does not get the tap. True: fn comes later.
+  const later = new Set();
+  function pressing(fn) {
+    if (pressed && !later.has(fn)) { later.add(fn); setTimeout(() => { later.delete(fn); fn(); }, 20); }
+    return pressed;
+  }
   const schedule = (ms) => { clearTimeout(drawing); drawing = setTimeout(follow, ms); };
   function follow() {
     if (pressed) return schedule(50);
@@ -2716,11 +2722,11 @@
   }
 
   // ---------- the other device (phone.js, mobile.js) ----------
-  // The changes of the other device wait for a pause in the typing, at most 8 seconds.
+  // The changes of the other device wait for a pause in the typing, and for a button that is down, at most 8 seconds.
   let typedAt = 0;
   const quiet = () => new Promise((resolve) => {
     const from = Date.now();
-    const look = () => { if (Date.now() - typedAt > 900 || Date.now() - from > 8000) resolve(); else setTimeout(look, 120); };
+    const look = () => { if ((!pressed && Date.now() - typedAt > 900) || Date.now() - from > 8000) resolve(); else setTimeout(look, 120); };
     look();
   });
   const validated = (st) => { const v = AppCore.validateState(st, DEFAULT_STATE); if (!v.ok) throw new Error('not a valuation'); return v.state; };
@@ -3888,7 +3894,8 @@
     document.addEventListener('mouseup', (e) => { if (come && e.target === come) e.preventDefault(); });
     document.addEventListener('click', (e) => { if (e.target === come && come.selectionStart === come.selectionEnd) come.select(); come = null; });
     document.addEventListener('focusout', (e) => { amount(e, fmtAmount); fieldLeft(e.target); });
-    document.addEventListener('pointerdown', (e) => { down = true; pressed = !!e.target.closest('button, a, summary, [data-action]'); }, true);
+    // The menu of the right button (on a Mac also with Control) can keep the end of the click for itself: only the first button holds.
+    document.addEventListener('pointerdown', (e) => { down = true; pressed = !e.button && !e.ctrlKey && !!e.target.closest('button, a, summary, [data-action]'); }, true);
     ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { down = pressed = false; }); }, true));
     // Undo inside a field of one line is that of Valesta, a step for each field: the list of the browser holds single keys, and
     // writes them again over an amount that meanwhile has its thousands or has lost them. Also from the menu of the right button.
@@ -3971,7 +3978,7 @@
     uiLang = AppCore.uiLangFor(ul, [].concat(navigator.languages || [], navigator.language || []));
     HOME.mount({
       t, ic, state: () => state, result: () => res, untouched: () => bare, record, ui: () => uiLang, langName, money: moneyOf, date: fmtDate, chip: LINK.chip, archive: () => storeOk, phone: () => LINK.label, web: WEB,
-      saveRest, draw: renderTab, outside: servicesOn, toolNote, paper: () => LETTERS.paper,
+      saveRest, draw: renderTab, pressing, outside: servicesOn, toolNote, paper: () => LETTERS.paper,
     });
     QUICK.mount({
       t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, perM2: PM2, pct: PC, soft: I18N.soft, short: shortMoney, loanNote, langName, toolNote,
@@ -4020,7 +4027,7 @@
     // A phone can close the page any time after it goes behind another one, without a word.
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveRest(); });
     LINK.mount({
-      t, ic, toast, closeDialog, version: VERSION, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, apply: applyRemote,
+      t, ic, toast, closeDialog, version: VERSION, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, pressing, apply: applyRemote,
       lines: (list) => list.map((x) => `<li><span>${esc(x).replace(/Wi-Fi/g, '<span class="nowrap">$&</span>')}</span></li>`).join(''),
       pathName, valueText, put: putChange, inStep: inCase, openArchived: archiveOpen,
       open: (st) => { screen = 'visit'; loadState(validated(st)); },
