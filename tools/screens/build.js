@@ -87,7 +87,8 @@ const SCREENS = {
 const place = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
 const windowOf = (img, x, y, w, h) => `<div class="win" style="${place(x, y, w, h)}"><img src="${img}"></div>`;
 const phoneOf = (img, x, y, k) => `<div class="phone" style="${place(x, y, PHONE.width * k + 12, PHONE.height * k + 12)}"><img src="${img}"></div>`;
-const sheetOf = (img, x, y, w) => `<div class="sheet" style="${place(x, y, w, w * 1123 / 794)}"><img src="${img}"></div>`;
+// Pages side by side. All the shadows come first: the one of a page would make the page before it grey.
+const sheetsOf = (images, x, y, w, step) => ['shade', 'sheet'].flatMap((kind) => images.map((img, i) => `<div class="${kind}" style="${place(x + i * step, y, w, w * 1123 / 794)}">${kind === 'sheet' ? `<img src="${img}">` : ''}</div>`)).join('');
 
 // The contour lines of the cover of the report, on a ground of any size.
 function contour(w, h) {
@@ -107,9 +108,10 @@ function contour(w, h) {
 const css = (C) => `*{box-sizing:border-box;margin:0}body{background:transparent}
 .stage{position:relative;width:${W}px;overflow:hidden;border-radius:16px;background:radial-gradient(760px 560px at 82% 20%,#0F463D 0%,#0A332D 62%)}
 .lines{position:absolute;inset:0;width:100%;height:100%}
-.win,.sheet,.phone{position:absolute}img{display:block;width:100%;height:100%}
+.win,.shade,.sheet,.phone{position:absolute}img{display:block;width:100%;height:100%}
 .win{overflow:hidden;border-radius:11px;background:${C.ground};box-shadow:0 0 0 1px rgba(255,255,255,.12),0 26px 60px -14px rgba(0,0,0,.55)}
-.sheet{overflow:hidden;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 20px 48px -12px rgba(0,0,0,.6)}
+.shade{border-radius:3px;box-shadow:0 20px 48px -12px rgba(0,0,0,.6)}
+.sheet{overflow:hidden;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .phone{padding:6px;border-radius:32px;background:#27221D;box-shadow:0 0 0 1px #6A6056,0 24px 56px -14px rgba(0,0,0,.7)}.phone img{border-radius:26px}`;
 
 // ---------- the pictures ----------
@@ -120,7 +122,7 @@ const PICTURES = {
   comparables: [560, async (a) => windowOf(await a.computer('comparables', 1120, 689, 0.7286), 32, 29, 816, 502)],
   steps: [568, async (a) => windowOf(await a.computer('adjust', 1280, 800, 0.6375), 32, 29, 816, 510)],
   phone: [548, async (a) => (await Promise.all(['room', 'value', 'report'].map(async (screen, i) => phoneOf(await a.phone(screen, 0.58), 50 + i * 271, 32, 0.58)))).join('')],
-  report: [436, async (a) => (await Promise.all(['cover', 'summary', 'uncertainty'].map(async (section, i) => sheetOf(await a.page(section, 264), 28 + i * 280, 31, 264)))).join('')],
+  report: [436, async (a) => sheetsOf(await Promise.all(['cover', 'summary', 'uncertainty'].map((section) => a.page(section, 264))), 28, 31, 264, 280)],
 };
 
 // The report is on paper: the same picture in the light and in the dark theme.
