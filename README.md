@@ -59,8 +59,8 @@ gives the checksum of each file. `Valesta-MCP-1.2.0.zip` is only for the connect
 
 - **Windows shows a notice.** Select **More info**, then **Run anyway**. The notice shows because the installer has no paid
   digital signature. Do this only for a file from this repository.
-- **The notice does not have Run anyway.** The protection **Smart App Control** of Windows 11 is on: it can stop the apps
-  without a digital signature. Use the [web app](https://domestone-ai.github.io/Valesta/).
+- **The notice does not have Run anyway.** The protection **Smart App Control** of Windows 11, or a rule of your company, can
+  stop the apps without a digital signature. Use the [web app](https://domestone-ai.github.io/Valesta/).
 - **On Android the browser shows a notice.** The browser can say that the file might be harmful, because the app does not come
   from a store. Select **Download anyway**. Do this only for a file from this repository.
 - **On the phone nothing happens.** On Samsung phones, the protection **Auto Blocker** can stop the apps that do not come

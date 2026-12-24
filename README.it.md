@@ -60,8 +60,8 @@ l'impronta di ogni file. `Valesta-MCP-1.2.0.zip` serve solo per il collegamento 
 
 - **Windows mostra un avviso.** Scegli **Ulteriori informazioni**, poi **Esegui comunque**. L'avviso compare perché il
   programma di installazione non ha una firma digitale a pagamento. Fallo solo con un file di questo repository.
-- **Nell'avviso manca Esegui comunque.** È attiva la protezione **Controllo intelligente delle app** di Windows 11, che può
-  fermare le app senza firma digitale. Usa l'[app web](https://domestone-ai.github.io/Valesta/).
+- **Nell'avviso manca Esegui comunque.** La protezione **Controllo intelligente delle app** di Windows 11, o una regola della tua
+  azienda, può fermare le app senza firma digitale. Usa l'[app web](https://domestone-ai.github.io/Valesta/).
 - **Su Android il browser mostra un avviso.** Il browser può dire che il file potrebbe essere dannoso, perché l'app non arriva
   da uno store. Scegli **Scarica comunque**. Fallo solo con un file di questo repository.
 - **Sul telefono non succede niente.** Sui telefoni Samsung la protezione **Blocco automatico** può fermare le app che non
