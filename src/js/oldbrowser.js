@@ -16,7 +16,7 @@
  */
 /* A browser that is too old for Valesta: a notice that says what to do.
    The styles of the app and of the report need :has(), container queries and color-mix(): Chrome, Edge and Android System WebView
-   111, Firefox 121, Safari 16.2. With an older one the app is out of order, and the shade of a cover is lost under its white title.
+   111, Firefox 121, Safari 16.2. With an older one parts of the app and of the report are missing or out of place.
    This program comes first in the page and must run where the others cannot even be read: only words of JavaScript of 2009, its own
    texts, its own colours. It says and does nothing in a browser of today. */
 (function () {
