@@ -214,10 +214,11 @@ It does not answer for one minute a device that sent too many messages with a wr
 phone, a button in the window adds a rule for this program and the local network. Windows asks for the approval of an
 administrator first.
 
-A visit is longer than the minutes after which a computer goes to sleep. While a phone works with it, and for half an hour after
-the last message, the app asks Windows not to go to sleep by itself. The screen can go dark. A laptop that runs on battery can
-sleep all the same: the phone then keeps the work and sends it later. When the page of the phone goes out of sight (the camera is
-open, for example), the phone can take the network away from it. The link then rests, and goes on when the page is back.
+A visit is longer than the minutes after which a computer goes to sleep. While a phone works with it, and for half an hour
+after the last message, the app asks Windows not to go to sleep by itself, and keeps the page at work also when its window is
+out of sight. The screen can go dark. A laptop that runs on battery can sleep all the same: the phone then keeps the work and
+sends it later. When the page of the phone goes out of sight (the camera is open, for example), the phone can take the network
+away from it. The link then rests, and goes on when the page is back.
 
 ## The web app
 

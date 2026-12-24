@@ -32,12 +32,13 @@ function desktop(t, o) {
   const ipcMain = Object.assign(new EventEmitter(), { calls: {}, handle(name, fn) { this.calls[name] = fn; } });
   const good = { senderFrame: { url: PAGE } };
   // The page: it answers each message with its bytes in reverse order.
-  const win = { webContents: { send(name, id, bytes) { assert.equal(name, 'link:message'); setImmediate(() => ipcMain.emit('link:answer', good, id, o && o.refuse ? null : Uint8Array.from(bytes).reverse())); } } };
+  const slow = []; // setBackgroundThrottling: whether Windows may slow the page down while its window is out of sight
+  const win = { webContents: { setBackgroundThrottling(x) { slow.push(x); }, send(name, id, bytes) { assert.equal(name, 'link:message'); setImmediate(() => ipcMain.emit('link:answer', good, id, o && o.refuse ? null : Uint8Array.from(bytes).reverse())); } } };
   const run = [];
   const link = phoneLink(Object.assign({ ipcMain, window: () => win, trusted: (e) => e.senderFrame.url === PAGE, page: () => Buffer.from('<!DOCTYPE html>app'), port: 0, name: 'STUDIO', program: 'C:\\Valesta\\Valesta.exe',
     run: async (line) => { run.push(line); return 0; }, power: { start: () => 1, stop: () => {} } }, o));
   t.after(() => link.stop());
-  return { ipcMain, link, run, call: (name, event) => ipcMain.calls[name](event || good) };
+  return { ipcMain, link, run, slow, call: (name, event) => ipcMain.calls[name](event || good) };
 }
 const post = (port, bytes) => new Promise((resolve, reject) => {
   const req = http.request({ host: '127.0.0.1', port, method: 'POST', path: '/link', agent: false, headers: { Host: `127.0.0.1:${port}`, 'Content-Length': bytes.length } }, (res) => { const p = []; res.on('data', (d) => p.push(d)); res.on('end', () => resolve({ status: res.statusCode, body: [...Buffer.concat(p)] })); });
@@ -84,20 +85,24 @@ test('desktop: the firewall is changed only on request, with a question of Windo
   assert.equal(await no.call('link:firewall'), false);
 });
 
-// Windows goes to sleep after some minutes without a touch, and a visit is longer.
-test('desktop: the computer does not go to sleep by itself while a phone is at work, and for a while after', async (t) => {
+// Windows goes to sleep after some minutes without a touch, and before that it slows down a window that nobody sees: the timers of the
+// page run once in a minute, and a phone that waits for an answer believes that the computer is gone. A visit is longer than that.
+test('desktop: the computer stays awake while a phone is at work, and for a while after, also with its window out of sight', async (t) => {
   const asked = [];
   const d = desktop(t, { awake: 150, power: { start: (kind) => { asked.push(kind); return 7; }, stop: (id) => { asked.push(id); } } });
   const { port } = await d.call('link:start');
-  assert.deepEqual(asked, [], 'a code on the screen asks nothing');
+  assert.deepEqual([asked, d.slow], [[], []], 'a code on the screen asks nothing');
   await post(port, Buffer.from([1]));
   await post(port, Buffer.from([2]));
   assert.deepEqual(asked, ['prevent-app-suspension'], 'asked once; the screen can go dark');
+  assert.deepEqual(d.slow.splice(0), [false]);
   await new Promise((r) => setTimeout(r, 400));
   assert.deepEqual(asked.splice(0), ['prevent-app-suspension', 7], 'no phone any more');
+  assert.deepEqual(d.slow.splice(0), [true]);
   await post(port, Buffer.from([3]));
   await d.call('link:stop');
   assert.deepEqual(asked, ['prevent-app-suspension', 7], 'the link is closed: at once');
+  assert.deepEqual(d.slow, [false, true]);
 });
 
 test('desktop: who does not have the code keeps no computer awake', async (t) => {
@@ -105,7 +110,7 @@ test('desktop: who does not have the code keeps no computer awake', async (t) =>
   const d = desktop(t, { refuse: true, power: { start: (kind) => asked.push(kind), stop: () => {} } });
   const { port } = await d.call('link:start');
   await post(port, Buffer.from([1]));
-  assert.deepEqual(asked, []);
+  assert.deepEqual([asked, d.slow], [[], []]);
 });
 
 // The files: Electron made here. at: what the person chooses in the window of Windows (null: closed without choosing).

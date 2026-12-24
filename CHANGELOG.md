@@ -33,7 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - **Site visit**: one room at a time, with its measurements and its photos together.
 - **Without a network**: the Android app keeps your work and gives it to the computer when it finds it again.
 - **A long visit**: while a phone works with it, and for half an hour after, Valesta for Windows does not let the
-  computer go to sleep by itself. The screen can go dark.
+  computer go to sleep by itself. The screen can go dark, and the window can be minimised.
 - **The same value changed on the two devices**: the most recent one stays. Valesta shows both values, and keeps a
   copy of the valuation as it was before.
 - **My position**: the phone gives the position of the property.

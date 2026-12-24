@@ -49,17 +49,24 @@ function phoneLink(o) {
   });
   // A visit is longer than the minutes after which Windows goes to sleep: it waits until half an hour after the last message of a
   // phone. The screen can go dark. (A laptop that is closed, or on battery, can sleep all the same: the phone keeps the work.)
+  // Before that, a window that nobody sees (minimised, or on a locked computer) would be slowed down: after five minutes its timers
+  // run once in a minute, and a phone that waits for news would believe that the computer is gone.
   let block = null;
   let rest = null;
+  const slow = (yes) => { const win = o.window(); if (win) win.webContents.setBackgroundThrottling(yes); };
   function sleepy() {
     clearTimeout(rest);
-    if (block !== null) o.power.stop(block);
+    if (block === null) return;
+    o.power.stop(block);
     block = null;
+    slow(true);
   }
   function awake() {
     clearTimeout(rest);
     rest = setTimeout(sleepy, o.awake || AWAKE);
-    if (block === null) block = o.power.start('prevent-app-suspension');
+    if (block !== null) return;
+    block = o.power.start('prevent-app-suspension');
+    slow(false);
   }
   async function stop() {
     sleepy();

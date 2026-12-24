@@ -32,7 +32,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). I num
 - **Sopralluogo**: un ambiente alla volta, con le misure e le foto insieme.
 - **Senza rete**: l'app Android conserva il tuo lavoro e lo passa al computer quando lo ritrova.
 - **Un sopralluogo lungo**: mentre un telefono lavora con il computer, e per mezz'ora dopo, Valesta per Windows non lo
-  lascia andare in sospensione da solo. Lo schermo può spegnersi.
+  lascia andare in sospensione da solo. Lo schermo può spegnersi e la finestra può restare ridotta a icona.
 - **Lo stesso dato cambiato sui due dispositivi**: resta il più recente. Valesta mostra tutti e due i valori e tiene una
   copia della valutazione com'era prima.
 - **La mia posizione**: il telefono dà la posizione dell'immobile.
