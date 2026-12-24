@@ -345,6 +345,7 @@ async function callTool(name, args, conn) {
         return text({ ok: true, file: project.file, template: 'example' });
       }
       const next = AppCore.newValuation(DEFAULT_STATE, st, choices);
+      AITools.settleAddress(next);
       delete next.meta.id;
       project.state = normal(next);
       AppCore.ensureId(project.state);

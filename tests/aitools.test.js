@@ -284,6 +284,28 @@ test('the source of a listing is kept under the names that programs give to it; 
   assert.equal(r.result.not_given, undefined, 'a sale has no page on the web');
 });
 
+test('an address that a program writes with the town and the country keeps the street: the report does not say the town twice', async () => {
+  const blank = () => AppCore.newValuation(DEFAULT_STATE, fresh(), { country: 'IT', reportLang: 'it' });
+  const write = async (s, ...pairs) => { for (const [path, value] of pairs) await run('update_fields', { updates: [{ path: 'subject.' + path, value }] }, env(s)); return s.subject; };
+  let x = await write(blank(), ['municipality', 'Carpi'], ['address', 'Via dei Tigli 4, 41012 Carpi (MO), Italy']);
+  assert.deepEqual([x.address, x.postalCode, x.municipality], ['Via dei Tigli 4', '41012', 'Carpi']);
+  x = await write(blank(), ['address', 'Via dei Tigli 4, int. 3, Carpi, Italia'], ['municipality', 'Carpi']);
+  assert.deepEqual([x.address, x.postalCode], ['Via dei Tigli 4, int. 3', ''], 'also when the town comes later');
+  x = await write(blank(), ['postalCode', '41012'], ['municipality', 'Carpi'], ['address', 'Via Po 1, 41013 Carpi']);
+  assert.equal(x.postalCode, '41012', 'a postal code that is there stays');
+  for (const [address, town] of [['Via Rossi 8, interno 4', 'Carpi'], ['Piazza Carpi 2', 'Carpi'], ['Carpi', 'Carpi'], ['Via Po 1, Fossoli', 'Carpi'], ['Via Po 1, 12', '']]) {
+    assert.equal((await write(blank(), ['municipality', town], ['address', address])).address, address, 'what is not the town stays');
+  }
+  const s = blank();
+  await write(s, ['municipality', 'Carpi']);
+  const listing = { address: 'Via Verdi 3, Carpi, Italy', price: 228000, areaBuilt: 92 };
+  await run('add_comparable', { comparable: listing }, env(s));
+  await run('add_comparable', { comparable: listing }, env(s));
+  assert.deepEqual(s.comparables.map((c) => [c.address, c.municipality]), [['Via Verdi 3', 'Carpi']], 'sent twice, it is there once');
+  await run('update_comparable', { id: s.comparables[0].id, fields: { address: 'Via Verdi 5, Carpi' } }, env(s));
+  assert.equal(s.comparables[0].address, 'Via Verdi 5');
+});
+
 test('amounts and areas that a model writes as an English text keep their thousands', async () => {
   const s = fresh();
   await run('add_comparable', { comparable: { price: 'EUR 228,000', areaBuilt: '1,050 m²', communityFee: '1,200', lat: '44.783', negotiation: '0.945' } }, env(s));

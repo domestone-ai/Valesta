@@ -356,6 +356,27 @@
     if (m && !(Array.isArray(state[m[1]]) && +m[2] < state[m[1]].length)) return `${m[1]}[${m[2]}] does not exist`;
     return null;
   }
+  // "Via dei Tigli 4, 41012 Carpi (MO), Italy": the town, its postal code and the country have their own fields, and the report would
+  // say them twice. Gives the street, and the postal code when it was there.
+  function streetOf(address, town) {
+    const parts = String(address == null ? '' : address).split(',').map((x) => x.trim());
+    const is = plain(town || '');
+    let code = '';
+    while (parts.length > 1) {
+      const last = parts[parts.length - 1];
+      const m = /^(\d[\d -]{2,6}\d(?: [A-Z]{2})?)?\s*(.*?)(?:\s*\([^)]*\))?$/.exec(last);
+      if (is && plain(m[2]) === is) code = m[1] || code; else if (last && !Taxonomy().countryCode(last)) break;
+      parts.pop();
+    }
+    return { street: parts.join(', '), code };
+  }
+  function settleAddress(state) {
+    const s = state.subject;
+    if (!s || !s.address || typeof s.address !== 'string') return;
+    const { street, code } = streetOf(s.address, s.municipality);
+    s.address = street;
+    if (code && !s.postalCode) s.postalCode = code;
+  }
   function setField(state, path, value, lang) {
     const err = checkPath(state, path);
     if (err) return { ok: false, error: err };
@@ -383,7 +404,9 @@
     if (!c.ok) return { ok: false, error: c.error };
     if (/^comparables\.\d+\.url$/.test(path)) c.v = AppCore().safeUrl(c.v);
     if (/^comparables\.\d+\.ratings\.\w+$/.test(path)) c.v = Math.max(-2, Math.min(2, Math.round(Number(c.v) || 0)));
+    if (/^comparables\.\d+\.address$/.test(path)) c.v = streetOf(c.v, (AppCore().getPath(state, path.replace(/address$/, 'municipality'))) || (state.subject || {}).municipality).street;
     AppCore().setPath(state, path, c.v);
+    if (path === 'subject.address' || path === 'subject.municipality') settleAddress(state);
     return { ok: true };
   }
   // A model can write a number as a text. In an amount or an area, what stands before three digits separates the thousands ("228,000");
@@ -507,6 +530,7 @@
               const said = coerce(`comparables.0.${k}`, f[k], null);
               if (said.ok) f[k] = said.v; else { ignored.push({ field: k, error: said.error }); delete f[k]; }
             });
+          if (f.address) f.address = streetOf(f.address, f.municipality || (state.subject || {}).municipality).street;
           // What the model hears about a comparable: the result, what was not used, what is missing.
           const answer = (c, more) => {
             const res = MCA().compute(state), r = res.comps[state.comparables.indexOf(c)];
@@ -731,5 +755,5 @@
     ].join('\n\n');
   }
 
-  return { TOOLS: tools(), tools, execute, summarize, systemPrompt, codeOf, nameFor, TEXT_KEYS, WRITES, isLtext, ALLOWED };
+  return { TOOLS: tools(), tools, execute, summarize, systemPrompt, codeOf, nameFor, settleAddress, TEXT_KEYS, WRITES, isLtext, ALLOWED };
 });

@@ -605,6 +605,9 @@ test('MCP: a program that writes the name of the folder before that of the file 
     const second = await call('project_new', { template: 'blank', country: 'IT', municipality: 'Modena' });
     assert.equal(second.note, undefined);
     assert.equal((await call('project_open', { file: 'projects\\flat.json' })).address, 'Via dei Tigli 4');
+    const third = await call('project_new', { template: 'blank', country: 'IT', municipality: 'Carpi', address: 'Via Po 7, 41012 Carpi, Italia' });
+    assert.deepEqual([third.ok, (await call('project_info')).address], [true, 'Via Po 7, Carpi']);
+    await call('project_open', { file: 'flat' });
     // A subfolder that has that name is that subfolder.
     fs.mkdirSync(path.join(root, 'Reports', 'Reports'));
     assert.equal(path.dirname((await call('report_export', { format: 'html', folder: 'Reports' })).html), path.join(root, 'Reports', 'Reports'));
