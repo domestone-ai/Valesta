@@ -103,7 +103,12 @@ const serve = (t, name, change) => { t.after(() => fresh.delete(name)); fresh.se
 // The network goes away, and comes back. In a test, the "offline" of Firefox stops a page before its service worker can answer: there only
 // the server goes.
 const network = async (page, on) => { gone = !on; if (process.env.VALESTA_ENGINE !== 'Firefox') await page.context().setOffline(!on); };
-const overflow = (page) => page.evaluate(() => Math.max(...[document.documentElement, document.querySelector('.main')].filter(Boolean).map((x) => x.scrollWidth - x.clientWidth)));
+const overflow = (page) => page.evaluate(async () => {
+  // A step comes in from the side, and until then it is a little wider (the style hides it): on a computer that is busy this takes longer.
+  const comes = document.querySelector('.main-in');
+  if (comes) await Promise.all(comes.getAnimations().map((x) => x.finished.catch(() => {})));
+  return Math.max(...[document.documentElement, document.querySelector('.main')].filter(Boolean).map((x) => x.scrollWidth - x.clientWidth));
+});
 
 // What the Android app does on a phone with larger letters (Settings, Display, Font size): every letter and every height of a line
 // is k times as large, the boxes are not. For serve(): the page with its sizes multiplied.
