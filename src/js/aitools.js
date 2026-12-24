@@ -104,7 +104,7 @@
     ['yearBuilt', 'constructionyear yearofconstruction buildyear built builtyear'], ['bedrooms', 'numberofbedrooms bedroomcount bedroomscount'],
     ['bathrooms', 'numberofbathrooms bathroomcount bathroomscount baths'], ['orientation', 'exposure facing'], ['condition', 'conservation maintenance'],
     ['cadastralRef', 'cadastralreference'], ['price', 'askingprice listingprice saleprice priceeur totalprice'], ['url', 'link listingurl'],
-    ['sourceName', 'portal agency website'], ['date', 'listingdate publicationdate publisheddate datepublished'], ['cityAvg', 'averageprice averagepricem2 avgprice pricem2 pricepersqm'],
+    ['sourceName', 'portal agency website'], ['date', 'listingdate publicationdate publisheddate datepublished observationdate dateseen seendate seenon'], ['cityAvg', 'averageprice averagepricem2 avgprice pricem2 pricepersqm'],
   ].flatMap(([name, others]) => others.split(' ').map((o) => [o, name]))));
   const RENOVATED = 'unknown field: use condition ("reformado" = renovated) and say the year in a description';
   const OTHER_WAY = { __proto__: null, yearrenovated: RENOVATED, renovationyear: RENOVATED, renovated: RENOVATED, numberofrooms: 'unknown field: use the tool set_rooms for the rooms, and bedrooms for their number',
@@ -303,12 +303,11 @@
     return at.getUTCMonth() === m - 1 && at.getUTCDate() === d ? at.toISOString().slice(0, 10) : null;
   }
   function coerce(path, value, current) {
-    const parse = AppCore().parseNum;
     const numeric = typeof current === 'number' || (current == null && NUMERIC.test(path));
     const bool = typeof current === 'boolean' || (current == null && BOOL.test(path) && !/^settings\./.test(path));
     if (numeric) {
       if (value === null || value === '') return { ok: true, v: null };
-      const n = parse(value);
+      const n = number(path, value);
       return n == null ? { ok: false, error: 'not a number' } : { ok: true, v: n };
     }
     if (bool) {
@@ -373,8 +372,25 @@
     AppCore().setPath(state, path, c.v);
     return { ok: true };
   }
+  // A model can write a number as a text. In an amount or an area, what stands before three digits separates the thousands ("228,000");
+  // in a coordinate, a share or a rate it is always the sign of the decimals ("44.783").
+  const LARGE = /(^|\.)(price|areaBuilt|areaUseful|areaBuiltCommon|terraceM2|galleryM2|gardenM2|communityFee|cadastralPrivate|cadastralCommon|cityAvg)$|^settings\.annex\.\w+$/;
+  const FINE = /(^|\.)(lat|lon|energyKwh|cadastralShare|mom|qoq|yoy|negotiation|negotiationDefault|trimPct|listingMarginPct|timeTrendAnnual|builtToUseful|ciLevel|delta|textScale)$|^settings\.sourceWeights\.\w+$/;
+  const number = (path, v) => (typeof v === 'string' && FINE.test(path) ? AppCore().parseNum(v.replace(/,/g, '.'), false, 'en') : AppCore().parseNum(v, LARGE.test(path)));
   // Some providers (Gemini) send free-form objects as JSON text.
   const objArg = (v) => { if (typeof v === 'string') { try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } } return v && typeof v === 'object' ? v : {}; };
+  // What a model writes beside its envelope (small models do it) belongs in it. A call that says nothing is refused: after an answer
+  // without an error the model believes that it wrote.
+  const inside = (args, envelope, others) => {
+    const given = objArg(args[envelope]);
+    return Object.keys(given).length ? given : Object.fromEntries(Object.entries(args).filter(([k]) => k !== envelope && !others.includes(k)));
+  };
+  // Names that models often invent become those of the app, unless that one is there too.
+  function named(fields, known) {
+    const out = Object.fromEntries(Object.entries(fields).filter(([k]) => known.includes(k)));
+    Object.keys(fields).filter((k) => !known.includes(k)).forEach((k) => { const { use } = unknown(k, known); out[use && !(use in out) ? use : k] = fields[k]; });
+    return out;
+  }
   function compFields(fields, lang) {
     const out = {};
     fields = objArg(fields);
@@ -427,7 +443,10 @@
           return { ok: true, changed: false, result: summarize(state, res, { include: args.include, lang, redact: env.redact, uiLang: env.uiLang }) };
         }
         case 'update_fields': {
-          const list = Array.isArray(args.updates) ? args.updates : typeof args.updates === 'string' ? (() => { try { return JSON.parse(args.updates); } catch (e) { return []; } })() : [];
+          // A list of { path, value }; one of them alone, or names with their values, say the same.
+          const given = args.updates === undefined ? args : objArg(args.updates);
+          const list = (Array.isArray(given) ? given : [given]).flatMap((u) => (!u || typeof u !== 'object' || 'path' in u ? [u] : Object.keys(u).map((path) => ({ path, value: u[path] }))));
+          if (!list.length) return fail('nothing was written: give "updates", a list such as [{ "path": "subject.yearBuilt", "value": 1998 }]');
           const applied = [];
           const rejected = [];
           const result = { applied, rejected };
@@ -450,8 +469,10 @@
           return { ok: rejected.length === 0, changed: applied.length > 0, result };
         }
         case 'add_comparable': {
-          const f = compFields(args.comparable || {}, lang);
-          const ignored = Object.keys(objArg(args.comparable)).filter((k) => !COMP_FIELDS.includes(k) && k !== 'ratings' && k !== 'ratingNotes').map((k) => Object.assign({ field: k }, unknown(k, COMP_FIELDS)));
+          const given = named(inside(args, 'comparable', ['suggest_ratings']), COMP_FIELDS.concat('ratings', 'ratingNotes'));
+          const f = compFields(given, lang);
+          const ignored = Object.keys(given).filter((k) => !COMP_FIELDS.includes(k) && k !== 'ratings' && k !== 'ratingNotes').map((k) => Object.assign({ field: k }, unknown(k, COMP_FIELDS)));
+          if (!Object.keys(f).some((k) => k !== 'id')) return { ok: false, changed: false, result: Object.assign({ error: 'nothing was added: give "comparable" with price, areaBuilt, address, url and date' }, ignored.length ? { ignored } : null) };
           ['condition', 'orientation', 'energyCert', 'source'].forEach((k) => {
             if (f[k] == null) return;
             const code = codeOf(`comparables.0.${k}`, f[k]);
@@ -467,7 +488,11 @@
             if (said.ok) f.date = said.v; else { ignored.push({ field: 'date', error: said.error }); delete f.date; }
           }
           ['price', 'areaBuilt', 'areaUseful', 'terraceM2', 'gardenM2', 'communityFee', 'lat', 'lon', 'floor', 'bedrooms', 'bathrooms', 'yearBuilt', 'energyKwh', 'negotiation']
-            .forEach((k) => { if (f[k] != null && typeof f[k] !== 'number') f[k] = AppCore().parseNum(f[k]); });
+            .forEach((k) => {
+              if (f[k] == null || typeof f[k] === 'number') return;
+              const said = coerce(`comparables.0.${k}`, f[k], null);
+              if (said.ok) f[k] = said.v; else { ignored.push({ field: k, error: said.error }); delete f[k]; }
+            });
           // What the model hears about a comparable: the result, what was not used, what is missing.
           const answer = (c, more) => {
             const res = MCA().compute(state), r = res.comps[state.comparables.indexOf(c)];
@@ -485,7 +510,7 @@
             && ((f.id && c.id === f.id) || (f.areaBuilt > 0 && c.areaBuilt === f.areaBuilt && (!f.address || !c.address || f.address === c.address))))
             || (!(f.price > 0) && !!f.address && c.address === f.address && (c.areaBuilt || null) === (f.areaBuilt || null)));
           if (twin) {
-            const raw = objArg(args.comparable), fields = {}, was = MCA().compute(state).comps[state.comparables.indexOf(twin)].valid;
+            const raw = given, fields = {}, was = MCA().compute(state).comps[state.comparables.indexOf(twin)].valid;
             Object.keys(raw).forEach((k) => { if (k !== 'id' && k in f && k !== 'ratings') fields[k] = raw[k]; });
             await execute('update_comparable', { id: twin.id, fields }, env);
             if (!was && args.suggest_ratings !== false) AppCore().applySuggestions(state, twin.id);
@@ -508,7 +533,8 @@
         case 'update_comparable': {
           const i = (state.comparables || []).findIndex((c) => c.id === args.id);
           if (i < 0) return fail(`comparable ${args.id} not found`);
-          const fields = objArg(args.fields);
+          const fields = inside(args, 'fields', ['id']);
+          if (!Object.keys(fields).length) return fail('nothing was changed: give "fields", such as { "price": 219000 }');
           ['ratings', 'ratingNotes'].forEach((k) => { if (k in fields) fields[k] = objArg(fields[k]); });
           const applied = [];
           const rejected = [];
@@ -530,24 +556,29 @@
           return { ok: true, changed: true, result: { removed: args.id, value_now: MCA().compute(state).total } };
         }
         case 'set_rooms': {
+          const given = typeof args.rooms === 'string' ? objArg(args.rooms) : args.rooms;
+          if (!Array.isArray(given) || given.some((r) => !r || !r.name)) return fail('the rooms stay as they are: give "rooms", a list such as [{ "name": "Kitchen", "m2": 12 }], each one with its name');
           // A room with the name of one that is there is that room: it keeps its id, its names in other languages and, with the same area, its measures.
           const left = (state.subject.rooms || []).slice();
           const word = (x) => String((x && typeof x === 'object' ? I18N().loc(x, lang) : x) || '').trim().toLowerCase();
-          const rooms = (Array.isArray(args.rooms) ? args.rooms : []).filter((r) => r && r.name).map((r) => {
+          const area = (r) => (r.m2 == null ? r[Object.keys(r).find((k) => /^(area|size|surface|sqm|m2)/i.test(k))] : r.m2); // the names that models give to it
+          const rooms = given.map((r) => {
             const at = left.findIndex((x) => x && word(x.name) === word(r.name));
             const old = at < 0 ? null : left.splice(at, 1)[0];
             const names = old && old.name && typeof old.name === 'object' ? old.name : {};
-            const room = { id: (old && old.id) || AppCore().newId('r'), name: Object.assign({}, names, { [lang]: String(r.name) }), m2: AppCore().parseNum(r.m2) };
+            const room = { id: (old && old.id) || AppCore().newId('r'), name: Object.assign({}, names, { [lang]: String(r.name) }), m2: AppCore().parseNum(area(r)) };
             if (old && old.l && old.w && old.m2 === room.m2) { room.l = old.l; room.w = old.w; }
             return room;
           });
           state.subject.rooms = rooms;
-          return { ok: true, changed: true, result: { rooms: rooms.length, useful_area_m2: MCA().usefulArea(state.subject) } };
+          const empty = rooms.filter((r) => !(r.m2 > 0)).map((r) => r.name[lang]);
+          return { ok: true, changed: true, result: Object.assign({ rooms: rooms.length, useful_area_m2: MCA().usefulArea(state.subject) }, empty.length ? { without_area: empty } : null) };
         }
         case 'set_report_text': {
           if (!TEXT_KEYS.includes(args.key)) return fail(`unknown text key ${args.key}`);
           state.texts = state.texts || {};
-          const text = String(args.text == null ? '' : args.text);
+          if (args.text == null) return fail('nothing was changed: "text" is missing (an empty text restores the automatic one)');
+          const text = String(args.text);
           if (!text.trim()) {
             const cur = state.texts[args.key];
             if (cur && typeof cur === 'object') delete cur[lang]; else delete state.texts[args.key];

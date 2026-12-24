@@ -74,7 +74,7 @@ Severity:
   unconfirmed: `src/js/appcore.js:493` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
   together with the negotiation coefficient, and flags files saved before this version that still carry the demo's
   inputs: `src/js/review.js:177` (`const demoInputs`). The AI tools cannot confirm them for the valuer:
-  `src/js/aitools.js:339` (`settings.marketConfirmed`).
+  `src/js/aitools.js:338` (`settings.marketConfirmed`).
 
 ## F-03 — The estimator sensitivity table ignores deductions and reconciliation
 
@@ -232,7 +232,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
 - **What happened (pre-release).** The AI tools of the assistant and of the MCP server could set the hidden overrides
   `annexOverride` and `kOverride` of a comparable, which the editor does not show. On the demo, two overrides moved the
   value from 518,000 to 535,000 without any sign in the app or the report.
-- **Status: fixed.** The AI tools can no longer write them: `src/js/aitools.js:337` (`(kOverride`). Overrides set
+- **Status: fixed.** The AI tools can no longer write them: `src/js/aitools.js:336` (`(kOverride`). Overrides set
   in a file are marked with an asterisk in the adjustment table of the report (`src/js/report.js:1211` (`ovr' : ''`)) and listed
   by the quality review: `src/js/review.js:199` (`'method-overrides'`).
 

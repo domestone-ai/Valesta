@@ -176,8 +176,10 @@ Read this part before you open a valuation of an earlier version.
 - With `--http`, a wrong address does not close the server. Before, any web page that you opened could do it.
 - The server tries again when an antivirus or a cloud folder holds the file. It does not write over a project file
   that it cannot read.
-- A name of a field that Valesta does not have is refused, with the right name. Before, the answer was "applied" and
-  the datum was lost.
+- A name of a field that Valesta does not have becomes the right one, or is refused with the right one. Before, the
+  answer was "applied" and the datum was lost.
+- Small local models often write a call in another form: Valesta understands it, or says what is wrong. Before, a list
+  of rooms in another form could delete the rooms, and a price such as "228,000" became 228.
 - A listing that comes twice is updated, not counted twice.
 - The server does not export a report without a value, unless you ask for a draft. When the PDF is open in another
   program, the new one gets the next name.

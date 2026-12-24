@@ -73,18 +73,18 @@ test('update_fields accepts every field of the property, the market, the setting
   }
 });
 
-test('add_comparable says which names it did not use and what is missing for the calculation', async () => {
+test('add_comparable takes the names that models invent, and says what it did not use and what is missing for the calculation', async () => {
   const st = blank();
   const r = await run('add_comparable', { comparable: { address: 'Via Campione 3', price: 238000, areaCommercial: 95, energyClass: 'D', hasGarage: true, yearRenovated: 2017 } }, env(st));
-  assert.equal(r.result.valid, false);
-  assert.deepEqual(r.result.missing, ['areaBuilt']);
-  const said = Object.fromEntries(r.result.ignored.map((x) => [x.field, x.use || x.error]));
-  assert.equal(said.areaCommercial, 'areaBuilt');
-  assert.equal(said.energyClass, 'energyCert');
-  assert.equal(said.hasGarage, 'parking');
-  assert.match(said.yearRenovated, /condition/);
-  assert.match(r.result.note, new RegExp(r.result.id));
-  const fix = await run('update_comparable', { id: r.result.id, fields: { areaCommercial: 95 } }, env(st));
+  assert.equal(r.result.valid, true);
+  assert.deepEqual([st.comparables[0].areaBuilt, st.comparables[0].energyCert, st.comparables[0].parking], [95, 'D', true]);
+  assert.deepEqual(r.result.ignored.map((x) => x.field), ['yearRenovated']);
+  assert.match(r.result.ignored[0].error, /condition/);
+  const half = await run('add_comparable', { comparable: { address: 'Via Prova 5', price: 210000 } }, env(st));
+  assert.equal(half.result.valid, false);
+  assert.deepEqual(half.result.missing, ['areaBuilt']);
+  assert.match(half.result.note, new RegExp(half.result.id));
+  const fix = await run('update_comparable', { id: half.result.id, fields: { areaCommercial: 95 } }, env(st));
   assert.equal(fix.result.rejected[0].use, 'areaBuilt');
   const good = await run('add_comparable', { comparable: { address: 'Via Modello 18', price: 199000, areaBuilt: 90 } }, env(st));
   assert.equal(good.result.valid, true);

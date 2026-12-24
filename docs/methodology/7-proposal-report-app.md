@@ -150,7 +150,7 @@ change.
 
 | Step | Where |
 |---|---|
-| 1 | `src/js/engine.js:245` (`function negotiationDefault`), `src/js/appcore.js:493` (`marketConfirmed: false`), `src/js/aitools.js:337` (`(kOverride`), `src/js/engine.js:428` (`ESTIMATORS.includes`) |
+| 1 | `src/js/engine.js:245` (`function negotiationDefault`), `src/js/appcore.js:493` (`marketConfirmed: false`), `src/js/aitools.js:336` (`(kOverride`), `src/js/engine.js:428` (`ESTIMATORS.includes`) |
 | 2 | `src/js/report.js:1294` (`function sensitivityRows`), `src/js/engine.js:257` (`const listingStep`), `src/js/engine.js:486` (`marketInValue =`); the interval is called «confidence interval of the estimate» |
 | 3 | report texts in English, Spanish and Italian ([6-code-findings.md](6-code-findings.md) gives each anchor) |
 | 4 | the standards are cited by title; the citations that could not be verified were removed (F-16) |

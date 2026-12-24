@@ -204,6 +204,68 @@ test('free-form objects sent as JSON text (Gemini) are accepted', async () => {
   assert.ok(Object.keys(t3.ratings).length > 5, 'other levels kept');
 });
 
+test('data that a model writes beside their envelope are understood; a call that says nothing is refused, and nothing changes', async () => {
+  const s = fresh();
+  const n = s.comparables.length;
+  let r = await run('add_comparable', { address: 'Calle Ejemplo, 12', price: 480000, areaBuilt: 96, url: 'https://example.com/1' }, env(s));
+  assert.equal(r.ok, true);
+  assert.deepEqual([s.comparables.length, s.comparables[n].price, s.comparables[n].areaBuilt], [n + 1, 480000, 96]);
+  r = await run('update_comparable', { id: 'T2', price: 600000 }, env(s));
+  assert.equal(r.ok, true);
+  assert.equal(s.comparables.find((c) => c.id === 'T2').price, 600000);
+  for (const [i, args] of [{ updates: { path: 'subject.yearBuilt', value: 1971 } }, { updates: { 'subject.yearBuilt': 1972 } }, { path: 'subject.yearBuilt', value: 1973 }, { 'subject.yearBuilt': 1974 }].entries()) {
+    assert.equal((await run('update_fields', args, env(s))).ok, true, JSON.stringify(args));
+    assert.equal(s.subject.yearBuilt, 1971 + i, JSON.stringify(args));
+  }
+  r = await run('set_rooms', { rooms: '[{"name":"Soggiorno","m2":30},{"name":"Camera"}]' }, env(s));
+  assert.equal(MCA.usefulArea(s.subject), 30);
+  assert.deepEqual(r.result.without_area, ['Camera'], 'the model hears which area did not arrive');
+  // With a plain answer the model would believe that it wrote, or a wrong list would delete the rooms.
+  const before = JSON.stringify(s);
+  for (const [name, args, help] of [
+    ['add_comparable', {}, /price/], ['add_comparable', { comparable: { cost: 480000 } }, /price/], ['add_comparable', { comparable: { id: 'T20' } }, /price/],
+    ['update_comparable', { id: 'T2' }, /fields/], ['update_comparable', { id: 'T2', fields: {} }, /fields/],
+    ['update_fields', {}, /updates/], ['update_fields', { updates: [] }, /updates/], ['update_fields', { updates: 'built in 1978' }, /updates/],
+    ['set_rooms', {}, /rooms/], ['set_rooms', { rooms: 'Soggiorno 30, Camera 12' }, /rooms/], ['set_rooms', { rooms: [{ name: 'Cucina', m2: 9 }, { room: 'Soggiorno', m2: 30 }] }, /name/],
+    ['set_report_text', { key: 'letter' }, /text/],
+  ]) {
+    const out = await run(name, args, env(s));
+    assert.deepEqual([out.ok, out.changed], [false, false], `${name} ${JSON.stringify(args)}`);
+    assert.match(JSON.stringify(out.result), help, `${name}: it says what to write`);
+  }
+  assert.equal(JSON.stringify(s), before);
+  assert.equal((await run('set_rooms', { rooms: [] }, env(s))).ok, true, 'an empty list is said on purpose');
+  assert.equal(s.subject.rooms.length, 0);
+});
+
+test('calls that a local model really wrote (gpt-oss:20b) lose nothing', async () => {
+  const s = fresh();
+  let r = await run('add_comparable', { comparable: { address: 'Via Verdi 3', areaBuilt: 92, city: 'Carpi', floor: 'second floor', listingUrl: 'https://example.com/a1', price: 228000, seenDate: '2026-12-01' }, suggest_ratings: true }, env(s));
+  const c = s.comparables[s.comparables.length - 1];
+  assert.deepEqual([c.price, c.areaBuilt, c.municipality, c.url, c.date], [228000, 92, 'Carpi', 'https://example.com/a1', '2026-12-01']);
+  assert.deepEqual(r.result.ignored, [{ field: 'floor', error: 'not a number' }], 'what cannot be used is said');
+  r = await run('update_fields', { updates: [{ 'subject.yearBuilt': 1978 }, { 'subject.bedrooms': 3 }, { 'subject.lift': true }] }, env(s));
+  assert.deepEqual([s.subject.yearBuilt, s.subject.bedrooms, r.ok], [1978, 3, false]);
+  assert.deepEqual(r.result.rejected, [{ path: 'subject.lift', error: 'unknown field', use: 'subject.elevator' }]);
+  r = await run('set_rooms', { rooms: [{ area: 24.5, name: 'Soggiorno' }, { area_m2: '12', name: 'Cucina' }] }, env(s));
+  assert.deepEqual([r.result.useful_area_m2, r.result.without_area], [36.5, undefined]);
+  // The right name wins over an invented one, which is said.
+  r = await run('add_comparable', { comparable: { price: 200000, area: 70, areaBuilt: 80 } }, env(s));
+  assert.equal(s.comparables[s.comparables.length - 1].areaBuilt, 80);
+  assert.deepEqual(r.result.ignored, [{ field: 'area', error: 'unknown field', use: 'areaBuilt' }]);
+});
+
+test('amounts and areas that a model writes as an English text keep their thousands', async () => {
+  const s = fresh();
+  await run('add_comparable', { comparable: { price: 'EUR 228,000', areaBuilt: '1,050 m²', communityFee: '1,200', lat: '44.783', negotiation: '0.945' } }, env(s));
+  const c = s.comparables[s.comparables.length - 1];
+  assert.deepEqual([c.price, c.areaBuilt, c.communityFee, c.lat, c.negotiation], [228000, 1050, 1200, 44.783, 0.945]);
+  await run('update_comparable', { id: c.id, fields: { price: '€231,500', areaBuilt: '96,5' } }, env(s));
+  assert.deepEqual([c.price, c.areaBuilt], [231500, 96.5]);
+  await run('update_fields', { updates: [{ path: 'market.cityAvg', value: '2,350' }, { path: 'settings.annex.parking', value: '18,000' }, { path: 'settings.trimPct', value: '0.125' }, { path: 'subject.lat', value: '44,783' }] }, env(s));
+  assert.deepEqual([s.market.cityAvg, s.settings.annex.parking, s.settings.trimPct, s.subject.lat], [2350, 18000, 0.125, 44.783]);
+});
+
 test('system prompt states the currency of the valuation', () => {
   const chf = AITools.systemPrompt({ uiLang: 'it', reportLang: 'it', currency: 'CHF', today: '2026-11-23' });
   assert.ok(chf.includes('All amounts are in CHF'), 'CHF named');
