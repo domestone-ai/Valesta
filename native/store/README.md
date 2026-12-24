@@ -72,3 +72,10 @@ Without a folder the program makes drafts, with the app in Chrome (`dist/store/d
 them: a picture must come from the app on that device.
 
 No picture shows another mobile system, and no text names one: Apple refuses them.
+
+## When the app is in the store
+
+1. Write its address in `APP_STORE` (`build.py`), build again and publish the web app. Then the installation page sends an iPhone and an
+   iPad to the store first, and the page of the computer in Safari offers to open the valuation in the app. Until then the two pages
+   do not name the app: nobody can install it.
+2. Put the app in the table **Install** of `README.md` and `README.it.md`, and take away the known limitation in the changelog.

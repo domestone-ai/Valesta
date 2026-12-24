@@ -234,12 +234,15 @@ test('iphone: the feedback window waits for the finger before it opens a list', 
   assert.equal(await p.page.evaluate(() => document.activeElement.matches('select, input, textarea')), false);
 });
 
-test('iphone: the page of the computer in Safari opens the same valuation in the app, and says where to get it', { skip }, async (t) => {
+test('iphone: when the App Store has Valesta, the page of the computer in Safari opens the same valuation in the app, and says where to get it', { skip }, async (t) => {
   const c = await computer(t);
   await make(c, 'vsafari001', 'Via Safari 3');
   const url = await c.url();
   const p = await phone(t, url, { as: { viewport: { width: 402, height: 760 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' } });
   await p.page.evaluate(() => window.__valesta.goVisit());
+  await p.page.waitForSelector('.vs-rooms');
+  assert.equal(await p.page.locator('.vs-app').count(), 0, 'not in the store yet: nobody has the app, and its address would be an error of Safari');
+  await p.page.evaluate(() => { window.VALESTA_BUILD.store = 'https://apps.apple.com/app/id1'; window.__valesta.goStep('identity'); window.__valesta.goVisit(); });
   await p.page.waitForSelector('.vs-app a');
   const links = await p.page.evaluate(() => [...document.querySelectorAll('.vs-app a')].map((a) => a.getAttribute('href')));
   const [, host, key] = /^http:\/\/([^/]+)\/#(.+)$/.exec(url);

@@ -24,7 +24,6 @@
   const { TEXTS, WORDS } = InstallTexts;
   const SITE = 'https://domestone-ai.github.io/Valesta/install/';
   const REPO = 'https://github.com/domestone-ai/Valesta';
-  const APP_STORE = ''; // the address of Valesta in the App Store: with it the store is the first way on an iPhone and an iPad
   const KEPT = 'valesta-ui-lang'; // the language chosen in Valesta (editor.js)
   const WAYS = ['android', 'ios', 'windows', 'mac'];
 
@@ -130,7 +129,7 @@
 
   const PANEL = {
     android: () => card(T.appT, T.appL, get(RELEASE.apk, T.appGet), steps(['aOpen', 'aAllow', 'aInstall']) + nothing(), code()) + web(T.webA, T.webMenu),
-    ios: () => card(T.iosT, T.iosL, APP_STORE ? `<div class="acts"><a class="btn btn-primary get" href="${APP_STORE}">${esc(T.iosStore)}</a></div>` : '',
+    ios: () => card(T.iosT, T.iosL, RELEASE.store ? `<div class="acts"><a class="btn btn-primary get" href="${esc(RELEASE.store)}">${esc(T.iosStore)}</a></div>` : '',
       `${steps(['i1', 'i2', 'i3'])}<p class="tip">${say(T.iosKeep)}</p><div class="acts">${browser()}</div>`, code()),
     windows: () => card(T.winT, T.winL, send() || get(RELEASE.exe, T.winGet), steps(['w1', 'w2', 'w3']), code()) + web(T.macL, T.m2, T.macNote),
     mac: () => card(T.macT, T.macL, send() || (offer ? `<div class="acts">${webGo()}</div>` : ''),

@@ -579,11 +579,11 @@
       const done = !l.open && l.at >= Date.parse(r.updated);
       return `<span class="lk-chip${done ? '' : ' todo'}">${ed.ic(done ? 'check' : 'phone')}${esc(t(done ? 'mtChipDone' : 'mtChipTodo')(l.name))}</span>`;
     },
-    // On the page of the computer, on a phone: the same valuation in the app, that works without a network too. Safari cannot tell
-    // whether the app is there: on an iPhone the way to get it is always in sight.
+    // On the page of the computer, on a phone: the same valuation in the app, that works without a network too. On an iPhone only when the
+    // App Store has it (build.py); Safari cannot tell whether the app is on the phone, so the way to get it is always in sight.
     card() {
       const apple = /^iP/.test(deviceName());
-      if (!page || !(apple || /Android/.test(navigator.userAgent))) return '';
+      if (!page || !(apple ? (window.VALESTA_BUILD || {}).store : /Android/.test(navigator.userAgent))) return '';
       const href = apple ? Link.appUrl(page.host, page.key) : Link.intentUrl(page.host, page.key, INSTALL);
       return `<section class="card vs-app">${ed.ic('phone')}<div><h3>${esc(t('mtAppT'))}</h3><p>${esc(t('mtAppLead'))}</p></div><a class="btn" href="${esc(href)}">${esc(t('mtAppOpen'))}</a>${apple ? `<a class="hint" href="${INSTALL}">${esc(t('mtAppGet'))}</a>` : ''}</section>`;
     },

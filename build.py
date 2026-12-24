@@ -74,6 +74,9 @@ BRAND = os.path.join(ROOT, "brand")
 # The files of a release, as the installation page names them, with their size in MB: to correct when the files of a version are made.
 RELEASES = "https://github.com/domestone-ai/Valesta/releases"
 FILES = {"apk": (f"Valesta-{VERSION}.0.apk", 12), "exe": (f"Valesta-Setup-{VERSION}.0.exe", 123)}
+# The address of Valesta in the App Store. Empty until Apple publishes it: with it, the installation page sends an iPhone and an iPad to the
+# store first, and the page of the computer in Safari offers to open the valuation in the app.
+APP_STORE = ""
 
 
 def brand_svg(name):
@@ -129,7 +132,7 @@ def assemble():
     markers = {"@FAVICON@": "data:image/svg+xml;base64," + base64.b64encode(ICON_ROUND.encode("utf-8")).decode("ascii"),
                "<!--@APP_ICON@-->": inline_svg(ICON_ROUND), "<!--@WORDMARK@-->": inline_svg(brand_svg("valesta-wordmark.svg"), True),
                "/*@BRAND_JS@*/": "self.VALESTA_LOGO = " + json.dumps({"light": brand_uri("valesta-logo.svg"), "dark": brand_uri("valesta-logo-reverse.svg")}) + ";",
-               "/*@BUILD_JS@*/": "self.VALESTA_BUILD = " + json.dumps(build_info()) + ";"}
+               "/*@BUILD_JS@*/": "self.VALESTA_BUILD = " + json.dumps({**build_info(), "store": APP_STORE}) + ";"}
     for marker, value in markers.items():
         if marker not in html:
             sys.exit(f"marker {marker} missing in template")
@@ -395,7 +398,7 @@ def install_page(web):
     parts = {"/*@TOKENS@*/": design_tokens(), "/*@PAGE_CSS@*/": read("src/install/page.css"), "/*@FONTS@*/": page_fonts(dest),
              "<!--@APP_ICON@-->": inline_svg(ICON_ROUND), "<!--@WORDMARK@-->": inline_svg(brand_svg("valesta-wordmark.svg"), True),
              "@APK@": links["apk"]["url"], "@EXE@": links["exe"]["url"], "@RELEASE@": RELEASES + "/latest",
-             "/*@RELEASE_JS@*/": "self.VALESTA_RELEASE = " + json.dumps({"version": VERSION + ".0", **links}) + ";",
+             "/*@RELEASE_JS@*/": "self.VALESTA_RELEASE = " + json.dumps({"version": VERSION + ".0", "store": APP_STORE, **links}) + ";",
              "/*@TEXTS_JS@*/": read("src/install/texts.js"), "/*@DEVICE_JS@*/": read("src/install/device.js"), "/*@QR_JS@*/": read("src/js/qr.js"), "/*@PAGE_JS@*/": read("src/install/page.js")}
     html = fill("src/install/page.html", parts)
     html = add_policy(html, ["default-src 'none'", "script-src " + " ".join(script_hashes(html)), "style-src 'unsafe-inline'", "img-src 'self' data:", "font-src 'self'",

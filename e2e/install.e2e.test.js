@@ -165,6 +165,17 @@ test('the download starts and the first step comes into view', async (t) => {
   await soon(page, () => { const r = document.querySelector('#panel ol.st > li').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; });
 });
 
+test('iPhone: the App Store is the first way as soon as it has Valesta; until then the steps of the web app are', async (t) => {
+  const page = await open(t, phone(UA.iphone, { locale: 'it-IT' }));
+  assert.equal(await way(page), 'ios');
+  assert.equal(await page.locator('#panel a.get').count(), 0, 'nothing that cannot be installed');
+  const later = await visitor(t, phone(UA.iphone, { locale: 'it-IT' }));
+  await later.context().addInitScript(() => { let r; Object.defineProperty(window, 'VALESTA_RELEASE', { get: () => r, set: (x) => { r = Object.assign(x, { store: 'https://apps.apple.com/app/id1' }); } }); });
+  await later.goto(`${address()}install/`);
+  assert.equal(await link(later, '#panel a.get'), 'https://apps.apple.com/app/id1');
+  assert.equal(await text(later, '#panel a.get'), IT.iosStore);
+});
+
 test('inside another app: the way out on Android, the address to copy everywhere', async (t) => {
   const page = await open(t, phone(UA.instagram, { permissions: ['clipboard-read', 'clipboard-write'] }));
   assert.equal(await text(page, '#inside h2'), IT.inT);
