@@ -185,7 +185,7 @@ This is an automatic check. Tests with screen readers and with users are still n
   show paper.
 - **Field errors**: a message under the field, with `aria-invalid` and `aria-describedby`. It goes away when the value
   can be read.
-- **Location map**: 360 px high; it can grow to 640 px (`valesta-map-big`). Zoom, centre and "My location" are on the
+- **Location map**: 360 px high; it can grow to 640 px (`valesta-map-big`). Zoom, centre and "My position" are on the
   map. When the outside maps are off, a low drawing of the position is in its place.
 - **Preview toolbar**: zoom in percent, then icons with a name: fit width, fit page, chapters, pages with a smaller text,
   follow the step, full screen. The device keeps the zoom, the choice and the position (`valesta-preview`). At every zoom the
@@ -199,7 +199,7 @@ The zones, from left to right:
 2. **Valuation**: the title (address · floor · town) and, under it, country · language · property type. Each one opens
    its choice. The three show in this order, and only those that have room for all their words: none is cut.
 3. **State**: "Market value · 3 open checks" with the value, and "Quality 81/100 · B" (accessible name "Quality check:
-   81 of 100, class B"). The score is 100 minus the penalties of the checks. The class goes from A to E.
+   81 out of 100, grade B"). The score is 100 minus the penalties of the checks. The grade goes from A to E.
 4. **Tools**: search and commands ("Search or go to…", Ctrl K), the AI assistant, the link with the phone, undo and redo.
 5. **View**: the three workspace modes.
 6. **Actions**: "Export" and the menu.
