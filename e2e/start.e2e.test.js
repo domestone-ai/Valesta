@@ -559,6 +559,16 @@ test('the same case has the same value with the app in Italian and in English', 
   assert.equal(totals[0], totals[1]);
 });
 
+// The colours of a picture of the screen, dot by dot.
+const colours = (page, png) => page.evaluate(async (src) => {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d');
+  c.drawImage(img, 0, 0);
+  return [...c.getImageData(0, 0, img.width, img.height).data];
+}, `data:image/png;base64,${png.toString('base64')}`);
+
 test('the bar with the value and the next step is at the foot of the window also when the page is short, from edge to edge and no wider', async (t) => {
   const atFoot = () => { const [m, b] = ['#main', '.q-bar, .step-nav'].map((s) => document.querySelector(s).getBoundingClientRect()); return !document.querySelector('.entering') && Math.abs(m.bottom - b.bottom) < 1; };
   for (const o of [{ viewport: { width: 1500, height: 1500 } }, { viewport: { width: 1360, height: 640 } }, Object.assign({}, PHONE, { viewport: { width: 384, height: 1400 } }), PHONE]) {
@@ -575,8 +585,9 @@ test('the bar with the value and the next step is at the foot of the window also
         return { y: even(b.bottom - 5), x: [m.left + 2, b.left + 2, right - 12].map(even) };
       });
       const dots = [];
-      for (const x of at.x) dots.push((await page.screenshot({ clip: { x, y: at.y, width: 4, height: 2 } })).toString('base64'));
-      assert.ok(dots.every((d) => d === dots[1]), `${what} on ${o.viewport.width} × ${o.viewport.height}: the bar ends at both edges`);
+      for (const x of at.x) dots.push(await colours(page, await page.screenshot({ clip: { x, y: at.y, width: 4, height: 2 } })));
+      // A browser can draw one colour with a point more or less in 255, that no eye sees.
+      assert.ok(dots.every((d) => d.length === dots[1].length && d.every((v, i) => Math.abs(v - dots[1][i]) <= 2)), `${what} on ${o.viewport.width} × ${o.viewport.height}: the bar ends at both edges`);
     };
     await page.click('.hm-hero [data-action="new"]');
     await is(page, 'quick 1');
