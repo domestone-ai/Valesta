@@ -12,7 +12,7 @@ The Valesta report refers to the international and European standards in several
 - **the basis of value:** `src/js/report_i18n.js:490` (`mvDef`), `src/js/report_i18n.js:491` (`mvCite`);
 - **the list of standards:** `src/js/report_i18n.js:496` (`stds`);
 - **the methodological references** of the sources chapter, with their verification status:
-  `src/js/report.js:1459` (`function pRefs`).
+  `src/js/report.js:1460` (`function pRefs`).
 
 The pre-release code also cited IVS sections and RICS VPS numbers in the uncertainty section, the method introduction,
 the reconciliation note, the list of standards and two quality checks. Those that could not be verified on the texts

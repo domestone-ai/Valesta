@@ -160,6 +160,8 @@ Read this part before you open a valuation of an earlier version.
 - Safari printed two sheets for each page, and half of the sheets were empty: on an iPhone, on an iPad, and on a Mac
   before Safari 18.2. Now each page is on its sheet, in the exported HTML file also.
 - In a PDF made with Safari, a full colour covered the map or the photo of the cover.
+- A long title of the cover went under the box with the names, or under the logo. Now it goes up.
+- On a light photo, the first words of the cover were difficult to read. Now the shade is behind the words.
 - The apostrophe of the PDF was another sign when you copied a word or searched for it.
 - A text that you typed showed only its first letter in the report in another language.
 - The label of the adopted value was over the bars of the chart, and some numbers were over its line.

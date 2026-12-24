@@ -59,7 +59,7 @@ after(async () => {
 async function session(t) {
   const context = await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 } });
   const outside = [];
-  await context.route((url) => !/^http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => { outside.push(route.request().url()); return route.abort(); });
+  await context.route((url) => !/^(blob:)?http:\/\/127\.0\.0\.1:\d+\//.test(url.href), (route) => { outside.push(route.request().url()); return route.abort(); });
   await context.addInitScript(() => {
     if (!localStorage.getItem('valesta-ui-lang')) localStorage.setItem('valesta-ui-lang', 'it');
   });
@@ -375,6 +375,137 @@ test('cover designer: every control has a name; a very wide logo at 30 mm stays 
   const dropped = on.fills.slice();
   off.fills.forEach((f) => { const i = dropped.indexOf(f); if (i >= 0) dropped.splice(i, 1); });
   assert.deepEqual(dropped.filter((f) => f !== '1 1 1 rg'), [], 'every colour of the cover prints without background graphics');
+  assert.deepEqual(outside, []);
+  assert.deepEqual(errors, []);
+});
+
+// The places of the words of the cover and of what is over and under them, in mm from the top of the page.
+const wordsOfCover = (page) => page.evaluate(() => {
+  const p = document.querySelector('#report .page--cover');
+  const box = p.getBoundingClientRect();
+  const at = (sel, side) => { const e = p.querySelector(sel); return e && e.getBoundingClientRect().height ? ((e.getBoundingClientRect()[side] - box.top) * 210) / box.width : null; };
+  return { over: at('.cover-top', 'bottom'), from: at('.cover-main', 'top'), to: at('.cover-main > :last-child', 'bottom'),
+    under: at('.cover-logo-b', 'top') ?? at('.cover-panel', 'top') ?? at('.cover-foot', 'top'), panel: at('.cover-panel', 'top'), foot: at('.cover-foot', 'top') };
+});
+test('cover designer: short words stay in their place; long ones, and a long name in the box, push the words up: nothing covers them', async (t) => {
+  const { page, outside, errors } = await session(t);
+  await goStep(page, 'style');
+  await openSec(page, 'cover');
+  const title = async (text) => {
+    await page.fill('#st-panel [data-bind="design.cover.title"]', text);
+    await page.waitForFunction((x) => { const h = document.querySelector('#report .cover-title').textContent; return x ? h.startsWith(x) : !/^Relazione/.test(h); }, text);
+  };
+  const LONG = 'Relazione di stima del più probabile valore di mercato dell’immobile e delle sue pertinenze';
+  for (const [start, logo, from] of [['map', 'tl', 158], ['map', 'bl', 132], ['minimal', 'tl', 112], ['minimal', 'bl', 132]]) {
+    const which = `${start}, logo ${logo}`;
+    await page.click(`#st-panel [data-action="cv-start"][data-key="${start}"]`);
+    await page.click(`#st-panel [data-action="cv-set"][data-key="logo.pos"][data-val="${logo}"]`);
+    await page.waitForFunction((c) => document.querySelector('#report .page--cover').classList.contains(c), `cv-logo-${logo}`);
+    await title('');
+    const own = await wordsOfCover(page);
+    assert.ok(Math.abs(own.from - from) < 0.3, `${which}: the words of the app begin at ${from} mm (${own.from.toFixed(1)})`);
+    assert.ok(own.under - own.to >= 5, `${which}: and leave room under them (${(own.under - own.to).toFixed(1)} mm)`);
+    await title(LONG);
+    const long = await wordsOfCover(page);
+    assert.ok(long.under - long.to >= 5, `${which}: a long title ends over what is under it (${(long.under - long.to).toFixed(1)} mm)`);
+    assert.ok(long.from - long.over >= 5, `${which}: and under the logo at the top (${(long.from - long.over).toFixed(1)} mm)`);
+    assert.ok(Math.abs(long.panel - own.panel) < 0.3, `${which}: the box stays in its place`);
+  }
+  // Three lines of names in the box: it grows up, and so do the words.
+  await goStep(page, 'identity');
+  await page.fill('#tab-body [data-bind="meta.client.name"]', 'Fondazione di partecipazione per la tutela e la valorizzazione del patrimonio immobiliare storico della provincia di Modena');
+  await page.waitForFunction(() => /^Fondazione/.test(document.querySelector('#report .cover-panel strong').textContent));
+  const names = await wordsOfCover(page);
+  assert.ok(names.under - names.to >= 5, `the words end over a box with a long name (${(names.under - names.to).toFixed(1)} mm)`);
+  assert.ok(names.foot > names.panel, 'the box ends over the last line of the page');
+  assert.deepEqual(outside, []);
+  assert.deepEqual(errors, []);
+});
+
+// The contrast of each line of the cover with what is behind it, on paper: the dots where the line stands, without the words.
+async function contrastOfWords(page) {
+  await page.emulateMedia({ media: 'print' });
+  const lines = await page.evaluate(async () => {
+    // The app draws the pages again a moment after the last key: wait until nothing changes any more.
+    await new Promise((done) => {
+      let quiet = 0;
+      const seen = new MutationObserver(() => wait());
+      const wait = () => { clearTimeout(quiet); quiet = setTimeout(() => { seen.disconnect(); done(); }, 500); };
+      seen.observe(document.getElementById('report'), { childList: true, subtree: true });
+      wait();
+    });
+    const p = document.querySelector('#report .page--cover'), box = p.getBoundingClientRect();
+    for (const e of p.querySelectorAll('.cover-shade, .cover-veil')) { // the pictures of the shade are ready
+      const url = /url\("(.+)"\)/.exec(getComputedStyle(e).backgroundImage);
+      if (url) await Object.assign(new Image(), { src: url[1] }).decode();
+    }
+    const all = ['.cover-ref span', '.cover-ref strong', '.cover-kicker', '.cover-title', '.cover-title em', '.cover-address strong', '.cover-address span', '.cover-standards', '.cover-foot'].map((name) => {
+      const words = document.createRange();
+      words.selectNodeContents(p.querySelector(name));
+      const r = words.getClientRects()[0];
+      return { name, x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height, color: getComputedStyle(p.querySelector(name)).color };
+    });
+    p.querySelectorAll('.cover-ref, .cover-main > *, .cover-foot').forEach((e) => { e.style.visibility = 'hidden'; });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return all;
+  });
+  const png = (await page.locator('#report .page--cover').screenshot()).toString('base64');
+  const out = await page.evaluate(async ([data, all]) => {
+    document.querySelectorAll('#report .page--cover [style*="visibility"]').forEach((e) => { e.style.visibility = ''; });
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + data;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const light = (rgb) => rgb.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return all.map(({ name, x, y, w, h, color }) => {
+      const dots = g.getImageData(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data;
+      const [r, gr, b, a = 1] = color.match(/[\d.]+/g).map(Number);
+      let low = 21;
+      for (let i = 0; i < dots.length; i += 4 * 7) {
+        const under = [dots[i], dots[i + 1], dots[i + 2]];
+        const [one, two] = [light([r, gr, b].map((v, k) => v * a + under[k] * (1 - a))), light(under)];
+        low = Math.min(low, (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05));
+      }
+      return { name, ratio: Math.round(low * 10) / 10 };
+    });
+  }, [png, lines]);
+  await page.emulateMedia({ media: null });
+  return out;
+}
+test('cover designer: over a light photo every word can be read, wherever the words begin', async (t) => {
+  const { page, outside, errors } = await session(t);
+  await goStep(page, 'style');
+  await openSec(page, 'cover');
+  // A white house under a clear sky.
+  const house = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 900; c.height = 1273;
+    const g = c.getContext('2d');
+    g.fillStyle = '#eaf4fb'; g.fillRect(0, 0, 900, 1273);
+    g.fillStyle = '#f6f1e6'; g.fillRect(0, 420, 900, 853);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.click('#st-panel [data-action="cv-start"][data-key="photo"]');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#st-panel [data-action="logo-upload"][data-key="coverImage"]')]);
+  await chooser.setFiles({ name: 'house.png', mimeType: 'image/png', buffer: Buffer.from(house, 'base64') });
+  await page.waitForFunction(() => { const i = document.querySelector('#report .page--cover img.cover-photo'); return i && i.complete && i.naturalWidth > 0; });
+  const set = (key, val) => page.click(`#st-panel [data-action="cv-set"][data-key="${key}"][data-val="${val}"]`);
+  for (const [motif, logo, size, title] of [['none', 'tl', 14, ''], ['none', 'tc', 30, ''], ['none', 'bl', 14, ''], ['band', 'tl', 14, ''], ['band', 'bl', 20, 'Relazione di stima del più probabile valore di mercato dell’immobile']]) {
+    await set('motif.type', motif);
+    await set('logo.pos', logo);
+    await slide(page, '#st-panel input[data-bind="design.cover.logo.size"]', size);
+    await page.fill('#st-panel [data-bind="design.cover.title"]', title);
+    await page.waitForFunction(([m, l, s, x]) => {
+      const p = document.querySelector('#report .page--cover');
+      return p.classList.contains(`cv-motif-${m}`) && p.classList.contains(`cv-logo-${l}`) && p.getAttribute('style').includes(`--cv-logo-h:${s}mm`) && /^Relazione/.test(p.querySelector('.cover-title').textContent) === !!x;
+    }, [motif, logo, size, title]);
+    const poor = (await contrastOfWords(page)).filter((l) => l.ratio < (/title/.test(l.name) ? 3 : 4.5)).map((l) => `${l.name} ${l.ratio}`);
+    assert.deepEqual(poor, [], `${motif}, logo ${logo} of ${size} mm${title ? ', a long title' : ''}`);
+  }
+  if (await page.$('#st-panel .cv-contrast')) assert.equal(await page.$eval('#st-panel .cv-contrast', (e) => e.classList.contains('low')), false, 'and the app says so');
   assert.deepEqual(outside, []);
   assert.deepEqual(errors, []);
 });

@@ -1301,6 +1301,11 @@ test('cover colours: tokens follow the brand, the text colour keeps the contrast
   assert.equal(map.dark, false, 'a full brand shade over the map keeps light text');
   const clear = Report.coverInk(L({ bg: { type: 'map' }, shade: { color: '#ffffff', opacity: 90 } }), P, D);
   assert.equal(clear.dark, true, 'a white shade over the map gives dark text');
+  // Nobody measures a photo: the words must be easy to read on the hardest one, a white house for light words.
+  const photo = (opacity, color) => Report.coverInk(L({ bg: { type: 'photo' }, shade: { color: color || 'brandDeep', opacity } }), P, D);
+  assert.ok(photo(100).ratio >= 4.5, `a photo with its shade (${photo(100).ratio}:1)`);
+  assert.deepEqual([photo(60).dark, photo(60).ratio < 4.5], [false, true], `half a shade over a light photo is not enough (${photo(60).ratio}:1)`);
+  assert.deepEqual([photo(60, '#ffffff').dark, photo(60, '#ffffff').ratio < 4.5], [true, true], 'nor a light one over a dark photo');
 });
 
 const coverOf = (st) => {

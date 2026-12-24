@@ -95,7 +95,7 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
    example (`src/js/appcore.js:474` (`function nextSettings`));
 4. 1.00, when no valid default is set: `src/js/engine.js:245` (`function negotiationDefault`), used by the engine
    (`src/js/engine.js:338` (`const negDefault`)), by the Monte Carlo (`src/js/engine.js:662` (`const neg0 = negotiationDefault`)) and by
-   the report (`src/js/report.js:448` (`MCA().negotiationDefault`)).
+   the report (`src/js/report.js:449` (`MCA().negotiationDefault`)).
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
@@ -357,7 +357,7 @@ one cannot be computed, the weighted mean is used: `src/js/engine.js:429` (`unit
   statistics, known as definition 7 in [HYNDMAN-FAN-1996] (content to be verified). See `src/js/engine.js:142`
   (`quantileInc`).
 - **The report's sensitivity table** shows the value under each estimator, computed by the engine with deductions and
-  reconciliation: `src/js/report.js:1303` (`function sensitivityRows`) (finding F-03, fixed).
+  reconciliation: `src/js/report.js:1304` (`function sensitivityRows`) (finding F-03, fixed).
 
 ## 1.11 Dispersion, reliability and confidence interval
 

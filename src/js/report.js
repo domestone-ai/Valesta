@@ -204,23 +204,24 @@
     .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
   function contrast(a, b) { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
   // The background behind the cover texts: the middle of a gradient; for a map or a photo, the shade over a middle tone
-  // (the image itself is not measured). A shade from the top covers the texts only a little.
+  // (the image itself is not measured) or, with photo, over a photo of that colour behind the first words. A shade from the top covers the texts only a little.
   const MID_TONE = '#7f7f7f';
-  function coverBackground(L, P, D) {
-    const k = (L.shade.opacity / 100) * (L.shade.mode === 'top' ? 0.25 : 1);
+  function coverBackground(L, P, D, photo) {
+    const k = (L.shade.opacity / 100) * (L.shade.mode === 'top' ? 0.25 : photo ? 0.8 : 1);
     const shade = colorOf(L.shade.color, P, D);
-    if (L.bg.type === 'map' || L.bg.type === 'photo') return mix(MID_TONE, shade, k);
+    if (L.bg.type === 'map' || L.bg.type === 'photo') return mix(photo || MID_TONE, shade, k);
     const c1 = colorOf(L.bg.c1, P, D);
     // The texts sit in the lower part of the page, where a gradient is near its first colour.
     return mix(L.bg.type === 'gradient' ? mix(c1, colorOf(L.bg.c2, P, D), 0.25) : c1, shade, k);
   }
-  // Light or dark text: the one with the higher contrast, unless the user forces it.
+  // Light or dark text: the one with the higher contrast, unless the user forces it. Its ratio over a photo is that of the hardest one: a white house, a night.
   function coverInk(L, P, D) {
     const bg = coverBackground(L, P, D);
     const light = '#ffffff';
     const useLight = L.text.color === 'light' || (L.text.color === 'auto' && contrast(light, bg) >= contrast(D.ink, bg));
     const ink = useLight ? light : D.ink;
-    return { ink, dark: !useLight, bg, ratio: Math.round(contrast(ink, bg) * 10) / 10 };
+    const hard = L.bg.type === 'photo' ? coverBackground(L, P, D, useLight ? '#f2f2f2' : '#0d0d0d') : bg;
+    return { ink, dark: !useLight, bg, ratio: Math.round(contrast(ink, hard) * 10) / 10 };
   }
   // Fonts an exported report carries: the design's families, Inter where Figtree has no letters (Russian) and, for a report in Chinese,
   // Noto Sans SC (src/css/fonts-cjk.css).
@@ -681,19 +682,19 @@
     const logo = logoHtml(ctx, light, 'cover', LY.logo.plate);
     const bottomLogo = LY.logo.pos === 'bl';
     return `<div class="cover-visual">${visual}${motif}</div>${coverShade(ctx, LY)}${LY.motif.type === 'band' ? '<div class="cover-band"></div>' : ''}
-<div class="cover-top">${bottomLogo ? '' : logo}<div class="cover-ref"><span>${esc(T.reportTitle)}</span>${CV.showRef === false || !m.reportNo ? '' : `<strong>${esc(T.ref)} ${esc(m.reportNo)}</strong>`}</div></div>
-<div class="cover-main">
+<div class="cover-top">${coverVeil(ctx, LY, 'top')}${bottomLogo ? '' : logo}<div class="cover-ref"><span>${esc(T.reportTitle)}</span>${CV.showRef === false || !m.reportNo ? '' : `<strong>${esc(T.ref)} ${esc(m.reportNo)}</strong>`}</div></div>
+<div class="cover-low">${coverVeil(ctx, LY, 'low')}<div class="cover-main">
   <div class="cover-kicker">${esc(txtOr('kicker', T.coverKicker))}</div>
   <h1 class="cover-title">${esc(txtOr('title', T.coverTitle))} <em>${esc(txtOr('titleEm', ctx.noun.of))}</em></h1>
   <div class="cover-address"><strong>${esc(s.address)}${s.floorDoor ? ' · ' + esc(s.floorDoor) : ''}</strong><span>${esc([s.zone, [s.postalCode, s.municipality].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}${s.province ? ` (${esc(s.province)})` : ''}</span></div>
   ${CV.showStandards === false ? '' : `<div class="cover-standards">${esc(txtOr('standards', methodsLine(ctx) || T.coverStandards))}</div>`}
 </div>
+${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
 ${CV.showPanel === false ? '' : `<div class="cover-panel">
   ${(m.client || {}).name ? `<div><span class="lbl">${esc(T.applicant)}</span><strong>${esc(m.client.name)}</strong><span>${esc(L(m.client.role))}</span></div>` : ''}
   ${(m.advisor || {}).name || ctx.agency ? `<div><span class="lbl">${esc(T.preparedBy)}</span><strong>${esc((m.advisor || {}).name || ctx.agency)}</strong><span>${esc((m.advisor || {}).name ? ctx.who(m.advisor.role) : '')}</span></div>` : ''}
   <div><span class="lbl">${esc(T.valuationDate)}</span><strong>${ctx.DATE(m.valuationDate)}</strong>${m.visitDate ? `<span>${esc(T.visit)}: ${ctx.DATE(m.visitDate)}</span>` : ''}</div>
-</div>`}
-${bottomLogo ? `<div class="cover-logo-b">${logo}</div>` : ''}
+</div>`}</div>
 <div class="cover-foot"><span>${esc(txtOr('foot', T.coverFoot))}</span><span>${esc((m.office && m.office.web) || '')}</span></div>`;
   }
 
@@ -1696,7 +1697,8 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
   // CSS looks the same on the screen, but WebKit (Safari, the app for iPhone and iPad) puts it in a PDF without its transparency: a
   // full colour over the map or the photo.
   const SHADE_STOPS = {
-    frame: [[0, 78], [24, 10], [52, 5], [80, 72], [100, 100]], photo: [[0, 72], [20, 6], [40, 4], [62, 76], [84, 100]],
+    frame: [[0, 78], [24, 10], [52, 5], [80, 72], [100, 100]],
+    '-top': [[0, 86], [52, 74], [66, 44], [82, 13], [100, 0]], '-low': [[0, 0], [5, 8], [10, 30], [15, 60], [20, 81], [45, 100]],
     bottom: [[0, 0], [62, 70], [100, 100]], top: [[0, 100], [38, 70], [100, 0]],
   };
   const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c; });
@@ -1728,9 +1730,14 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
   }
 
   function coverShade(ctx, LY) {
-    const kind = LY.shade.mode === 'frame' && LY.bg.type === 'photo' ? 'photo' : LY.shade.mode;
-    const strip = SHADE_STOPS[kind] && LY.shade.opacity ? ` style="background-image:url(${shadeStrip(colorOf(LY.shade.color, ctx.P, ctx.D), kind)})"` : '';
+    const kind = LY.shade.mode;
+    const strip = SHADE_STOPS[kind] && LY.shade.opacity && !(kind === 'frame' && LY.bg.type === 'photo') ? ` style="background-image:url(${shadeStrip(colorOf(LY.shade.color, ctx.P, ctx.D), kind)})"` : '';
     return `<div class="cover-shade"${strip}></div>`;
+  }
+  // Over a photo, that can be as light as the sky, the shade stands behind the words of the cover, at the top and at the bottom, and goes with them.
+  function coverVeil(ctx, LY, side) {
+    if (LY.bg.type !== 'photo' || !LY.shade.opacity || !(LY.shade.mode === 'frame' || (LY.shade.mode === 'bottom' && side === 'low'))) return '';
+    return `<div class="cover-veil cover-veil--${side}" style="background-image:url(${shadeStrip(colorOf(LY.shade.color, ctx.P, ctx.D), `-${side}`)})"></div>`;
   }
 
   // On the screen: a page as wide as on paper or, on a smaller screen, the same page drawn smaller, with the same lines (report.css).

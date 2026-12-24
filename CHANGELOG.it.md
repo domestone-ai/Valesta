@@ -158,6 +158,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Safari stampava due fogli per ogni pagina, e metà dei fogli erano vuoti: su iPhone, su iPad, e su Mac prima di Safari 18.2.
   Ora ogni pagina sta sul suo foglio, anche nel file HTML esportato.
 - In un PDF fatto con Safari, un colore pieno copriva la mappa o la foto della copertina.
+- Un titolo lungo della copertina finiva sotto il riquadro con i nomi, o sotto il logo. Ora sale.
+- Su una foto chiara le prime parole della copertina si leggevano male. Ora la velatura sta dietro le parole.
 - L'apostrofo del PDF era un altro segno quando copiavi o cercavi una parola.
 - Un testo scritto da te mostrava solo la prima lettera nel report in un'altra lingua.
 - L'etichetta del valore adottato era sopra le barre del grafico, e alcuni numeri erano sopra la sua linea.

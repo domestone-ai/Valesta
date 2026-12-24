@@ -32,9 +32,9 @@ const render = (change) => {
   return Report.render(state, MCA.compute(state));
 };
 const cover = (design) => /<section class="page page--cover[\s\S]*?<\/section>/.exec(render((s) => { s.design = Object.assign({}, s.design, design); }))[0];
-// The picture in the shade: its size and, for every row, the colour and the opacity (0 to 100).
-const strip = (html) => {
-  const m = /<div class="cover-shade" style="background-image:url\(data:image\/png;base64,([A-Za-z0-9+/=]+)\)"><\/div>/.exec(html);
+// The picture in the shade (or in the shade of the words over a photo): its size and, for every row, the colour and the opacity (0 to 100).
+const strip = (html, name = 'cover-shade') => {
+  const m = new RegExp(`<div class="${name}" style="background-image:url\\(data:image/png;base64,([A-Za-z0-9+/=]+)\\)"></div>`).exec(html);
   if (!m) return null;
   const png = Buffer.from(m[1], 'base64');
   assert.equal(png.subarray(0, 8).toString('latin1'), '\x89PNG\r\n\x1a\n');
@@ -65,13 +65,26 @@ test('cover: the shade is a picture, that a PDF of Safari keeps: a gradient of C
 test('cover: every kind of shade, with the colour of the design', () => {
   const S = (mode, type) => strip(cover({ cover: { bg: { type: type || 'map' }, shade: { mode, color: '#204060', opacity: 80 } } }));
   assert.deepEqual(S('frame').rows[0].rgb, [0x20, 0x40, 0x60]);
-  near(S('frame', 'photo').at(84).a, 100, 'over a photo it closes before');
   near(S('bottom').at(0).a, 0, 'from below, the top is free');
   near(S('bottom').at(62).a, 70, 'from below');
   near(S('top').at(0).a, 100, 'from above');
   near(S('top').at(99.9).a, 0, 'from above, the bottom is free');
   assert.equal(S('full'), null, 'one colour over all: no picture');
   assert.equal(strip(cover({ cover: { bg: { type: 'solid' }, shade: { opacity: 0 } } })), null, 'no shade, no picture');
+});
+
+test('cover: over a photo the shade goes with the words, at the top and at the bottom, wherever they begin', () => {
+  const C = (mode, type, opacity = 80) => cover({ cover: { bg: { type }, shade: { mode, color: '#204060', opacity } } });
+  const photo = C('frame', 'photo');
+  assert.equal(strip(photo), null, 'nothing over the middle of the photo');
+  const [top, low] = [strip(photo, 'cover-veil cover-veil--top'), strip(photo, 'cover-veil cover-veil--low')];
+  assert.deepEqual([top.rows[0].rgb, low.rows[0].rgb], [[0x20, 0x40, 0x60], [0x20, 0x40, 0x60]], 'the colour of the design');
+  near(top.at(99.9).a, 0, 'the first one ends under the logo');
+  near(low.at(0).a, 0, 'the second one begins over the words');
+  near(low.at(99.9).a, 100, 'and closes the page');
+  assert.match(photo, /<div class="cover-top"><div class="cover-veil cover-veil--top"[\s\S]*<div class="cover-low"><div class="cover-veil cover-veil--low"/, 'each one stands with its words');
+  assert.ok(strip(C('bottom', 'photo')) && !/cover-veil--top/.test(C('bottom', 'photo')) && /cover-veil--low/.test(C('bottom', 'photo')), 'from below: only under the words at the bottom');
+  for (const [what, html] of [['a map is dark enough', C('frame', 'map')], ['from above', C('top', 'photo')], ['one colour over all', C('full', 'photo')], ['no shade', C('frame', 'photo', 0)]]) assert.doesNotMatch(html, /cover-veil/, what);
 });
 
 test('report: the list in two columns is a grid, that Safari prints as it is on the screen', () => {

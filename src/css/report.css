@@ -148,7 +148,14 @@ ul.bullets--2col { display: grid; grid-template-columns: 1fr 1fr; grid-template-
 .cover-top .tc-logo { height: 13.5mm; color: #fff; }
 .cover-ref { text-align: right; font-size: calc(6.8pt * var(--ts, 1) * var(--fit, 1)); letter-spacing: .16em; text-transform: uppercase; display: flex; flex-direction: column; gap: 1.2mm; color: rgba(255,255,255,.8); }
 .cover-ref strong { font-size: calc(8.6pt * var(--ts, 1) * var(--fit, 1)); letter-spacing: .05em; color: #fff; }
-.cover-main { position: absolute; left: 16mm; right: 16mm; top: 158mm; }
+/* The words, with the logo and the box under them. The words begin 158 mm from the top; when they or the box need more room, the words go up. */
+.cover-low { position: absolute; left: 16mm; right: 16mm; bottom: 19mm; min-height: calc(100% - 158mm - 19mm); display: flex; flex-direction: column; }
+.cover-main { margin-bottom: auto; padding-bottom: 6mm; }
+/* The shade behind the words over a photo (report.js, coverVeil), to the edges of the page. */
+.cover-veil { position: absolute; left: -16mm; right: -16mm; background: 0 0 / 100% 100% no-repeat; opacity: var(--cv-so, 1); }
+.cover-veil--top { top: -13mm; bottom: calc(-20mm - 60%); }
+.cover-veil--low { top: -30%; bottom: -19mm; } /* the first word is always a fifth of the way down */
+.cover-veil ~ * { position: relative; }
 .cover-kicker { font-size: calc(7.6pt * var(--ts, 1) * var(--fit, 1)); letter-spacing: .26em; text-transform: uppercase; color: var(--accent-200); font-weight: 700; margin-bottom: 4mm; display: flex; align-items: center; gap: 3mm; }
 .cover-kicker::before { content: ''; width: 10mm; height: .5mm; background: var(--accent-200); }
 .cover-title { font-family: var(--serif); font-size: calc(40pt * var(--ts, 1) * var(--fit, 1)); line-height: 1.04; font-weight: 600; margin: 0 0 6mm; letter-spacing: -.005em; }
@@ -156,7 +163,7 @@ ul.bullets--2col { display: grid; grid-template-columns: 1fr 1fr; grid-template-
 .cover-address strong { display: block; font-size: calc(14.5pt * var(--ts, 1) * var(--fit, 1)); font-weight: 600; letter-spacing: .005em; }
 .cover-address span { font-size: calc(10pt * var(--ts, 1) * var(--fit, 1)); color: rgba(255,255,255,.76); }
 .cover-standards { margin-top: 5.5mm; padding-top: 3mm; border-top: .3mm solid rgba(255,255,255,.22); font-size: calc(7.2pt * var(--ts, 1) * var(--fit, 1)); letter-spacing: .06em; color: rgba(255,255,255,.7); }
-.cover-panel { position: absolute; left: 16mm; right: 16mm; bottom: 19mm; display: grid; grid-template-columns: 1fr 1.25fr 1fr; background: #fff; color: var(--ink); border-radius: calc(2mm * var(--rf, 1)); box-shadow: 0 6mm 14mm rgba(0,0,0,.18); }
+.cover-panel { display: grid; grid-template-columns: 1fr 1.25fr 1fr; background: #fff; color: var(--ink); border-radius: calc(2mm * var(--rf, 1)); box-shadow: 0 6mm 14mm rgba(0,0,0,.18); }
 .cover-panel > div { padding: 4.6mm 5mm; border-left: .3mm solid var(--line); display: flex; flex-direction: column; gap: .7mm; }
 .cover-panel > div:first-child { border-left: 0; }
 .cover-panel .lbl { font-size: calc(6.2pt * var(--ts, 1) * var(--fit, 1)); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: .6mm; }
@@ -467,17 +474,18 @@ ol.hyp li::marker { color: var(--brand); font-weight: 700; }
 .cv-shade-full .cover-shade { background: var(--cv-shade); }
 .cv-shade-frame .cover-shade, .cv-shade-bottom .cover-shade, .cv-shade-top .cover-shade { background: 0 0 / 100% 100% no-repeat; } /* the picture: report.js, shadeStrip */
 .cover-band { position: absolute; top: 0; bottom: 0; left: 0; width: 9mm; background: var(--cv-band, var(--brand)); }
-.cv-motif-band .cover-top, .cv-motif-band .cover-panel, .cv-motif-band .cover-foot, .cv-motif-band .cover-logo-b { left: 27mm; }
-.cv-motif-band .cover-main { left: 27mm; top: 112mm; }
+.cv-motif-band .cover-top, .cv-motif-band .cover-low, .cv-motif-band .cover-foot { left: 27mm; }
+.cv-motif-band .cover-low { min-height: calc(100% - 112mm - 19mm); }
+.cv-motif-band .cover-veil { left: -18mm; }
 .cv-motif-band .cover-title { font-size: calc(48pt * var(--ts, 1) * var(--fit, 1)); }
 .cv-logo-tr .cover-top { flex-direction: row-reverse; }
 .cv-logo-tr .cover-ref { text-align: left; }
 .cv-logo-tc .cover-top { flex-direction: column; align-items: center; gap: 5mm; }
 .cv-logo-tc .cover-ref { text-align: center; align-items: center; }
 .cv-logo-bl .cover-top { justify-content: flex-end; }
-.cv-logo-bl .cover-main { top: 132mm; }
-.cover-logo-b { position: absolute; left: 16mm; bottom: 52mm; }
-.cv-nopanel .cover-logo-b { bottom: 19mm; }
+.cv-logo-bl .cover-low { min-height: calc(100% - 132mm - 19mm); }
+.cover-logo-b { margin-bottom: 10mm; }
+.cv-nopanel .cover-logo-b { margin-bottom: 0; }
 .cv-al-center .cover-main, .cv-al-center .cover-standards { text-align: center; }
 .cv-al-center .cover-kicker { justify-content: center; }
 /* Dark text on a light cover (the minimal cover of 1.0.0). */
