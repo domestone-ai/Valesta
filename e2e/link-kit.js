@@ -35,6 +35,7 @@ const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceSc
 let browser = null;
 let desk = null;
 let page0 = null;
+const made = []; // the folders of the pictures of the tests
 
 before(async () => {
   assert.ok(fs.existsSync(APP), 'build first: python -I build.py');
@@ -45,7 +46,7 @@ before(async () => {
   assert.ok(browser, 'Chrome or Edge not found');
   desk = process.env.VALESTA_ENGINE ? await chromium.chrome() : browser; // the Windows app is Chrome also when the phone is Safari
 });
-after(async () => { if (browser) await browser.close(); if (desk && desk !== browser) await desk.close(); });
+after(async () => { if (browser) await browser.close(); if (desk && desk !== browser) await desk.close(); made.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })); });
 
 const watch = (t, page, who) => {
   const errors = [];
@@ -118,7 +119,8 @@ const png = (file, seed) => {
   for (let i = 0, x = seed; i < raw.length; i++) { x = (x * 1103515245 + 12345) % 2147483648; raw[i] = i % (w * 3 + 1) ? (x >> 8) & 255 : 0; }
   const part = (type, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(type, 4, 'latin1'); data.copy(b, 8); b.writeUInt32BE(zlib.crc32(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
   const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-link-')), file);
+  made.push(fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-link-')));
+  const f = path.join(made[made.length - 1], file);
   fs.writeFileSync(f, Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), part('IHDR', head), part('IDAT', zlib.deflateSync(raw)), part('IEND', Buffer.alloc(0))]));
   return f;
 };
