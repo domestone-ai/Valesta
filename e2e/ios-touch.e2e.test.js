@@ -159,6 +159,7 @@ test('touch: the photos of the device go in the valuation, without the place whe
   t.diagnostic(`with their place: ${given.map(placed)}, in the valuation: ${kept.map(placed)}; ${kept.map((x) => x.length)} bytes`);
   assert.ok(given.some(placed), 'iOS gives the place too: the check has something to find');
   assert.ok(!kept.some(placed), 'the valuation does not have it');
+  t.diagnostic(`copies of iOS in the temporary folder: ${fs.readdirSync(path.join((await p.look()).home, 'tmp'), { recursive: true }).join(' | ') || 'none'}`);
   await p.page.screenshot('65-photos');
   // A finger carries a photo to the place of another one.
   const order = () => p.state((s) => s.photos.map((x) => x.id));

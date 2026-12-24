@@ -85,6 +85,7 @@ const wrong = ([top, right, bottom, left]) => {
         if (s.textOverflow !== 'ellipsis' && !(s.webkitLineClamp > 0) && c.width > 2) cut = Math.max(cut, c.left - l, r - c.right);
         [l, r, u, d] = [Math.max(l, c.left), Math.min(r, c.right), Math.max(u, c.top), Math.min(d, c.bottom)];
       }
+      if (!/[\p{L}\p{N}]/u.test(text.data)) [u, d] = [box.top, box.bottom]; // a sign alone («✕») comes from another font, whose lines are higher than what one sees
       const over = Math.max(cut, r - l < 2 ? 0 : Math.max(box.left - l, r - box.right, box.top - u, d - box.bottom));
       if (over > 1) out.push(`${el.localName} ${el.dataset.action || el.id || el.className}: «${text.data.trim().slice(0, 30)}» goes out of it by ${Math.round(over)}`);
     }

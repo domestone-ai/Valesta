@@ -162,6 +162,27 @@ test('ios: a valuation from another app opens; iOS asks where to save it', { ski
   assert.doesNotMatch(await show(p, () => document.querySelector('#toast').innerText), /\.json/, 'nothing was saved');
 });
 
+// A photo from the camera, a saved or shared file and the PDF leave a copy (docs/architecture.md, "Copies in the folders of the two apps").
+test('ios: a copy in the folders of the app goes after an hour, when Valesta comes back', { skip }, async (t) => {
+  const p = await app(t);
+  const { home } = await p.look();
+  const at = (...x) => path.join(home, ...x);
+  const old = [at('Library', 'Caches', 'Vecchia.json'), at('Library', 'Caches', 'report', 'Vecchio.pdf'), at('tmp', 'WKWebFileUpload-prova', 'image.jpg')];
+  const stays = [at('Library', 'Caches', 'altro.db'), at('tmp', 'altro', 'image.jpg'), at('Library', 'Caches', 'Di adesso.json')];
+  const past = Date.now() / 1000 - 7200;
+  for (const f of [...old, ...stays]) {
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, 'x');
+    if (f !== stays[2]) fs.utimesSync(f, past, past);
+  }
+  for (const f of [old[2], stays[1]]) fs.utimesSync(path.dirname(f), past, past);
+  await simctl('launch', DEVICE, 'com.apple.Preferences');
+  await pause(1500);
+  await simctl('launch', DEVICE, ID);
+  await soon(() => !old.some((f) => fs.existsSync(f)) && !fs.existsSync(path.dirname(old[2])), 'the old copies are not there any more');
+  for (const f of stays) assert.ok(fs.existsSync(f), `${path.basename(f)} stays`);
+});
+
 test('ios: an address valesta:// opens the app, that was behind another one', { skip }, async (t) => {
   const c = await computer(t);
   await make(c, 'vsistema01', 'Via Sistema 5');
