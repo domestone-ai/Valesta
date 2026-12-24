@@ -198,7 +198,8 @@ devices must be on the same local network.
 </p>
 
 1. The person selects the phone symbol in the Windows app. `desktop/hub.js` opens a small server on the first free port from
-   47800 to 47809. The window makes a key of 256 bits and shows the QR code.
+   47800 to 47809, or on any free port when Windows keeps these ten for itself. The window makes a key of 256 bits and shows
+   the QR code.
 2. The phone reads the code. With the app for Android, iPhone or iPad, the valuations of the two devices are joined, and the
    phone then also works away from the computer. With the browser, the computer gives the page to the phone, and the phone works on the
    valuations of the computer.

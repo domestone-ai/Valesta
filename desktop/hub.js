@@ -49,12 +49,14 @@ function addresses(interfaces) {
   return list.sort((a, b) => a.rank - b.rank).map(({ name, address, kind }) => ({ name, address, kind }));
 }
 
-// The commands for the Windows firewall: a rule for this program, these ports and the local network. The rules that Windows made
-// when its question was closed with "Cancel" go away first: a rule that blocks wins over one that allows.
+// The commands for the Windows firewall: a rule for this program, its ports and the local network. The rules that Windows made
+// when its question was closed with "Cancel" go away first: a rule that blocks wins over one that allows. A server outside the ten
+// ports has another one at each start: its rule is for the program alone.
 function firewall(program, port) {
   if (!/^[A-Za-z]:\\[^"%]+\.exe$/i.test(String(program || ''))) return null;
+  const ports = port >= PORT && port < PORT + PORTS ? ` localport=${PORT}-${PORT + PORTS - 1}` : '';
   return `netsh advfirewall firewall delete rule name=all dir=in program="${program}" & netsh advfirewall firewall add rule name="Valesta" dir=in action=allow `
-    + `protocol=TCP localport=${port}-${port + PORTS - 1} remoteip=localsubnet profile=any program="${program}"`;
+    + `protocol=TCP${ports} remoteip=localsubnet profile=any program="${program}"`;
 }
 
 // o: page (Buffer), ask(bytes) → bytes or null (it does not open), port, and for the tests max, wait, limit.

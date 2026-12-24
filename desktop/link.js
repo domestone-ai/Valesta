@@ -84,7 +84,7 @@ function phoneLink(o) {
   o.ipcMain.handle('link:addresses', guarded(async () => addresses())); // the server listens on every network, also on one that comes later
   o.ipcMain.handle('link:stop', guarded(stop));
   o.ipcMain.handle('link:firewall', guarded(async () => {
-    const line = firewall(o.program, PORT);
+    const line = firewall(o.program, hub ? (await hub).port : PORT);
     return !!line && (await (o.run || elevated)(line)) === 0;
   }));
   o.ipcMain.on('link:answer', (event, id, bytes) => {

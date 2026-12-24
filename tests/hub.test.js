@@ -157,9 +157,12 @@ test('hub: the address of the real network comes first; the virtual ones and the
   assert.deepEqual(addresses({ wlan0: v4('8.8.8.8', 'd8:5e:d3:db:6d:63') }), [], 'a public address is never offered');
 });
 
-test('hub: the rule for the Windows firewall is only for this program, this port and the local network', () => {
+test('hub: the rule for the Windows firewall is only for this program, its ports and the local network', () => {
   const line = firewall('C:\\Users\\Mario Rossi\\AppData\\Local\\Programs\\Valesta\\Valesta.exe', 47800);
   assert.match(line, /delete rule name=all dir=in program="C:\\Users\\Mario Rossi\\AppData\\Local\\Programs\\Valesta\\Valesta\.exe"/);
   assert.match(line, /add rule name="Valesta" dir=in action=allow protocol=TCP localport=47800-47809 remoteip=localsubnet profile=any program="C:\\Users\\Mario Rossi/);
   for (const bad of ['C:\\a"b.exe', 'C:\\%TEMP%\\x.exe', 'x.exe', '']) assert.equal(firewall(bad, 47800), null, bad);
+  assert.equal(firewall('C:\\V\\Valesta.exe', 47803), firewall('C:\\V\\Valesta.exe', 47800), 'the same rule at each start');
+  // Windows keeps the ten ports: the server has another one, a new one at each start.
+  assert.match(firewall('C:\\V\\Valesta.exe', 51234), /add rule name="Valesta" dir=in action=allow protocol=TCP remoteip=localsubnet profile=any program="C:\\V\\Valesta\.exe"$/);
 });

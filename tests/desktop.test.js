@@ -83,6 +83,7 @@ test('desktop: the firewall is changed only on request, with a question of Windo
   assert.deepEqual(d.run, []);
   assert.equal(await d.call('link:firewall'), true);
   assert.equal(d.run.length, 1); assert.match(d.run[0], /remoteip=localsubnet/);
+  assert.ok(!d.run[0].includes('localport'), 'the rule is for the port that the server has: here none of the ten');
   const no = desktop(t, { run: async () => 1 });
   assert.equal(await no.call('link:firewall'), false);
 });
