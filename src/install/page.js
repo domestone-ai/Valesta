@@ -136,7 +136,7 @@
     android: () => card(T.appT, T.appL, `${get(RELEASE.apk, T.appGet)}<p class="soft" id="before">${esc(T.appWarn)}</p>`, steps(['aOpen', 'aAllow', 'aInstall']) + nothing(), code()) + web(T.webA, T.webMenu),
     ios: () => card(T.iosT, T.iosL, RELEASE.store ? `<div class="acts"><a class="btn btn-primary get" href="${esc(RELEASE.store)}">${esc(T.iosStore)}</a></div>` : '',
       `${steps(['i1', 'i2', 'i3'])}<p class="tip">${say(T.iosKeep)}</p><div class="acts">${browser()}</div>`, code()),
-    windows: () => card(T.winT, T.winL, send() || get(RELEASE.exe, T.winGet), steps(['w1', 'w2', 'w3']), code()) + web(T.macL, T.m2, T.macNote),
+    windows: () => card(T.winT, T.winL, send() || get(RELEASE.exe, T.winGet), `${steps(['w1', 'w2', 'w3'])}<p class="tip">${say(T.wNo)}</p>`, code()) + web(T.macL, T.m2, T.macNote),
     mac: () => card(T.macT, T.macL, send() || (offer ? `<div class="acts">${webGo()}</div>` : ''),
       `<ul class="st plain">${['m1', 'm2', 'm3'].map(step).join('')}</ul>${Device.safari(navigator.userAgent) ? `<p class="tip">${say(T.iosKeep)}</p>` : ''}<p class="tip">${esc(T.macNote)}</p><div class="acts">${browser()}</div>`, code()),
   };

@@ -191,6 +191,16 @@ test('Android: what the browser can say of the file is told under the button, be
   assert.equal(await page.$('#before'), null, 'the way of Windows has it in its first step');
 });
 
+// Smart App Control of Windows 11 stops an app without a signature, and its notice has no button to go on.
+test('Windows: what to do when the notice does not have the button of the second step', async (t) => {
+  const page = await open(t, { userAgent: UA.windows });
+  const steps = await page.$$eval('#panel ol.st > li > p', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  assert.equal(steps[1], said(IT.w2));
+  assert.equal(await text(page, '#panel .tip'), said(IT.wNo));
+  assert.ok((await text(page, '#panel .tip')).includes('Controllo intelligente delle app'), 'as Windows calls it');
+  assert.ok(await page.isVisible('#panel .card.web a.open'), 'the way out is on the same screen');
+});
+
 test('the download starts and the first step comes into view', async (t) => {
   const page = await open(t, phone(UA.android, { viewport: { width: 360, height: 560 } }));
   await page.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a.get')) e.preventDefault(); }));
