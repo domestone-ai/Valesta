@@ -490,7 +490,7 @@ function startHttp(port, attempt) {
   attempt = attempt || 0;
   const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
   const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
-  const server = http.createServer((req, res) => {
+  const answer = (req, res) => {
     const send = (code, body, type, extra) => { res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, extra || {})); res.end(body == null ? '' : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
     if (!allowedHosts.has(req.headers.host || '')) return send(403, { error: 'host not allowed' });
     if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) return send(403, { error: 'origin not allowed' });
@@ -544,6 +544,10 @@ function startHttp(port, attempt) {
     const file = path.resolve(WEB, '.' + rel);
     if (!file.startsWith(WEB + path.sep) || !TYPES[path.extname(file)] || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send(404, 'Not found', 'text/plain; charset=utf-8');
     return send(200, fs.readFileSync(file), TYPES[path.extname(file)]);
+  };
+  // Any web page can call an address here, also one that is not an address: the server says no, and stays.
+  const server = http.createServer((req, res) => {
+    try { answer(req, res); } catch (e) { if (!res.headersSent) res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Bad request'); }
   });
   server.on('error', (e) => {
     if (e.code === 'EADDRINUSE' && attempt < 9) return startHttp(port + 1, attempt + 1);

@@ -206,6 +206,11 @@ test('MCP HTTP: live sync API with optimistic versioning, MCP over HTTP, host an
     assert.equal(evilOrigin.status, 403);
     const traversal = await request(port, 'GET', '/..%2f..%2fSource%2fbuild.py');
     assert.equal(traversal.status, 404);
+    // Any web page can call an address here, also one that is not an address: the server says no, and stays.
+    for (const wrong of ['/%E0', '/%', '//', 'http://[']) {
+      assert.equal((await request(port, 'GET', wrong)).status, 400, wrong);
+      assert.equal((await request(port, 'GET', '/api/project')).body.state.subject.yearBuilt, 2001, `after ${wrong}`);
+    }
   } finally { child.kill(); }
 });
 

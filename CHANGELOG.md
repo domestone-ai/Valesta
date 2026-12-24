@@ -173,6 +173,7 @@ Read this part before you open a valuation of an earlier version.
   Before, it could be lost.
 - A valuation that you open in the web app has its own file. Before, it could go into the file of another valuation.
 - The server ends with the AI program that started it, also when the web app is open.
+- With `--http`, a wrong address does not close the server. Before, any web page that you opened could do it.
 - The server tries again when an antivirus or a cloud folder holds the file. It does not write over a project file
   that it cannot read.
 - A name of a field that Valesta does not have is refused, with the right name. Before, the answer was "applied" and
