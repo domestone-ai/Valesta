@@ -224,7 +224,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - **La mia posizione** chiede il permesso. Prima non poteva funzionare. Se rifiuti la fotocamera o la posizione, Valesta dice
   che cosa non funziona senza, e un pulsante apre le impostazioni.
 - Le valutazioni e le chiavi restano fuori dalla copia del telefono nel cloud.
-- Le barre del telefono hanno i colori del tema.
+- Le barre del telefono hanno i colori del tema. Su Android 7 sono nere: lì i pulsanti sono sempre bianchi.
+- Fino ad Android 14 la pagina poteva avere una striscia vuota sopra e una sotto.
 - Con le lettere ingrandite sul telefono, alcune pagine del report erano tagliate. Ora il report è uguale a quello del
   computer, e le schermate seguono le lettere fino al 200%.
 

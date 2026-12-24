@@ -62,7 +62,7 @@
   /* workspace geometry: steps column, preview, header; forms 800 px wide, comparison and analysis 1120 px */
   --side: 216px; --side-col: calc(var(--side) + var(--safe-l)); --ctx: 480px; --top: 58px; --pop-w: 300px;
   --form-w: 800px; --form-w-wide: 1120px; --ws-pad: 32px;
-  /* safe areas: Capacitor injects --safe-area-inset-* on older Android WebViews; browsers and iOS use env() */
+  /* safe areas: the browser and the web view of a phone give them with env(); --safe-area-inset-*, when a page has them, go first (the tests) */
   --safe-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --safe-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --safe-l: var(--safe-area-inset-left, env(safe-area-inset-left, 0px)); --safe-r: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }

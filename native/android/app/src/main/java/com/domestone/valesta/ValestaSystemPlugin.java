@@ -25,6 +25,7 @@ import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.view.View;
@@ -59,9 +60,18 @@ public class ValestaSystemPlugin extends Plugin {
     /** Larger than any valuation with its photos and documents. */
     private static final long MAX_FILE = 400L * 1024 * 1024;
 
+    /** Android 7 always draws the three buttons at the foot of the screen white: there both bars are black, whatever the colour of the page. */
+    private static final boolean WHITE_BUTTONS = Build.VERSION.SDK_INT < Build.VERSION_CODES.O;
+
     private Integer barColor = null;
     private boolean barDark = false;
     private Intent pending = null;
+
+    /** On Android 7 the bars do not wait for the page, that a web view too old cannot run. */
+    @Override
+    public void load() {
+        if (WHITE_BUTTONS) getBridge().executeOnMainThread(this::paintBars);
+    }
 
     /** Capacitor calls it also at the start, with the first intent (MainActivity.java says when it counts). */
     @Override
@@ -93,12 +103,13 @@ public class ValestaSystemPlugin extends Plugin {
     }
 
     private void paintBars() {
-        if (barColor == null) return;
+        if (barColor == null && !WHITE_BUTTONS) return;
+        boolean dark = WHITE_BUTTONS || barDark;
         Window window = getActivity().getWindow();
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
-        bars.setAppearanceLightStatusBars(!barDark);
-        bars.setAppearanceLightNavigationBars(!barDark);
-        window.getDecorView().setBackgroundColor(barColor);
+        bars.setAppearanceLightStatusBars(!dark);
+        bars.setAppearanceLightNavigationBars(!dark);
+        window.getDecorView().setBackgroundColor(WHITE_BUTTONS ? Color.BLACK : barColor);
     }
 
     /** What another app asked to open, once: { link } for a valesta:// address, { name, path } for a file (a copy in the cache), or nothing. */

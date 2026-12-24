@@ -60,6 +60,23 @@ test('android: around the page the window has the colour of the header, light an
   assert.equal(read(MAIN, 'res', 'values-night', 'colors.xml').match(/<color name="window">(#[0-9A-F]{6})<\/color>/)[1], token(':root[data-theme="dark"] {', '--ui-panel'));
 });
 
+test('android: the web view itself says how much of the page is under the bars of the phone: no margin is counted twice', () => {
+  // Up to Android 14 the page is between the bars, not under them. With "css" Capacitor writes the height of the bars in the page all the
+  // same where the web view is 140 or later (https://github.com/ionic-team/capacitor/issues/8623): an empty strip above and one below.
+  const bars = JSON.parse(read(ROOT, 'native', 'capacitor.config.json')).plugins.SystemBars;
+  assert.equal(bars.insetsHandling, 'native');
+  assert.equal(bars.initialViewportFitValueHint, 'cover');
+  assert.match(read(ROOT, 'src', 'index.template.html'), /<meta name="viewport" content="[^"]*viewport-fit=cover/);
+  for (const side of ['top', 'right', 'bottom', 'left']) assert.ok(css.includes(`env(safe-area-inset-${side}, 0px)`), side);
+});
+
+test('android: Android 7 draws its three buttons at the foot always white, so there the bars are black from the start, whatever the page says', () => {
+  const plugin = java('ValestaSystemPlugin');
+  assert.ok(/WHITE_BUTTONS = Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.O;/.test(plugin));
+  assert.ok(/public void load\(\) \{\s*if \(WHITE_BUTTONS\) getBridge\(\)\.executeOnMainThread\(this::paintBars\);/.test(plugin), 'also where the page cannot speak: on a web view that is too old');
+  assert.ok(/boolean dark = WHITE_BUTTONS \|\| barDark;/.test(plugin));
+});
+
 test('android: Back goes back in the app and leaves it only when there is nothing to go back to', () => {
   const activity = java('MainActivity');
   assert.match(activity, /OnBackPressedCallback/);

@@ -225,7 +225,8 @@ Read this part before you open a valuation of an earlier version.
 - **My position** asks for the permission. Before, it could not work. When you refuse the camera or the position,
   Valesta tells what does not work without them, and a button opens the settings.
 - Valuations and keys stay out of the cloud backup of the phone.
-- The bars of the phone have the colours of the theme.
+- The bars of the phone have the colours of the theme. On Android 7, they are black: the buttons there are always white.
+- On Android 14 and earlier, the page could have an empty strip above it and one below it.
 - With larger letters on the phone, some pages of the report were cut. Now the report is the same as on a computer,
   and the screens follow the letters up to 200 %.
 

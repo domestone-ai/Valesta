@@ -9,6 +9,6 @@
   },
   "experimental": { "ios": { "spm": { "swiftToolsVersion": "6.0" } } },
   "plugins": {
-    "SystemBars": { "insetsHandling": "css", "initialViewportFitValueHint": "cover", "style": "DEFAULT" }
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DEFAULT" }
   }
 }
