@@ -165,6 +165,9 @@ Read this part before you open a valuation of an earlier version.
 - With a long address, the title at the top of the pages touched the logo. With a long note, the words at the foot
   touched each other. Now there is always room between them.
 - The card of a comparable cut a long description and did not say it. Now it shows all the words, up to eight lines.
+  If the descriptions are long, there are four cards on a page, not six.
+- With the largest letters, the last sources of the method went over the foot of the page and were cut. Now the list
+  goes on over a second page.
 - The apostrophe of the PDF was another sign when you copied a word or searched for it.
 - A text that you typed showed only its first letter in the report in another language.
 - The label of the adopted value was over the bars of the chart, and some numbers were over its line.

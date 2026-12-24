@@ -1204,6 +1204,9 @@ ${ctx.told.place && ctx.told.layout ? `<div class="callout">${T.selection(esc(ct
 
   const pCards = (ctx, chunk) => `${secHead(ctx, 'sample', true)}\n<div class="card-grid">${chunk.map((x) => compCard(ctx, x, cardRows(ctx))).join('')}</div><!--grid-->`;
 
+  // Six cards on a page; four when their words are too many for six.
+  const cardPages = (ctx) => { const six = chunks(ctx.comps, 6, 2); return six.every((ch) => roomy(ctx, (c) => pCards(c, ch))) ? six : chunks(ctx.comps, 4, 2); };
+
   const LVL_SYM = { 2: '++', 1: '+', 0: '=', '-1': '−', '-2': '−−' };
   function pHomog(ctx, chunk, idx, pages) {
     const { T, N, PCT } = ctx;
@@ -1456,18 +1459,25 @@ ${ctx.on('sources') && (sources.length || credit) ? `${h3(T.sources, one ? T.con
 ${credit ? `<p class="note">${esc(credit)}</p>` : ''}` : ''}`;
   }
   // Methodological references (src/js/references.js): the standards, the rules and guidance of the country and the
-  // literature on the method, each with the status of its verification. A page of its own after the sources.
-  function pRefs(ctx) {
+  // literature on the method, each with the status of its verification. A page of its own after the sources, or two: the
+  // literature goes on the second one when they do not fit together.
+  function refPages(ctx) {
     const R = RF();
     const X = ctx.T.refs;
     const groups = [[X.standards, R.international()], [`${X.country} — ${ctx.cty.name}`, R.byCountry(ctx.cty.cc)], [X.method, R.method()]]
       .filter((g) => g[1].length);
+    const page = (list, first, last) => (c) => pRefs(c, list, first, last);
+    const whole = page(groups, true, true);
+    return roomy(ctx, whole) ? [whole] : [page(groups.slice(0, -1), true, false), page(groups.slice(-1), false, true)];
+  }
+  function pRefs(ctx, groups, first, last) {
+    const X = ctx.T.refs;
     return `${secHead(ctx, 'hypotheses', true)}
-${h3(X.title)}
-<p class="lead-sm">${esc(X.scope(String(ctx.T.natureTitle || '').replace(/[.。]\s*$/, '')))}</p>
+${first ? `${h3(X.title)}
+<p class="lead-sm">${esc(X.scope(String(ctx.T.natureTitle || '').replace(/[.。]\s*$/, '')))}</p>` : ''}
 <table class="tbl tbl--compact sources refs"><tbody>${groups.map(([title, list]) => `<tr><th colspan="2">${esc(title)}</th></tr>` +
       list.map((r) => `<tr><td>${esc(r.text)}<span class="sub">${esc(X.status(r.status, ctx.DATE(r.date)))}</span></td><td class="url">${esc(shortUrl(r.url))}</td></tr>`).join('')).join('')}</tbody></table>
-<p class="note">${esc(X.note)}</p>`;
+${last ? `<p class="note">${esc(X.note)}</p>` : ''}`;
   }
 
   // The words of the glossary that this report uses, in the order of T.glossary: market value, comparable, adjustment,
@@ -1540,6 +1550,14 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
     return out;
   }
 
+  // Does a page keep its letters near the chosen size? A page that is too long is squeezed (fitPages): down to 85 % it is still
+  // easy to read; what needs more goes on over another page. The height is worked out (sheet.js), so it is the same everywhere.
+  function roomy(ctx, part) {
+    const { sp, lh } = DENSITY[ctx.D.density], k = 0.85;
+    ctx.onPage.clear();
+    return SH().height(part(ctx), { ts: ctx.D.textScale * k, sp: sp * k, lh }) <= SH().PAGE.height;
+  }
+
   // "Valuation report · 4 Lime Street · Modena": the parts that are known.
   const titleOf = (T, s) => [T.reportTitle, [s.address, s.floorDoor].filter(Boolean).join(', '), s.municipality].filter(Boolean).join(' · ');
 
@@ -1569,7 +1587,7 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
           case 'description': add(['description'], pDescription, '', 'place'); if (on('surfaces')) add(['surfaces'], pSurfaces, '', 'place'); break;
           case 'market': add(['market'], pMarket); break;
           case 'method': if (on('methodDetail')) { add(['method'], pMethod); add(['method'], pMethodApplied); } else add(['method'], pMethodShort); break;
-          case 'sample': add(['sample'], pSample, '', 'sample'); if (on('cards') && hasCards(ctx)) chunks(ctx.comps, 6, 2).forEach((ch) => add(['cards'], (c) => pCards(c, ch))); break;
+          case 'sample': add(['sample'], pSample, '', 'sample'); if (on('cards') && hasCards(ctx)) cardPages(ctx).forEach((ch) => add(['cards'], (c) => pCards(c, ch))); break;
           case 'homog': {
             const mx = chunks(ctx.used, 7);
             mx.forEach((ch, i) => add(i === 0 ? ['homog'] : ['homog-cont'], (c) => pHomog(c, ch, i, mx.length), '', 'sample'));
@@ -1585,7 +1603,7 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
             break;
           }
           case 'photos': chunks(ctx.photos, 6, 2).forEach((ch, i) => add(i === 0 ? ['photos'] : ['photos-cont'], (c) => pPhotos(c, ch, i))); break;
-          case 'hypotheses': if (ctx.techBlock) add(['hypotheses'], pTechnical); if (ctx.checksBlock) add(['hypotheses'], pChecks); add(['hypotheses'], pHypotheses); if (on('sources') && RF()) add(['hypotheses'], pRefs); break;
+          case 'hypotheses': if (ctx.techBlock) add(['hypotheses'], pTechnical); if (ctx.checksBlock) add(['hypotheses'], pChecks); add(['hypotheses'], pHypotheses); if (on('sources') && RF()) refPages(ctx).forEach((page) => add(['hypotheses'], page)); break;
           case 'certification': {
             add(['certification'], pCertification);
             const ann = annexList(state);
@@ -1671,7 +1689,8 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
   }
 
   // Standalone, script-free HTML document (A4 pages) for download / archiving / printing.
-  /* Shrinks the text of overflowing pages (binary search on --fit, never below opts.min) so nothing is cut.
+  /* Shrinks the text of overflowing pages (binary search on --fit, never below opts.min) so nothing is cut. The limit is a size on
+   * the paper: letters larger than the usual ones (--ts; --unit: src/js/layout.js) can give up more.
    * Browser only; returns { pageNo: factor } for the pages it touched. Self-contained: it is also serialised into exports. */
   function fitPages(root, opts) {
     var min = (opts && opts.min) || 0.8, out = {};
@@ -1681,7 +1700,8 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
       if (!b) continue;
       b.style.removeProperty('--fit');
       if (b.scrollHeight <= b.clientHeight + 1) continue;
-      var lo = min, hi = 1, best = min;
+      var css = getComputedStyle(b), size = parseFloat(css.getPropertyValue('--ts')) / (parseFloat(css.getPropertyValue('--unit')) || 1);
+      var lo = min / Math.max(1, size || 1), hi = 1, best = lo;
       for (var k = 0; k < 7; k++) {
         var mid = (lo + hi) / 2;
         b.style.setProperty('--fit', mid.toFixed(3));

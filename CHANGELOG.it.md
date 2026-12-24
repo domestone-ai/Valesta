@@ -162,7 +162,10 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Su una foto chiara le prime parole della copertina si leggevano male. Ora la velatura sta dietro le parole.
 - Con un indirizzo lungo il titolo in alto nelle pagine toccava il logo. Con una nota lunga si toccavano le parole in
   fondo. Ora tra loro c'è sempre spazio.
-- La scheda di un comparabile tagliava una descrizione lunga senza dirlo. Ora la mostra tutta, fino a otto righe.
+- La scheda di un comparabile tagliava una descrizione lunga senza dirlo. Ora la mostra tutta, fino a otto righe. Se le
+  descrizioni sono lunghe, le schede in una pagina sono quattro, non sei.
+- Con le lettere più grandi le ultime fonti del metodo finivano sopra il piè di pagina ed erano tagliate. Ora l'elenco
+  continua in una seconda pagina.
 - L'apostrofo del PDF era un altro segno quando copiavi o cercavi una parola.
 - Un testo scritto da te mostrava solo la prima lettera nel report in un'altra lingua.
 - L'etichetta del valore adottato era sopra le barre del grafico, e alcuni numeri erano sopra la sua linea.

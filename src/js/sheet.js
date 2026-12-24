@@ -29,7 +29,7 @@
   // By class or tag. pt: size of the text; lh: leading; above, below: margins (sp: they follow the density); box: height of
   // the padding and the borders; side: their width; cell: the same height for each row of a table; cols: widths of the
   // columns, with their gap [between columns, between rows]; first: share of the first column of a table; stack: each span
-  // has lines of its own; caps: capitals with room between them.
+  // has lines of its own; caps: capitals with room between them; min: never shorter; most: no more lines than these.
   const STYLE = {
     'sec-head': { box: 7.9, side: 16, above: 9, below: 5, sp: 1, pt: 18.5, lh: 1.1 }, 'sec-kicker': { skip: 1 }, 'sec-num': { skip: 1 }, 'sec-head--cont': { below: 4, pt: 13 },
     lead: { pt: 9.2, lh: 1.55 }, 'lead-sm': { pt: 8.4, below: 3 }, note: { pt: 6.8, lh: 1.4, above: 1.5 }, caption: { pt: 6.6, lh: 1.35, above: 1, below: 0 },
@@ -40,8 +40,11 @@
     'desc-top': { cols: [1.12, 1], gap: [7, 0] }, 'surf-grid': { cols: [1, 1], gap: [7, 0], above: 4.2, sp: 1 }, maps: { cols: [1.18, 1], gap: [5, 0], above: 3.5, below: 1 },
     feats: { cols: [1, 1], gap: [3, 1.5], pt: 7.9 }, 'mini-kpis': { cols: [1, 1, 1, 1], gap: [2, 0], above: 4, pt: 9.8, lh: 1.27, box: 4.4 }, 'seg-legend': { pt: 7.3 },
     'cat-box': { cols: [1, 1, 1], gap: [0, 0], pt: 7.1, box: 8.8 }, defs: { stack: 1 }, 'bullets--2col': { cols: [1, 1], gap: [7, 0] },
+    sources: { pt: 6.9 }, refs: { first: 0.66 }, 'card-grid': { cols: [1, 1], gap: [3.4, 3.4] }, 'comp-card': { box: 7.3, side: 7.4, min: 76 }, header: { cols: [9, 47, 24], gap: [2, 0] }, 'cc-t': { stack: 1, pt: 8.3, lh: 1.2 },
+    'cc-price': { pt: 8.8, lh: 2.13, above: 1.6 }, 'cc-data': { cols: [1, 1], gap: [4, 0.2], above: 1.6, pt: 6.8, box: 1.1 }, 'cc-desc': { pt: 6.8, lh: 1.35, above: 1.6, most: 8 },
+    'cc-res': { pt: 6.7, lh: 2.02, above: 1.6, box: 2.6, side: 4.8 }, 'cc-res--ref': { pt: 6.4, lh: 1.32 }, footer: { pt: 6.1, above: 1.6, box: 1.3 },
   };
-  const INLINE = /^(span|strong|b|em|i|a|sub|sup|br|img|small|cite)$/;
+  const INLINE = /^(span|strong|b|em|i|a|sub|sup|br|img|small|cite|dt|dd)$/;
   const BLOCKS = /^(sub|mz|sec-kicker|sec-num)$/;   // spans that report.css shows as blocks
 
   // The HTML of the report as a tree; a drawing is a leaf with its proportions.
@@ -100,7 +103,7 @@
       const f = { pt: s.pt || parent.pt, lh: s.lh || parent.lh };
       const w = width - (s.side || 0);
       if (node.tag === 'table') return (s.box || 0) + sum(node.kids.filter((k) => k.kids).map((part) => rows(part, w, f, s)));
-      if (!s.cols) return (s.box || 0) + flow(node.kids, w, f, s.stack);
+      if (!s.cols) return Math.max(s.min || 0, (s.box || 0) + Math.min(flow(node.kids, w, f, s.stack), s.most ? s.most * line(f) : Infinity));
       // Columns: the tallest box of each row counts.
       const kids = node.kids.filter((k) => k.kids);
       const [gx, gy] = s.gap;

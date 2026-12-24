@@ -186,6 +186,44 @@ test('cards, photos and columns are shared out between their pages: the last one
   }
 });
 
+test('cards with long descriptions are four on a page: on six the letters would be too small', () => {
+  const cards = (text, look) => {
+    const st = fresh();
+    st.design = Object.assign({}, st.design, look);
+    st.comparables = Array.from({ length: 6 }, (_, i) => Object.assign({}, st.comparables[3], { id: `X${i + 1}`, description: { es: text } }));
+    return [...Report.render(st, MCA.compute(st)).matchAll(/<div class="card-grid">([\s\S]*?)<\/div><!--grid-->/g)].map((m) => count(m[1], /class="comp-card/g));
+  };
+  const listing = 'Piso de tres habitaciones en la primera planta, en buen estado, con balcón y trastero, en una finca de seis viviendas de 1972. ';
+  assert.deepEqual(cards(listing), [6]);
+  assert.deepEqual(cards(listing, { textScale: 1.15 }), [6]);
+  assert.deepEqual(cards(listing.repeat(8)), [4, 2], 'a whole listing in each card');
+  assert.deepEqual(cards(listing.repeat(3), { textScale: 1.15, density: 'airy' }), [4, 2], 'with large letters');
+});
+
+test('the references of the method go on over a second page when one is not enough', () => {
+  const pagesOf = (lang, look) => {
+    const st = fresh();
+    st.meta.reportLang = lang;
+    st.design = Object.assign({}, st.design, look);
+    const html = Report.render(st, MCA.compute(st));
+    const total = count(html, /<section class="page/g);
+    assert.equal(count(html, new RegExp(`<span class="pg-num">\\d+ / ${total}</span>`, 'g')), total - 1, 'the numbers of the pages');
+    return html.split(/(?=<section class="page)/).filter((p) => /<table class="[^"]*sources refs"/.test(p));
+  };
+  for (const lang of I18N.LANGS) {
+    const [one, ...none] = pagesOf(lang, {});
+    assert.equal(none.length, 0, `${lang}: one page with the usual letters`);
+    const two = pagesOf(lang, { textScale: 1.15 });
+    assert.equal(two.length, 2, `${lang}: two with the largest`);
+    // The same rows in the same order; the title and what the list is once, at the beginning; what the words mean once, at the end.
+    const rows = (html) => [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => m[1]);
+    assert.deepEqual(two.flatMap(rows), rows(one));
+    assert.ok(two.every((p) => /<tbody><tr><th /.test(p)), 'each page begins with the name of a group');
+    for (const [re, page] of [[/<h3 class="h3">/g, 0], [/<p class="lead-sm">/g, 0], [/<p class="note">/g, 1]]) assert.deepEqual(two.map((p) => count(p, re)), page ? [0, 1] : [1, 0], `${lang} ${re}`);
+    assert.ok(two.every((p) => /sec-head--cont/.test(p)), 'both say that the chapter goes on');
+  }
+});
+
 test('Charts.hbars dot mode draws dots instead of bars', () => {
   const svg = Charts.hbars({ mode: 'dot', items: [{ label: 'T1', value: 4000 }, { label: 'T2', value: 4500 }], ref: { value: 4300, label: 'p*' } });
   assert.equal(count(svg, /<path d="M/g), 0);

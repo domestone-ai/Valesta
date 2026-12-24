@@ -127,6 +127,30 @@ async function pagesOf(t, st, lang) {
   }, Report.fitPages.toString());
   return page;
 }
+test('with the largest letters no page cuts its words, in every language', { timeout: 180000 * SLOW }, async (t) => {
+  const page = await pagesOf(t, DEFAULT_STATE, 'es');
+  const listing = 'Trilocale al primo piano senza ascensore, in buono stato, con balcone e cantina, in una palazzina di sei unità del 1972. '.repeat(9);
+  const cut = [];
+  for (const lang of I18N.LANGS) for (const [name, base] of [['Castelldefels', DEFAULT_STATE], ['Modena', require('../src/js/data_it.js')]]) for (const look of [{ textScale: 1.15 }, { textScale: 1.15, density: 'airy', fontBody: 'Montserrat' }]) {
+    const st = JSON.parse(JSON.stringify(base));
+    st.meta.reportLang = lang;
+    st.design = Object.assign({}, st.design, look);
+    if (look.fontBody) st.comparables.forEach((c) => { c.description = { [lang]: listing }; });   // a whole listing in each card
+    const wrong = await page.evaluate(async ([html, brand, fit]) => {
+      document.getElementById('brand')?.remove();
+      document.head.appendChild(Object.assign(document.createElement('style'), { id: 'brand', textContent: brand }));
+      const report = document.querySelector('main.report');
+      report.innerHTML = html;
+      report.getBoundingClientRect();
+      await document.fonts.ready;
+      new Function(`return ${fit}`)()(document, { min: 0.8 });
+      return [...document.querySelectorAll('.pg-body')].filter((b) => b.scrollHeight > b.clientHeight + 1).map((b) => `page ${b.parentNode.dataset.page} (${b.parentNode.dataset.sections}): ${b.scrollHeight - b.clientHeight}px`);
+    }, [Report.render(st, MCA.compute(st)), Report.brandCss(st), Report.fitPages.toString()]);
+    wrong.forEach((w) => cut.push(`${lang} ${name} ${Object.values(look).join(' ')} ${w}`));
+  }
+  I18N.setCurrency('EUR');
+  assert.deepEqual(cut, []);
+});
 test('long data at the head and at the foot of the pages: room between the groups, the number of the page on one line', { timeout: 60000 * SLOW }, async (t) => {
   for (const headerLogo of ['S', 'L']) {
     const st = few('it', Object.assign({}, HOME, { address: 'Strada Statale 12 dell’Abetone e del Brennero 1248/B', floorDoor: 'scala B, piano 3, interno 12', municipality: 'San Giovanni in Persiceto' }), PLACE,
