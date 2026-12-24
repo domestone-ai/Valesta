@@ -93,6 +93,22 @@ test('steps: in the header the title has its room, and under it country, languag
   assert.deepEqual(found, []);
 });
 
+test('steps: where the header has only the title of the valuation, the title stands in the middle', async (t) => {
+  const page = await example(t, 'identity', { viewport: { width: 1366, height: 900 } });
+  for (const [name, go_] of [['quick', () => window.__valesta.goQuick(1)], ['visit', () => window.__valesta.goVisit()]]) {
+    await page.evaluate(go_);
+    await page.waitForFunction((x) => document.getElementById('app').dataset.screen === x, name);
+    for (const width of [1366, 820]) {
+      await page.setViewportSize({ width, height: 900 });
+      const off = await page.evaluate(() => {
+        const [title, menu] = ['.crumbs b', '#menu-btn'].map((x) => document.querySelector(x).getBoundingClientRect());
+        return Math.abs(title.top + title.height / 2 - menu.top - menu.height / 2);
+      });
+      assert.ok(off <= 2, `${name}, ${width} px: ${off} px from the middle`);
+    }
+  }
+});
+
 // ---------- fields ----------
 test('steps: on a phone the short fields stand two by two, the long ones take the line', async (t) => {
   const page = await example(t, 'identity', PHONE);

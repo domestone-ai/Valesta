@@ -260,17 +260,20 @@ because a narrow phone has fewer letters in a line:
 | `data-letters` | When | Effect |
 |---|---|---|
 | none | up to 120 % | nothing changes |
-| `large` | 120 to 145 % | words of the bars, circles and tags grow up to 125 %; titles grow up to 150 %; the bar of the short path has two lines; on a tablet, the top bar shows only icons and numbers, thus the title of the valuation stays in view |
-| `largest` | more than 145 % | also, fields and boxes that stand side by side go one under the other |
+| `large` | 120 to 145 % | words of the bars, circles and tags grow up to 125 %; titles grow up to 150 %; the bar of the short path has two lines; the menu and the lists are wider, but never wider than the window; on a tablet, the top bar shows only icons and numbers, thus the title of the valuation stays in view |
+| `largest` | more than 145 % | also, fields and boxes that stand side by side go one under the other; a tablet shows the first screen in one column, and the comparables as cards |
 
 The percentages are for a window of 360 px or more. On 320 px, letters at 130 % count as 146 %.
 
-- Text, fields and buttons always follow the choice of the person. Do not put a limit on them.
+- Text, fields and buttons always follow the choice of the person. Do not put a limit on them. There is one exception: a month and
+  its price stop at 24 px, because they stand side by side on 320 px.
 - The pages of the report are paper. They keep their sizes in points at every size of the letters. Android enlarges them too, thus
   their sizes are divided by `--letters-paper` (`report.js`, `brandCss`). On an iPhone, the percentage is not for them (`app.css`).
-- A number stays on one line, and a word on two lines or fewer. Each text stays in its box.
+- A number stays on one line, and a word on two lines or fewer. Each text stays in its box. What moves up and down does not move to
+  the sides: only a table does, in a box of its own.
 - The test is `e2e/letters.e2e.test.js`. It uses letters at 130, 170 and 200 %, and a phone of 320 px. `e2e/iphone.e2e.test.js`
-  goes through every screen and every window with letters at 135 and 200 %, and does the checks of `e2e/edges.js`.
+  goes through every screen and every window with letters at 135 and 200 %, and does the checks of `e2e/edges.js`. Two of
+  these walks are in languages with long words. With `VALESTA_LANGS=1`, they are in the 17 languages.
   `e2e/ios.e2e.test.js` does the same with the settings of a simulated iPhone.
 
 ## 8. Themes

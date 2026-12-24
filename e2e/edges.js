@@ -26,6 +26,11 @@ const wrong = ([top, right, bottom, left]) => {
   const out = [];
   const all = document.scrollingElement;
   if (all.scrollWidth > innerWidth + 1) out.push(`the page is ${all.scrollWidth} wide on a screen of ${innerWidth}`);
+  // What moves up and down does not move to the sides too: something in it would be wider than the screen. A table does, in a box of its own.
+  for (const el of document.querySelectorAll('.app *:not(#report *), dialog[open], dialog[open] *, #menu, #pop')) {
+    if (el.scrollWidth <= el.clientWidth + 1 || !el.clientWidth || (el.scrollHeight <= el.clientHeight + 1 && el.clientHeight < 200) || el.matches('.tscroll, .pv-scroll, pre, :has(> table.edt)')) continue;
+    if (/auto|scroll/.test(getComputedStyle(el).overflowX) && el.checkVisibility({ visibilityProperty: true })) out.push(`${el.localName}.${el.className || el.id}: what is in it is wider by ${el.scrollWidth - el.clientWidth}`);
+  }
   // How far the scrolling of what is around a control can bring it: down, up, to the right, to the left.
   const reach = (el) => {
     const by = { down: 0, up: 0, right: 0, left: 0 };
@@ -137,7 +142,7 @@ const wrong = ([top, right, bottom, left]) => {
     const lines = (m) => { range.setStart(text, m.index); range.setEnd(text, m.index + m[0].length); return new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top / 4))).size; };
     const say = (m, n) => out.push(`«${m[0]}» is on ${n} lines in ${p.localName}.${p.className || p.parentElement.className}`);
     for (const m of text.data.matchAll(/(?<![\w./-])\d[\d.,’'\u00a0\u202f]*\d(?![\w/-])/g)) if (lines(m) > 1) say(m, lines(m));
-    for (const m of text.data.matchAll(/\p{L}{4,}/gu)) if (lines(m) > 2) say(m, lines(m));
+    for (const m of text.data.matchAll(/(?:(?!\p{Script=Han})\p{L}){4,}/gu)) if (lines(m) > 2) say(m, lines(m)); // Chinese goes to a new line after any sign
     // It is in its box, which is the nearest thing around it with a line or a colour of its own, and nothing cuts it but the dots.
     range.selectNodeContents(text);
     let { left, right, top: high, bottom: low } = range.getBoundingClientRect();
@@ -233,6 +238,9 @@ async function walk(page, edges, see) {
   return found;
 }
 
+// In the page: the example in the language of the interface, as the button of the first screen opens it.
+const openExample = () => { const b = document.createElement('button'); b.dataset.action = 'home-demo'; document.body.append(b); b.click(); b.remove(); };
+
 // For addInitScript: what iOS tells a page about its letters. Its text style "body" is 17 px when they have the usual size; window.__body()
 // changes it, as the person does in the settings. Chrome on a phone enlarges the letters of a page as WebKit on an iPhone does.
 const appleLetters = (size) => {
@@ -244,4 +252,4 @@ const appleLetters = (size) => {
   document.adoptedStyleSheets = [sheet];
 };
 
-module.exports = { wrong, walk, SCREENS, appleLetters };
+module.exports = { wrong, walk, SCREENS, openExample, appleLetters };
