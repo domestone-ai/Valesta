@@ -399,7 +399,8 @@
       I18N().setLoc(state, path, lang, value == null ? '' : String(value));
       return { ok: true };
     }
-    const cur = AppCore().getPath(state, path);
+    // The note has no language of its own: what is written takes the place of the words that the one of the example has in each language.
+    const cur = path === 'subject.notes' ? '' : AppCore().getPath(state, path);
     const c = coerce(path, value, cur);
     if (!c.ok) return { ok: false, error: c.error };
     if (/^comparables\.\d+\.url$/.test(path)) c.v = AppCore().safeUrl(c.v);

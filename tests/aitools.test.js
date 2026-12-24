@@ -58,6 +58,15 @@ test('update_fields: numbers with decimal comma, localized text in the report la
   assert.equal(s.settings.annex.parking, 20000);
 });
 
+test('update_fields: the note has no language of its own: what a program writes takes the place of the words of the example', async () => {
+  for (const lang of ['it', 'de']) {
+    const s = fresh();
+    const out = await run('update_fields', { updates: [{ path: 'subject.notes', value: 'Infissi nuovi' }] }, env(s, { lang }));
+    assert.deepEqual(out.result.rejected, [], lang);
+    assert.equal(s.subject.notes, 'Infissi nuovi', lang);
+  }
+});
+
 test('update_fields: refuses protected, unknown and out-of-range paths', async () => {
   const s = fresh();
   const before = JSON.stringify(s);

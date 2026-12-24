@@ -20,7 +20,7 @@ Three places call it:
 
 - the report runs 600 iterations: `src/js/report.js:1574` (`n: 600`);
 - the editor runs 600 iterations: `src/js/editor.js:1914` (`n: 600`);
-- the AI tools run 300 iterations: `src/js/aitools.js:635` (`n: 300`).
+- the AI tools run 300 iterations: `src/js/aitools.js:636` (`n: 300`).
 
 ## 2.2 Leave-one-out
 
