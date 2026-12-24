@@ -20,6 +20,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { PHONE, first, is, state, soon, put, next, overflow, property, comparables } = require('./page-kit.js');
+const { EN, TEXTS } = require('../src/js/data_langs.js');
 
 const STEPS = ['identity', 'features', 'areas', 'photos', 'comps', 'marketdata', 'sources', 'adjust', 'methods', 'result', 'checks', 'content', 'style', 'deliver'];
 // The example (an invented flat in Modena), open at one step.
@@ -200,6 +201,19 @@ test('steps: the list has the step of the page in sight, in a low window too, an
   await put(page, 'meta.internalRef', 'A-7');
   await soon(page, () => window.__valesta.state.meta.internalRef === 'A-7');
   assert.equal(await top(), at, 'who looks at the end of the list while a field is written stays there');
+});
+
+test('steps: the note of the example speaks the language of the app; what a person writes there takes its place', async (t) => {
+  for (const [locale, words] of [['en-GB', EN.note], ['de-DE', TEXTS.de.note]]) {
+    const page = await example(t, 'features', { viewport: { width: 1440, height: 900 }, locale });
+    const note = page.locator('#tab-body [data-bind="subject.notes"]');
+    assert.equal(await note.inputValue(), words);
+    await note.fill('Chiavi dal portiere');
+    assert.equal((await state(page)).subject.notes, 'Chiavi dal portiere');
+    await go(page, 'areas');
+    await go(page, 'features');
+    assert.equal(await note.inputValue(), 'Chiavi dal portiere', locale);
+  }
 });
 
 test('steps: a room has its name, its sides and its area; on a phone the name keeps the room of the sides', async (t) => {

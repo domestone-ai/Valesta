@@ -90,7 +90,7 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 
 1. the comparable's own coefficient, if it lies in (0, 1.5]: `src/js/engine.js:337` (`coef`);
 2. the default of its source: 1.00 for land-registry and closed sales;
-3. the valuation default `settings.negotiationDefault`. It starts at 0.94 (`src/js/data.js:161` (`negotiationDefault`)), the same in
+3. the valuation default `settings.negotiationDefault`. It starts at 0.94 (`src/js/data.js:163` (`negotiationDefault`)), the same in
    every language of the app. A new valuation takes it from the valuation of the valuer that was open before it, and never from an
    example (`src/js/appcore.js:474` (`function nextSettings`));
 4. 1.00, when no valid default is set: `src/js/engine.js:245` (`function negotiationDefault`), used by the engine
@@ -99,13 +99,13 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
-the valuer can empty its field (`src/js/editor.js:1937` (`negotiationDefault`)).
+the valuer can empty its field (`src/js/editor.js:1939` (`negotiationDefault`)).
 
 0.94 is a starting value, not a market datum. Until the valuer confirms the market inputs or changes the coefficient, the
 report calls it «starting value, to be confirmed» (finding F-34) and the quality review asks for it.
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
-of the report prints: `src/js/editor.js:1942` (`negotiationReason`). The report states only the coefficient applied:
+of the report prints: `src/js/editor.js:1944` (`negotiationReason`). The report states only the coefficient applied:
 `src/js/report_i18n.js:623` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
@@ -127,7 +127,7 @@ The rate compounds. With g = 8.1%:
 - six months give K_t = 1.0397;
 - twelve months give K_t = 1.0810.
 
-The rate is an input. Valesta does not derive it from an index. The demo sets 8.1% a year (`src/js/data.js:169`
+The rate is an input. Valesta does not derive it from an index. The demo sets 8.1% a year (`src/js/data.js:171`
 (`timeTrendAnnual`)). New valuations start without a trend, and the quality review asks the valuer to confirm the
 market inputs: `src/js/review.js:179` (`'method-market'`) (finding F-02, fixed).
 
@@ -140,7 +140,7 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 
 - **Amount.** It is the comparable's `annexOverride`, if numeric. Otherwise it is the parking value (if the comparable
   includes parking) plus the storage value (if it includes storage), both from `settings.annex`.
-- **Demo values.** Parking 18,000 and storage 4,000: `src/js/data.js:162` (`annex`). New valuations start without
+- **Demo values.** Parking 18,000 and storage 4,000: `src/js/data.js:164` (`annex`). New valuations start without
   annex values: `src/js/appcore.js:498` (`annex: { parking: null`) (finding F-02, fixed).
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
@@ -203,7 +203,7 @@ gives the maximum adjustment ±2δ.
 
 The factor list and its δ values belong to the valuation file. The defaults come from `FACTORS`:
 `src/js/engine.js:233` (`factorList`). In the editor the valuer can change δ factor by factor:
-`src/js/editor.js:1842` (`factors.${j}.delta`).
+`src/js/editor.js:1844` (`factors.${j}.delta`).
 
 ### Rating scale
 
@@ -405,7 +405,7 @@ for the dispersion and the number of comparables (finding F-33).
 
 | Element | Rule | Code |
 |---|---|---|
-| Level | `settings.ciLevel`, one of 0.80, 0.90, 0.95. Any other value gives 0.95. The demo and the valuations started from it use 0.80. | `src/js/engine.js:415` (`ciLevel`), `src/js/data.js:176` (`ciLevel`) |
+| Level | `settings.ciLevel`, one of 0.80, 0.90, 0.95. Any other value gives 0.95. The demo and the valuations started from it use 0.80. | `src/js/engine.js:415` (`ciLevel`), `src/js/data.js:178` (`ciLevel`) |
 | Critical value t | two-sided Student t [STUDENT-1908], tabulated for 1–30 degrees of freedom; beyond 30, the normal values 1.282 / 1.645 / 1.96 | `src/js/engine.js:116` (`T_TABLE`), `src/js/engine.js:127` (`tab.inf`) |
 | Weighted estimator | effective size n_eff = (Σw)² / Σw², the effective sample size of [KISH-1965] (content to be verified); weighted standard deviation s_w = √(Σw(x − x̄_w)² / (Σw − Σw²/Σw)), the weighted variance of the GNU Scientific Library, which reduces to the usual n − 1 form when the weights are equal [GSL-WSTATS]; degrees of freedom ⌊n_eff − 1⌋, at least 1; half-width h = t · s_w / √n_eff. If s_w cannot be computed or n_eff ≤ 1, the formula of the other estimators is used instead. | `src/js/engine.js:432` (`useW`), `src/js/engine.js:424` (`nEff`), `src/js/engine.js:425` (`stdWeighted`), `src/js/engine.js:433` (`Math.floor(stats.nEff - 1`), `src/js/engine.js:434` (`half`) |
 | Other estimators | h = t(n − 1) · s / √n, centred on the chosen estimator | `src/js/engine.js:434` (`half`) |
@@ -520,7 +520,7 @@ texts of the checks name Spanish sources only for Spain: `src/js/review.js:48` (
 
 ## 1.14 Worked example
 
-The example is the demo valuation, which is synthetic: `src/js/data.js:159` (`settings`).
+The example is the demo valuation, which is synthetic: `src/js/data.js:161` (`settings`).
 
 - **Subject.** 113 m² built; parking space and storage room included.
 - **Valuation date.** 22 November 2026.
@@ -545,7 +545,7 @@ checks them. Values are in euros, rounded half up for display.
 - **Two more comparables are excluded by the valuer.** They stay in the report as references.
   - R1 is a new build with its own coefficient 0.97.
   - R2 is an illegally occupied property marketed as a non-performing loan, not an open-market sale:
-    `src/js/data.js:325` (`Illegally occupied`).
+    `src/js/data.js:327` (`Illegally occupied`).
 
 ### Comparable T1, step by step
 

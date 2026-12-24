@@ -153,7 +153,9 @@
       annexDesc: T('situados en la planta sótano del mismo edificio, que constan en el Catastro como fincas independientes',
         'situati al piano interrato dello stesso edificio e registrati in Catasto come unità indipendenti',
         'located in the basement of the same building and registered in the Catastro as separate units'),
-      notes: 'Plaza de aparcamiento y trastero incluidos en la operación. Gastos de comunidad: 80\u00a0€/mes.',
+      notes: T('Plaza de aparcamiento y trastero incluidos en la operación. Gastos de comunidad: 80\u00a0€/mes.',
+        'Posto auto e cantina inclusi nella vendita. Spese condominiali: 80\u00a0€/mese.',
+        'Parking space and storage room included in the sale. Service charges: €80 per month.'),
     },
 
     settings: {
@@ -307,7 +309,7 @@
         excludeReason: T('Obra nueva (mercado primario, promoción en curso): no homogénea con una vivienda de segunda mano de 1999. Se emplea como referencia del techo de precios del centro.',
           'Nuova costruzione (mercato primario, cantiere in corso): non omogenea con un’abitazione usata del 1999. È usata come riferimento del tetto dei prezzi del centro.',
           'New build (primary market, development under way): not comparable with a 1999 resale flat. Used as a reference for the price ceiling in the town centre.'),
-        address: 'Avenida Nueva, 1 (obra nueva de ejemplo)', zone: 'Centre', municipality: 'Castelldefels', lat: 41.2791, lon: 1.9723, approxLocation: false,
+        address: 'Avenida Nueva, 1', zone: 'Centre', municipality: 'Castelldefels', lat: 41.2791, lon: 1.9723, approxLocation: false,
         source: 'portal', sourceName: 'Portal (demo)', url: '', date: '2026-11-22',
         price: 755000, areaBuilt: 100, areaUseful: 85, floor: 1, elevator: true, bedrooms: 4, bathrooms: 2, yearBuilt: null,
         condition: 'nuevo', orientation: '', terraceM2: 5, gardenM2: 0, parking: false, storage: false, ac: true, heating: true,

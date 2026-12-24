@@ -42,6 +42,21 @@ test('example: the Italian one for Italian, the other one for every other langua
   assert.notEqual(AppCore.exampleFor('it').subject.address, 'changed', 'a copy each time');
 });
 
+test('example: what is written in it has its words in more than one language; only names are the same in all of them', () => {
+  const NAMES = /(?:^|\.)(?:address|zone|municipality|region|name|company|fontHead|fontBody)$/;
+  for (const [lang, ex] of all) {
+    const alone = [];
+    (function walk(o, at) {
+      if (typeof o === 'string') { if (/\p{L}{2,}[\s,]+\p{L}{2,}/u.test(o) && !NAMES.test(at) && !/^(?:data|https?):/.test(o)) alone.push(`${at}: ${o}`); return; }
+      if (!o || typeof o !== 'object' || (typeof o.en === 'string' && typeof o.it === 'string')) return;
+      for (const [k, v] of Object.entries(o)) walk(v, at ? `${at}.${k}` : k);
+    })({ meta: ex.meta, subject: ex.subject, comparables: ex.comparables, market: ex.market, texts: ex.texts, photos: ex.photos }, '');
+    assert.deepEqual(alone, [], lang);
+  }
+  // The first example is for sixteen languages: its addresses have no word of explanation in one of them.
+  for (const c of AppCore.exampleFor('en').comparables) assert.doesNotMatch(c.address, /[()]/);
+});
+
 test('example: both are known as examples, and lend nothing to a new valuation', () => {
   for (const [lang, ex] of all) {
     assert.equal(AppCore.isExample(ex), true, lang);

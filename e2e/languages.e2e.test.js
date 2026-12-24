@@ -80,8 +80,9 @@ test('languages: the fields write and read their numbers as the language does', 
 
 // ---------- the words on the screen ----------
 // What a person sees as wrong: a page wider than the window, a word that is cut or comes out of its box, a choice that does not
-// show its whole name, a number that is not whole in its field, two controls on the same place. Cut with dots only what the person has written (the title of a
-// valuation, the place of a comparable) and the kind of property in the bar at the top, which has its whole name as a title.
+// show its whole name, a number that is not whole in its field, a value of the program in the place of a text, two controls on the
+// same place. Cut with dots only what the person has written (the title of a valuation, the place of a comparable) and the kind of
+// property in the bar at the top, which has its whole name as a title.
 const wrong = (own) => {
   const out = new Set();
   const W = window.innerWidth;
@@ -134,6 +135,11 @@ const wrong = (own) => {
     if (q && (b.right > q.right + 1 || b.left < q.left - 1)) out.add('out of its box: ' + name(box) + ' «' + word + '»');
     else if (!strip && (b.right > W + 1 || b.left < -1)) out.add('out of the window: ' + name(p) + ' «' + word + '»');
   }
+  // Words and numbers, never what a program writes when it has something else in its hands: in the fields and on the page.
+  const INNER = /\[object |\bundefined\b|\bNaN\b/;
+  for (const e of layer.querySelectorAll('input, select, textarea')) if (INNER.test(e.value)) out.add('a value of the program: ' + (e.dataset.bind || name(e)) + ' «' + e.value.slice(0, 40) + '»');
+  const inner = INNER.exec((layer === document.body ? document.querySelector('.app') : layer).innerText);
+  if (inner) out.add('a value of the program: «' + inner.input.slice(Math.max(0, inner.index - 40), inner.index + 40).trim() + '»');
   for (const e of layer.querySelectorAll('select')) {
     if (!e.options.length || !seen(e) || !e.clientWidth) continue;
     const one = e.cloneNode(true); // as wide as its longest choice needs

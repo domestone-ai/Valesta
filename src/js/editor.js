@@ -262,9 +262,11 @@
     aiTouch(p, b);
     changed(false);
   }
+  // A long text without a language of its own, for who makes the valuation. The note of the example has its words in every language:
+  // they are read in that of the app, and what the person writes takes their place.
   function fArea(p, label, o) {
     o = o || {};
-    return `<label class="fld${cls(o)}"><span>${esc(I18N.soft(label))}</span><textarea data-bind="${p}" data-kind="text" rows="${o.rows || 3}">${esc(get(p) || '')}</textarea></label>`;
+    return `<label class="fld${cls(o)}"><span>${esc(I18N.soft(label))}</span><textarea data-bind="${p}" data-kind="text" rows="${o.rows || 3}">${esc(I18N.loc(get(p), uiLang))}</textarea></label>`;
   }
   function fColor(p, label, fallback) {
     const v = get(p) || fallback || '#365C76';

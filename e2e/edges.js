@@ -16,9 +16,9 @@
  */
 'use strict';
 // The screens and the windows of the app one after the other, and what is wrong at their edges: under the clock, over the home bar,
-// out of the sides, a text out of its button or of its box, a number or a word broken on too many lines, a control without a name
-// for a reading voice or too small for a finger, a field that makes iOS enlarge the page, goes over the one beside it, or has no
-// room for its number or for the height of its letters.
+// out of the sides, a text out of its button or of its box, a number or a word broken on too many lines, a value of the program in
+// the place of a text, a control without a name for a reading voice or too small for a finger, a field that makes iOS enlarge the
+// page, goes over the one beside it, or has no room for its number or for the height of its letters.
 // For the page in Chrome (iphone.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
 
 // In the page. edges: the room of the system on the four sides, as in CSS: top, right, bottom, left.
@@ -89,6 +89,11 @@ const wrong = ([top, right, bottom, left]) => {
       if (over > 1) out.push(`${el.localName} ${el.dataset.action || el.id || el.className}: «${text.data.trim().slice(0, 30)}» goes out of it by ${Math.round(over)}`);
     }
   }
+  // A person reads words and numbers, never what a program writes when it has something else in its hands.
+  const INNER = /\[object |\bundefined\b|\bNaN\b/;
+  for (const el of on.querySelectorAll('input, select, textarea')) if (INNER.test(el.value)) out.push(`${el.localName} ${el.dataset.bind || el.id}: holds «${el.value.slice(0, 40)}»`);
+  const inner = INNER.exec((on === document ? document.body : on).innerText);
+  if (inner) out.push(`a value of the program: «${inner.input.slice(Math.max(0, inner.index - 40), inner.index + 40).trim()}»`);
   // A reading voice says what every control is: with words, not only with a number or a sign.
   for (const el of on.querySelectorAll('button, summary, a[href], input, select, textarea, [role="button"], [role="tab"], [role="listbox"]')) {
     if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('#report, [aria-hidden="true"], [inert]')) continue;
