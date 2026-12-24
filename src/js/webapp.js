@@ -46,8 +46,8 @@
     if (el) el.hidden = !can();
     ed.changed();
   }
-  // The installation page, in the language of the app: the one beside the web app, or the public one.
-  const page = (way) => `${on ? new URL('install/', location.href).href : PUBLIC}?lang=${ed.ui()}${way ? `#${way}` : ''}`;
+  // The installation page, in the language of the app: the one beside the web app, or the public one (the MCP server has none).
+  const page = (way) => `${on && ready ? new URL('install/', location.href).href : PUBLIC}?lang=${ed.ui()}${way ? `#${way}` : ''}`;
   function install() {
     const e = question;
     question = null; // the browser takes one answer

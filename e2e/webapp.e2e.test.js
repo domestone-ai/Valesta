@@ -181,6 +181,7 @@ test('without a network the web app opens from every address that it has', async
 
 test('phone and computer together, from a browser: what this device can do', async (t) => {
   const windows = await first(t, on(UA.windows));
+  await soon(windows, () => !document.getElementById('m-install').hidden); // the page knows that it is not the one of the MCP server
   await windows.click('#tb-phone');
   assert.equal(await text(windows, '#dlg-title'), 'Collega il telefono');
   assert.deepEqual(await windows.$$eval('#dlg h3', (l) => l.map((x) => x.textContent)), ['Con Valesta per Windows', 'Valesta sul telefono', 'Con un file']);

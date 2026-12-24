@@ -133,13 +133,17 @@ test('a person who writes in the app while the assistant works loses nothing', a
   await soon(async () => { const st = await s.project(); return read(st) === words && st.subject.yearBuilt === 1969; }, 'both on the server');
 });
 
-test('the page of the assistants is no app to install', async (t) => {
+test('the page of the assistants is no app to install: what installs Valesta is at its public address', async (t) => {
   const { base } = await served(t);
-  const { page } = await open(t, base);
+  const windows = await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 }, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36' });
+  t.after(() => windows.close());
+  const { page } = await open(t, base, windows);
   await page.evaluate(() => window.__valesta.goHome());
   await page.waitForSelector('#home-list');
   await page.waitForTimeout(300);
   assert.equal(await page.$$eval('[data-action="install"]', (l) => l.filter((x) => !x.hidden).length), 0);
+  await page.click('#tb-phone');
+  assert.equal(await page.getAttribute('#dlg a.btn-primary', 'href'), 'https://domestone-ai.github.io/Valesta/install/?lang=it#windows', 'the server of the assistants does not have that page');
 });
 
 test('what a person writes in another window is not a proposal of the assistant', async (t) => {
