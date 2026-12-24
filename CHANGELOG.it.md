@@ -113,6 +113,7 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Il report, i controlli di qualità e gli assistenti IA dicono quanti fattori sono stati confrontati. Il segno «·» e le
   parole «Senza dati» mostrano dove nessuno ha dato l'informazione.
 - Con sette o otto comparabili, le loro schede sono su due pagine.
+- Nella sintesi il grafico dei comparabili riempie il suo riquadro, anche con tre comparabili.
 - In Valesta per Windows, **Crea il PDF** chiede solo dove mettere il file. Prima si apriva la finestra delle stampanti, e
   bisognava trovare quella che crea un PDF. **Ctrl+P** stampa su carta.
 - Il PDF di Valesta per Windows e quello del server MCP hanno i segnalibri: i capitoli del report, nel pannello laterale del

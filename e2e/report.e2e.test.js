@@ -198,3 +198,24 @@ test('the cards of the comparables have the whole description; the words of a wh
   });
   assert.ok(cards[5].ellipsis, 'a longer text ends with an ellipsis');
 });
+
+// The summary: the drawing of the comparables stands beside the cards of the market and of the quality. With few comparables it
+// was a low drawing in a high box, half empty.
+test('on the summary the drawing of the comparables fills its box, with few comparables and with many', { timeout: 60000 * SLOW }, async (t) => {
+  const MARKET = { full: { cityAvg: 2372, month: 'novembre 2026', source: 'Statistiche di mercato di esempio', yoy: 3.5, qoq: 0.9, series: [2200, 2250, 2290, 2330, 2372].map((v, i) => ({ m: `2026-${i + 7}`, v })) }, average: { cityAvg: 2372 }, none: {} };
+  for (const [kind, n] of [['full', 3], ['full', 5], ['full', 6], ['average', 3], ['average', 6], ['none', 3], ['none', 6]]) {
+    const st = few('it', HOME, PLACE);
+    st.comparables = st.comparables.slice(0, n);
+    st.market = Object.assign({}, st.market, { cityAvg: null, yoy: null, qoq: null, source: '', month: '', series: [] }, MARKET[kind]);
+    const page = await pagesOf(t, st, 'it');
+    const seen = await page.evaluate(() => {
+      const [card, stack] = document.querySelector('.sum-grid').children, box = (e) => e.getBoundingClientRect(), at = (sel) => box(card.querySelector(sel)), last = box(stack.lastElementChild);
+      return { card: Math.round(box(card).height), beside: Math.round(last.bottom - box(stack).top), over: Math.round(at('.chart').top - at('.h3').bottom), under: Math.round(at('.caption').top - at('.chart').bottom), foot: Math.round(box(card).bottom - at('.caption').bottom) };
+    });
+    const said = `${n} comparables, market ${kind}: ${JSON.stringify(seen)}`;
+    assert.ok(seen.over >= 0 && seen.over <= 40 && seen.under >= 0 && seen.under <= 40, `the empty room: ${said}`);
+    assert.ok(seen.foot <= 20, `the words at the foot of the card: ${said}`);
+    if (kind !== 'none') assert.ok(seen.card - seen.beside <= 8, `the page does not grow for the drawing: ${said}`);
+    await page.close();
+  }
+});

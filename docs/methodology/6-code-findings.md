@@ -81,7 +81,7 @@ Severity:
 - **What happened (pre-release).** The table recomputed the value of each estimator as unit value × area + annexes,
   rounded, leaving out deductions and the reconciliation, and measured its changes against the final value, which
   includes them.
-- **Status: fixed.** Every row is computed by the engine: `src/js/report.js:1307` (`function sensitivityRows`).
+- **Status: fixed.** Every row is computed by the engine: `src/js/report.js:1311` (`function sensitivityRows`).
 
 ## F-04 — The report always speaks of «asking prices»
 
@@ -111,7 +111,7 @@ Severity:
 
 - **What happens.** For these estimators the half-width is the mean's, t · s / √n, centred on the chosen estimator:
   `src/js/engine.js:434` (`const half = useW`).
-- **Status: partly fixed.** The method chapter of the report states the approximation: `src/js/report.js:1091` (`X.approx`).
+- **Status: partly fixed.** The method chapter of the report states the approximation: `src/js/report.js:1095` (`X.approx`).
   An interval suited to these estimators (for example by resampling) remains to be done.
 
 ## F-08 — Rounding steps that do not depend on the currency
@@ -120,7 +120,7 @@ Severity:
   uncertainty page to 1,000, whatever the currency.
 - **Status: fixed.** The listing price is rounded to five rounding steps of the valuation:
   `src/js/engine.js:257` (`const listingStep`). The figures of the uncertainty page use the rounding step:
-  `src/js/report.js:1325` (`function uncertaintyKpis`).
+  `src/js/report.js:1329` (`function uncertaintyKpis`).
 
 ## F-09 — Spain-specific texts and rules used in every country
 
@@ -172,7 +172,7 @@ Severity:
 - **What happened (pre-release).** The report printed the weights of the approaches but not why they were chosen. The
   Spanish order requires stated and justified weights for comparables (art. 22.1.d of [ES-ECO805]); the international
   standards are understood to expect the reconciliation to be explained (content to be verified, Part 4).
-- **Status: fixed.** A field for the valuer's reasoning, printed in the report (`src/js/report.js:1385` (`X.reasonTitle`)),
+- **Status: fixed.** A field for the valuer's reasoning, printed in the report (`src/js/report.js:1389` (`X.reasonTitle`)),
   and a quality check when another approach is used without it: `src/js/review.js:206` (`'method-reconciliation'`).
 
 ## F-15 — Spanish useful-area definition outdated
@@ -233,7 +233,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   `annexOverride` and `kOverride` of a comparable, which the editor does not show. On the demo, two overrides moved the
   value from 518,000 to 535,000 without any sign in the app or the report.
 - **Status: fixed.** The AI tools can no longer write them: `src/js/aitools.js:350` (`(kOverride`). Overrides set
-  in a file are marked with an asterisk in the adjustment table of the report (`src/js/report.js:1221` (`ovr' : ''`)) and listed
+  in a file are marked with an asterisk in the adjustment table of the report (`src/js/report.js:1225` (`ovr' : ''`)) and listed
   by the quality review: `src/js/review.js:199` (`'method-overrides'`).
 
 ## F-21 — Values without a sales-comparison basis
@@ -281,7 +281,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
 - **What happens.** The block of area definitions of the report shows the definitions of the Spanish order under
   «country criterion» whatever the country: `src/js/report_i18n.js:530` (`defs: [['Usable'`).
 - **Status: fixed (1.2.0).** For Spain the report quotes the Spanish order. For the other countries it gives the general
-  meaning of the areas and names the measure of the country pack: `src/js/report.js:993` (`T.defsSrcCountry`).
+  meaning of the areas and names the measure of the country pack: `src/js/report.js:997` (`T.defsSrcCountry`).
 
 ## F-27 — Opening a saved valuation drops its other approaches and their reasoning
 

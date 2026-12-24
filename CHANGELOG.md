@@ -115,6 +115,7 @@ Read this part before you open a valuation of an earlier version.
 - The report, the quality checks and the AI assistants say how many factors were compared. The mark "·" and the words
   "No data" show where nobody gave the datum.
 - With seven or eight comparables, their cards are on two pages.
+- On the summary, the drawing of the comparables fills its card, also with three comparables.
 - In Valesta for Windows, **Create the PDF** asks only where to put the file. Before, the window of the printers opened,
   and you had to find the printer that makes a PDF. **Ctrl+P** prints on paper.
 - The PDF of Valesta for Windows and of the MCP server has bookmarks: the chapters of the report, in the side panel of

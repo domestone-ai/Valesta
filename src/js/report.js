@@ -725,9 +725,6 @@ ${CV.showPanel === false ? '' : `<div class="cover-panel">
     const hi = Math.max(res.rangeHigh || res.total, res.listingPrice || res.total) * 1.03;
     const markers = st.showListingPrice !== false && res.listingPrice ? [{ v: res.listingPrice, label: `${T.rangeListing} ${N(res.listingPrice)}` }] : [];
     const range = res.rangeLow != null && res.total ? CH().rangeBar({ onDark: true, min: lo, max: hi, lo: res.rangeLow, hi: res.rangeHigh, value: res.total, valueLabel: `${T.rangeValue} ${N(res.total)}`, markers, width: 600, height: 64, title: T.rangeLabel(ci) }) : '';
-    const bars = ctx.used.length ? CH().hbars({ mode: 'dot', items: ctx.used.map((x) => ({ label: x.c.id, sub: x.c.zone, value: x.r.unitHomog })),
-      ref: { value: res.unitValue, label: T.adopted(PM2(res.unitValue)) }, band: res.stats.ciLow != null ? { lo: res.stats.ciLow, hi: res.stats.ciHigh } : null,
-      width: 400, labelW: 86, rowH: 25, unit: CUR() + '/m²', title: T.homogTitle }) : '';
     const outdoor = MCA().outdoorArea(s) || 0;
     const suite = (s.rooms || []).some((r) => /suite|in camera|en-suite/i.test(roomText(r.name)));
     // Only what somebody said: the lift, and the side of the building (exterior or interior, a Spanish distinction).
@@ -751,6 +748,13 @@ ${CV.showPanel === false ? '' : `<div class="cover-panel">
       ${L(mk.source) ? `<div class="mkt-src">${esc(T.source)}: ${esc(L(mk.source))}${L(mk.month) ? ', ' + esc(L(mk.month)) : ''}</div>` : ''}
     </div>`;
     const inf = known(res.informed) && Array.isArray(res.relevant) ? Math.round(res.informed * 10) / 10 : null;
+    // The drawing stands beside the cards of the market and of the quality: with few comparables its rows go apart, up to
+    // the height of those cards (in pixels, as the browser draws them; the styles share out what is left).
+    const beside = 160 + (inf == null ? 0 : 22) + (market ? 97 + (change ? 21 : 0) + (L(mk.source) ? 38 : 0) : 0);
+    const rowH = Math.round(Math.max(25, Math.min(62, (beside - 130) / 0.87 / ctx.used.length)));
+    const bars = ctx.used.length ? CH().hbars({ mode: 'dot', items: ctx.used.map((x) => ({ label: x.c.id, sub: x.c.zone, value: x.r.unitHomog })),
+      ref: { value: res.unitValue, label: T.adopted(PM2(res.unitValue)) }, band: res.stats.ciLow != null ? { lo: res.stats.ciLow, hi: res.stats.ciHigh } : null,
+      width: 400, labelW: 86, rowH, unit: CUR() + '/m²', title: T.homogTitle }) : '';
     const points = (title, key, cls) => { const list = listItems(txt(ctx, key, false)); return list.length ? `<div>${h3(title)}${ul(list, cls)}</div>` : ''; };
     const sides = points(T.strengths, 'pros', 'ticks') + points(T.considerations, 'cons', 'flags');
     return `${plainHead(T.summaryKicker, T.summaryTitle, 'summary')}
