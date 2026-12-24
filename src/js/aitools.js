@@ -63,14 +63,23 @@
   const BOOL = /(^|\.)(exterior|elevator|intercom|ac|heating|pool|garden|parking|storage|approxLocation|newBuild|include|timeAdjust|showListingPrice|showBand|autoFit|pageNumbers|enabled)$|^design\.sections\.\w+$/;
   // Fields that take a code of a list. A wrong code is refused with the right ones, so that the model can put it right.
   const ORIENTATIONS = ['', 'N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO', 'TODAS'];
+  // Programs also write words: "Italy", "Flat", "very good", "south-west", "A4". Those of the app, and the usual ones, become its code.
+  const plain = (s) => Taxonomy().fold(s).replace(/[_\s-]+/g, ' ').trim();
+  const labelled = (list, word) => (list.find((x) => [x.code, x.en, x.es, x.it].concat((x.more || '').split('|')).some((w) => w && plain(w) === word)) || {}).code;
+  const USUAL = { 'RES.APARTMENT': 'apartment|flat|appartamento|piso', buen_estado: 'good|buono|bueno', muy_bueno: 'very good|excellent|ottimo|muy bueno|excelente', reformado: 'renovated|recently renovated',
+    a_reformar: 'to renovate|to be renovated|needs renovation', nuevo: 'new|nuovo|nuevo|newly built' };
+  const withLabels = (list) => list.map((x) => Object.assign({ code: x.code, more: USUAL[x.code] }, x.label));
+  const languageNames = (l) => ['en', l].flatMap((x) => (l === 'nb' ? ['nb', 'no'] : [l]).map((y) => new Intl.DisplayNames([x], { type: 'language' }).of(y)));
+  const SIDES = /^(?:(north|nord|norte)|(south|sud|sur))? ?(?:(east|est|este|ost)|(west|ovest|oeste|ouest))?$/;
+  // Each row: the field, its codes, other codes for them, a word that becomes a code.
   const CODES = [
-    [/^meta\.country$/, () => Taxonomy().COUNTRIES.map((c) => c.code), { UK: 'GB' }],
-    [/^meta\.purposeCode$/, () => Taxonomy().PURPOSES.map((p) => p.code)],
-    [/^meta\.reportLang$/, () => I18N().LANGS],
-    [/^subject\.propertyType\.code$/, () => Taxonomy().TYPES.map((x) => x.code)],
-    [/^(subject|comparables\.\d+)\.condition$/, () => [''].concat(Object.keys(MCA().CONDITIONS))],
-    [/^(subject|comparables\.\d+)\.orientation$/, () => ORIENTATIONS, { W: 'O', SW: 'SO', NW: 'NO' }],
-    [/^(subject|comparables\.\d+)\.energyCert$/, () => ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G']],
+    [/^meta\.country$/, () => Taxonomy().COUNTRIES.map((c) => c.code), { UK: 'GB' }, (w) => Taxonomy().countryCode(w)],
+    [/^meta\.purposeCode$/, () => Taxonomy().PURPOSES.map((p) => p.code), null, (w) => labelled(withLabels(Taxonomy().PURPOSES), w)],
+    [/^meta\.reportLang$/, () => I18N().LANGS, null, (w) => I18N().LANGS.find((l) => w.split(' ')[0] === l || languageNames(l).some((n) => plain(n) === w))],
+    [/^subject\.propertyType\.code$/, () => Taxonomy().TYPES.map((x) => x.code), null, (w) => labelled(withLabels(Taxonomy().TYPES), w)],
+    [/^(subject|comparables\.\d+)\.condition$/, () => [''].concat(Object.keys(MCA().CONDITIONS)), null, (w) => labelled(Object.entries(MCA().CONDITIONS).map(([code, o]) => Object.assign({}, o, { code, more: USUAL[code] })), w)],
+    [/^(subject|comparables\.\d+)\.orientation$/, () => ORIENTATIONS, { W: 'O', SW: 'SO', NW: 'NO' }, (w) => { const m = SIDES.exec(w); return m && ((m[1] ? 'N' : m[2] ? 'S' : '') + (m[3] ? 'E' : m[4] ? 'O' : '')); }],
+    [/^(subject|comparables\.\d+)\.energyCert$/, () => ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G'], null, (w) => { const m = /^(?:class|classe|clase)? ?(?:(a) ?(?:[1-4]|\++)|([a-g]))$/.exec(w); return m && (m[1] || m[2]).toUpperCase(); }],
     [/^comparables\.\d+\.source$/, () => Object.keys(MCA().SOURCES)],
     [/^settings\.estimator$/, () => ['weighted', 'mean', 'median', 'trimmed']],
     [/^settings\.areaBasis$/, () => ['built', 'builtCommon', 'useful']],
@@ -81,7 +90,8 @@
     if (!row) return null;
     const list = row[1]();
     const s = String(value == null ? '' : value).trim();
-    const known = (row[2] || {})[s.toUpperCase()] || list.find((c) => c.toUpperCase() === s.toUpperCase());
+    const exact = (row[2] || {})[s.toUpperCase()] || list.find((c) => c.toUpperCase() === s.toUpperCase());
+    const known = exact === undefined && row[3] && row[3](plain(s)) || exact;
     return known !== undefined ? { v: known } : { error: `unknown code "${s.slice(0, 40)}", use one of: ${list.filter(Boolean).join(', ')}` };
   }
   const COMP_FIELDS = ['id', 'include', 'excludeReason', 'address', 'zone', 'municipality', 'lat', 'lon', 'approxLocation', 'source', 'sourceName', 'url', 'date',
@@ -103,8 +113,8 @@
     ['energyKwh', 'energyconsumption energyindex energykwhm2 epgl kwh'], ['communityFee', 'condofee condominiumfee condominiumfees servicecharge servicecharges monthlyfee expenses'],
     ['yearBuilt', 'constructionyear yearofconstruction buildyear built builtyear'], ['bedrooms', 'numberofbedrooms bedroomcount bedroomscount'],
     ['bathrooms', 'numberofbathrooms bathroomcount bathroomscount baths'], ['orientation', 'exposure facing'], ['condition', 'conservation maintenance'],
-    ['cadastralRef', 'cadastralreference'], ['price', 'askingprice listingprice saleprice priceeur totalprice'], ['url', 'link listingurl'],
-    ['sourceName', 'portal agency website'], ['date', 'listingdate publicationdate publisheddate datepublished observationdate dateseen seendate seenon'], ['cityAvg', 'averageprice averagepricem2 avgprice pricem2 pricepersqm'],
+    ['cadastralRef', 'cadastralreference'], ['price', 'askingprice listingprice saleprice priceeur totalprice'], ['url', 'link'],
+    ['sourceName', 'portal agency website'], ['date', 'lastseen'], ['cityAvg', 'averageprice averagepricem2 avgprice pricem2 pricepersqm'],
   ].flatMap(([name, others]) => others.split(' ').map((o) => [o, name]))));
   const RENOVATED = 'unknown field: use condition ("reformado" = renovated) and say the year in a description';
   const OTHER_WAY = { __proto__: null, yearrenovated: RENOVATED, renovationyear: RENOVATED, renovated: RENOVATED, numberofrooms: 'unknown field: use the tool set_rooms for the rooms, and bedrooms for their number',
@@ -112,11 +122,15 @@
   // The fields of the two parts where a model may write any name (see ALLOWED).
   const knownIn = (part) => (part === 'subject' ? Object.keys(AppCore().BLANK_SUBJECT).concat(['locationDesc', 'environmentDesc', 'buildingDesc', 'annexDesc', 'areaUseful', 'gardenM2', 'newBuild'])
     : part === 'market' ? Object.keys(AppCore().BLANK_MARKET) : null);
+  // The page and the day of a listing have many names: sourceUrl, listing_link, seenOn, dateObserved…
+  const WHERE = /^(source|listing|ad|advert|web|website|page|portal|property|detail)(url|link)$/;
+  const DAY = '(source|listing|listed|ad|advert|publication|published|posting|posted|observation|observed|seen|lastseen|access|accessed|checked|retrieved|viewed|sale|sold|deed|closing|transaction|updated?|lastupdated?)';
+  const WHEN = new RegExp(`^(date${DAY}|${DAY}(date|on|at))$`);
   // What to say about an unknown name: the right one, or the other place of the datum.
   const unknown = (name, known) => {
     const k = String(name).toLowerCase().replace(/_/g, '');
     const bare = k.replace(/^(has|is|with|total)/, '');
-    const r = known.find((n) => n.toLowerCase() === k || n.toLowerCase() === bare) || RIGHT_NAME[k] || RIGHT_NAME[bare];
+    const r = known.find((n) => n.toLowerCase() === k || n.toLowerCase() === bare) || RIGHT_NAME[k] || RIGHT_NAME[bare] || (WHERE.test(k) ? 'url' : WHEN.test(k) ? 'date' : undefined);
     return r && known.includes(r) ? { error: 'unknown field', use: r } : { error: OTHER_WAY[k] || 'unknown field' };
   };
   // The name that the app has for a field of the property ('subject') or of a comparable ('comparable'), null when there is none.
@@ -519,6 +533,8 @@
           }
           const used = new Set((state.comparables || []).map((c) => c.id));
           if (!f.id || used.has(f.id)) f.id = AppCore().newComparable(state).id;
+          // A datum without its source weighs less: the program hears it now, while it has the listing in front of it.
+          const absent = [!f.url && (!f.source || f.source === 'portal') && 'url', !f.date && 'date'].filter(Boolean);
           if (!f.date) f.date = (state.meta && state.meta.valuationDate) || AppCore().today();
           if (!f.municipality && state.subject) f.municipality = state.subject.municipality || '';
           const ratings = f.ratings;
@@ -528,7 +544,7 @@
           if (args.suggest_ratings !== false) AppCore().applySuggestions(state, c.id);
           const at = state.comparables.indexOf(c);
           if (ratings && typeof ratings === 'object') Object.keys(ratings).forEach((k) => { if (k in c.ratings) { c.ratings[k] = Math.max(-2, Math.min(2, Math.round(Number(ratings[k]) || 0))); AppCore().setByHand(state, `comparables.${at}.ratings.${k}`); } });
-          return answer(c);
+          return answer(c, absent.length ? { not_given: `${absent.join(', ')} (${absent.includes('date') ? `the date is now ${c.date}` : 'the page of the listing'}): if the source states it, add it with update_comparable, id ${c.id}` } : null);
         }
         case 'update_comparable': {
           const i = (state.comparables || []).findIndex((c) => c.id === args.id);
@@ -589,6 +605,8 @@
           const res = MCA().compute(state);
           const out = resultSummary(state, res);
           if (!res.total) out.note = 'There is no value yet. Do not state, estimate or export a value: first correct what the warnings say, then compute again.';
+          const basis = (state.settings || {}).areaBasis || 'built';
+          if (!(res.refArea > 0)) out.missing = basis === 'built' ? 'subject.areaBuilt (built or commercial area). If only the usable area is known, settings.areaBasis "useful" compares usable areas: ask the person' : basis === 'useful' ? 'subject.areaUseful, or the rooms (set_rooms)' : 'subject.areaBuiltCommon';
           const rob = res.total ? MCA().robustness(Object.assign({}, state, { photos: [] }), { n: 300 }) : null;
           if (rob && rob.mc) out.robustness = { p10: round(rob.mc.p10, -3), p50: round(rob.mc.p50, -3), p90: round(rob.mc.p90, -3), leave_one_out_max_change: round(rob.looMaxAbs, 4) };
           return { ok: true, changed: false, result: out };

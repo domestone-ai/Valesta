@@ -67,10 +67,22 @@ Each valuation is a JSON file in the folder `Projects`. The server saves it afte
 There is also the prompt `valesta_assistant` and the resource `valesta://project/current` (the valuation that is open). The tools
 for the data and the result are the same as in the assistant of the app (`lib/aitools.js`).
 
+**Labels.** Each tool has a title and says what it does (the annotations of the protocol). Many programs use them to decide when
+they ask the person:
+
+| Label | Tools |
+|---|---|
+| It only reads | `project_info`, `project_list`, `profile_list`, `get_valuation`, `compute_valuation`, `review_valuation`, `geocode`, `nearby_places`, `cadastre_lookup` |
+| It removes something, or writes over it | `remove_comparable`; `report_export`, because a report takes the place of the one with the same name |
+| It uses an outside service | `geocode`, `nearby_places`, `cadastre_lookup`; `report_export` with `--maps` |
+
+The other tools change the valuation. The person can reject their proposal in the web app, and the values of before come back.
+
 **`project_new`** starts from `template: "blank"` or `"example"`. A blank valuation needs the country of the property (`country`,
 for example `IT`): the documents, the rules, the words and the currency of the report follow it. The other arguments are optional:
 `property_type` (default `RES.APARTMENT`), `purpose` (default `sale`), `report_language`, `address`, `municipality` and `file`.
-When a code is wrong or missing, the server changes nothing and answers with the codes that it accepts.
+Usual words such as `Italy` or `Flat` become the code. When a code is wrong or missing, the server changes nothing and answers
+with the codes that it accepts.
 
 **`compute_valuation`** gives the value, the range, the statistics and the warnings. `quality` is the reliability of the value.
 `factors_compared` tells for how many of the factors the property and the comparables have data (`on_average`, `of`) and which

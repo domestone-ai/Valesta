@@ -1427,3 +1427,24 @@ test('the pages are paper: where a phone enlarges the letters of every app, the 
   assert.match(Report.brandCss(st, 1.25), /--ts:0\.8;--unit:0\.8;/, 'the cover, the head and the foot of a page do not follow the size chosen for the texts');
   assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'css', 'report.css'), 'utf8'), /\.page--cover, \.pg-head, \.pg-foot \{ --ts: var\(--unit, 1\); \}/);
 });
+
+// The server for the programs of AI does not load the texts of the interface: what the report takes from them would stay in English.
+test('the report has the same words without the texts of the interface (MCP server) and with them (app), in the 17 languages', () => {
+  const AppCore = require('../src/js/appcore.js');
+  const { LANGS } = require('../src/js/i18n.js');
+  const words = (st) => [].concat(Report.render(st, MCA.compute(st))).join('').replace(/<[^>]+>/g, '\n').split(/\s*\n\s*/).filter(Boolean);
+  const cases = LANGS.flatMap((lang) => [['GB', 'OFF.OFFICE_UNIT', 'loan_security'], ['CZ', 'RES.VILLA', 'inheritance']].map(([country, type, purpose]) => {
+    const st = AppCore.validateState(fresh(), DEFAULT_STATE).state;
+    AppCore.setCountry(st, country);
+    AppCore.setPropertyType(st, type);
+    Object.assign(st.meta, { purposeCode: purpose, purpose: {}, reportLang: lang });
+    st.checks = [{ topic: 'title', status: 'verified', source: 'x', date: '2026-12-01', note: '' }, { topic: 'planning', status: 'missing', source: '', date: '', note: '' }];
+    return [`${lang} ${country}`, st];
+  }));
+  assert.equal(global.UI_I18N, undefined);
+  const server = cases.map(([, st]) => words(st));
+  global.UI_I18N = require('../src/js/ui_i18n.js');
+  try {
+    cases.forEach(([name, st], i) => assert.deepEqual(words(st).filter((w, k) => w !== server[i][k]), [], name));
+  } finally { delete global.UI_I18N; }
+});

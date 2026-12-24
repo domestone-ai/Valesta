@@ -4,7 +4,7 @@ Status: draft for validation by a local professional. Sources checked on 24 Nove
 
 ## Pack in the app
 
-The pack is `src/js/taxonomy.js:151` (`C('GB'`). The app shows the country as «England»: `src/js/taxonomy.js:194`
+The pack is `src/js/taxonomy.js:151` (`C('GB'`). The app shows the country as «England»: `src/js/taxonomy.js:196`
 (`NAME_OVERRIDE`).
 
 | Field | Value in the pack |

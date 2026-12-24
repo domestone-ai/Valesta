@@ -57,7 +57,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   Valesta, the assistant tells what to do.
 - **Test connection** reads the models that the service has now.
 - **MCP server**: a new valuation starts with its country, type, purpose, language and town. The record of the
-  proposals has the name of the program that made them.
+  proposals has the name of the program that made them. Each tool tells the program what it does, so the program does not
+  have to ask you before each step.
 
 #### Comparables, photos and result
 
@@ -146,6 +147,7 @@ Read this part before you open a valuation of an earlier version.
 - What you typed in the last second stays when you close the window, or when the phone puts the app aside.
 - A button that you pressed while Valesta drew the page again could do nothing.
 - "1,250" is one thousand two hundred and fifty in English, and "1.250" in Italian.
+- For a property in another country, the documents had an English "in" before its name in 14 languages.
 
 #### Android
 
@@ -179,7 +181,11 @@ Read this part before you open a valuation of an earlier version.
 - A name of a field that Valesta does not have becomes the right one, or is refused with the right one. Before, the
   answer was "applied" and the datum was lost.
 - Small local models often write a call in another form: Valesta understands it, or says what is wrong. Before, a list
-  of rooms in another form could delete the rooms, and a price such as "228,000" became 228.
+  of rooms in another form could delete the rooms, a price such as "228,000" became 228, and the page and the date of a
+  listing were lost under another name.
+- When you refuse the agency profile that an AI applied, your logo comes back. Before, a large one did not.
+- The report that an AI exports gives the name of the country in its language. Before, England and the Czech Republic
+  were in English in 14 languages.
 - A listing that comes twice is updated, not counted twice.
 - The server does not export a report without a value, unless you ask for a draft. When the PDF is open in another
   program, the new one gets the next name.

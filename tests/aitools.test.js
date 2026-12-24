@@ -255,6 +255,35 @@ test('calls that a local model really wrote (gpt-oss:20b) lose nothing', async (
   assert.deepEqual(r.result.ignored, [{ field: 'area', error: 'unknown field', use: 'areaBuilt' }]);
 });
 
+test('a code that a program writes in words is understood; what is no code is refused with the right ones', () => {
+  for (const [path, said, code] of [
+    ['meta.country', 'Italy', 'IT'], ['meta.country', 'es', 'ES'], ['meta.country', 'UK', 'GB'], ['meta.purposeCode', 'Vendita', 'sale'], ['meta.purposeCode', 'loan security', 'loan_security'],
+    ['meta.reportLang', 'Italian', 'it'], ['meta.reportLang', 'it-IT', 'it'], ['meta.reportLang', 'Deutsch', 'de'],
+    ['subject.propertyType.code', 'Flat', 'RES.APARTMENT'], ['subject.propertyType.code', 'res.villa', 'RES.VILLA'],
+    ['subject.condition', 'good', 'buen_estado'], ['comparables.2.condition', 'Very good', 'muy_bueno'], ['subject.condition', 'very_good', 'muy_bueno'], ['subject.condition', 'Ottimo stato', 'muy_bueno'],
+    ['subject.condition', 'da ristrutturare', 'a_reformar'], ['subject.condition', 'renovated', 'reformado'], ['subject.condition', 'New build', 'nuevo'], ['subject.condition', '', ''],
+    ['subject.orientation', 'South-West', 'SO'], ['subject.orientation', 'sud', 'S'], ['subject.orientation', 'nord ovest', 'NO'], ['subject.orientation', 'NO', 'NO'], ['subject.orientation', 'east', 'E'], ['subject.orientation', 'SW', 'SO'],
+    ['subject.energyCert', 'A4', 'A'], ['subject.energyCert', 'A+', 'A'], ['comparables.0.energyCert', 'class D', 'D'], ['subject.energyCert', 'e', 'E'],
+  ]) assert.deepEqual(AITools.codeOf(path, said), { v: code }, `${path} ${said}`);
+  for (const [path, said] of [['meta.country', 'Atlantis'], ['meta.reportLang', 'Klingon'], ['subject.propertyType.code', 'xyz'], ['subject.condition', 'fair'], ['subject.condition', 'not good'], ['subject.orientation', 'inside'],
+    ['subject.orientation', 'north south'], ['subject.energyCert', 'H'], ['subject.energyCert', 'no class']]) assert.match(AITools.codeOf(path, said).error, /^unknown code .* use one of: /, `${path} ${said}`);
+});
+
+test('the source of a listing is kept under the names that programs give to it; without one the program is asked for it', async () => {
+  const s = fresh();
+  let r = await run('add_comparable', { comparable: { address: 'Via Verdi 3', areaBuilt: 92, price: 228000, sourceDate: '2026-12-01', sourceUrl: 'https://example.com/a1' } }, env(s)); // Codex with gpt-oss:20b
+  let c = s.comparables.at(-1);
+  assert.deepEqual([c.url, c.date, r.result.ignored, r.result.not_given], ['https://example.com/a1', '2026-12-01', undefined, undefined]);
+  await run('add_comparable', { comparable: { price: 210000, areaBuilt: 88, listing_link: 'https://example.com/a2', dateObserved: '2026-12-02' } }, env(s));
+  c = s.comparables.at(-1);
+  assert.deepEqual([c.url, c.date], ['https://example.com/a2', '2026-12-02']);
+  r = await run('add_comparable', { comparable: { price: 246000, areaBuilt: 105, address: 'Via Rossi 8' } }, env(s));
+  c = s.comparables.at(-1);
+  assert.match(r.result.not_given, new RegExp(`url, date .*${c.date}.*update_comparable`));
+  r = await run('add_comparable', { comparable: { price: 251000, areaBuilt: 105, address: 'Via Rossi 9', date: '2026-12-03', source: 'cierre' } }, env(s));
+  assert.equal(r.result.not_given, undefined, 'a sale has no page on the web');
+});
+
 test('amounts and areas that a model writes as an English text keep their thousands', async () => {
   const s = fresh();
   await run('add_comparable', { comparable: { price: 'EUR 228,000', areaBuilt: '1,050 m²', communityFee: '1,200', lat: '44.783', negotiation: '0.945' } }, env(s));

@@ -294,7 +294,7 @@
       cty: (() => {
         const code = ((state.meta || {}).country) || 'ES';
         const p = (TX() && TX().country(code)) || { docs: [], reserved: {} };
-        return { cc: code, name: TX() ? TX().countryName(code, lang) : code, inName: TX() ? TX().countryIn(code, lang) : code, docs: p.docs || [],
+        return { cc: code, name: TX() ? TX().countryName(code, lang) : code, docs: p.docs || [],
           reserved: (p.reserved && (p.reserved[lang] || (draft ? '' : p.reserved.en))) || '', law: p.law || '', std: p.std || '', area: p.area || '',
           planDoc: p.planningDoc || '' };
       })(),
@@ -470,7 +470,7 @@
     const client = String((m.client || {}).name || '').trim();
     const c = {
       and, row, br, say, par, noun: n, flat, plain, land: ctx.cat === 'land', sale: ctx.sale,
-      cc: ctx.cty.cc, docs: ctx.cty.docs, planDoc: ctx.cty.planDoc, law: ctx.cty.law, inName: ctx.cty.inName, reserved: ctx.cty.reserved,
+      cc: ctx.cty.cc, docs: ctx.cty.docs, planDoc: ctx.cty.planDoc, law: ctx.cty.law, reserved: ctx.cty.reserved,
       addr: [s.address, s.floorDoor].filter(Boolean).join(', '), zone: s.zone, town, seat: town ? `${town}${br(s.province)}` : '', firm: !client || FIRM.test(client), visit: day(m.visitDate), valDate: day(m.valuationDate),
       nAll: ctx.comps.length, nUsed: ctx.used.length, nExcl: ctx.excluded.length, all: !ctx.excluded.length, nFactors: ctx.factors.length - ctx.lacking.length || ctx.factors.length,
       place: ctx.told.place, layout: ctx.told.layout, at: ctx.told.place ? town : '',
@@ -858,7 +858,7 @@ ${band}`;
 </div>
 ${h3(sub(ctx, T.s14, 'scope'))}
 <div class="std-grid">${(ctx.cty.cc === 'ES' ? T.stds : T.stds.slice(0, 3).concat(ctx.cty.std ? [[ctx.cty.std, T.stdNational(ctx.cty.name)]] : [])).map((x) => `<div class="std"><strong>${esc(x[0])}</strong><p>${esc(x[1])}</p></div>`).join('')}</div>
-<div class="callout callout--warn"><strong>${esc(T.natureTitle)}</strong> ${T.nature(esc(ctx.network), { inName: esc(ctx.cty.inName), reserved: esc(ctx.cty.reserved), law: esc(ctx.cty.law), sale: ctx.sale })}</div>`;
+<div class="callout callout--warn"><strong>${esc(T.natureTitle)}</strong> ${T.nature(esc(ctx.network), { reserved: esc(ctx.cty.reserved), law: esc(ctx.cty.law), sale: ctx.sale })}</div>`;
   }
 
   function pLocation(ctx) {

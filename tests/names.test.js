@@ -98,6 +98,16 @@ test('compute_valuation without a value tells the model not to state one', async
   assert.equal(r.result.value, null);
   assert.match(r.result.note, /no value/i);
   assert.match(r.result.note, /do not state/i);
+  // The usable area alone: the model hears which area the value needs, and that it is a choice of the person.
+  const net = blank();
+  await run('update_fields', { updates: [{ path: 'subject.areaUseful', value: 91 }] }, env(net));
+  for (const [price, areaBuilt] of [[238000, 95], [199000, 90], [255000, 98]]) await run('add_comparable', { comparable: { price, areaBuilt } }, env(net));
+  const asked = await run('compute_valuation', {}, env(net));
+  assert.match(asked.result.missing, /subject\.areaBuilt.*settings\.areaBasis.*ask/);
+  await run('update_fields', { updates: [{ path: 'settings.areaBasis', value: 'useful' }] }, env(net));
+  const usable = await run('compute_valuation', {}, env(net));
+  assert.ok(usable.result.value > 0);
+  assert.equal(usable.result.missing, undefined);
   await run('update_fields', { updates: [{ path: 'subject.areaBuilt', value: 92 }] }, env(st));
   for (const [price, areaBuilt] of [[238000, 95], [199000, 90], [255000, 98]]) await run('add_comparable', { comparable: { price, areaBuilt } }, env(st));
   const v = await run('compute_valuation', {}, env(st));
