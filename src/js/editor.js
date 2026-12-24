@@ -71,7 +71,9 @@
   // Native shell (Capacitor, Android / iOS): files go through the share sheet, printing through the native print service.
   const CAP = window.Capacitor;
   const NATIVE = !!(CAP && typeof CAP.isNativePlatform === 'function' && CAP.isNativePlatform());
-  const LETTERS = Number(document.documentElement.style.getPropertyValue('--letters')) || 1; // how much the phone enlarges the letters (layout.js)
+  // How much the phone enlarges the letters of the interface, and those of the pages of the report (layout.js).
+  const enlarged = (name) => Number(document.documentElement.style.getPropertyValue(name)) || 1;
+  const LETTERS = { get page() { return enlarged('--letters'); }, get paper() { return enlarged('--letters-paper'); } };
   // The link between the phone and the computer: the phone's side (mobile.js) or the computer's (phone.js).
   const LINK = window.ValestaMobile.on ? window.ValestaMobile : window.ValestaPhone;
   // The phone and the computer together, as the label of the button: on a phone the link to the computer, on a computer the link to
@@ -1878,9 +1880,9 @@
       ${res.total ? `<p class="res-words">${esc(I18N.currencyWords(res.total, uiLang))}</p>` : ''}<p class="q-rng"><span>${esc(res.total ? range : QUICK.missing())}</span></p>
       ${QUICK.plot()}<dl class="figs">${figs.map(([l, v]) => `<div class="fig"><dt>${esc(l)}</dt><dd><b>${esc(v)}</b></dd></div>`).join('')}</dl></section>
       ${res.warnings.length ? `<section class="card"><h3>${esc(t('warnings'))}</h3><ul class="warn-list">${res.warnings.map((x) => `<li>${esc(L3(x))}</li>`).join('')}</ul></section>` : ''}
-      ${used.length ? `<section class="card"><h3>${esc(t('contribT'))}</h3><table class="edt contrib"><thead><tr><th>${esc(t('ctPlace'))}</th><th class="num">${esc(t('base'))}</th><th class="num">K</th><th class="num">${esc(t('homog'))}</th><th class="num">${esc(t('weight'))}</th></tr></thead><tbody>
+      ${used.length ? `<section class="card"><h3>${esc(t('contribT'))}</h3><div class="tscroll"><table class="edt contrib"><thead><tr><th>${esc(t('ctPlace'))}</th><th class="num">${esc(t('base'))}</th><th class="num">K</th><th class="num">${esc(t('homog'))}</th><th class="num">${esc(t('weight'))}</th></tr></thead><tbody>
         ${used.map((x) => `<tr><td><button type="button" class="ct-id" data-action="comp-levels" data-i="${x.i}" title="${esc(`${t('compT')(x.c.id)} · ${t('matrixT')}`)}">${esc(x.c.id)}</button> <span class="muted">${esc(x.c.address || x.c.zone || '')}</span></td><td class="num">${N(x.r.unitBase)}</td><td class="num">${N(x.r.kTotal, 3)}</td><td class="num"><b>${N(x.r.unitHomog)}</b></td><td class="num"><span class="share" style="--w:${Math.round(x.r.weight / most * 100)}%">${PC(x.r.weight / sum, 1)}</span></td></tr>`).join('')}
-      </tbody></table></section>` : ''}` +
+      </tbody></table></div></section>` : ''}` +
       fold('stats', t('statsT'), `${S.mean} ${PM2(st.mean)} · ${S.std} ${PM2(st.std)}`, `<div class="kv-live">${[[S.n, st.n], [S.mean, PM2(st.mean)], [S.median, PM2(st.median)], [S.trimmed, PM2(st.trimmed)], [S.weighted, PM2(st.weighted)], [S.std, PM2(st.std)], [S.cv, cv],
         [S.minmax, I18N.rangeM2(st.min, st.max, uiLang)], [S.refArea, area], [S.split, `${EUR(res.dwellingValue == null ? null : Math.round(res.dwellingValue))} + ${EUR(res.annexValue)}`]].map(([l, v]) => `<span>${esc(l)}</span><b>${esc(v)}</b>`).join('')}</div>`);
   }
@@ -1916,7 +1918,7 @@
     const pc = (v) => PC(v, 1, true);
     const label = `${t('rbT1')}: ${t('rbMid')} ${k(mc.p50)}, ${k(mc.p10)} – ${k(mc.p90)}`;
     return `<section class="card"><h3>${esc(t('robT'))}<span class="rob-badge rob-${level}">${esc(t('robLevel')[level])}</span></h3><div class="rob">
-      <h4>${esc(t('rbT1'))}</h4><p class="hint">${esc(t('rbH1')(mc.n))}</p>${ValuePlot.spreadHtml(ValuePlot.spread(mc, res.total), { money: k, label, letters: LETTERS })}
+      <h4>${esc(t('rbT1'))}</h4><p class="hint">${esc(t('rbH1')(mc.n))}</p>${ValuePlot.spreadHtml(ValuePlot.spread(mc, res.total), { money: k, label, letters: LETTERS.page })}
       <dl class="figs">${[['rbLow', k(mc.p10)], ['rbMid', k(mc.p50)], ['rbHigh', k(mc.p90)], ['robSpread', `±${PC(half, 1)}`]].map(([n, v]) => `<div class="fig"><dt>${esc(t(n))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       <h4>${esc(t('rbT2'))}</h4><p class="hint">${esc(t('rbH2')(N(rob.looMaxAbs * 100, 1)))}</p>${ValuePlot.withoutHtml(rob.loo, { percent: pc, name: (l) => `${l.id} · ${EUR(l.total)}` })}</div></section>`;
   }
@@ -2465,9 +2467,8 @@
     const code = (state.subject.propertyType || {}).code;
     const cat = Taxonomy.categoryOf(code);
     const c = state.meta.country || 'ES';
-    // Summary of the valuation under its title: country, type and language, each one opens its own choice.
-    const sep = '<span class="sep" aria-hidden="true">·</span>';
-    $('#chips').innerHTML = onStep ? `<button type="button" class="tchip" data-action="pop-country" title="${esc(t('tCountry'))}" aria-haspopup="listbox"><span class="cc">${esc(c)}</span><span class="lbl">${esc(Taxonomy.countryName(c, uiLang))}</span></button>${sep}<button type="button" class="tchip c-type" data-action="pop-type" title="${esc(t('tType'))}" aria-haspopup="listbox">${cat ? ic(cat.icon) : ''}<span class="lbl">${esc(Taxonomy.typeLabel(code, uiLang) || '—')}</span></button>${sep}<button type="button" class="tchip" data-action="pop-lang" data-key="both" title="${esc(t('langBoth'))}" aria-haspopup="listbox" aria-label="${esc(t('chipLang')(langName(uiLang)))}${RL() !== uiLang ? ` · ${esc(RL().toUpperCase())}` : ''}">${ic('globe')}<span class="lbl">${esc(langName(uiLang))}${RL() !== uiLang ? ` · ${esc(RL().toUpperCase())}` : ''}</span></button>` : '';
+    // Summary of the valuation under its title: country, language and type, each one opens its own choice. The first ones that have room are shown.
+    $('#chips').innerHTML = onStep ? `<button type="button" class="tchip" data-action="pop-country" title="${esc(t('tCountry'))}" aria-haspopup="listbox"><span class="cc">${esc(c)}</span><span class="lbl">${esc(Taxonomy.countryName(c, uiLang))}</span></button><button type="button" class="tchip" data-action="pop-lang" data-key="both" title="${esc(t('langBoth'))}" aria-haspopup="listbox" aria-label="${esc(t('chipLang')(langName(uiLang)))}${RL() !== uiLang ? ` · ${esc(RL().toUpperCase())}` : ''}">${ic('globe')}<span class="lbl">${esc(langName(uiLang))}${RL() !== uiLang ? ` · ${esc(RL().toUpperCase())}` : ''}</span></button><button type="button" class="tchip" data-action="pop-type" title="${esc(t('tType'))}" aria-haspopup="listbox">${cat ? ic(cat.icon) : ''}<span class="lbl">${esc(Taxonomy.typeLabel(code, uiLang) || '—')}</span></button>` : '';
     // State of the value, from the existing checks: open checks first (errors in red), then missing essentials.
     const nIss = flow.issues.length;
     const err = flow.issues.some((i) => i.level === 'error');
@@ -2533,8 +2534,8 @@
     const sc = $('#pv-scroll');
     const top = sc.scrollTop;
     const place = placeOfPages();
-    $('#css-brand').textContent = Report.brandCss(state, LETTERS);
-    $('#report').innerHTML = Report.render(state, res, { letters: LETTERS });
+    $('#css-brand').textContent = Report.brandCss(state, LETTERS.paper);
+    $('#report').innerHTML = Report.render(state, res, { letters: LETTERS.paper });
     $('#report').setAttribute('lang', RL());
     applyZoom();
     sc.scrollTop = top;
@@ -3828,6 +3829,7 @@
       applyZoom(true);
     }, 120));
     window.addEventListener('resize', () => { if (pvStale) showPages(); }); // the panel is back beside the steps
+    window.addEventListener('valesta-letters', redraw); // the person has changed the size of the letters of the iPhone (layout.js)
     if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, roomForPal);
     // The page goes behind another one, or is closed: what has just been typed is saved now.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveRest(); });
@@ -3928,11 +3930,11 @@
     uiLang = AppCore.uiLangFor(ul, [].concat(navigator.languages || [], navigator.language || []));
     HOME.mount({
       t, ic, state: () => state, result: () => res, untouched: () => bare, record, ui: () => uiLang, langName, money: moneyOf, date: fmtDate, chip: LINK.chip, archive: () => storeOk, phone: () => LINK.label, web: WEB,
-      saveRest, draw: renderTab, outside: servicesOn, toolNote, letters: LETTERS,
+      saveRest, draw: renderTab, outside: servicesOn, toolNote, paper: () => LETTERS.paper,
     });
     QUICK.mount({
       t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, perM2: PM2, pct: PC, soft: I18N.soft, short: shortMoney, loanNote, langName, toolNote,
-      letters: LETTERS, screen: () => screen, drawResult, go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
+      letters: () => LETTERS.page, screen: () => screen, drawResult, go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
       fields: { card, fText, fNum, fSel, fDate, triRow, fmtIn, fmtAmount, conditionOpts, floorOpts, orientOpts, sourceOpts, energyOpts: ENERGY },
     });
     if (GUEST) { state = AppCore.blankState(DEFAULT_STATE); state.meta.reportLang = uiLang; screen = 'link'; } else {

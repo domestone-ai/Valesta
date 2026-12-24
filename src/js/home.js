@@ -89,11 +89,11 @@
       const st = AppCore.exampleFor(lang);
       st.meta.reportLang = lang;
       const box = document.createElement('template');
-      box.innerHTML = Report.render(st, MCA.compute(st), { letters: ed.letters });
+      box.innerHTML = Report.render(st, MCA.compute(st), { letters: ed.paper() });
       const all = Array.from(box.content.querySelectorAll('.page'));
       const two = [all[0], all.find((p) => p.dataset.sections === 'result') || all[1]];
       two.forEach((p) => p.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')));
-      sample = { lang, html: two.map((p) => `<div class="hm-pg">${p.outerHTML}</div>`).join(''), style: Report.brandCss(st, ed.letters).replace(/^[^{]*\{|\}\s*$/g, '') };
+      sample = { lang, html: two.map((p) => `<div class="hm-pg">${p.outerHTML}</div>`).join(''), style: Report.brandCss(st, ed.paper()).replace(/^[^{]*\{|\}\s*$/g, '') };
       I18N.setCurrency(Taxonomy.currencyOf(ed.state())); // the report has set its own
       if (Charts.setCurrency) Charts.setCurrency(I18N.sym());
     }

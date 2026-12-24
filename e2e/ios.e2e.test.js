@@ -118,6 +118,30 @@ test('ios: what is around the page has the colour of the theme, also of the one 
   await as(true, 'dark, as iOS');
 });
 
+test('ios: who has larger letters has them here too, also when they change while Valesta is open; the report stays the same', { skip }, async (t) => {
+  const letters = (size) => simctl('ui', DEVICE, 'content_size', size);
+  t.after(() => letters('large')); // the usual size
+  const p = await app(t, { prepare: () => letters('extra-extra-extra-large') });
+  const now = () => show(p, () => ({ asks: document.body.style.getPropertyValue('-webkit-text-size-adjust'), gets: document.documentElement.style.getPropertyValue('--letters'), text: getComputedStyle(document.body).fontSize, agent: navigator.userAgent, wide: innerWidth }));
+  const paper = () => show(p, () => {
+    window.__valesta.buildReportHtml();
+    const all = [...document.querySelectorAll('#report .page')];
+    return { fit: window.__valesta.fit, sizes: all.map((x) => { const y = x.querySelector('.pg-body p, .pg-body td, .cv-title, h1'); return y ? getComputedStyle(y).fontSize : ''; }), svg: [...document.querySelectorAll('#report svg text')].slice(0, 40).map((x) => Math.round(x.getBBox().height * 10) / 10) };
+  });
+  t.diagnostic(JSON.stringify(await now()));
+  assert.deepEqual([(await now()).asks, (await now()).gets, (await now()).text], ['135%', '1.35', '18.9px']);
+  const { edges } = await p.look();
+  assert.deepEqual(await walk(p.page, edges, (id) => p.page.screenshot(`letters-135-${id}`)), []);
+  const large = await paper();
+  await letters('accessibility-extra-extra-extra-large');
+  await soon(async () => (await now()).gets === '2', 'the letters of iOS have changed, the page follows them up to 200 %');
+  assert.deepEqual(await walk(p.page, edges, (id) => p.page.screenshot(`letters-200-${id}`)), []);
+  assert.deepEqual(await paper(), large);
+  await letters('large');
+  await soon(async () => (await now()).text === '14px', 'the usual size again');
+  assert.deepEqual(await paper(), large, 'the pages have the sizes of the paper with every size of the letters');
+});
+
 test('ios: a valuation from another app opens; iOS asks where to save it', { skip }, async (t) => {
   const p = await app(t);
   const x = await p.state((s) => s);

@@ -27,6 +27,7 @@ const zlib = require('node:zlib');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 const { createHub } = require('../desktop/hub.js');
+const { appleLetters } = require('./edges.js');
 
 const APP = path.join(__dirname, '..', 'dist', 'Valesta.html');
 const PHONE = { locale: 'it-IT', viewport: { width: 384, height: 752 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
@@ -198,6 +199,7 @@ async function app(t, o) {
       };
     }, [(o && o.platform) || 'android']);
     await context.addInitScript(fakeCamera);
+    if (o && o.letters) await context.addInitScript(appleLetters, o.letters);
   }
   const page = await context.newPage();
   watch(t, page, 'app');

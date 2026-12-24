@@ -18,7 +18,8 @@
 // A phone with larger letters: the interface follows them and stays usable, the pages of the report are those of the computer.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PHONE, COMPUTER, serve, first, is, next, overflow, larger, property, comparables } = require('./page-kit.js');
+const { PHONE, COMPUTER, address, serve, visitor, first, ready, is, next, overflow, larger, property, comparables } = require('./page-kit.js');
+const { appleLetters } = require('./edges.js');
 
 const short = async (page) => {
   await page.click('.hm-hero [data-action="new"]');
@@ -36,6 +37,12 @@ const paper = (page) => page.evaluate(() => {
   return { fit: window.__valesta.fit, sizes: [...document.querySelectorAll('#report .page')].map(size) };
 });
 
+const same = (got, wanted) => {
+  assert.deepEqual(Object.keys(got.fit), Object.keys(wanted.fit));
+  Object.keys(wanted.fit).forEach((k) => assert.ok(Math.abs(got.fit[k] - wanted.fit[k]) < 0.01, `page ${k}: ${got.fit[k]} for ${wanted.fit[k]}`));
+  got.sizes.forEach((x, i) => assert.ok(Math.abs(x - wanted.sizes[i]) < 0.1, `page ${i + 1}: ${x} px for ${wanted.sizes[i]}`));
+};
+
 test('letters: on a phone with larger letters the report has the same pages, with the same sizes, as on a computer', async (t) => {
   const computer = await first(t, COMPUTER);
   await short(computer);
@@ -46,10 +53,33 @@ test('letters: on a phone with larger letters the report has the same pages, wit
   assert.equal(await phone.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--letters').trim()), '1.5');
   assert.equal(await phone.evaluate(() => getComputedStyle(document.body).fontSize), '21px', 'the interface has the letters of the phone');
   await short(phone);
-  const got = await paper(phone);
-  assert.deepEqual(Object.keys(got.fit), Object.keys(wanted.fit));
-  Object.keys(wanted.fit).forEach((k) => assert.ok(Math.abs(got.fit[k] - wanted.fit[k]) < 0.01, `page ${k}: ${got.fit[k]} for ${wanted.fit[k]}`));
-  got.sizes.forEach((x, i) => assert.ok(Math.abs(x - wanted.sizes[i]) < 0.1, `page ${i + 1}: ${x} px for ${wanted.sizes[i]}`));
+  same(await paper(phone), wanted);
+});
+
+test('letters: an iPhone tells how large they are, and the page follows, also while it is open; the pages of the report do not', async (t) => {
+  const computer = await first(t, COMPUTER);
+  await short(computer);
+  const wanted = await paper(computer);
+  const phone = await visitor(t, PHONE);
+  await phone.context().addInitScript(appleLetters, 23); // the largest of the usual sizes
+  await phone.goto(address());
+  await ready(phone);
+  const now = () => phone.evaluate(() => [getComputedStyle(document.body).fontSize, document.documentElement.style.getPropertyValue('--letters'), document.documentElement.dataset.letters || '']);
+  assert.deepEqual(await now(), ['18.9px', '1.35', 'large']);
+  await short(phone);
+  same(await paper(phone), wanted);
+  // The person changes them, and comes back to Valesta.
+  const line = () => phone.innerText('.vp-axis');
+  const before = await line();
+  await phone.evaluate(() => window.__body(53));
+  await phone.waitForFunction(() => document.documentElement.dataset.letters === 'largest');
+  assert.deepEqual(await now(), ['28px', '2', 'largest'], 'no more than 200 %');
+  assert.notEqual(await line(), before, 'the line of the prices is drawn again, with the numbers that have room');
+  same(await paper(phone), wanted);
+  await phone.evaluate(() => window.__body(14));
+  await phone.waitForFunction(() => !document.documentElement.dataset.letters);
+  assert.deepEqual(await now(), ['14px', '', ''], 'never smaller than the usual size');
+  same(await paper(phone), wanted);
 });
 
 // The words of the bars that are cut, broken in the middle or out of the window.

@@ -16,8 +16,9 @@
  */
 'use strict';
 // The screens and the windows of the app one after the other, and what is wrong at their edges: under the clock, over the home bar,
-// out of the sides, a text out of its button, a control without a name for a reading voice or too small for a finger, a field that
-// makes iOS enlarge the page or goes over the one beside it.
+// out of the sides, a text out of its button or of its box, a number or a word broken on too many lines, a control without a name
+// for a reading voice or too small for a finger, a field that makes iOS enlarge the page, goes over the one beside it, or has no
+// room for its number or for the height of its letters.
 // For the page in Chrome (iphone.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
 
 // In the page. edges: the room of the system on the four sides, as in CSS: top, right, bottom, left.
@@ -39,6 +40,16 @@ const wrong = ([top, right, bottom, left]) => {
     return by;
   };
   const on = document.querySelector('dialog[open], #palette:not([hidden]), #pop:not([hidden]), #menu.open') || document;
+  // Out of sight on purpose: a bar shows what it has room for, the rest is in a line below that nobody sees.
+  const away = (el) => {
+    const r = el.getBoundingClientRect();
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      const [{ overflowY }, c] = [getComputedStyle(e), e.getBoundingClientRect()];
+      if (/auto|scroll/.test(overflowY)) return false; // a finger brings it in sight
+      if (overflowY !== 'visible' && (r.top > c.bottom - 2 || r.bottom < c.top + 2)) return true;
+    }
+    return false;
+  };
   for (const el of on.querySelectorAll('button, a[href], input, select, textarea, h1, h2')) {
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('#report')) continue;
     const r = el.getBoundingClientRect();
@@ -83,7 +94,7 @@ const wrong = ([top, right, bottom, left]) => {
   // A finger finds every control: what answers, with the room that the style adds around it, is at least 32 dots high and wide.
   const FINGER = 32;
   if (matchMedia('(pointer: coarse)').matches) for (const el of on.querySelectorAll('button:enabled, summary, a[href], input[type="checkbox"], input[type="radio"]')) {
-    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('#report') || (el.localName === 'a' && getComputedStyle(el).display === 'inline')) continue;
+    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('#report') || (el.localName === 'a' && getComputedStyle(el).display === 'inline') || away(el)) continue;
     const same = el.parentElement.closest('[data-action]'); // the cell around a button that does the same
     const r = (el.localName === 'input' && el.closest('label') || (same && same.dataset.action === el.dataset.action && same.dataset.id === el.dataset.id && same) || el).getBoundingClientRect();
     let [l, u, w, h] = [r.left, r.top, r.right, r.bottom];
@@ -114,6 +125,57 @@ const wrong = ([top, right, bottom, left]) => {
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('#report')) continue;
     const [r, room] = [el, el.parentElement].map((x) => x.getBoundingClientRect());
     if (r.width && room.width && (r.left < room.left - 1 || r.right > room.right + 1)) out.push(`${el.localName} ${el.dataset.bind || el.id || el.className}: ${Math.round(r.left)} to ${Math.round(r.right)}, its place ${Math.round(room.left)} to ${Math.round(room.right)}`);
+  }
+  // A number is on one line (not the one of an address), a word on two at most, and what a number is measured in stands beside it.
+  const words = document.createTreeWalker(on === document ? document.querySelector('.app') : on, NodeFilter.SHOW_TEXT);
+  const forVoice = (e) => { for (; e && e !== document.body; e = e.parentElement) if (e.clientWidth < 3 && getComputedStyle(e).overflowX === 'hidden') return true; return false; }; // hidden for the eye only
+  while (words.nextNode()) {
+    const text = words.currentNode;
+    const p = text.parentElement;
+    if (!text.data.trim() || p.closest('a, svg, #report, .hm-rep, textarea, option') || !p.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || forVoice(p)) continue;
+    const range = document.createRange();
+    const lines = (m) => { range.setStart(text, m.index); range.setEnd(text, m.index + m[0].length); return new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top / 4))).size; };
+    const say = (m, n) => out.push(`«${m[0]}» is on ${n} lines in ${p.localName}.${p.className || p.parentElement.className}`);
+    for (const m of text.data.matchAll(/(?<![\w./-])\d[\d.,’'\u00a0\u202f]*\d(?![\w/-])/g)) if (lines(m) > 1) say(m, lines(m));
+    for (const m of text.data.matchAll(/\p{L}{4,}/gu)) if (lines(m) > 2) say(m, lines(m));
+    // It is in its box, which is the nearest thing around it with a line or a colour of its own, and nothing cuts it but the dots.
+    range.selectNodeContents(text);
+    let { left, right, top: high, bottom: low } = range.getBoundingClientRect();
+    if (right - left < 2) continue;
+    for (let e = p; e && e !== on; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.display === 'inline' || s.display === 'contents') continue;
+      const c = e.getBoundingClientRect();
+      if (/auto|scroll/.test(s.overflowX) || s.webkitLineClamp > 0 || c.width < 3) break;
+      if (s.overflowY !== 'visible' && (high > c.bottom - 2 || low < c.top + 2)) break; // hidden whole, where there is no room for it
+      if (s.textOverflow === 'ellipsis') { [left, right] = [Math.max(left, c.left), Math.min(right, c.right)]; continue; } // shortened with dots, which must be in sight
+      const lined = [s.borderLeftWidth, s.borderRightWidth].every((x) => parseFloat(x) > 0);
+      if (!lined && s.overflowX === 'visible' && s.backgroundColor === 'rgba(0, 0, 0, 0)') continue;
+      const ink = 0.12 * parseFloat(getComputedStyle(p).fontSize); // above and below the letters a line has some room
+      const over = Math.max(c.left - left, right - c.right, c.top - high - ink, low - c.bottom - ink);
+      if (over > 1) out.push(`«${text.data.trim().slice(0, 30)}» goes out of ${e.localName}.${e.className} by ${Math.round(over)}`);
+      break;
+    }
+  }
+  // Who works on a valuation reads which one it is.
+  const title = on === document && document.querySelector('.crumbs b');
+  if (title && title.checkVisibility({ visibilityProperty: true }) && title.scrollWidth > title.clientWidth + 1 && title.clientWidth < 110) out.push(`the title of the valuation has ${title.clientWidth} of ${title.scrollWidth}`);
+  const pen = document.createElement('canvas').getContext('2d');
+  for (const field of on.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select')) {
+    if (!field.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || field.closest('#report')) continue;
+    const s = getComputedStyle(field);
+    const high = field.getBoundingClientRect().height - [s.paddingTop, s.paddingBottom, s.borderTopWidth, s.borderBottomWidth].reduce((n, x) => n + parseFloat(x), 0);
+    if (high < parseFloat(s.fontSize) * 1.1) out.push(`${field.localName} ${field.dataset.bind || field.id || field.className}: letters of ${Math.round(parseFloat(s.fontSize))} in ${Math.round(high)}`);
+    if (!/^[\d.,/\u2212-]+$/.test(field.value) || field.matches('select, [type="date"]')) continue; // a number or a month is whole; a text can go on
+    pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const frame = field.getBoundingClientRect(); // clientWidth of a field is with its padding in one engine, without it in another
+    // The digits of a table are all as wide as the widest, a little more than those of a canvas.
+    const [need, room] = [pen.measureText(field.value.replace(/\d/g, '0')).width * (/tabular/.test(s.fontVariantNumeric) ? 1.04 : 1) + (parseFloat(s.letterSpacing) || 0) * field.value.length, frame.width - [s.paddingLeft, s.paddingRight, s.borderLeftWidth, s.borderRightWidth].reduce((n, x) => n + parseFloat(x), 0)];
+    if (need > room + 1) out.push(`${field.dataset.bind}: «${field.value}» needs ${Math.round(need)}, its field has ${Math.round(room)}`);
+    const em = field.parentElement.querySelector('.unit > em');
+    if (!em || s.textAlign === 'right' || !em.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    const over = frame.left + parseFloat(s.paddingLeft) + Math.min(need, room) - em.getBoundingClientRect().left;
+    if (over > 1) out.push(`${field.dataset.bind}: «${em.textContent}» is over «${field.value}» by ${Math.round(over)}`);
   }
   for (const el of on.querySelectorAll('.card > *, .card .tscroll')) {
     const [r, card] = [el, el.parentElement.closest('.card')].map((x) => x.getBoundingClientRect());
@@ -171,4 +233,15 @@ async function walk(page, edges, see) {
   return found;
 }
 
-module.exports = { wrong, walk, SCREENS };
+// For addInitScript: what iOS tells a page about its letters. Its text style "body" is 17 px when they have the usual size; window.__body()
+// changes it, as the person does in the settings. Chrome on a phone enlarges the letters of a page as WebKit on an iPhone does.
+const appleLetters = (size) => {
+  const was = CSS.supports.bind(CSS);
+  CSS.supports = (...x) => /touch-callout|apple-system-body/.test(x.join(' ')) || was(...x);
+  const sheet = new CSSStyleSheet();
+  window.__body = (px) => sheet.replaceSync(`.letters-ios { font: ${px}px/1 sans-serif !important; }`);
+  window.__body(size);
+  document.adoptedStyleSheets = [sheet];
+};
+
+module.exports = { wrong, walk, SCREENS, appleLetters };

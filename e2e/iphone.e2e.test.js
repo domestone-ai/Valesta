@@ -356,7 +356,23 @@ for (const [name, width, height, edges] of [
   });
 }
 
-// The languages with long words, on a small phone. VALESTA_LANGS=1: every screen in every language, before a release (some minutes).
+// The largest of the usual sizes of iOS, and the largest that Valesta follows. The last one is a small tablet, or half an iPad.
+for (const [name, width, height, edges, size] of [
+  ['iphone se', 375, 667, [20, 0, 0, 0], 23], ['iphone se', 375, 667, [20, 0, 0, 0], 34], ['iphone 17 pro max', 440, 956, [62, 0, 34, 0], 34],
+  ['ipad pro', 1032, 1376, [32, 0, 25, 0], 23], ['ipad pro on its side', 1376, 1032, [32, 0, 25, 0], 34], ['600 px', 600, 960, [0, 0, 0, 0], 25.5],
+]) {
+  test(`edges: ${name} with letters at ${Math.round((size / 17) * 100)} %, every screen and every window stays usable`, { skip }, async (t) => {
+    const p = await app(t, { platform: 'ios', screen: { width, height }, letters: size });
+    await room(p, edges);
+    assert.equal(await p.page.evaluate(() => getComputedStyle(document.body).fontSize), `${Math.round((14 * Math.round((size / 17) * 100)) / 10) / 10}px`);
+    const see = process.env.VALESTA_SHOTS && ((id) => p.page.screenshot({ path: `${process.env.VALESTA_SHOTS}/${width}-${size}-${id}.png` }));
+    await p.page.waitForSelector('.hm-hero');
+    if (see) await see('00-first');
+    const found = (await p.page.evaluate(wrong, edges)).map((x) => `00-first: ${x}`);
+    assert.deepEqual(found.concat(await walk(p.page, edges, see)), []);
+  });
+}
+
 test('iphone: on a small screen the consent for the AI keeps its buttons in sight, and all its words can be read', { skip }, async (t) => {
   for (const [width, height] of [[375, 667], [320, 568]]) {
     const p = await app(t, { platform: 'ios', screen: { width, height } });
@@ -378,6 +394,7 @@ test('iphone: on a small screen the consent for the AI keeps its buttons in sigh
   }
 });
 
+// The languages with long words, on a small phone. VALESTA_LANGS=1: every screen in every language, before a release (some minutes).
 test('edges: the texts of the other languages stay in their buttons on a small phone', { skip }, async (t) => {
   const p = await app(t, { platform: 'ios', screen: { width: 375, height: 667 } });
   const edges = [20, 0, 0, 0];

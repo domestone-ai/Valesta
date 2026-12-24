@@ -191,8 +191,8 @@ This is an automatic check. Tests with screen readers and with users are still n
 The zones, from left to right:
 
 1. **Navigation**: the icon goes to the list of valuations, with "Valuations /".
-2. **Valuation**: the title (address · floor · town) and, under it, country · property type · language. Each one opens
-   its choice.
+2. **Valuation**: the title (address · floor · town) and, under it, country · language · property type. Each one opens
+   its choice. The three show in this order, and only those that have room for all their words: none is cut.
 3. **State**: "Market value · 3 open checks" with the value, and "Quality 81/100 · B" (accessible name "Quality check:
    81 of 100, class B"). The score is 100 minus the penalties of the checks. The class goes from A to E.
 4. **Tools**: search and commands ("Search or go to…", Ctrl K), the AI assistant, the link with the phone, undo and redo.
@@ -202,10 +202,12 @@ The zones, from left to right:
 A screen shows only the zones that it needs. The first screen has the brand, the search, the phone and the menu. The short
 path and the site visit have no state, no view and no "Export": an eye opens the report.
 
-When space is short, the title of the valuation stays on a computer. These items go first, in this order: the text
-mark (below 1600 px), the text of the search (from 1366 px down; the icon stays, with a tooltip), "Valuations /" (from 1320 px
-down), the names of the figures and the quality (from 1240 px down), undo, redo and the word of the assistant (from 1080 px
-down). On a phone the header has the icon, the title with the value, the assistant, the report and the menu.
+When space is short, the title of the valuation stays on a computer: from 920 px on, a usual address is whole in the 17
+languages. These items go first, in this order: the text of the search (below 1680 px; the icon stays, with a tooltip), the
+text mark (below 1600 px), "Valuations /" (from 1400 px down), the quality (from 1320 px down), the names of the figures (from
+1240 px down), undo, redo and the word of the assistant (from 1080 px down). On a phone the header has the icon, the title with
+the value, the assistant, the report and the menu. On its side, a phone has "Export" too; the link with the computer is in the
+menu.
 
 ## 7. Screens and workspace layout
 
@@ -243,21 +245,33 @@ layout. Form grids follow the work area (container queries): 4 columns, then 2, 
 
 ### Large letters
 
-An Android phone can enlarge the letters of every app (Settings, Display, Font size): Samsung goes up to 200 %. Valesta follows
-this choice. At the start `layout.js` measures the letters and writes the factor in `--letters`. `data-letters` on the page says
-how much room a line has, because a narrow phone has fewer letters in a line:
+A person can enlarge the letters of the phone, and Valesta follows this choice:
+
+- **Android** enlarges the letters of every app (Settings, Display, Font size): Samsung goes up to 200 %.
+- **iPhone** enlarges the letters of its own apps (Settings, Display & Brightness, Text Size), and not those of a page. Thus
+  `layout.js` reads the size of the iOS text style `body` and asks WebKit for the same percentage, up to 200 %. It does this at the
+  start, and when the person changes the size while Valesta is open.
+- **iPad**: WebKit accepts the percentage only when it opens the page as on a phone. The app does this when the letters are larger
+  (`SceneDelegate.swift`). In Safari on an iPad, nothing changes.
+
+`layout.js` measures the letters and writes the factor in `--letters`. `data-letters` on the page says how much room a line has,
+because a narrow phone has fewer letters in a line:
 
 | `data-letters` | When | Effect |
 |---|---|---|
 | none | up to 120 % | nothing changes |
-| `large` | 120 to 145 % | words of the bars, circles and tags grow up to 125 %; titles grow up to 150 %; the bar of the short path has two lines |
+| `large` | 120 to 145 % | words of the bars, circles and tags grow up to 125 %; titles grow up to 150 %; the bar of the short path has two lines; on a tablet, the top bar shows only icons and numbers, thus the title of the valuation stays in view |
 | `largest` | more than 145 % | also, fields and boxes that stand side by side go one under the other |
 
 The percentages are for a window of 360 px or more. On 320 px, letters at 130 % count as 146 %.
 
 - Text, fields and buttons always follow the choice of the person. Do not put a limit on them.
-- The pages of the report are paper. They keep their sizes in points at every size of the letters (`report.js`, `brandCss`).
-- The test is `e2e/letters.e2e.test.js`. It uses letters at 130, 170 and 200 %, and a phone of 320 px.
+- The pages of the report are paper. They keep their sizes in points at every size of the letters. Android enlarges them too, thus
+  their sizes are divided by `--letters-paper` (`report.js`, `brandCss`). On an iPhone, the percentage is not for them (`app.css`).
+- A number stays on one line, and a word on two lines or fewer. Each text stays in its box.
+- The test is `e2e/letters.e2e.test.js`. It uses letters at 130, 170 and 200 %, and a phone of 320 px. `e2e/iphone.e2e.test.js`
+  goes through every screen and every window with letters at 135 and 200 %, and does the checks of `e2e/edges.js`.
+  `e2e/ios.e2e.test.js` does the same with the settings of a simulated iPhone.
 
 ## 8. Themes
 

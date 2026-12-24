@@ -69,11 +69,28 @@ for (const [name, o] of [['a small phone', { ...PHONE, viewport: { width: 360, h
   });
 }
 
-test('steps: on an upright tablet the type of property in the header is its icon, with no empty place after it', async (t) => {
-  const page = await example(t, 'identity', { viewport: { width: 800, height: 1100 } });
-  const [chip, icon] = [await box(page, '.tchip.c-type'), await box(page, '.tchip.c-type svg')];
-  assert.ok(chip.width <= 40, String(chip.width));
-  assert.ok(Math.abs(chip.x + chip.width / 2 - icon.x - icon.width / 2) <= 1, JSON.stringify([chip, icon]));
+test('steps: in the header the title has its room, and under it country, language and type are whole or not there', async (t) => {
+  const page = await example(t, 'identity', { viewport: { width: 800, height: 1000 } });
+  const found = [];
+  for (const lang of ['it', 'de', 'ru', 'hu', 'pt', 'nb']) { // the longest names of a country, of a language and of the figures
+    await page.evaluate((x) => { window.__valesta.setUiLang(x); window.__valesta.goStep('identity'); }, lang);
+    await page.waitForFunction((x) => document.documentElement.lang === x && document.querySelectorAll('.tchip').length === 3, lang);
+    for (const width of [768, 820, 920, 1024, 1180, 1250, 1330, 1366, 1440, 1536, 1600, 1680, 1920]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const seen = await page.evaluate(async (w) => {
+        await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });
+        const line = document.querySelector('.chips').getBoundingClientRect();
+        const chips = [...document.querySelectorAll('.tchip')].filter((x) => x.getBoundingClientRect().top < line.bottom - 1);
+        const title = document.querySelector('.crumbs b');
+        const out = chips.filter((x) => x.getBoundingClientRect().right > line.right + 1 || x.querySelector('.lbl').scrollWidth > x.querySelector('.lbl').clientWidth + 1).map((x) => `cut: ${x.innerText}`);
+        if (w >= 1024 && chips.length < 2) out.push('no language');
+        if (title.scrollWidth > title.clientWidth + 1 && (w >= 920 || title.clientWidth < 110)) out.push(`title: ${title.clientWidth} of ${title.scrollWidth}`);
+        return out;
+      }, width);
+      found.push(...seen.map((x) => `${lang} ${width}: ${x}`));
+    }
+  }
+  assert.deepEqual(found, []);
 });
 
 // ---------- fields ----------
@@ -113,6 +130,7 @@ test('steps: type, country, language and purpose are four buttons, one under the
   assert.equal((await state(page)).meta.purposeCode, 'purchase');
   assert.match(await tiles.nth(3).innerText(), /Acquisto/);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await soon(page, () => window.innerWidth === 1440 && document.querySelector('.app').dataset.nav === 'side'); // the columns come with the event of the window
   assert.equal(await rows(), 2);
 });
 test('steps: what is rare is closed and says what it holds; it stays open when the page is written again', async (t) => {

@@ -24,9 +24,10 @@
    tablets in portrait and on phones on their side they are a drawer in every mode. The mode and the widths chosen with the
    divider are kept on the device ("valesta-layout"). The editor fits the preview on every window resize, so a resize event is
    enough here.
-   A phone can enlarge the letters of every app (Android: Settings, Display, Font size), and the interface follows it.
-   --letters says how much (1.3 for 130 %): the bars with no room for it have a limit (app.css, "Large letters"), and the
-   pages of the report keep the sizes that they have on paper (report.js). */
+   A phone can enlarge the letters of every app (Android: Settings, Display, Font size; iPhone: Settings, Display & Brightness, Text
+   Size), and the interface follows it. --letters says how much (1.3 for 130 %): the bars with no room for it have a limit (app.css,
+   "Large letters"). The pages of the report keep the sizes that they have on paper: Android enlarges them too, --letters-paper says
+   how much, and their sizes are divided by it (report.js); on an iPhone they do not take the percentage (app.css). */
 (function () {
   'use strict';
   const KEY = 'valesta-layout';
@@ -46,13 +47,17 @@
   const root = document.documentElement;
   if (!app) return;
 
-  const probe = document.createElement('i');
-  probe.className = 'letters-probe'; // a line of 1000 px
-  probe.textContent = 'x';
-  document.body.appendChild(probe);
-  const letters = probe.offsetHeight / 1000;
-  probe.remove();
-  if (letters > 0 && Math.abs(letters - 1) > 0.005) root.style.setProperty('--letters', letters);
+  const unseen = (name) => { const el = document.createElement('i'); el.className = name; el.textContent = 'x'; document.body.appendChild(el); return el; };
+  // How much larger than its size a letter is drawn, from a line of 1000 px.
+  function tell(name) {
+    const probe = unseen('letters-probe');
+    const k = probe.offsetHeight / 1000 || 1;
+    probe.remove();
+    if (Math.abs(k - 1) > 0.005) root.style.setProperty(name, k); else root.style.removeProperty(name);
+    return k;
+  }
+  tell('--letters-paper');
+  let letters = tell('--letters');
   // What counts is how many letters a line has: those at 130 % on a phone of 320 px are as those at 146 % on one of 360 px.
   function perLine() {
     const need = letters * Math.max(1, 360 / window.innerWidth);
@@ -61,6 +66,23 @@
   }
   perLine();
   window.addEventListener('resize', perLine);
+
+  // iOS enlarges the letters of its own apps, and those of a page only when the page asks for it. Its text style "body" says how much:
+  // 17 px is 100 %. The page asks for the same percentage, up to 200 %. Where WebKit gives none (Safari on an iPad), nothing changes.
+  if (window.CSS && CSS.supports('-webkit-touch-callout', 'none') && CSS.supports('font', '-apple-system-body')) {
+    const own = unseen('letters-ios');
+    const follow = () => {
+      const k = Math.min(2, Math.max(1, parseFloat(getComputedStyle(own).fontSize) / 17 || 1));
+      document.body.style.setProperty('-webkit-text-size-adjust', `${Math.round(k * 100)}%`);
+      const was = letters;
+      letters = tell('--letters');
+      perLine();
+      return letters !== was;
+    };
+    follow();
+    // The person can change them while Valesta is open.
+    new ResizeObserver(() => { if (follow()) window.dispatchEvent(new Event('valesta-letters')); }).observe(own);
+  }
 
   function read() {
     try {

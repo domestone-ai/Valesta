@@ -153,6 +153,16 @@ class ValestaViewController: CAPBridgeViewController {
         UIView.animate(withDuration: 0.2, delay: 0.05, animations: { picture.alpha = 0 }, completion: { _ in picture.removeFromSuperview() })
     }
 
+    /// Who has larger letters on the iPad has them here too: WebKit enlarges the letters of a page (src/js/layout.js) only when it opens
+    /// it as on a phone, and an iPad opens it as on a computer. For who has the usual letters nothing changes.
+    override open func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
+        let configuration = super.webViewConfiguration(for: instanceConfiguration)
+        if UIApplication.shared.preferredContentSizeCategory > .large {
+            configuration.defaultWebpagePreferences.preferredContentMode = .mobile
+        }
+        return configuration
+    }
+
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(ValestaLinkPlugin())
         bridge?.registerPluginInstance(ValestaSystemPlugin())
