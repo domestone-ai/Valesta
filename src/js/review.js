@@ -131,9 +131,9 @@
       { tab: 'omog' });
     const vd = m.valuationDate;
     const age = (x) => (x.c.date && vd ? U.monthsBetween(x.c.date, vd) : 0);
-    const old = used.filter((x) => age(x) > 6);
-    add('sample-recency', 'sample', !old.length ? 'ok' : old.some((x) => age(x) > 12) ? 'error' : 'warn', L3('Attualità dei dati', 'Data recency', 'Actualidad de los datos'),
-      !old.length ? L3('Rilevazioni degli ultimi 6 mesi.', 'Observations from the last 6 months.', 'Datos de los últimos 6 meses.')
+    const old = used.filter((x) => age(x) > 6), undated = used.filter((x) => !x.c.date);
+    add('sample-recency', 'sample', old.some((x) => age(x) > 12) ? 'error' : old.length || undated.length ? 'warn' : 'ok', L3('Attualità dei dati', 'Data recency', 'Actualidad de los datos'),
+      !old.length ? undated.length ? L3f('Manca la data: {0}.', 'Date missing: {0}.', 'Falta la fecha: {0}.', undated.map((x) => x.c.id).join(', ')) : L3('Rilevazioni degli ultimi 6 mesi.', 'Observations from the last 6 months.', 'Datos de los últimos 6 meses.')
         : L3f('Rilevazioni datate (età in mesi): {0}.', 'Dated observations (age in months): {0}.', 'Datos antiguos (antigüedad en meses): {0}.', ids(old, (x) => String(Math.round(age(x))))),
       { tab: 'comparabili' });
     if (coords) {

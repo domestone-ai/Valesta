@@ -126,6 +126,7 @@ test('the instruction asks only for fields that the app takes, with the codes of
     assert.doesNotMatch(p, /client/i, 'the name of the client is not asked');
   }
   assert.match(prompt(blank({ country: 'PL', reportLang: 'pl' })), /PLN/);
+  assert.match(prompt(blank()), /"date": "<giorno in cui l’annuncio è stato visto, o della vendita, YYYY-MM-DD>"/, 'the same day that the report says');
 });
 
 // ---------- the data that enter ----------

@@ -90,10 +90,10 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 2. the default of its source: 1.00 for land-registry and closed sales;
 3. the valuation default `settings.negotiationDefault`. It starts at 0.94 (`src/js/data.js:161` (`negotiationDefault`)), the same in
    every language of the app. A new valuation takes it from the valuation of the valuer that was open before it, and never from an
-   example (`src/js/appcore.js:470` (`function nextSettings`));
+   example (`src/js/appcore.js:474` (`function nextSettings`));
 4. 1.00, when no valid default is set: `src/js/engine.js:245` (`function negotiationDefault`), used by the engine
    (`src/js/engine.js:338` (`const negDefault`)), by the Monte Carlo (`src/js/engine.js:662` (`const neg0 = negotiationDefault`)) and by
-   the report (`src/js/report.js:442` (`MCA().negotiationDefault`)).
+   the report (`src/js/report.js:448` (`MCA().negotiationDefault`)).
 
 In the pre-release code the report and the Monte Carlo assumed 0.94 when the setting was missing, while the engine used
 1.00 (finding F-01 in [6-code-findings.md](6-code-findings.md), fixed). The setting can still go missing inside the app:
@@ -139,7 +139,7 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 - **Amount.** It is the comparable's `annexOverride`, if numeric. Otherwise it is the parking value (if the comparable
   includes parking) plus the storage value (if it includes storage), both from `settings.annex`.
 - **Demo values.** Parking 18,000 and storage 4,000: `src/js/data.js:162` (`annex`). New valuations start without
-  annex values: `src/js/appcore.js:494` (`annex: { parking: null`) (finding F-02, fixed).
+  annex values: `src/js/appcore.js:498` (`annex: { parking: null`) (finding F-02, fixed).
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
 The engine also reads `annexOverride` and the per-factor `kOverride` (§1.6). The editor does not offer either, and
@@ -355,7 +355,7 @@ one cannot be computed, the weighted mean is used: `src/js/engine.js:429` (`unit
   statistics, known as definition 7 in [HYNDMAN-FAN-1996] (content to be verified). See `src/js/engine.js:142`
   (`quantileInc`).
 - **The report's sensitivity table** shows the value under each estimator, computed by the engine with deductions and
-  reconciliation: `src/js/report.js:1294` (`function sensitivityRows`) (finding F-03, fixed).
+  reconciliation: `src/js/report.js:1300` (`function sensitivityRows`) (finding F-03, fixed).
 
 ## 1.11 Dispersion, reliability and confidence interval
 
@@ -447,9 +447,9 @@ What the interval means, and its approximations:
 5. **Rounding.** `src/js/engine.js:484` (`roundTo(totalRaw, rounding)`).
    - The step is `settings.rounding` if positive (at least 1); otherwise 1,000: `src/js/engine.js:255` (`1000`).
    - New valuations get a step by country: 100,000 for HU; 10,000 for CZ, DK, NO and SE; 1,000 elsewhere.
-     `src/js/appcore.js:507` (`ROUNDING`).
+     `src/js/appcore.js:511` (`ROUNDING`).
    - The country step replaces the previous one only if that was the previous country's default:
-     `src/js/appcore.js:463` (`roundingFor(state.meta.country)`).
+     `src/js/appcore.js:467` (`roundingFor(state.meta.country)`).
 6. **Unit value of the total.** V ÷ S_ref.
 7. **Listing price.** V × (1 + m/100), rounded to five rounding steps (5,000 with the step of 1,000), where m =
    `settings.listingMarginPct` (5 in the demo): `src/js/engine.js:490` (`listingMarginPct`),

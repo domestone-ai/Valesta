@@ -1766,7 +1766,7 @@
   function tabComparabili() {
     const all = state.comparables;
     const add = (cls) => `<div class="row-actions${cls}">${btn('comp-add', `${ic('plus')}${esc(t('addComp').replace(/^\+\s*/, ''))}`, { cls: 'btn-primary' })}${btn('paste', `${ic('copy')}${esc(t('pbT'))}`)}</div>`;
-    return card(t('sampleT'), `<p class="hint">${esc(t('sampleHint'))}</p>${all.length ? compTable() : `<div class="empty">${esc(t('noComps'))}</div>`}${add('')}`, all.length ? t('compsCount')(all.length, all.filter((c) => c.include !== false).length) : '') +
+    return card(t('sampleT'), `<p class="hint">${esc(t('sampleHint'))}</p>${all.length ? compTable() : `<div class="empty">${esc(t('noComps'))}</div>`}${add('')}`, all.length ? t('compsCount')(all.length, res.comps.filter((r) => r.include).length) : '') +
       all.map(compCard).join('') + (all.length > 2 ? add(' comp-more') : '');
   }
 
@@ -2890,6 +2890,12 @@
       const r = Rooms.measure(state.subject.rooms[room[2]], room[3], v);
       ['l', 'w', 'm2'].forEach((k) => { const x = k !== room[3] && $(`[data-bind="${room[1]}${k}"]`); if (x) x.value = fmtIn(r[k]); });
     } else AppCore.setPath(state, p, v);
+    const source = /^(comparables\.(\d+)\.)source$/.exec(p);
+    if (source) {
+      const c = state.comparables[source[2]], x = $(`[data-bind="${source[1]}date"]`);
+      AppCore.settleDay(c);
+      if (x) x.value = c.date;
+    }
     if (/^comparables\.\d+\.rating/.test(p)) { AppCore.setByHand(state, p); levelsLive(); } // the level no longer follows the data
     if (layer) legacyCover();
     aiTouch(p, el);

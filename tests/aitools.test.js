@@ -282,6 +282,16 @@ test('the source of a listing is kept under the names that programs give to it; 
   assert.match(r.result.not_given, new RegExp(`url, date .*${c.date}.*update_comparable`));
   r = await run('add_comparable', { comparable: { price: 251000, areaBuilt: 105, address: 'Via Rossi 9', date: '2026-12-03', source: 'cierre' } }, env(s));
   assert.equal(r.result.not_given, undefined, 'a sale has no page on the web');
+  s.meta.valuationDate = '2024-03-01';
+  await run('add_comparable', { comparable: { price: 240000, areaBuilt: 99 } }, env(s));
+  assert.equal(s.comparables.at(-1).date, AppCore.today(), 'seen today, also for a valuation at a date of the past');
+  await run('update_comparable', { id: s.comparables.at(-1).id, fields: { source: 'cierre' } }, env(s));
+  assert.equal(s.comparables.at(-1).date, '', 'not the day of the sale');
+  r = await run('add_comparable', { comparable: { price: 231000, areaBuilt: 97, address: 'Via Tevere 9', source: 'cierre', date: '2026-10' } }, env(s));
+  assert.equal(s.comparables.at(-1).date, '', 'the day of a sale is never made up');
+  assert.match(r.result.not_given, /^date \(the day of the sale\).*update_comparable/);
+  await run('update_comparable', { id: s.comparables.at(-1).id, fields: { source: 'registro', date: AppCore.today() } }, env(s));
+  assert.equal(s.comparables.at(-1).date, AppCore.today(), 'what the program says stays');
 });
 
 test('an address that a program writes with the town and the country keeps the street: the report does not say the town twice', async () => {

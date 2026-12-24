@@ -103,6 +103,16 @@ test('review: stale comparables and heavy adjustments are reported by id', () =>
   assert.match(gross.detail.en, new RegExp(s.comparables[1].id));
 });
 
+test('a comparable without its date is told to the person: a sale of which nobody wrote the day', () => {
+  const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  const check = () => byId(Review.run(s, MCA.compute(s)), 'sample-recency');
+  assert.equal(check().level, 'ok');
+  Object.assign(s.comparables[1], { source: 'cierre', date: '' });
+  assert.deepEqual([check().level, check().detail.it, check().detail.en], ['warn', `Manca la data: ${s.comparables[1].id}.`, `Date missing: ${s.comparables[1].id}.`]);
+  s.comparables[1].include = false;
+  assert.equal(check().level, 'ok', 'it does not count');
+});
+
 test('review: comparables with little more than a price are reported, with the number of factors compared', () => {
   const s = fresh();
   const all = byId(Review.run(s, MCA.compute(s)), 'sample-data');

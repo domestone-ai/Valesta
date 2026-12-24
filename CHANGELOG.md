@@ -149,6 +149,11 @@ Read this part before you open a valuation of an earlier version.
 - A button that you pressed while Valesta drew the page again could do nothing.
 - "1,250" is one thousand two hundred and fifty in English, and "1.250" in Italian.
 - For a property in another country, the documents had an English "in" before its name in 14 languages.
+- The report said that the listings were consulted on the date of the valuation. Now it says the day on which they were
+  seen. When the days are different, the list of the sources has the date of each listing.
+- A new comparable had the date of the valuation. Now a listing has the day on which you add it. The date of a sale stays
+  empty until you write it, and the checks say that it is missing.
+- The report said that the valuer excluded a comparable without its price or its area. Now it says what is missing.
 - In Polish, Czech, Hungarian, Romanian, Croatian and Russian, all the letters are in the fonts of Valesta. Before,
   letters such as "ś", "ž" and "ț", and all the Russian text, came from another font of the device, and the cover
   showed it.

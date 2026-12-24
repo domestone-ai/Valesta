@@ -44,7 +44,7 @@ function few(lang, o) {
   st.comparables = [];
   SIX.slice(0, n).forEach(([price, areaBuilt], i) => {
     const c = AppCore.newComparable(st);
-    st.comparables.push(Object.assign(c, { price, areaBuilt }, typeof comps === 'function' ? comps(i) : comps));
+    st.comparables.push(Object.assign(c, { price, areaBuilt, date: '2026-12-23' }, typeof comps === 'function' ? comps(i) : comps));
   });
   AppCore.followData(st);
   return AppCore.validateState(st, DEFAULT_STATE).state;
@@ -66,6 +66,38 @@ const noHole = (text, note) => HOLES.forEach((h) => assert.doesNotMatch(text, h,
 const PLACE = (i) => ({ address: `Via di prova ${i + 1}`, zone: i % 2 ? 'Buon Pastore' : 'San Faustino' });
 const LISTING = (i) => Object.assign(PLACE(i), { bedrooms: 2, bathrooms: 1, floor: i % 4, elevator: i > 1, yearBuilt: 1970 + i, condition: 'buen_estado', parking: i > 2, storage: i === 0 });
 const HOME = { zone: 'Crocetta', bedrooms: 2, bathrooms: 1, floor: 2, elevator: true, yearBuilt: 1978, condition: 'buen_estado', energyCert: 'D' };
+
+// A home valued at a date of the past, as for an inheritance, with listings of today.
+test('the day on which the listings were seen comes from the listings, never from the date of the valuation', () => {
+  const past = (lang, comps) => few(lang, { n: 3, comps: (i) => ({ address: `Via di prova ${i + 1}`, ...comps(i) }), meta: { valuationDate: '2024-03-01' } });
+  const it = (comps) => {
+    const st = past('it', comps);
+    const said = (x) => (/consultazione:? ([^)<]*)/.exec(x) || ['', ''])[1];
+    const t = texts(st);
+    const h = page(report(st), 'hypotheses');
+    return { sample: said(t.sample), survey: said(t.scope), sources: said(h), each: rows(table(h, 'sources')).map((r) => r[0].replace(/^T\d · Via di prova \d ?/, '')) };
+  };
+  assert.deepEqual(it(() => ({ date: '2026-12-02' })), { sample: 'del 2 dicembre 2026', survey: 'del 2 dicembre 2026', sources: '2 dicembre 2026', each: ['', '', ''] });
+  assert.deepEqual(it((i) => ({ date: `2026-12-0${4 - i}` })), { sample: '', survey: '', sources: '', each: ['4 dicembre 2026', '3 dicembre 2026', '2 dicembre 2026'] }, 'more days');
+  assert.deepEqual(it((i) => (i ? { sourceName: 'Portale', date: '2026-12-02' } : { source: 'cierre', date: '2024-02-10' })), { sample: '', survey: '', sources: '', each: ['10 febbraio 2024', 'Portale · 2 dicembre 2026', 'Portale · 2 dicembre 2026'] }, 'the date of a sale is that of its deed');
+  assert.deepEqual(it(() => ({ source: 'cierre', date: '2024-02-10' })), { sample: '', survey: '', sources: '', each: ['10 febbraio 2024', '10 febbraio 2024', '10 febbraio 2024'] }, 'sales of one day');
+  assert.deepEqual(it(() => ({ date: '' })), { sample: '', survey: '', sources: '', each: ['', '', ''] }, 'nobody said it');
+  assert.deepEqual(it((i) => ({ sourceName: 'Portale', date: i ? '2026-12-02' : 'ieri' })), { sample: '', survey: '', sources: '', each: ['Portale', 'Portale · 2 dicembre 2026', 'Portale · 2 dicembre 2026'] }, 'not a day');
+  assert.deepEqual(it(() => ({ sourceName: 'Portale', date: 'ieri' })), { sample: '', survey: '', sources: '', each: ['Portale', 'Portale', 'Portale'] }, 'not a day, for all');
+  for (const lang of ALL) { const t = texts(past(lang, (i) => ({ date: `2026-12-0${i + 1}` }))); [t.sample, t.scope].forEach((x) => { noHole(x, lang); assert.doesNotMatch(x, /2024|2026/, lang); }); }
+});
+
+test('the report says why a comparable does not count: its price or its area is missing, or the valuer left it out', () => {
+  const why = (lang) => {
+    const st = few(lang, { n: 5, comps: (i) => ({ address: `Via di prova ${i + 1}` }) });
+    Object.assign(st.comparables[2], { areaBuilt: null, areaUseful: null });
+    st.comparables[3].include = false;
+    Object.assign(st.comparables[4], { price: null, excludeReason: { [lang]: 'Venduta come NPL.' } });
+    return [...page(report(st), 'sample').matchAll(/badge--ref">(T\d)<\/span> <strong>[^<]*<\/strong> ([^<]*)</g)].map((m) => [m[1], m[2]]);
+  };
+  assert.deepEqual(why('it'), [['T3', 'Manca il prezzo o la superficie.'], ['T4', 'Escluso dal valutatore.'], ['T5', 'Venduta come NPL.']]);
+  for (const lang of ALL) { const [a, b] = why(lang).map((x) => x[1]); assert.ok(a && b && a !== b && !/undefined/.test(a + b), `${lang}: ${a} / ${b}`); }
+});
 
 test('the sample and the survey name only what the comparables say', () => {
   const [it, en, es] = ['it', 'en', 'es'].map((l) => texts(few(l)));

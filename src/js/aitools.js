@@ -159,7 +159,7 @@
       energyCert: { type: 'string', enum: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G'] }, communityFee: { type: 'number', description: 'per month, in the currency of the valuation' },
       source: { type: 'string', enum: Object.keys(M.SOURCES), description: 'portal = asking price on a listing site; registro/cierre = registered or closed sale' },
       sourceName: { type: 'string', description: 'e.g. portal or agency name' }, url: { type: 'string', description: 'Listing URL (http/https)' },
-      date: { type: 'string', description: 'Observation date YYYY-MM-DD' }, lat: { type: 'number' }, lon: { type: 'number' },
+      date: { type: 'string', description: 'YYYY-MM-DD: the day on which the listing was seen, or the day of the sale' }, lat: { type: 'number' }, lon: { type: 'number' },
       approxLocation: { type: 'boolean', description: 'true if coordinates are only street-level' },
       description: { type: 'string', description: 'One-sentence description for the report, in the report language' },
       include: { type: 'boolean', description: 'false = shown as reference only' }, excludeReason: { type: 'string' },
@@ -559,7 +559,7 @@
           if (!f.id || used.has(f.id)) f.id = AppCore().newComparable(state).id;
           // A datum without its source weighs less: the program hears it now, while it has the listing in front of it.
           const absent = [!f.url && (!f.source || f.source === 'portal') && 'url', !f.date && 'date'].filter(Boolean);
-          if (!f.date) f.date = (state.meta && state.meta.valuationDate) || AppCore().today();
+          if (!f.date) f.date = AppCore().dayOf(f.source);
           if (!f.municipality && state.subject) f.municipality = state.subject.municipality || '';
           const ratings = f.ratings;
           delete f.ratings;
@@ -568,7 +568,7 @@
           if (args.suggest_ratings !== false) AppCore().applySuggestions(state, c.id);
           const at = state.comparables.indexOf(c);
           if (ratings && typeof ratings === 'object') Object.keys(ratings).forEach((k) => { if (k in c.ratings) { c.ratings[k] = Math.max(-2, Math.min(2, Math.round(Number(ratings[k]) || 0))); AppCore().setByHand(state, `comparables.${at}.ratings.${k}`); } });
-          return answer(c, absent.length ? { not_given: `${absent.join(', ')} (${absent.includes('date') ? `the date is now ${c.date}` : 'the page of the listing'}): if the source states it, add it with update_comparable, id ${c.id}` } : null);
+          return answer(c, absent.length ? { not_given: `${absent.join(', ')} (${!absent.includes('date') ? 'the page of the listing' : c.date ? `the date is now ${c.date}` : 'the day of the sale'}): if the source states it, add it with update_comparable, id ${c.id}` } : null);
         }
         case 'update_comparable': {
           const i = (state.comparables || []).findIndex((c) => c.id === args.id);
@@ -583,6 +583,7 @@
             sub.forEach(([p, v]) => { const r = COMP_FIELDS.includes(k) || k === 'ratings' || k === 'ratingNotes' ? setField(state, p, v, lang) : { ok: false, error: 'unknown field' }; if (r.ok) applied.push(p); else rejected.push(Object.assign({ path: p, error: r.error }, r.error === 'unknown field' ? unknown(k, COMP_FIELDS) : null)); });
           });
           applied.forEach((p) => AppCore().setByHand(state, p));
+          if ('source' in fields && !('date' in fields)) AppCore().settleDay(state.comparables[i]);
           AppCore().followData(state);
           const res = MCA().compute(state);
           const id = state.comparables[i].id;
