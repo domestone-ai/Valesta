@@ -280,6 +280,7 @@ terms.
 |---|---|---|
 | Unit tests | `tests/*.test.js` | `node:test` |
 | End-to-end tests | `e2e/*.test.js` | playwright-core with the installed Chrome or Edge |
+| The same tests in another browser | `e2e/edge.js`, `e2e/firefox-installed.js` (the installed Edge and Firefox), `e2e/firefox.js`, `e2e/webkit.js` | `node --require ./e2e/firefox-installed.js --test …` |
 | Lint | `src/js`, `desktop`, `mcp`, `tests`, `e2e` | ESLint |
 | Code references of the methodology | `tests/methodology-docs.test.js` | `node:test` |
 | Licences, headers, secrets, data | `.github/scripts/compliance-check.mjs`, `.compliance.json` | Node.js |

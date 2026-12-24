@@ -47,3 +47,4 @@ chromium.launch = async () => {
   };
   return browser;
 };
+module.exports = { KNOWN, SETTINGS };

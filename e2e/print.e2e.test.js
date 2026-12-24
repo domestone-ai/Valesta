@@ -27,7 +27,8 @@ const { firefox } = require('playwright-core');
 const { DIST, address, first, ready } = require('./page-kit.js');
 const { sheets, letters, written, missing, bookmarks } = require('./pdf-kit.js');
 
-const inFirefox = process.env.VALESTA_ENGINE === 'Firefox' ? false : 'only in Firefox (e2e/firefox.js)';
+const installed = process.env.VALESTA_PRINTERS === 'real'; // e2e/firefox-installed.js: a computer with its printers
+const inFirefox = process.env.VALESTA_ENGINE === 'Firefox' && !installed ? false : 'only in Firefox (e2e/firefox.js)';
 const inChrome = process.env.VALESTA_ENGINE ? 'only Chrome makes a PDF for a test' : false;
 const onMac = process.platform === 'darwin' ? false : 'only on a Mac';
 const results = (name) => path.join(process.env.VALESTA_RESULTS || process.env.VALESTA_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-')), name);
@@ -126,6 +127,18 @@ test('firefox: the report is printed on as many sheets as its pages', { skip: in
   for (let i = 0; i < 100 && !/%%EOF\s*$/.test(pdf.toString('latin1').slice(-32)); i++) { await page.waitForTimeout(200); if (fs.existsSync(file)) pdf = fs.readFileSync(file); }
   const paper = sheets(pdf);
   t.diagnostic(`${pages} pages; ${paper.count} sheets of ${paper.size}; ${pdf.length} bytes`);
+  assert.equal(paper.count, pages);
+  assert.ok(paper.a4, `A4, not ${paper.size}`);
+});
+
+test('firefox: the PDF of the installed one has a sheet for each page of the report', { skip: installed ? false : 'only in the installed Firefox (e2e/firefox-installed.js)' }, async (t) => {
+  const page = await first(t);
+  await page.click('[data-action="home-demo"]');
+  await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
+  await page.evaluate(() => { window.__valesta.goStep('deliver'); window.__valesta.buildReportHtml(); });
+  const pages = await page.locator('#report .page').count();
+  assert.ok(pages > 5);
+  const paper = sheets(await page.pdf({ format: 'A4', printBackground: true }));
   assert.equal(paper.count, pages);
   assert.ok(paper.a4, `A4, not ${paper.size}`);
 });
