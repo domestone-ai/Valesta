@@ -24,7 +24,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
-const { phoneLink } = require('../desktop/link.js');
+const { phoneLink, elevated } = require('../desktop/link.js');
 const { appFiles } = require('../desktop/files.js');
 
 const PAGE = 'file:///C:/app/Valesta.html';
@@ -83,6 +83,11 @@ test('desktop: the firewall is changed only on request, with a question of Windo
   assert.equal(d.run.length, 1); assert.match(d.run[0], /remoteip=localsubnet/);
   const no = desktop(t, { run: async () => 1 });
   assert.equal(await no.call('link:firewall'), false);
+});
+
+// Who presses "No" makes Start-Process fail, as a program that is not there does (which asks nothing): neither of the two is a "Done".
+test('desktop: a command that Windows did not start as administrator is not a success', { skip: process.platform !== 'win32' }, async () => {
+  assert.notEqual(await elevated('exit 0', 'valesta-that-is-not-there.exe'), 0);
 });
 
 // Windows goes to sleep after some minutes without a touch, and before that it slows down a window that nobody sees: the timers of the

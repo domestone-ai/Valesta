@@ -22,11 +22,12 @@ const { createHub, addresses, firewall, PORT } = require('./hub.js');
 
 const ANSWER = 60000;
 const AWAKE = 30 * 60000;
-// Runs a command line as administrator: Windows asks first. Resolves to its exit code.
-function elevated(line) {
+// Runs a command line as administrator: Windows asks first. Resolves to its exit code. "Stop": without it a "No" to the question,
+// which makes Start-Process fail, would go on to the next command and end with 0, as if all had been done.
+function elevated(line, program = 'cmd.exe') {
   return new Promise((resolve) => {
     const quoted = `/d /s /c "${line}"`.replace(/'/g, "''");
-    const script = `$p = Start-Process -FilePath cmd.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '${quoted}'; exit $p.ExitCode`;
+    const script = `$ErrorActionPreference = 'Stop'; $p = Start-Process -FilePath ${program} -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '${quoted}'; exit $p.ExitCode`;
     const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, stdio: 'ignore' });
     child.on('error', () => resolve(-1));
     child.on('exit', (code) => resolve(code === null ? -1 : code));
@@ -95,4 +96,4 @@ function phoneLink(o) {
   });
   return { stop };
 }
-module.exports = { phoneLink };
+module.exports = { phoneLink, elevated };
