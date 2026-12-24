@@ -209,7 +209,7 @@ kbd { font: 600 12px/1 var(--ui-font); border: 1px solid var(--ui-line-soft); bo
 .card .seg { display: flex; flex-wrap: wrap; gap: 6px; background: none; padding: 0; }
 
 /* ---------- menu ---------- */
-.menu { position: fixed; top: calc(var(--top) + var(--safe-t) - 4px); right: calc(12px + var(--safe-r)); width: 310px; max-height: calc(100dvh - var(--top) - var(--safe-t) - var(--safe-b) - 24px); overflow-y: auto; background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 14px; box-shadow: var(--ui-shadow-2); padding: 8px; z-index: 40; display: none; }
+.menu { position: fixed; top: calc(var(--top) + var(--safe-t) - 4px); right: calc(12px + var(--safe-r)); width: 326px; max-height: calc(100dvh - var(--top) - var(--safe-t) - var(--safe-b) - 24px); overflow-y: auto; background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 14px; box-shadow: var(--ui-shadow-2); padding: 8px; z-index: 40; display: none; }
 .menu.open { display: block; }
 .menu-sec { padding: 6px 4px 8px; border-bottom: 1px solid var(--ui-border-2); }
 .menu-sec:last-of-type { border-bottom: 0; }
@@ -2137,7 +2137,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 [data-letters] :is(.ocard b, .ocard span, .tri, .tri span, .menu .lbl) { min-width: 0; max-width: 100%; hyphens: auto; overflow-wrap: anywhere; }
 [data-letters] .kval { white-space: nowrap; }
 [data-letters] :is(.card, .ai-way) > .btn { max-width: 100%; padding-block: 6px; white-space: normal; }
-@media (min-width: 761px) { [data-letters] .menu { width: min(310px * min(1.5, var(--letters)), 100vw - 24px); } }
+@media (min-width: 761px) { [data-letters] .menu { width: min(326px * min(1.5, var(--letters)), 100vw - 24px); } }
 /* one under the other */
 [data-letters="largest"] :is(.grid, .grid-3, .grid-4, .grid.pair, .figs, .sum-row, .checks, .sec-list, .qc-f, .poi-2, .chk-src) { grid-template-columns: minmax(0, 1fr); }
 [data-letters="largest"] :is(.grid, .grid-3, .grid-4, .qc-f) > * { grid-column: 1 / -1 !important; }
