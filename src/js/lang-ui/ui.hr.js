@@ -142,7 +142,7 @@
       langBadge: (l) => `tekst na jeziku: ${l}`,
       toastSaved: 'Procjena je spremljena. Ponovno je otvorite gumbom „Otvori” za nastavak.',
       toastHtml: 'Izvješće preuzeto kao HTML: otvara se u svakom pregledniku i ispisuje na A4.',
-      toastPrint: 'U prozoru za ispis odaberite „Spremi kao PDF” (A4, margine: nema).',
+      toastPrint: 'U prozoru za ispis odaberite „Spremi kao PDF” (A4, margine: nema).', pdfMaking: 'Pripremam PDF…', pdfLocked: 'Datoteka se ne može spremiti: možda je otvorena u drugom programu. Zatvorite je i pokušajte ponovno ili odaberite drugi naziv.',
       toastStorage: 'Automatsko spremanje nije uspjelo (prostor preglednika je pun, vjerojatno zbog fotografija). Upotrijebite „Spremi”.',
       toastOpened: (n) => `Procjena otvorena: ${n}`,
       toastPhotos: (n, bad) => `Dodano: ${photos(n)}.${bad ? ` Nečitljivo: ${bad} (pretvorite HEIC datoteke u JPG).` : ''}`,

@@ -111,6 +111,10 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Il report, i controlli di qualità e gli assistenti IA dicono quanti fattori sono stati confrontati. Il segno «·» e le
   parole «Senza dati» mostrano dove nessuno ha dato l'informazione.
 - Con sette o otto comparabili, le loro schede sono su due pagine.
+- In Valesta per Windows, **Crea il PDF** chiede solo dove mettere il file. Prima si apriva la finestra delle stampanti, e
+  bisognava trovare quella che crea un PDF. **Ctrl+P** stampa su carta.
+- Il PDF di Valesta per Windows e quello del server MCP hanno i segnalibri: i capitoli del report, nel pannello laterale del
+  programma che lo apre.
 
 #### Interfaccia
 
@@ -183,6 +187,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Nei campi il trattino di un nome era staccato dalle sue lettere, come in «Emilia - Romagna».
 - Alcuni telefoni segnalano un mouse che non c'è. Su quelli i pulsanti erano piccoli, e il nome di uno strumento restava sullo
   schermo dopo un tocco.
+- In Valesta per Windows, «Valutazione salvata» compariva anche se chiudevi la finestra senza salvare. Ora compare solo quando
+  il file c'è.
 
 #### Android
 

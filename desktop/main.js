@@ -15,17 +15,18 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /* Valesta for Windows: the single-file app (dist/Valesta.html) in its own window, offline.
- * - The page keeps its own Content-Security-Policy and gets no Node.js access (context isolation, sandbox). It gets one thing
- *   from here: the phone link (preload.js, link.js), whose small server runs only while the page asks for it.
+ * - The page keeps its own Content-Security-Policy and gets no Node.js access (context isolation, sandbox). It gets two things
+ *   from here (preload.js): the phone link (link.js), whose small server runs only while the page asks for it, and its files (files.js).
  * - Links to outside sites open in the default browser. The window never leaves the app page.
  * - The page gets no permission (camera, microphone, location, notifications), except writing to the clipboard.
- * - Downloads open the usual "Save as" dialog; printing opens the Windows print dialog (Microsoft Print to PDF). */
+ * - Downloads and the PDF of the report open the usual "Save as" dialog; Ctrl+P opens the print dialog of Windows, for paper. */
 'use strict';
-const { app, BrowserWindow, ipcMain, Menu, nativeTheme, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { appFiles } = require('./files.js');
 const { phoneLink } = require('./link.js');
 
 const PAGE = path.join(__dirname, 'app', 'Valesta.html');
@@ -36,10 +37,11 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('com.domestone.valesta');
 
 let win = null;
+const trusted = (event) => !!event.senderFrame && event.senderFrame.url.startsWith(PAGE_URL);
 const link = phoneLink({
   ipcMain,
   window: () => win,
-  trusted: (event) => !!event.senderFrame && event.senderFrame.url.startsWith(PAGE_URL),
+  trusted,
   page: () => fs.readFileSync(PAGE),
   name: os.hostname(),
   program: process.execPath,
@@ -81,6 +83,7 @@ app.on('second-instance', () => {
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => callback(permission === 'clipboard-sanitized-write'));
+  appFiles({ ipcMain, session: session.defaultSession, window: () => win, trusted, dialog, shell });
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());

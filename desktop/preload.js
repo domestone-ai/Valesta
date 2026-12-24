@@ -14,8 +14,10 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-/* What the page gets from the Windows app: the phone link, nothing else. The page gives a function that answers a message
- * (sealed bytes in, sealed bytes out, or null when it does not open). */
+/* What the page gets from the Windows app: the phone link and its files, nothing else.
+ * - link: the page gives a function that answers a message (sealed bytes in, sealed bytes out, or null when it does not open).
+ * - files: the PDF of the report, in the place that the person chooses (choose, write, open), and whether the next file that the page
+ *   saves is there (saved). */
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -25,10 +27,18 @@ ipcRenderer.on('link:message', async (event, id, bytes) => {
   try { out = answer ? await answer(bytes) : null; } catch (e) { /* the phone asks again */ }
   ipcRenderer.send('link:answer', id, out);
 });
+let end = null;
+ipcRenderer.on('file:done', (event, ok) => { if (end) end(ok); end = null; });
 contextBridge.exposeInMainWorld('ValestaDesktop', {
   link: {
     start: (fn) => { answer = fn; return ipcRenderer.invoke('link:start'); },
     stop: () => { answer = null; return ipcRenderer.invoke('link:stop'); },
     firewall: () => ipcRenderer.invoke('link:firewall'),
+  },
+  files: {
+    choose: (name) => ipcRenderer.invoke('pdf:choose', name),
+    write: () => ipcRenderer.invoke('pdf:write'),
+    open: () => ipcRenderer.invoke('pdf:open'),
+    saved: () => new Promise((resolve) => { end = resolve; }),
   },
 });

@@ -113,6 +113,10 @@ Read this part before you open a valuation of an earlier version.
 - The report, the quality checks and the AI assistants say how many factors were compared. The mark "·" and the words
   "No data" show where nobody gave the datum.
 - With seven or eight comparables, their cards are on two pages.
+- In Valesta for Windows, **Create the PDF** asks only where to put the file. Before, the window of the printers opened,
+  and you had to find the printer that makes a PDF. **Ctrl+P** prints on paper.
+- The PDF of Valesta for Windows and of the MCP server has bookmarks: the chapters of the report, in the side panel of
+  the program that opens it.
 
 #### Interface
 
@@ -185,6 +189,8 @@ Read this part before you open a valuation of an earlier version.
 - In the fields, the hyphen of a name stood apart from its letters, as in "Emilia - Romagna".
 - Some phones report a mouse that is not there. On them the buttons were small, and the words of a tool stayed on the
   screen after a touch.
+- In Valesta for Windows, "Valuation saved" came also when you closed the window without a file. Now it comes only when
+  the file is there.
 
 #### Android
 

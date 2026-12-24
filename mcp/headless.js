@@ -114,7 +114,7 @@ async function printToPdf(browser, html, pdf, { timeout = 120000 } = {}) {
   let ok = false;
   try {
     fs.mkdirSync(temp);
-    const proc = spawn(exe, [...first, ...SWITCHES, `--user-data-dir=${path.join(dir, 'profile')}`, '--no-pdf-header-footer', '--virtual-time-budget=10000',
+    const proc = spawn(exe, [...first, ...SWITCHES, `--user-data-dir=${path.join(dir, 'profile')}`, '--no-pdf-header-footer', '--generate-pdf-document-outline', '--virtual-time-budget=10000',
       `--print-to-pdf=${printed}`, 'file:///' + html.replace(/\\/g, '/')], { stdio: 'ignore', env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } });
     const end = await new Promise((resolve) => {
       const timer = setTimeout(() => { killTree(proc.pid); resolve({ late: true }); }, timeout);

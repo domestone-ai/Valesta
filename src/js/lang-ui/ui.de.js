@@ -136,7 +136,7 @@
     langBadge: (l) => `Text auf ${l}`,
     toastSaved: 'Bewertung gespeichert. Mit „Öffnen“ können Sie sie wieder öffnen und fortfahren.',
     toastHtml: 'Bericht als HTML heruntergeladen: Er öffnet sich in jedem Browser und lässt sich auf A4 drucken.',
-    toastPrint: 'Wählen Sie im Druckdialog „Als PDF speichern“ (A4, Ränder: keine).',
+    toastPrint: 'Wählen Sie im Druckdialog „Als PDF speichern“ (A4, Ränder: keine).', pdfMaking: 'Das PDF wird erstellt…', pdfLocked: 'Die Datei lässt sich nicht speichern: Vielleicht ist sie in einem anderen Programm geöffnet. Schließen Sie sie und versuchen Sie es noch einmal, oder wählen Sie einen anderen Namen.',
     toastStorage: 'Automatisches Speichern fehlgeschlagen (Browserspeicher voll, vermutlich wegen der Fotos). Nutzen Sie „Speichern“.',
     toastOpened: (n) => `Bewertung geöffnet: ${n}`,
     toastPhotos: (n, bad) => `${n} ${h.pl(n, { one: 'Foto hinzugefügt', other: 'Fotos hinzugefügt' })}.${bad ? ` Nicht lesbar: ${bad} (HEIC-Dateien in JPG umwandeln).` : ''}`,

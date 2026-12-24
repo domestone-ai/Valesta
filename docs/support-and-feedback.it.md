@@ -55,9 +55,11 @@ Il punto in cui la piattaforma dice davvero che è riuscita:
 | Esportazione | Conta quando |
 |---|---|
 | Rapporto HTML e fascicolo digitale (ZIP), nel browser | il file è stato creato senza errori e passato al browser per lo scaricamento. Il browser non dice se poi è stato salvato: non è la prova che il file sia sul disco. |
+| Gli stessi, nell'app per Windows | il file è sul disco; se chiudi la finestra «Salva con nome» non conta. |
 | Gli stessi, nelle app per Android e iOS | la finestra di condivisione del sistema è arrivata in fondo; se la annulli non conta. |
 | Condividi (Web Share API) | la condivisione è arrivata in fondo; se la annulli non conta. |
-| PDF (stampa) | **mai**: né il browser né le app dicono se il PDF è stato creato o se la stampa è stata annullata. |
+| PDF, nell'app per Windows | l'app ha scritto il file. |
+| PDF, nel browser e nelle app per Android e iOS | **mai**: non dicono se il PDF è stato creato o se la finestra è stata chiusa. |
 | File della valutazione (JSON), formato Standard, profilo dell'agenzia | mai: non sono esportazioni del report. |
 
 Un'esportazione fallita, con un errore mentre crea il file, non conta.

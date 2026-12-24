@@ -152,7 +152,10 @@ which it was written. The words of the examples exist in all the languages (`I18
 - context isolation and sandbox: the page has no Node.js access;
 - the window cannot go to another page; links to other sites open in the default browser;
 - the page gets no permission (camera, microphone, location, notifications), except writing to the clipboard;
-- `preload.js` gives the page one thing: the link with the phone (`window.ValestaDesktop.link`);
+- `preload.js` gives the page two things: the link with the phone (`window.ValestaDesktop.link`) and its files
+  (`window.ValestaDesktop.files`);
+- the window itself writes the PDF of the report, in the place that the person chooses (`files.js`). The page hears the
+  name of the file and whether a file that it saves is there, never its folder;
 - one copy of the app runs at a time.
 
 ### Android app

@@ -71,6 +71,7 @@
   // Native shell (Capacitor, Android / iOS): files go through the share sheet, printing through the native print service.
   const CAP = window.Capacitor;
   const NATIVE = !!(CAP && typeof CAP.isNativePlatform === 'function' && CAP.isNativePlatform());
+  const FILES = (window.ValestaDesktop && window.ValestaDesktop.files) || null; // the Windows app: it writes the PDF, and knows when a file is saved
   // How much the phone enlarges the letters of the interface, and those of the pages of the report (layout.js).
   const enlarged = (name) => Number(document.documentElement.style.getPropertyValue(name)) || 1;
   const LETTERS = { get page() { return enlarged('--letters'); }, get paper() { return enlarged('--letters-paper'); } };
@@ -3348,13 +3349,18 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    return Promise.resolve(true);
+    return FILES ? FILES.saved() : Promise.resolve(true);
+  }
+  // With a message when the file is there. (A browser does not say whether its window was closed without saving.)
+  function handOver(blob, name, message) {
+    const done = download(blob, name);
+    done.then((ok) => { if (ok && !NATIVE) toast(message); });
+    return done;
   }
   // A report was exported (support.js counts only exports that ended well).
   const reportExported = (done) => { if (window.ValestaSupport) window.ValestaSupport.exported(done); return done; };
   function saveProject() {
-    download(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }), AppCore.fileName(state, 'json'));
-    if (!NATIVE) toast(t('toastSaved'));
+    handOver(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }), AppCore.fileName(state, 'json'), t('toastSaved'));
   }
   const reportName = (ext) => `${Report.fileTitle(RL())}_${AppCore.fileName(state, ext)}`;
   // Standalone report: only the fonts it uses, fit factors measured at 100 %, no scripts.
@@ -3393,12 +3399,10 @@
       lines.push([n, a.title || a.name, (t('attKinds') || {})[a.kind] || a.kind, a.issuer || '', a.date || '', a.ref || '', 'SHA-256 ' + (a.sha256 || '-')].join('\t'));
     });
     if (lines.length) files.push({ name: `${t('attFolder')}/${t('attIndexFile')}`, data: enc.encode(lines.join('\r\n') + '\r\n') });
-    reportExported(download(new Blob([Zip.build(files)], { type: 'application/zip' }), reportName('zip')));
-    toast(t('dossierDone')(files.length - (lines.length ? 2 : 1)));
+    reportExported(handOver(new Blob([Zip.build(files)], { type: 'application/zip' }), reportName('zip'), t('dossierDone')(files.length - (lines.length ? 2 : 1))));
   }
   async function exportHtml() {
-    reportExported(download(new Blob([await exportReportHtml()], { type: 'text/html;charset=utf-8' }), reportName('html')));
-    toast(t('toastHtml'));
+    reportExported(handOver(new Blob([await exportReportHtml()], { type: 'text/html;charset=utf-8' }), reportName('html'), t('toastHtml')));
   }
   async function shareReport() {
     const html = await exportReportHtml();
@@ -3439,8 +3443,20 @@
     document.body.classList.remove('printing');
     applyZoom();
   }
+  // In the Windows app the window writes the PDF by itself: the person says only where.
+  async function writePdf() {
+    if (!await FILES.choose(reportName('pdf'))) return;
+    toast(t('pdfMaking'), null, 60000);
+    beforePrint();
+    let name = '';
+    try { name = await FILES.write(); } catch (e) { /* no file: the message says it */ }
+    afterPrint();
+    reportExported(!!name);
+    if (name) toast(t('nativeSaved')(name), [[t('bOpen'), () => FILES.open()]]);
+    else toast(t('pdfLocked'), null, 9000);
+  }
   async function printPdf() {
-    if (!NATIVE && !window.ValestaMobile.apple()) toast(t('toastPrint'), null, 7000);
+    if (!NATIVE && !FILES && !window.ValestaMobile.apple()) toast(t('toastPrint'), null, 7000);
     await pagesReady();
     const over = atFullSize(fitAndCheck);
     if (over.length) {
@@ -3448,6 +3464,7 @@
       if (what === 'see') { setView('preview'); showPage($(`#report .page[data-page="${over[0]}"]`)); }
       if (what !== 'go') return;
     }
+    if (FILES) return writePdf();
     if (NATIVE) {
       const pr = nativePlugin('ValestaPrint');
       beforePrint();
@@ -3868,6 +3885,7 @@
       const mod = e.ctrlKey || e.metaKey;
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); }
+      if (mod && e.key.toLowerCase() === 'p' && FILES && screen !== 'home') { e.preventDefault(); window.print(); } // on paper, as in a browser
       const ours = mod && (!typing || oneLine(typing));
       if (ours && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       if (ours && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }

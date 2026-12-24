@@ -28,6 +28,8 @@ const os = require('os');
 const http = require('http');
 const path = require('path');
 const { spawn, spawnSync, execFileSync } = require('child_process');
+const { bookmarks } = require('./pdf-kit.js');
+const { printToPdf } = require('../mcp/headless.js');
 
 const ROOT = path.join(__dirname, '..');
 const WIN = process.platform === 'win32';
@@ -169,6 +171,14 @@ test('PDF export: a browser that never prints the page is ended in time, and not
   assert.ok(Date.now() - t0 < 60000, `failed after ${Date.now() - t0} ms`);
   assert.equal(fs.existsSync(path.join(out, 'never.pdf')), false);
   assert.deepEqual(await leftovers(tmp), { processes: [], files: [] });
+});
+
+test('PDF export: the titles of the page are the bookmarks of the PDF', OPTIONS, async (t) => {
+  const { out } = folders(t);
+  const html = path.join(out, 'titles.html');
+  fs.writeFileSync(html, '<!doctype html><title>Titles</title><h1>Value</h1><p>Text</p><h2>Method</h2><h3>Limits</h3><h2>Sources</h2>');
+  const pdf = await printToPdf(EDGE, html, path.join(out, 'titles.pdf'));
+  assert.deepEqual(bookmarks(fs.readFileSync(pdf)), ['Value', 'Method', 'Limits', 'Sources']);
 });
 
 test('icons: a browser that never takes the screenshot is ended in time, and nothing is left in the temporary folder', OPTIONS, async (t) => {

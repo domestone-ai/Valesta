@@ -684,7 +684,7 @@
 <div class="cover-top">${bottomLogo ? '' : logo}<div class="cover-ref"><span>${esc(T.reportTitle)}</span>${CV.showRef === false || !m.reportNo ? '' : `<strong>${esc(T.ref)} ${esc(m.reportNo)}</strong>`}</div></div>
 <div class="cover-main">
   <div class="cover-kicker">${esc(txtOr('kicker', T.coverKicker))}</div>
-  <h1 class="cover-title">${esc(txtOr('title', T.coverTitle))}<em>${esc(txtOr('titleEm', ctx.noun.of))}</em></h1>
+  <h1 class="cover-title">${esc(txtOr('title', T.coverTitle))} <em>${esc(txtOr('titleEm', ctx.noun.of))}</em></h1>
   <div class="cover-address"><strong>${esc(s.address)}${s.floorDoor ? ' · ' + esc(s.floorDoor) : ''}</strong><span>${esc([s.zone, [s.postalCode, s.municipality].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}${s.province ? ` (${esc(s.province)})` : ''}</span></div>
   ${CV.showStandards === false ? '' : `<div class="cover-standards">${esc(txtOr('standards', methodsLine(ctx) || T.coverStandards))}</div>`}
 </div>

@@ -57,4 +57,20 @@ const written = () => {
 };
 const missing = (words, pdf) => { const has = letters(pdf); return [...new Set(words.normalize('NFKC').replace(/[\s\p{Cf}\p{Cc}]/gu, ''))].filter((c) => !has.has(c)); };
 
-module.exports = { sheets, letters, written, missing };
+// The bookmarks of a PDF of Chrome, in the order in which a reader shows them: the titles that somebody chooses to go to a page.
+function bookmarks(pdf) {
+  const all = pdf.toString('latin1');
+  const object = (n) => { const at = all.search(new RegExp(`[\\r\\n]${n} 0 obj`)); return at < 0 ? '' : all.slice(at, all.indexOf('endobj', at)); };
+  const next = (text, name) => Number((new RegExp(`/${name} (\\d+) 0 R`).exec(text) || [])[1] || 0);
+  const wide = (bytes) => (bytes[0] === 0xFE && bytes[1] === 0xFF ? Buffer.from(bytes.subarray(2)).swap16().toString('utf16le') : bytes.toString('latin1'));
+  const title = (text) => {
+    const [, hex, plain] = /\/Title\s*(?:<([0-9A-Fa-f]+)>|\(((?:\\[\s\S]|[^\\)])*)\))/.exec(text) || [];
+    return hex ? wide(Buffer.from(hex, 'hex')) : wide(Buffer.from(String(plain).replace(/\\(\d{3}|[\s\S])/g, (x, c) => (c.length === 3 ? String.fromCharCode(parseInt(c, 8)) : c)), 'latin1'));
+  };
+  const list = [];
+  const walk = (n) => { for (let at = n; at;) { const text = object(at); list.push(title(text)); walk(next(text, 'First')); at = next(text, 'Next'); } };
+  walk(next(object(next(all, 'Outlines')), 'First'));
+  return list;
+}
+
+module.exports = { sheets, letters, written, missing, bookmarks };

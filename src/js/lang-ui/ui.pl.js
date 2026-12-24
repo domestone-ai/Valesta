@@ -142,7 +142,7 @@
       langBadge: (l) => `tekst w języku: ${l}`,
       toastSaved: 'Wycena zapisana. Otwórz ją ponownie przyciskiem „Otwórz”, aby kontynuować.',
       toastHtml: 'Raport pobrany jako HTML: otwiera się w każdej przeglądarce i drukuje na A4.',
-      toastPrint: 'W oknie drukowania wybierz „Zapisz jako PDF” (A4, marginesy: brak).',
+      toastPrint: 'W oknie drukowania wybierz „Zapisz jako PDF” (A4, marginesy: brak).', pdfMaking: 'Tworzę PDF…', pdfLocked: 'Nie można zapisać pliku: być może jest otwarty w innym programie. Zamknij go i spróbuj ponownie albo wybierz inną nazwę.',
       toastStorage: 'Automatyczny zapis nie powiódł się (pamięć przeglądarki jest pełna, prawdopodobnie przez zdjęcia). Użyj „Zapisz”.',
       toastOpened: (n) => `Otwarto wycenę: ${n}`,
       toastPhotos: (n, bad) => `Dodano: ${photos(n)}.${bad ? ` Nieczytelne: ${bad} (przekonwertuj pliki HEIC na JPG).` : ''}`,

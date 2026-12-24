@@ -136,7 +136,7 @@
     langBadge: (l) => `text på ${l}`,
     toastSaved: 'Värderingen har sparats. Öppna den igen med ”Öppna” för att fortsätta.',
     toastHtml: 'Rapporten har laddats ned som HTML: den öppnas i alla webbläsare och skrivs ut på A4.',
-    toastPrint: 'Välj ”Spara som PDF” i utskriftsfönstret (A4, marginaler: inga).',
+    toastPrint: 'Välj ”Spara som PDF” i utskriftsfönstret (A4, marginaler: inga).', pdfMaking: 'Förbereder PDF-filen…', pdfLocked: 'Filen kan inte sparas: den är kanske öppen i ett annat program. Stäng den och försök igen, eller välj ett annat namn.',
     toastStorage: 'Automatisk sparning misslyckades (webbläsarens lagring är full, troligen på grund av foton). Använd ”Spara”.',
     toastOpened: (n) => `Värdering öppnad: ${n}`,
     toastPhotos: (n, bad) => `${n} ${h.pl(n, { one: 'foto tillagt', other: 'foton tillagda' })}.${bad ? ` Oläsliga: ${bad} (konvertera HEIC-filer till JPG).` : ''}`,

@@ -78,6 +78,9 @@
 /* ---- text ---- */
 .pg-body p { margin: 0 0 calc(2mm * var(--sp, 1) * var(--fit, 1)); text-wrap: pretty; }
 .h3 { font-size: calc(9.2pt * var(--ts, 1) * var(--fit, 1)); font-weight: 700; color: var(--brand-deep); margin: calc(4.2mm * var(--sp, 1) * var(--fit, 1)) 0 calc(1.8mm * var(--sp, 1) * var(--fit, 1)); letter-spacing: .005em; }
+/* Chrome takes the bookmarks of a PDF from the lines of the titles: the space at the end of a line stays, or two words become one.
+   (On the cover, that can be centred, only on paper and out of the line.) */
+.page :is(h2, h3, h4) { white-space: break-spaces; }
 .h3 span { font-weight: 500; color: var(--ink-3); font-size: calc(7.2pt * var(--ts, 1) * var(--fit, 1)); margin-left: 1.2mm; }
 .panel > .h3:first-child, .maps .h3, .sum-grid .h3 { margin-top: 0; }
 .lead p { font-size: calc(9.2pt * var(--ts, 1) * var(--fit, 1)); line-height: 1.55; }
@@ -403,6 +406,7 @@ ol.hyp li::marker { color: var(--brand); font-weight: 700; }
   .page { margin: 0 !important; transform: none !important; box-shadow: none !important; break-after: page; page-break-after: always; }
   .page:last-child { break-after: auto; page-break-after: auto; }
   .page.overflow .pg-body { outline: none; }
+  .cover-title { white-space: pre-wrap; }
 }
 /* WebKit (Safari, the app for iPhone and iPad) prints on whole points, and a sheet is 1122 high: a page of 1122.5 leaves an empty
    sheet after it. */

@@ -15,14 +15,17 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 'use strict';
-// The Windows app around the phone link (desktop/link.js, preload.js, main.js), with a window and an ipcMain made here.
+// The Windows app around the phone link (desktop/link.js), its files (desktop/files.js), preload.js and main.js, with a window and an
+// ipcMain made here.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 const { phoneLink } = require('../desktop/link.js');
+const { appFiles } = require('../desktop/files.js');
 
 const PAGE = 'file:///C:/app/Valesta.html';
 function desktop(t, o) {
@@ -81,11 +84,86 @@ test('desktop: the firewall is changed only on request, with a question of Windo
   assert.equal(await no.call('link:firewall'), false);
 });
 
-test('desktop: the page has no access to Node.js or Electron, only to the four functions of the link', () => {
+// The files: Electron made here. at: what the person chooses in the window of Windows (null: closed without choosing).
+function files(t, o) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-files-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const ipcMain = { calls: {}, handle(name, fn) { this.calls[name] = fn; } };
+  const session = new EventEmitter();
+  const seen = { asked: [], printed: [], opened: [], sent: [] };
+  const win = { webContents: { printToPDF: async (how) => { seen.printed.push(how); return Buffer.from('%PDF-1.4 the report'); }, send: (...all) => seen.sent.push(all) } };
+  const at = o && 'at' in o ? o.at : 'Report.pdf';
+  appFiles({ ipcMain, session, window: () => win, trusted: (e) => e.senderFrame.url === PAGE,
+    dialog: { showSaveDialog: async (on, how) => { assert.equal(on, win); seen.asked.push(how); return at === null ? { canceled: true, filePath: '' } : { canceled: false, filePath: path.join(dir, at) }; } },
+    shell: { openPath: async (file) => { seen.opened.push(file); return ''; } } });
+  return { dir, session, seen, call: (name, ...args) => ipcMain.calls[name]({ senderFrame: { url: PAGE } }, ...args), other: (name) => ipcMain.calls[name]({ senderFrame: { url: 'https://evil.example/' } }, 'x') };
+}
+
+test('desktop: the PDF goes where the person says, without a print window; the page never sees the folder', async (t) => {
+  const d = files(t);
+  assert.equal(await d.call('pdf:choose', 'Rapporto_Via-dei-Tigli-4.pdf'), true);
+  assert.equal(d.seen.asked[0].defaultPath, 'Rapporto_Via-dei-Tigli-4.pdf');
+  assert.deepEqual(d.seen.asked[0].filters, [{ name: 'PDF', extensions: ['pdf'] }]);
+  assert.deepEqual(d.seen.printed, [], 'the window is still as it was');
+  assert.equal(await d.call('pdf:write'), 'Report.pdf');
+  assert.equal(d.seen.printed.length, 1);
+  assert.equal(d.seen.printed[0].preferCSSPageSize, true); assert.equal(d.seen.printed[0].printBackground, true);
+  assert.equal(fs.readFileSync(path.join(d.dir, 'Report.pdf'), 'utf8'), '%PDF-1.4 the report');
+  assert.equal(await d.call('pdf:open'), true);
+  assert.deepEqual(d.seen.opened, [path.join(d.dir, 'Report.pdf')]);
+});
+
+test('desktop: a window closed without choosing leaves nothing, and nothing is written twice', async (t) => {
+  const no = files(t, { at: null });
+  assert.equal(await no.call('pdf:choose', 'a.pdf'), false);
+  assert.equal(await no.call('pdf:write'), '');
+  assert.equal(await no.call('pdf:open'), false);
+  assert.deepEqual([no.seen.printed, no.seen.opened, fs.readdirSync(no.dir)], [[], [], []]);
+  const d = files(t);
+  await d.call('pdf:choose', 'a.pdf');
+  await d.call('pdf:write');
+  assert.equal(await d.call('pdf:write'), '', 'one choice, one file');
+});
+
+test('desktop: a file that cannot be written is said', async (t) => {
+  const d = files(t);
+  fs.mkdirSync(path.join(d.dir, 'Report.pdf')); // here nobody can write a file with this name, as when another program holds it
+  await d.call('pdf:choose', 'a.pdf');
+  assert.equal(await d.call('pdf:write'), '');
+  assert.equal(await d.call('pdf:open'), false);
+});
+
+test('desktop: the name that the page proposes is only a name, and the file is always a PDF', async (t) => {
+  const d = files(t, { at: 'mine' });
+  await d.call('pdf:choose', '..\\..\\Windows\\a:b*c?.pdf');
+  assert.doesNotMatch(d.seen.asked[0].defaultPath, /[<>:"/\\|?*]/);
+  assert.match(d.seen.asked[0].defaultPath, /\.pdf$/);
+  assert.equal(await d.call('pdf:write'), 'mine.pdf');
+  await d.call('pdf:choose', '');
+  assert.equal(d.seen.asked[1].defaultPath, 'Valesta.pdf');
+});
+
+test('desktop: the page hears whether a file that it saves is there or the window was closed', (t) => {
+  const d = files(t);
+  for (const [state, ok] of [['completed', true], ['cancelled', false], ['interrupted', false]]) {
+    const item = new EventEmitter();
+    d.session.emit('will-download', {}, item);
+    item.emit('done', {}, state);
+    assert.deepEqual(d.seen.sent.pop(), ['file:done', ok], state);
+  }
+});
+
+test('desktop: only the page of the app has files', async (t) => {
+  const d = files(t);
+  for (const name of ['pdf:choose', 'pdf:write', 'pdf:open']) await assert.rejects(d.other(name), /not allowed/, name);
+  assert.deepEqual(d.seen.asked, []);
+});
+
+test('desktop: the page has no access to Node.js or Electron, only to the functions of the link and of its files', () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'desktop', f), 'utf8');
   const main = read('main.js'); const preload = read('preload.js'); const pack = JSON.parse(read('package.json'));
   assert.match(main, /contextIsolation: true/); assert.match(main, /nodeIntegration: false/); assert.match(main, /sandbox: true/); assert.match(main, /preload: path\.join\(__dirname, 'preload\.js'\)/);
-  assert.deepEqual([...preload.matchAll(/^ {4}(\w+): /gm)].map((m) => m[1]).sort(), ['firewall', 'start', 'stop']);
+  assert.deepEqual([...preload.matchAll(/^ {4}(\w+): /gm)].map((m) => m[1]).sort(), ['choose', 'firewall', 'open', 'saved', 'start', 'stop', 'write']);
   assert.ok(!/exposeInMainWorld\([^)]*ipcRenderer\s*[,)]/.test(preload));
-  for (const f of ['main.js', 'preload.js', 'hub.js', 'link.js', 'app/**']) assert.ok(pack.build.files.includes(f), `${f} is in the package`);
+  for (const f of ['main.js', 'preload.js', 'hub.js', 'link.js', 'files.js', 'app/**']) assert.ok(pack.build.files.includes(f), `${f} is in the package`);
 });

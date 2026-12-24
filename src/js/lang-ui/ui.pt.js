@@ -136,7 +136,7 @@
     langBadge: (l) => `texto em ${l}`,
     toastSaved: 'Avaliação guardada. Reabra-a com «Abrir» para continuar.',
     toastHtml: 'Relatório descarregado em HTML: abre em qualquer navegador e imprime em A4.',
-    toastPrint: 'Na janela de impressão escolha «Guardar como PDF» (A4, margens: nenhuma).',
+    toastPrint: 'Na janela de impressão escolha «Guardar como PDF» (A4, margens: nenhuma).', pdfMaking: 'A preparar o PDF…', pdfLocked: 'Não é possível guardar o ficheiro: talvez esteja aberto noutro programa. Feche-o e tente de novo, ou escolha outro nome.',
     toastStorage: 'A gravação automática falhou (armazenamento do navegador cheio, provavelmente por causa das fotografias). Use «Guardar».',
     toastOpened: (n) => `Avaliação aberta: ${n}`,
     toastPhotos: (n, bad) => `${n} ${h.pl(n, { one: 'fotografia adicionada', other: 'fotografias adicionadas' })}.${bad ? ` Ilegíveis: ${bad} (converta os ficheiros HEIC para JPG).` : ''}`,

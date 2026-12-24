@@ -25,7 +25,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { firefox } = require('playwright-core');
 const { DIST, address, first, ready } = require('./page-kit.js');
-const { sheets, letters, written, missing } = require('./pdf-kit.js');
+const { sheets, letters, written, missing, bookmarks } = require('./pdf-kit.js');
 
 const inFirefox = process.env.VALESTA_ENGINE === 'Firefox' ? false : 'only in Firefox (e2e/firefox.js)';
 const inChrome = process.env.VALESTA_ENGINE ? 'only Chrome makes a PDF for a test' : false;
@@ -33,11 +33,14 @@ const onMac = process.platform === 'darwin' ? false : 'only on a Mac';
 const results = (name) => path.join(process.env.VALESTA_RESULTS || process.env.VALESTA_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-')), name);
 
 // Two signs with one drawing in a font (’ and ʼ in Inter) are one sign in a PDF: a client who looks for a word, or copies it, gets the other.
-test('the words of the PDF are the ones of the report, in every language', { skip: inChrome }, async (t) => {
+// And the bookmarks, that the Windows app asks for: Chrome joins the last word of a line and the first of the next one if the space between
+// them is not kept.
+test('the words of the PDF are the ones of the report, and its bookmarks are the titles, in every language', { skip: inChrome }, async (t) => {
   const page = await first(t);
   await page.click('[data-action="home-demo"]');
   await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
   const wrong = {};
+  const line = (x) => x.replace(/\s+/g, ' ').trim();
   for (const lang of await page.evaluate(() => window.I18N.LANGS)) {
     await page.evaluate((l) => {
       window.__valesta.goStep('identity');
@@ -46,11 +49,16 @@ test('the words of the PDF are the ones of the report, in every language', { ski
       window.__valesta.goStep('deliver');
     }, lang);
     await page.waitForFunction((l) => document.getElementById('report').lang === l, lang);
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
     const words = await page.evaluate(written);
     const lost = missing(words, pdf);
     const other = [...letters(pdf)].filter((c) => !words.normalize('NFKC').includes(c) && c !== '✓'); // ✓ is of the style
-    if (lost.length + other.length) wrong[lang] = { lost: lost.join(''), other: other.join('') };
+    const marks = bookmarks(pdf).map(line);
+    const titles = (await page.evaluate(() => Array.from(document.querySelectorAll('#report :is(h1, h2, h3, h4, h5, h6)'), (x) => x.textContent))).map(line);
+    assert.ok(marks.length > 20);
+    const joined = titles.filter((x, i) => x !== marks[i]).concat(marks.slice(titles.length));
+    if (lost.length + other.length + joined.length) wrong[lang] = { lost: lost.join(''), other: other.join(''), joined };
+    if (lang === 'it') assert.equal(marks[0], 'Valore di mercato dell’abitazione');
   }
   assert.deepEqual(wrong, {});
 });

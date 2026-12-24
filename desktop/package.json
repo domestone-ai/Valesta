@@ -27,6 +27,7 @@
       "main.js",
       "preload.js",
       "link.js",
+      "files.js",
       "hub.js",
       "app/**"
     ],

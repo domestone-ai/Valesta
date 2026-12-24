@@ -136,7 +136,7 @@
     langBadge: (l) => `tekst på ${l}`,
     toastSaved: 'Verdivurderingen er lagret. Åpne den igjen med «Åpne» for å fortsette.',
     toastHtml: 'Rapporten er lastet ned som HTML: den åpnes i alle nettlesere og skrives ut på A4.',
-    toastPrint: 'Velg «Lagre som PDF» i utskriftsvinduet (A4, marger: ingen).',
+    toastPrint: 'Velg «Lagre som PDF» i utskriftsvinduet (A4, marger: ingen).', pdfMaking: 'Gjør klar PDF-en…', pdfLocked: 'Filen kan ikke lagres: Kanskje er den åpen i et annet program. Lukk den og prøv igjen, eller velg et annet navn.',
     toastStorage: 'Automatisk lagring mislyktes (nettleserens lagring er full, trolig på grunn av bilder). Bruk «Lagre».',
     toastOpened: (n) => `Verdivurdering åpnet: ${n}`,
     toastPhotos: (n, bad) => `${n} ${h.pl(n, { one: 'bilde lagt til', other: 'bilder lagt til' })}.${bad ? ` Kan ikke leses: ${bad} (konverter HEIC-filer til JPG).` : ''}`,
