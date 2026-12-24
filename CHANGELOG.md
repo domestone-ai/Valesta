@@ -179,6 +179,7 @@ Read this part before you open a valuation of an earlier version.
 - On many laptops and tablets some words were cut: the number of the pages over the preview, the words of the search,
   the language in the header, and some choices of the lists.
 - In 14 languages the names of the coordinate systems were in Italian.
+- In the fields, the hyphen of a name stood apart from its letters, as in "Emilia - Romagna".
 - Some phones report a mouse that is not there. On them the buttons were small, and the words of a tool stayed on the
   screen after a touch.
 

@@ -177,6 +177,7 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Su molti portatili e tablet alcune parole erano tagliate: il numero delle pagine sopra l'anteprima, le parole della ricerca,
   la lingua nella barra in alto e alcune voci degli elenchi.
 - In 14 lingue i nomi dei sistemi di coordinate erano in italiano.
+- Nei campi il trattino di un nome era staccato dalle sue lettere, come in «Emilia - Romagna».
 - Alcuni telefoni segnalano un mouse che non c'è. Su quelli i pulsanti erano piccoli, e il nome di uno strumento restava sullo
   schermo dopo un tocco.
 

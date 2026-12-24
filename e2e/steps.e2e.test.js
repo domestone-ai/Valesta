@@ -871,6 +871,35 @@ test('steps: the bar of the profile explains itself only in the part of the prof
   assert.deepEqual(await page.$$eval('.prof-meta b', (els) => els.map((e) => e.textContent)), ['Valesta', 'Casa Aurora', 'Mirador Estates', 'Nordic Homes']);
 });
 
+// Safari on a Mac makes a grey button of a list of choices: here it is a field like the ones near it, also in the dark, and its arrow is on it.
+test('steps: a list of choices looks like the other fields, in every browser', async (t) => {
+  const page = await example(t, 'features', { viewport: { width: 1360, height: 860 }, deviceScaleFactor: 2 });
+  await page.locator('[data-bind="subject.floor"]').scrollIntoViewIfNeeded();
+  // The colours of a part of a field, as they are on the screen: x and w from the left or, less than zero, from the right.
+  const colours = async (name, x, w) => {
+    const b = await box(page, `[data-bind="${name}"]`);
+    const shot = await page.screenshot({ clip: { x: x < 0 ? b.x + b.width + x : b.x + x, y: b.y + 4, width: w, height: b.height - 8 } });
+    return page.evaluate(async (png) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${png}`;
+      await img.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d');
+      c.drawImage(img, 0, 0);
+      const { data } = c.getImageData(0, 0, img.width, img.height);
+      return [...new Set(Array.from({ length: data.length / 4 }, (_, i) => data.slice(i * 4, i * 4 + 3).join()))];
+    }, shot.toString('base64'));
+  };
+  // The figures of a number have one width, a name does not: its hyphen would stand apart (Emilia - Romagna).
+  const figures = (name) => page.locator(`[data-bind="${name}"]`).first().evaluate((e) => getComputedStyle(e).fontVariantNumeric);
+  assert.deepEqual(await Promise.all(['subject.region', 'subject.orientation', 'subject.yearBuilt'].map(figures)), ['normal', 'normal', 'tabular-nums']);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((x) => { document.documentElement.dataset.theme = x; }, theme);
+    await page.waitForTimeout(300);
+    assert.deepEqual(await colours('subject.floor', 4, 6), await colours('subject.yearBuilt', 4, 6), `${theme}: the ground`);
+    assert.ok((await colours('subject.floor', -24, 22)).length > 1, `${theme}: the arrow`);
+  }
+});
+
 // ---------- questions ----------
 test('steps: the app asks in its own window before it deletes a valuation or prints a page that is cut', async (t) => {
   const page = await example(t, 'deliver', { viewport: { width: 1440, height: 900 } });
