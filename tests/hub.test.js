@@ -110,17 +110,17 @@ test('hub: many long messages together cannot fill the memory of the computer', 
 });
 
 test('hub: a busy port moves to the next one, and stop frees it at once', async () => {
-  const taken = await createHub({ page: PAGE, ask: async (b) => b, port: 47861 });
-  const next = await createHub({ page: PAGE, ask: async (b) => b, port: 47861 });
-  assert.equal(taken.port, 47861); assert.equal(next.port, 47862);
+  const taken = await createHub({ page: PAGE, ask: async (b) => b, port: 27861 });
+  const next = await createHub({ page: PAGE, ask: async (b) => b, port: 27861 });
+  assert.equal(taken.port, 27861); assert.equal(next.port, 27862);
   const agent = new http.Agent({ keepAlive: true });
-  await new Promise((resolve, reject) => http.get({ host: '127.0.0.1', port: 47861, agent, headers: { Host: '127.0.0.1:47861' } }, (r) => { r.resume(); r.on('end', resolve); }).on('error', reject));
+  await new Promise((resolve, reject) => http.get({ host: '127.0.0.1', port: 27861, agent, headers: { Host: '127.0.0.1:27861' } }, (r) => { r.resume(); r.on('end', resolve); }).on('error', reject));
   const t0 = Date.now();
   await taken.stop(); await next.stop();
   assert.ok(Date.now() - t0 < 1500);
   agent.destroy();
-  const again = await createHub({ page: PAGE, ask: async (b) => b, port: 47861 });
-  assert.equal(again.port, 47861);
+  const again = await createHub({ page: PAGE, ask: async (b) => b, port: 27861 });
+  assert.equal(again.port, 27861);
   await again.stop();
 });
 

@@ -55,14 +55,16 @@ const watch = (t, page, who) => {
   t.after(() => assert.deepEqual(errors, [], `no errors in the page of the ${who}`));
 };
 const ready = (page) => page.waitForFunction(() => !!window.__valesta);
-// The computer: the app as the Windows app opens it, with a bridge to the real server.
+// The computer: the app as the Windows app opens it, with a bridge to the real server. Its port is one that no system gives to the
+// connections that go out: on Linux such a port stays taken for a minute after the connection, and a computer opened again would have another.
+const somePort = () => 29200 + Math.floor(Math.random() * 3500);
 async function computer(t) {
   const context = await desk.newContext({ locale: 'it-IT', viewport: { width: 1440, height: 900 } });
   const c = { hub: null, port: 0, starts: 0, firewall: 0, nets: [{ name: 'Wi-Fi', address: '127.0.0.1', kind: 'real' }, { name: 'NordLynx', address: '10.5.0.2', kind: 'vpn' }] };
   t.after(async () => { if (c.hub) await c.hub.stop(); await context.close(); });
   await context.exposeFunction('__start', async () => {
     c.starts += 1;
-    c.hub = await createHub({ page: page0, port: c.port || 0, ask: async (bytes) => { const out = await c.page.evaluate((s) => window.__answer(s), Buffer.from(bytes).toString('base64')).catch(() => undefined); return typeof out === 'string' ? Buffer.from(out, 'base64') : out; } });
+    c.hub = await createHub({ page: page0, port: c.port || somePort(), ask: async (bytes) => { const out = await c.page.evaluate((s) => window.__answer(s), Buffer.from(bytes).toString('base64')).catch(() => undefined); return typeof out === 'string' ? Buffer.from(out, 'base64') : out; } });
     c.port = c.hub.port; // the next start takes the same one, as on the computer
     return { port: c.hub.port, addresses: c.nets, name: 'STUDIO', firewall: true };
   });
