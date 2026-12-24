@@ -559,20 +559,19 @@ test('the same case has the same value with the app in Italian and in English', 
   assert.equal(totals[0], totals[1]);
 });
 
-// The colours of a picture of the screen, dot by dot.
-const colours = (page, png) => page.evaluate(async (src) => {
-  const img = new Image();
-  img.src = src;
-  await img.decode();
-  const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d');
-  c.drawImage(img, 0, 0);
-  return [...c.getImageData(0, 0, img.width, img.height).data];
-}, `data:image/png;base64,${png.toString('base64')}`);
-
 test('the bar with the value and the next step is at the foot of the window also when the page is short, from edge to edge and no wider', async (t) => {
   const atFoot = () => { const [m, b] = ['#main', '.q-bar, .step-nav'].map((s) => document.querySelector(s).getBoundingClientRect()); return !document.querySelector('.entering') && Math.abs(m.bottom - b.bottom) < 1; };
   for (const o of [{ viewport: { width: 1500, height: 1500 } }, { viewport: { width: 1360, height: 640 } }, Object.assign({}, PHONE, { viewport: { width: 384, height: 1400 } }), PHONE]) {
     const page = await first(t, o);
+    const empty = await page.context().newPage();
+    await page.bringToFront();
+    // The colours of a strip as wide as the window, in the places x: red, green, blue of each.
+    const colours = async (y, x) => empty.evaluate(async ([data, width, places]) => {
+      const strip = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const c = Object.assign(document.createElement('canvas'), { width: strip.width, height: 1 }).getContext('2d');
+      c.drawImage(strip, 0, 0);
+      return places.map((n) => [...c.getImageData(Math.round(n * strip.width / width), 0, 1, 1).data].slice(0, 3));
+    }, [(await page.screenshot({ clip: { x: 0, y, width: o.viewport.width, height: 2 } })).toString('base64'), o.viewport.width, x]);
     const foot = async (what) => {
       await soon(page, atFoot);
       assert.equal(await overflow(page), 0, `${what} on ${o.viewport.width} × ${o.viewport.height}: nothing is wider than the work`);
@@ -581,13 +580,10 @@ test('the bar with the value and the next step is at the foot of the window also
         const main = document.querySelector('#main');
         const [m, b] = [main, document.querySelector('.q-bar, .step-nav')].map((x) => x.getBoundingClientRect());
         const right = m.right - (main.scrollHeight > main.clientHeight ? main.offsetWidth - main.clientWidth : 0);
-        const even = (n) => 2 * Math.round(n / 2); // a whole number of dots, on a phone too
-        return { y: even(b.bottom - 5), x: [m.left + 2, b.left + 2, right - 12].map(even) };
+        return { y: 2 * Math.round(b.bottom / 2 - 3), x: [m.left + 2, b.left + 2, right - 12] }; // y: a whole number of dots, on a phone too
       });
-      const dots = [];
-      for (const x of at.x) dots.push(await colours(page, await page.screenshot({ clip: { x, y: at.y, width: 4, height: 2 } })));
-      // A browser can draw one colour with a point more or less in 255, that no eye sees.
-      assert.ok(dots.every((d) => d.length === dots[1].length && d.every((v, i) => Math.abs(v - dots[1][i]) <= 2)), `${what} on ${o.viewport.width} × ${o.viewport.height}: the bar ends at both edges`);
+      const dots = await colours(at.y, at.x);
+      assert.ok(dots.every((d) => d.every((n, i) => Math.abs(n - dots[1][i]) < 3)), `${what} on ${o.viewport.width} × ${o.viewport.height}: the bar ends at both edges, ${JSON.stringify(dots)}`);
     };
     await page.click('.hm-hero [data-action="new"]');
     await is(page, 'quick 1');
