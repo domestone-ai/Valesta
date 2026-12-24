@@ -97,7 +97,8 @@ This is an automatic check. Tests with screen readers and with users are still n
 - **Weights.** 400 for text, 500 for labels and summary values, 600 for titles, values and selected items. 700 only for
   the labels on the map and for the code of a language.
 - **Numbers.** Tabular figures for prices, areas, statistics, coefficients, counters and tables. Align them to the
-  right when people compare them. Every value and range shows its unit.
+  right when people compare them. Every value and range shows its unit. In a field, only a
+  number has them: with them, the hyphen of a name stands apart from its letters.
 - **Labels.** A placeholder is never the only label of a field.
 - **17 languages.** Prices, percentages, decimals and dates follow the rules of each language (`src/js/i18n.js`). A long
   word can break only at a soft hyphen. No text is cut on a phone or on a small laptop: the browser tests examine this.
@@ -120,7 +121,8 @@ This is an automatic check. Tests with screen readers and with users are still n
 - **Delete**: a quiet bin icon, always visible. It turns brick red and marks the row on hover or focus.
 - **Fields**: the control border is 3:1 or more. On hover the border gets darker. On focus the ring and the accent
   border show. A field that is not valid has an error border and an error background. In tables, editable cells look
-  like fields also at rest.
+  like fields also at rest. A list of choices has the ground of the other fields. Safari on a Mac makes a grey
+  button of it, so there the app draws the arrow.
 - **States of the steps**: a shape and a name for screen readers.
 
   | State | Shape | Colour |
