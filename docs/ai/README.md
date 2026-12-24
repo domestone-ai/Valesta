@@ -262,7 +262,7 @@ use the [copy and paste](#3-copy-and-paste).
 
 You need a computer with Windows, macOS or Linux, and Node.js 20 or later from <https://nodejs.org>.
 
-1. Download `Valesta-MCP-1.1.0.zip` from the [latest release](https://github.com/domestone-ai/Valesta/releases/latest).
+1. Download `Valesta-MCP-1.2.0.zip` from the [latest release](https://github.com/domestone-ai/Valesta/releases/latest).
 2. Extract the file to a permanent location, for example `C:\Valesta`.
 3. Make sure that the folder has the folders `mcp` and `Web` in it.
 

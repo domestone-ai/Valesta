@@ -36,7 +36,7 @@ import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "dist")
-VERSION = "1.1"
+VERSION = "1.2"
 
 PARTS = {
     "FONTS_CSS": "src/css/fonts.css", "FONTS_CJK_CSS": "src/css/fonts-cjk.css", "REPORT_CSS": "src/css/report.css", "APP_CSS": "src/css/app.css",
@@ -73,7 +73,7 @@ MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_
 BRAND = os.path.join(ROOT, "brand")
 # The files of a release, as the installation page names them, with their size in MB: to correct when the files of a version are made.
 RELEASES = "https://github.com/domestone-ai/Valesta/releases"
-FILES = {"apk": (f"Valesta-{VERSION}.0.apk", 12), "exe": (f"Valesta-Setup-{VERSION}.0.exe", 123)}
+FILES = {"apk": (f"Valesta-{VERSION}.0.apk", 12), "exe": (f"Valesta-Setup-{VERSION}.0.exe", 124)}
 # The address of Valesta in the App Store. Empty until Apple publishes it: with it, the installation page sends an iPhone and an iPad to the
 # store first, and the page of the computer in Safari offers to open the valuation in the app.
 APP_STORE = ""

@@ -50,12 +50,12 @@ want Valesta. The page knows the device and shows the steps for it, in 17 langua
 
 | Device | What you install | Requirements |
 |---|---|---|
-| Windows | `Valesta-Setup-1.1.0.exe` | Windows 10 or 11, 64-bit. No administrator rights |
-| Android phone or tablet | `Valesta-1.1.0.apk` | Android 7.0 or later |
+| Windows | `Valesta-Setup-1.2.0.exe` | Windows 10 or 11, 64-bit. No administrator rights |
+| Android phone or tablet | `Valesta-1.2.0.apk` | Android 7.0 or later |
 | Mac, iPhone, iPad, Linux, Chromebook | The [web app](https://domestone-ai.github.io/Valesta/) | Safari, Chrome, Edge or Firefox, a version of 2024 or later |
 
 The files are also in the [latest release](https://github.com/domestone-ai/Valesta/releases/latest). `SHA256SUMS.txt`
-gives the checksum of each file. `Valesta-MCP-1.1.0.zip` is only for the connection with an AI program: see [AI](#ai).
+gives the checksum of each file. `Valesta-MCP-1.2.0.zip` is only for the connection with an AI program: see [AI](#ai).
 
 - **Windows shows a notice.** Select **More info**, then **Run anyway**. The notice shows because the installer has no paid
   digital signature. Do this only for a file from this repository.
@@ -183,7 +183,7 @@ You choose the AI. There are two groups and three ways:
    paste the answer into Valesta.
 2. **The assistant in Valesta.** Open the **AI assistant** and select **Connect an AI**. Select a service or a program, and
    follow the steps on the screen.
-3. **Your AI program, connected.** Install [Node.js](https://nodejs.org) 20 or later. Download `Valesta-MCP-1.1.0.zip` from
+3. **Your AI program, connected.** Install [Node.js](https://nodejs.org) 20 or later. Download `Valesta-MCP-1.2.0.zip` from
    the [latest release](https://github.com/domestone-ai/Valesta/releases/latest). Then add the server to your AI program:
    the AI program fills in the valuation, and you see the changes in Valesta while they occur. It works on a computer only.
 
@@ -279,9 +279,9 @@ node .github/scripts/compliance-check.mjs             # licences, headers, secre
 | Single-file app | `python -I build.py` | `dist/Valesta.html`: open it in a browser, also offline |
 | Web app (PWA) | `python -I build.py` | `dist/Web/`: put it on a web server with HTTPS |
 | MCP server | `python -I build.py` | `dist/mcp/` |
-| Windows app | `npm --prefix desktop ci`, then `npm --prefix desktop run dist` | `dist/windows/Valesta-Setup-1.1.0.exe` |
-| Android app (test) | `.\native\build-android.ps1` | `dist/android/Valesta-1.1.0-debug.apk` |
-| Android app (release) | `.\native\build-android.ps1 -NewKey` once, then `.\native\build-android.ps1 -Release` | `dist/android/Valesta-1.1.0.apk` and `.aab` |
+| Windows app | `npm --prefix desktop ci`, then `npm --prefix desktop run dist` | `dist/windows/Valesta-Setup-1.2.0.exe` |
+| Android app (test) | `.\native\build-android.ps1` | `dist/android/Valesta-1.2.0-debug.apk` |
+| Android app (release) | `.\native\build-android.ps1 -NewKey` once, then `.\native\build-android.ps1 -Release` | `dist/android/Valesta-1.2.0.apk` and `.aab` |
 
 The release key of the Android app stays outside the repository. The build asks for its password and does not write it
 to disk.

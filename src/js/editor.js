@@ -64,7 +64,7 @@
   const LIVE = { on: false, version: 0, timer: null, pushTimer: null, busy: false, failures: 0, synced: null, names: new Map() }; // names: the pictures and their names (Sync.slim)
   const CURRENT_KEY = 'valesta-current';
   const WAY_KEY = 'valesta-way'; // how a valuation opens on this device: 'quick' (the short path) or 'steps'
-  const VERSION = '1.1';
+  const VERSION = '1.2';
   const PROFILE_KEY = 'valesta-profiles';
   const DEFAULT_PROFILE_KEY = 'valesta-default-profile';
   let myProfiles = [];

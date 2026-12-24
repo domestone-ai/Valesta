@@ -51,12 +51,12 @@ Valesta. La pagina riconosce il dispositivo e mostra i passi per quello, in 17 l
 
 | Dispositivo | Che cosa installi | Requisiti |
 |---|---|---|
-| Windows | `Valesta-Setup-1.1.0.exe` | Windows 10 o 11 a 64 bit. Non servono i diritti di amministratore |
-| Telefono o tablet Android | `Valesta-1.1.0.apk` | Android 7.0 o successivo |
+| Windows | `Valesta-Setup-1.2.0.exe` | Windows 10 o 11 a 64 bit. Non servono i diritti di amministratore |
+| Telefono o tablet Android | `Valesta-1.2.0.apk` | Android 7.0 o successivo |
 | Mac, iPhone, iPad, Linux, Chromebook | L'[app web](https://domestone-ai.github.io/Valesta/) | Safari, Chrome, Edge o Firefox, una versione del 2024 o successiva |
 
 I file sono anche nell'[ultima versione](https://github.com/domestone-ai/Valesta/releases/latest). `SHA256SUMS.txt` dà
-l'impronta di ogni file. `Valesta-MCP-1.1.0.zip` serve solo per il collegamento con un programma IA: vedi [IA](#ia).
+l'impronta di ogni file. `Valesta-MCP-1.2.0.zip` serve solo per il collegamento con un programma IA: vedi [IA](#ia).
 
 - **Windows mostra un avviso.** Scegli **Ulteriori informazioni**, poi **Esegui comunque**. L'avviso compare perché il
   programma di installazione non ha una firma digitale a pagamento. Fallo solo con un file di questo repository.
@@ -188,7 +188,7 @@ Scegli tu quale IA. Ci sono due gruppi e tre modi:
 2. **L'assistente in Valesta.** Apri l'**Assistente IA** e scegli **Collega un'IA**. Scegli un servizio o un programma, e segui i
    passi sullo schermo.
 3. **Il tuo programma IA, collegato.** Installa [Node.js](https://nodejs.org) 20 o più recente. Scarica
-   `Valesta-MCP-1.1.0.zip` dall'[ultima versione](https://github.com/domestone-ai/Valesta/releases/latest). Poi aggiungi il
+   `Valesta-MCP-1.2.0.zip` dall'[ultima versione](https://github.com/domestone-ai/Valesta/releases/latest). Poi aggiungi il
    server al tuo programma IA: il programma compila la valutazione, e tu vedi le modifiche in Valesta mentre avvengono. Funziona
    solo su un computer.
 
@@ -283,9 +283,9 @@ node .github/scripts/compliance-check.mjs             # licenze, intestazioni, s
 | App in un solo file | `python -I build.py` | `dist/Valesta.html`: aprila in un browser, anche senza rete |
 | App web (PWA) | `python -I build.py` | `dist/Web/`: mettila su un server web con HTTPS |
 | Server MCP | `python -I build.py` | `dist/mcp/` |
-| App per Windows | `npm --prefix desktop ci`, poi `npm --prefix desktop run dist` | `dist/windows/Valesta-Setup-1.1.0.exe` |
-| App per Android (prova) | `.\native\build-android.ps1` | `dist/android/Valesta-1.1.0-debug.apk` |
-| App per Android (da pubblicare) | `.\native\build-android.ps1 -NewKey` una volta, poi `.\native\build-android.ps1 -Release` | `dist/android/Valesta-1.1.0.apk` e `.aab` |
+| App per Windows | `npm --prefix desktop ci`, poi `npm --prefix desktop run dist` | `dist/windows/Valesta-Setup-1.2.0.exe` |
+| App per Android (prova) | `.\native\build-android.ps1` | `dist/android/Valesta-1.2.0-debug.apk` |
+| App per Android (da pubblicare) | `.\native\build-android.ps1 -NewKey` una volta, poi `.\native\build-android.ps1 -Release` | `dist/android/Valesta-1.2.0.apk` e `.aab` |
 
 La chiave di firma dell'app Android resta fuori dal repository. La compilazione chiede la sua password e non la scrive sul disco.
 

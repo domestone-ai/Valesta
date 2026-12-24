@@ -7,7 +7,7 @@ Questo file registra, per ogni versione di Valesta, i cambiamenti che si vedono 
 Il formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). I numeri di versione seguono
 [Semantic Versioning](https://semver.org/).
 
-## [Non ancora pubblicata]
+## [1.2.0] - 2026-12-24
 
 ### Aggiunto
 
@@ -451,5 +451,6 @@ Sviluppiamo e proviamo Valesta per Windows e Android.
   prima dell'installazione.
 - Controlla se le condizioni d'uso dei servizi di mappe e indirizzi vanno bene per il tuo uso.
 
+[1.2.0]: https://github.com/domestone-ai/Valesta/releases/tag/v1.2.0
 [1.1.0]: https://github.com/domestone-ai/Valesta/releases/tag/v1.1.0
 [1.0.0]: https://github.com/domestone-ai/Valesta/releases/tag/v1.0.0
