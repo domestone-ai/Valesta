@@ -55,6 +55,7 @@ chromium.launch = async () => {
   const create = browser.newContext.bind(browser);
   browser.newContext = async (o = {}) => {
     const context = await create(o.permissions ? Object.assign({}, o, { permissions: known(o.permissions) }) : o);
+    context.setDefaultTimeout(60000); // on Windows it can be ten times slower than Chrome
     await context.addInitScript(camera);
     const grant = context.grantPermissions.bind(context);
     context.grantPermissions = (list, x) => grant(known(list), x);

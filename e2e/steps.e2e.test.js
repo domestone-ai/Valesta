@@ -505,7 +505,8 @@ test('steps: a method that is not used is a line and a switch; its fields and th
   assert.equal(await page.locator('#tab-body input[type="checkbox"]').count(), 3);
   assert.equal(await page.locator('[data-live="ap-recon"]').count(), 0, 'nothing to put together yet');
   const on = page.locator('[data-bind="approaches.income.on"]');
-  await on.check();
+  await on.focus(); // with the keyboard: in Safari a switch that is clicked does not take the focus
+  await page.keyboard.press('Space');
   await page.waitForSelector('[data-bind="approaches.income.rentMonthly"]');
   assert.ok(await on.evaluate((x) => x === document.activeElement), 'the focus stays on the switch');
   assert.equal(await page.locator('[data-bind^="approaches.cost."]').count(), 1);

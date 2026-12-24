@@ -32,6 +32,7 @@ global.Taxonomy = require('../src/js/taxonomy.js');
 const DEFAULT_STATE = require('../src/js/data.js');
 const Report = require('../src/js/report.js');
 
+const SLOW = process.env.VALESTA_ENGINE ? 5 : 1; // the engine of Safari on Windows (e2e/webkit.js)
 const css = ['fonts', 'report'].map((n) => fs.readFileSync(path.join(__dirname, '..', 'src', 'css', `${n}.css`), 'utf8')).join('\n');
 const HOME = { zone: 'Crocetta', bedrooms: 2, bathrooms: 1, floor: 2, elevator: true, yearBuilt: 1978, condition: 'buen_estado', energyCert: 'D' };
 const PLACE = (i) => ({ address: `Via di prova ${i + 1}`, zone: i % 2 ? 'Buon Pastore' : 'San Faustino' });
@@ -49,7 +50,7 @@ function few(lang, subject, more, design) {
   return AppCore.validateState(st, DEFAULT_STATE).state;
 }
 
-test('the chapters that share a page fit on it, in every language and with every look', { timeout: 120000 }, async (t) => {
+test('the chapters that share a page fit on it, in every language and with every look', { timeout: 120000 * SLOW }, async (t) => {
   let browser = null;
   for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true }); break; } catch { /* try the next browser */ } }
   assert.ok(browser, 'Chrome or Edge not found');
@@ -83,7 +84,7 @@ test('the chapters that share a page fit on it, in every language and with every
   assert.deepEqual(shared.filter((x) => x.fit < 0.95 || x.over > 1), [], 'squeezed or cut');
 });
 
-test('the exported file breaks its lines on a phone as on paper, with no empty room after the last page', { timeout: 60000 }, async (t) => {
+test('the exported file breaks its lines on a phone as on paper, with no empty room after the last page', { timeout: 60000 * SLOW }, async (t) => {
   let browser = null;
   for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true }); break; } catch { /* try the next browser */ } }
   assert.ok(browser, 'Chrome or Edge not found');
