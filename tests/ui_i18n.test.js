@@ -134,6 +134,15 @@ test('a sign stays with its word: no percent sign and no French sign alone at th
   }
 });
 
+test('in Italian a valuation has one name: the list of them, the search and the messages say the same word', () => {
+  const wrong = [];
+  const walk = (o, p) => { for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object') walk(v, `${p}${k}.`); else if (/\bpratic(a|he)\b/i.test(String(v))) wrong.push(`${p}${k}: ${v}`); } };
+  walk(Object.assign({}, UI.it, { tabs: null }), '');
+  assert.deepEqual(wrong, []);
+  const home = require('../src/js/workflow.js').commands('', 'it').find((c) => c.id === 'go:home');
+  assert.deepEqual([UI.it.crumbHome, UI.it.homeT, UI.text(home.label, 'it')], ['Valutazioni', 'Valutazioni', 'Valutazioni']);
+});
+
 test('one is said as one', () => {
   const say = (l) => ['toastSuggestAll', 'showOk', 'aiqMore', 'aiqItems', 'aiChangesReview', 'geoResults'].map((k) => UI[l][k](1));
   assert.deepEqual(say('it'), ['Aggiornato 1 livello.', 'Mostra 1 controllo superato', 'e un’altra modifica', '1 elemento', '1 modifica da rivedere nelle proposte qui sopra', '1 risultato: controlla che sia quello giusto']);

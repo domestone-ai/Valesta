@@ -167,7 +167,7 @@
   ];
   function commands(query, lang) {
     const items = [
-      { id: 'go:home', group: 'go', label: L('Valuations', 'Valoraciones', 'Pratiche') },
+      { id: 'go:home', group: 'go', label: L('Valuations', 'Valoraciones', 'Valutazioni') },
       { id: 'go:new', group: 'go', label: L('New valuation', 'Nueva valoración', 'Nuova valutazione') },
       { id: 'go:quick', group: 'go', label: L('Short path', 'Recorrido corto', 'Percorso breve') },
       { id: 'go:visit', group: 'go', label: L('Site visit', 'Visita al inmueble', 'Sopralluogo') },

@@ -736,7 +736,7 @@
   // ---------- interface v2: shell, home, start, delivery ----------
   Object.assign(it, {
     cmdPh: 'Cerca o vai a…', bExport: 'Esporta', tExport: 'Formati, controlli finali e consegna del report', tPanel: 'Anteprima, IA e controlli',
-    crumbHome: 'Pratiche', tCountry: 'Paese dell’immobile', tType: 'Tipologia dell’immobile', chipLang: (n) => `Lingua: ${n}`, quality: 'Qualità',
+    crumbHome: 'Valutazioni', tCountry: 'Paese dell’immobile', tType: 'Tipologia dell’immobile', chipLang: (n) => `Lingua: ${n}`, quality: 'Qualità',
     newValuation: 'Nuova valutazione', completeness: 'Completezza', stepOf: (n, of) => `passo ${n} di ${of}`,
     stLabel: { ok: 'completato', todo: 'da completare', part: 'in corso', warn: 'con avvisi', opt: 'facoltativo' },
     ctxPreview: 'Anteprima', ctxAI: 'IA', ctxIssues: 'Controlli', pvFull: 'Schermo intero', pvClose: 'Chiudi l’anteprima',
@@ -744,7 +744,7 @@
     issFixPrompt: (t, d) => `Aiutami a risolvere questo problema della valutazione: «${t}». ${d} Proponi le modifiche e spiegale.`,
     palPh: 'Scrivi un comando o una domanda per l’IA…', palNav: 'per scegliere', palRun: 'per eseguire', palEsc: 'per chiudere', palNone: 'Nessun risultato',
     palGroups: { go: 'Vai a', action: 'Azioni', export: 'Esporta', ai: 'IA' },
-    homeT: 'Pratiche',
+    homeT: 'Valutazioni',
     homeOpenFile: 'Apri un file', homeResume: 'Continua',
     typePh: 'Descrivi l’immobile: «capannone di 2.000 m² con uffici», «B&B con 8 camere»…',
     typeUnsure: 'Non sono sicuro: aggiungi qualche dettaglio o scegli qui sotto.',
@@ -774,7 +774,7 @@
     privAi: 'Assistente IA', privAiDesc: 'Messaggi, dati della valutazione e allegati vanno al servizio che scegli, con la tua chiave, solo quando usi l’assistente e dopo il tuo consenso. Nome del committente e recapiti dell’agenzia restano esclusi se l’opzione è attiva. Con un’IA locale non esce nulla.', privAiHow: 'Si attiva quando acconsenti al primo invio.',
     privReports: 'Report esportati', privReportsDesc: 'I report HTML contengono le mappe come immagini: chi li apre non contatta alcun servizio esterno.',
     privOn: (d) => `Attivo dal ${d}`, privOff: 'Spento', privTurnOn: 'Attiva', privTurnOff: 'Spegni', dlvSeeIssues: 'Vedi i controlli',
-    stepLead: { identity: 'Dati della pratica, committente e consulente.', features: 'Posizione, caratteristiche e dotazioni.', areas: 'Superfici e dati catastali.',
+    stepLead: { identity: 'Dati della valutazione, committente e consulente.', features: 'Posizione, caratteristiche e dotazioni.', areas: 'Superfici e dati catastali.',
       photos: 'Foto per il report, con didascalie.', comps: 'Il campione di mercato: includi, escludi e confronta.', marketdata: 'Indici, serie e zone del mercato locale.',
       sources: 'Fonti e riferimenti citati nel report.', adjust: 'Coefficienti per fattore, con spiegazione.', result: 'Valore, intervallo e parametri del calcolo.',
       checks: 'Qualità della stima e solidità del valore.', content: 'Testi, capitoli e sezioni del report.', style: 'Profilo d’agenzia, marchio, colori e font.',
@@ -916,9 +916,9 @@
   // ---------- AI review queue ----------
   Object.assign(it, {
     aiqTitle: 'Proposte dell’IA da rivedere', aiqAcceptAll: 'Accetta tutte', aiqAccept: 'Accetta', aiqEdit: 'Modifica', aiqReject: 'Rifiuta',
-    aiqNone: 'Nessuna proposta in attesa.', aiqLog: (a, r) => `Registro IA della pratica: ${a} accettate · ${r} rifiutate`, aiqMore: (n) => (n === 1 ? 'e un’altra modifica' : `e altre ${n} modifiche`),
+    aiqNone: 'Nessuna proposta in attesa.', aiqLog: (a, r) => `Registro IA della valutazione: ${a} accettate · ${r} rifiutate`, aiqMore: (n) => (n === 1 ? 'e un’altra modifica' : `e altre ${n} modifiche`),
     aiqSources: 'Fonti', aiqAdded: 'aggiunto', aiqRemoved: 'rimosso', aiqChanged: 'modificato', aiqItems: (n) => (n === 1 ? '1 elemento' : `${n} elementi`),
-    aiqAccepted: 'Proposta accettata e registrata nella pratica.', aiqRejected: 'Proposta rifiutata: tornano i valori precedenti.',
+    aiqAccepted: 'Proposta accettata e registrata nella valutazione.', aiqRejected: 'Proposta rifiutata: tornano i valori precedenti.',
     aiqRejectedKept: (n) => `Proposta rifiutata. ${n === 1 ? 'Un campo che hai modificato dopo la proposta resta com’è.' : `${n} campi che hai modificato dopo la proposta restano come sono.`}`,
     aiqToReview: 'da rivedere', aiChangesReview: (n) => (n === 1 ? '1 modifica da rivedere nelle proposte qui sopra' : `${n} modifiche da rivedere nelle proposte qui sopra`),
     dlvAiOpen: (n) => `${n} ${n === 1 ? 'proposta' : 'proposte'} dell’IA da rivedere`, dlvAiDecl: 'Dichiarazione sull’uso dell’IA inclusa nel report',
