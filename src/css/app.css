@@ -2137,7 +2137,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 [data-letters="largest"] .rm .unit em { display: none; } /* the head of the list has it */
 [data-letters="largest"] .rm .unit input { padding-right: 6px; }
 [data-letters="largest"] .vs-n span { white-space: normal; }
-@media (max-width: 359px) { [data-letters="largest"] .vs-th { display: none; } }
+@media (max-width: 420px) { [data-letters="largest"] .vs-th { display: none; } }
 [data-letters="largest"] .qc-more { flex-wrap: wrap; gap: 0 8px; padding-block: 8px; }
 [data-letters="largest"] .qc-said { flex: 1 0 100%; padding-left: 24px; white-space: normal; }
 [data-letters="largest"] table.contrib :is(th, td) { padding-inline: 8px; }
