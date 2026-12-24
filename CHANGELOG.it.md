@@ -267,6 +267,11 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
   nuovo prende il nome successivo.
 - Il nome del committente e i recapiti dell'agenzia sono nascosti anche dentro i testi.
 
+### Sicurezza
+
+- Le app contengono le correzioni di sicurezza che Electron (45.8.2) e Capacitor (8.7.2) hanno pubblicato prima di questa
+  versione.
+
 ### Limiti noti
 
 - Non c'è ancora un'app per Mac, iPhone o iPad. Usa l'app web.

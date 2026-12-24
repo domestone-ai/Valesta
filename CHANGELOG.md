@@ -268,6 +268,10 @@ Read this part before you open a valuation of an earlier version.
   program, the new one gets the next name.
 - The name of the client and the contacts of the agency are hidden inside the texts also.
 
+### Security
+
+- The apps contain the security corrections that Electron (45.8.2) and Capacitor (8.7.2) published before this version.
+
 ### Known limitations
 
 - There is no Mac, iPhone or iPad app yet. Use the web app.

@@ -61,6 +61,8 @@ for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
     assert.ok(digits(await page.innerText('.q-value')).startsWith(String(total)), await page.innerText('.q-value'));
     assert.match(await page.innerText('#tab-body'), /Valesta è uno strumento di supporto/);
     await page.click('#tab-body [data-action="print"]');
+    // In the browser of an Android phone, or of an iPhone, Valesta says first what to choose in the print window.
+    if (await page.evaluate(() => window.ValestaMobile.android() || window.ValestaMobile.apple())) await page.click('#dlg [data-v="go"]');
     await soon(page, () => !!window.__printed);
     assert.match(await page.evaluate(() => window.__printed), /Via dei Tigli 4/);
     const pages = await page.locator('#report .page').count();
