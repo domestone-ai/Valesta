@@ -3354,7 +3354,7 @@
     const fs = nativePlugin('Filesystem');
     if (!fs || $('#dlg').open || $('#toast').classList.contains('show')) return;
     for (const [directory, folder, ours] of LEFT) {
-      const { files } = await fs.readdir({ path: folder, directory }).catch(() => ({ files: [] }));
+      const { files = [] } = await fs.readdir({ path: folder, directory }).catch(() => ({}));
       for (const f of files) {
         if (!ours.test(f.name) || !(Date.now() - f.mtime > 3600000)) continue;
         const at = { path: folder ? `${folder}/${f.name}` : f.name, directory };

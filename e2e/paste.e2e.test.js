@@ -58,7 +58,7 @@ for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
     assert.match(seen, /via delle Magnolie 12/);
     assert.match(seen, /Indirizzo.*\n.*Comune.*\n.*Zona.*\n.*Tipo.*\n.*Superficie: 92 m²/, 'first what a person looks for');
     assert.match(seen, /Anno di costruzione: 1978/, 'a year has no thousands');
-    assert.match(seen, /Consumo: 142 kWh\/m²/);
+    assert.match(seen, /Consumo: 142 kWh\/\u2060?m²/);
     assert.match(seen, /Data del sopralluogo: 22 dic 2026/);
     assert.match(seen, /Ambienti: 6 elementi/);
     assert.equal(await page.inputValue('#pb-who'), 'Claude', 'the name that the chat gives itself, to correct when it is wrong');
