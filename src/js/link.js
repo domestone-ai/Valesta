@@ -265,10 +265,13 @@
 
   // ---------- the phone ----------
   // Who the computer is, when its version goes with this one.
+  // The phone looks for a computer that it knows by this name, among the keys of an object: a name that every object has (__proto__,
+  // constructor) would be found, and the open valuation would go there before the person says so.
+  const deviceName = (x) => { const s = text(x, 60); return s in {} ? '' : s; };
   async function greet(ask, o) {
     const h = await ask('hello', { guest: o.me.id, name: o.me.name, app: o.app });
     if (minor(h.app) !== minor(o.app)) throw Wire.error('version');
-    return { computer: text(h.name, 60), device: text(h.device, 60), current: h.current && h.current.id ? { id: text(h.current.id, 60), title: text(h.current.title, 200) } : null };
+    return { computer: text(h.name, 60), device: deviceName(h.device), current: h.current && h.current.id ? { id: text(h.current.id, 60), title: text(h.current.title, 200) } : null };
   }
   // The questions of the app before it opens a valuation. o: key, app, me, send as in guest().
   function caller(o) {

@@ -533,6 +533,14 @@ test('link: the app of the phone asks who the computer is and which valuations i
   await assert.rejects(caller('1.2.0', Sealed.newKey()).hello(), { code: 'key' });
 });
 
+test('link: a name that every object has (__proto__, constructor) is no name of a computer: the phone would take it for one that it knows', async (t) => {
+  for (const device of ['__proto__', 'constructor', 'toString', '__defineGetter__']) {
+    const c = computer({ device }); t.after(() => c.host.stop());
+    const hello = await Link.caller({ key: c.key, app: '1.2.0', me: { id: 'app1', name: 'S24' }, send: (b) => c.host.answer(b) }).hello();
+    assert.equal(hello.device, '', device);
+  }
+});
+
 test('link: a phone that leaves one valuation stays on the other', async (t) => {
   const c = computer(); c.put(valuation('v2', 'Via Po 2')); t.after(() => c.host.stop());
   const p = phone(c); const q = phone(c, { want: 'v2' }); t.after(() => { p.guest.stop(); q.guest.stop(); });

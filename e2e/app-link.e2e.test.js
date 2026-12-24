@@ -151,6 +151,21 @@ test('app: a visit without a network, with the app closed in the meantime; at th
   await c.page.waitForFunction(() => /Via Prova 7/.test(document.querySelector('#toast').innerText)); // the notice comes after the archive
 });
 
+test('app: a computer with a name that every object has (__proto__) is a new one: nothing goes to it before the person says so', async (t) => {
+  const c = await computer(t);
+  await c.page.evaluate(() => localStorage.setItem('valesta-link-device', '__proto__'));
+  await c.restart();
+  await make(c, 'vcasa0001', 'Via di un altro 1');
+  const p = await app(t);
+  await make(p, 'vcasa0001', 'Via Mia 3');
+  await note(p.page, 'Una nota che resta mia');
+  await p.link(await c.url());
+  await p.page.waitForSelector('#dlg [data-action="mt-take"]');
+  await p.page.waitForTimeout(1500);
+  assert.doesNotMatch(await c.state((s) => JSON.stringify([s.subject.address, s.subject.notes])), /Mia/i, 'the computer has nothing of the phone');
+  assert.equal(await p.state((s) => s.subject.address), 'Via Mia 3', 'the valuation of the phone is as it was');
+});
+
 test('app: a valuation made on the phone goes to the computer when the person says so', async (t) => {
   const c = await computer(t);
   const p = await app(t);
