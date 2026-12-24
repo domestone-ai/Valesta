@@ -98,7 +98,7 @@ test('link: without the network the phone keeps its work, also after a reload, a
   await p.context.setOffline(true);
   await p.page.setInputFiles('#file-photos', png('IMG_3.png', 3));
   await phase(p.page, 'lost');
-  assert.match(await p.page.innerText('#link-bar'), /1 foto/);
+  await p.page.waitForFunction(() => /1 foto/.test(document.querySelector('#link-bar').innerText)); // the photo can be ready after the line is lost
   await soon(async () => (await kept()).join() === '1', 'the photo is kept on the phone');
   assert.equal(await c.state((s) => s.photos.length), 0);
   await p.context.setOffline(false);
@@ -193,7 +193,7 @@ test('link: the computer closes the link; with the new code the phone sends what
   const p = await phone(t, await c.url());
   await c.page.click('#dlg [data-action="ph-stop"]');
   await phase(p.page, 'ended');
-  assert.equal(await c.page.locator('#tb-phone.on').count(), 0);
+  await c.page.waitForFunction(() => !document.querySelector('#tb-phone.on')); // some milliseconds after the phone
   await note(p.page, 'Scritto dopo');
   await p.page.waitForTimeout(600);
   const url = await c.url();

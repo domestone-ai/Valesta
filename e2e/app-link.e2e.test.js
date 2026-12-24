@@ -148,7 +148,7 @@ test('app: a visit without a network, with the app closed in the meantime; at th
   await phase(q.page, 'on');
   await soon(async () => { const r = await filed(c, 'vcasa0001'); return r.state.photos.length === 1 && /Umidità/.test(JSON.stringify(r.state.subject.notes)); }, 'the visit is in the archive of the computer');
   assert.equal(await c.state((s) => s.meta.id), 'valtra004', 'what is open on the computer stays');
-  assert.match(await c.page.innerText('#toast'), /Via Prova 7/);
+  await c.page.waitForFunction(() => /Via Prova 7/.test(document.querySelector('#toast').innerText)); // the notice comes after the archive
 });
 
 test('app: a valuation made on the phone goes to the computer when the person says so', async (t) => {
