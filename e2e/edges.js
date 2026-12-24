@@ -90,10 +90,10 @@ const wrong = ([top, right, bottom, left]) => {
     }
   }
   // A reading voice says what every control is: with words, not only with a number or a sign.
-  for (const el of on.querySelectorAll('button, summary, a[href], input, select, textarea, [role="button"], [role="tab"]')) {
+  for (const el of on.querySelectorAll('button, summary, a[href], input, select, textarea, [role="button"], [role="tab"], [role="listbox"]')) {
     if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('#report, [aria-hidden="true"], [inert]')) continue;
-    const by = (el.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => id && document.getElementById(id)).filter(Boolean).map((x) => x.textContent);
-    const names = [el.getAttribute('aria-label'), ...by, ...[...el.labels || []].map((x) => { const c = x.cloneNode(true); c.querySelectorAll('select').forEach((y) => y.remove()); return x.innerText && c.textContent; }), el.matches('input, select, textarea') ? '' : el.innerText, el.title, el.placeholder, ...[...el.querySelectorAll('img')].map((x) => x.alt)];
+    const by = (el.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => id && document.getElementById(id)).filter(Boolean).map((x) => x.getAttribute('aria-label') || x.textContent);
+    const names = [el.getAttribute('aria-label'), ...by, ...[...el.labels || []].map((x) => { const c = x.cloneNode(true); c.querySelectorAll('select').forEach((y) => y.remove()); return x.innerText && c.textContent; }), el.matches('input, select, textarea, [role="listbox"]') ? '' : el.innerText, el.title, el.placeholder, ...[...el.querySelectorAll('img')].map((x) => x.alt)];
     if (!names.some((x) => /\p{L}/u.test(x || ''))) out.push(`${el.localName} ${el.dataset.action || el.dataset.bind || el.id || el.className}: no name for a reading voice (${names.filter(Boolean).join(' ').trim()})`);
   }
   // A finger finds every control: what answers, with the room that the style adds around it, is at least 32 dots high and wide.
