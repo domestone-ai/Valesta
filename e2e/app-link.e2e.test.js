@@ -207,6 +207,7 @@ test('app: a valuation opened while its changes are arriving keeps them', async 
     await until(c, (s, m) => JSON.stringify(s.subject.notes).includes(m), `${mark}, visto`, `the answer ${i} of the phone`);
     await list(p);
     await choose(p, 'vdue00002');
+    await until(p, (s) => s.meta.id === 'vdue00002', null, 'the other valuation is open');
   }
 });
 

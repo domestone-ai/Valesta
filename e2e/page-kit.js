@@ -35,7 +35,8 @@ let browser = null;
 let base = '';
 let gone = false; // the network
 // What Chrome, Firefox and WebKit write by themselves when a request does not arrive or is refused.
-const REFUSED = /Failed to load resource|blocked by CORS policy|Cross-Origin Request Blocked|not allowed by Access-Control-Allow-Origin|due to access control checks/;
+const REFUSED = /Failed to load resource|blocked by CORS policy|Cross-Origin Request Blocked|not allowed by Access-Control-Allow-Origin|due to access control checks|^Not allowed to request resource$/;
+const REFUSED_IN_WEBKIT = /^(Fetch API cannot load|Not allowed to request resource$)/; // there it is an error of the page, also when the page expects it
 const fresh = new Map(); // the files of a new version, on the server in the place of the built ones
 
 before(async () => {
@@ -70,7 +71,7 @@ async function visitor(t, o) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('pageerror', (e) => { if (!REFUSED_IN_WEBKIT.test(e)) errors.push(String(e)); });
   page.on('console', (m) => { if (m.type() === 'error' && !REFUSED.test(m.text())) errors.push(m.text()); });
   t.after(() => { assert.deepEqual(errors, [], 'no errors in the page'); assert.deepEqual(outside, [], 'nothing leaves the device'); });
   return page;

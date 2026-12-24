@@ -351,6 +351,10 @@ test('a feature is not stated, yes or no; a condition that nobody stated shows a
   for (let i = 0; i < 4; i++) { seen.push(await lift.getAttribute('aria-label')); await lift.click(); }
   assert.deepEqual(seen, ['Ascensore: non indicato', 'Ascensore: sì', 'Ascensore: no', 'Ascensore: non indicato']);
   assert.equal(await lift.getAttribute('aria-label'), 'Ascensore: sì');
+  // With the keyboard the focus stays on the button. (In Safari on a Mac a click does not give it.)
+  await lift.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Space');
+  assert.equal(await lift.getAttribute('aria-label'), 'Ascensore: sì');
   assert.ok(await lift.evaluate((b) => b === document.activeElement), 'the focus stays on the button');
   // The same for a comparable; a new building stays a box.
   await goStep(page, 'comps');
