@@ -111,7 +111,8 @@ Read this part before you open a valuation of an earlier version.
 - The value waits for the end of a number. **Undo** takes back the whole number, one field at a time.
 - The preview shows the pages as they are printed, at every size, and goes to the chapter of the step.
 - The example agencies have new logos.
-- With a browser that is too old, or an old Android System WebView, Valesta says what to update.
+- With a browser that is too old, or an old Android System WebView, Valesta says what to update. In the Android app, a
+  button opens its page on Google Play.
 - Dictation: Valesta asks before the voice goes to a service of the browser. When the browser has no dictation,
   Valesta tells which keys to press on your system.
 

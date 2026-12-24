@@ -48,3 +48,14 @@ test('old browser: in the Android app the notice names the part of Android to up
   const box = await page.locator('#old-browser').boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.height < 640 * 0.6, JSON.stringify(box));
 });
+
+test('old browser: in the Android app one touch opens the page of Google Play where the part is updated: Chrome up to Android 9, then the part itself', async (t) => {
+  for (const [android, id] of [['7.0', 'com.android.chrome'], ['9', 'com.android.chrome'], ['10', 'com.google.android.webview'], ['16', 'com.google.android.webview']]) {
+    const page = await open(t, { ...PHONE, userAgent: WEBVIEW.replace('Android 7.0', `Android ${android}`) }, 'color-mix');
+    const link = page.locator('#old-browser a');
+    assert.equal(await link.getAttribute('href'), `https://play.google.com/store/apps/details?id=${id}`, android);
+    assert.ok((await link.boundingBox()).height >= 40, 'big enough for a finger');
+  }
+  const page = await open(t, COMPUTER, 'color-mix');
+  assert.equal(await page.locator('#old-browser a').count(), 0, 'a browser is updated in its own way');
+});
