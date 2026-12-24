@@ -58,7 +58,7 @@ for (const [name, o] of [['a phone', SMALL], ['a small laptop', { viewport: { wi
     await show(page, 'step checks');
     await page.evaluate(() => { const m = document.getElementById('main'); m.scrollTop = m.scrollHeight; });
     await page.mouse.move(width / 2, height / 2);
-    await page.mouse.wheel(0, 3000);
+    if (process.env.VALESTA_ENGINE !== 'Safari' || !o.isMobile) await page.mouse.wheel(0, 3000); // the WebKit of the tests has no wheel on a phone
     await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().top)), 0, 'the bar of the app is still at the top');
   });
@@ -100,19 +100,20 @@ const wrong = (own) => {
     r.selectNodeContents(n);
     const b = r.getBoundingClientRect();
     if (!b.width || b.left >= W || b.right <= 0) continue;
-    let cut = false;
+    let cut = ''; // the box that cuts it
+    let away = false; // not on the screen at all: under the line of the bar at the top, or in a closed part
     let strip = false; // a row that a finger moves to the side
-    for (let a = p; a && !cut; a = a.parentElement) {
+    for (let a = p; a; a = a.parentElement) {
       const c = style(a);
       const q = a.getBoundingClientRect();
-      if (/hidden|clip/.test(c.overflowY) && (b.top >= q.bottom - 1 || b.bottom <= q.top + 1)) break; // not on the screen at all
-      if (/hidden|clip/.test(c.overflowX) && (b.right > q.right + 1 || b.left < q.left - 1)) cut = true;
-      else if (/hidden|clip/.test(c.overflowY) && (b.bottom > q.bottom + 1.5 || b.top < q.top - 1.5)) cut = true;
-      if (cut) out.add('cut: ' + name(a) + ' «' + word + '»');
+      if (/hidden|clip/.test(c.overflowY) && (b.top >= q.bottom - 1 || b.bottom <= q.top + 1)) { away = true; break; }
+      if (!cut && /hidden|clip/.test(c.overflowX) && (b.right > q.right + 1 || b.left < q.left - 1)) cut = name(a);
+      if (!cut && /hidden|clip/.test(c.overflowY) && (b.bottom > q.bottom + 1.5 || b.top < q.top - 1.5)) cut = name(a);
       if (/auto|scroll/.test(c.overflowX) && a.scrollWidth > a.clientWidth + 1 && !a.matches('.main')) strip = true;
       if (/auto|scroll/.test(c.overflowX + c.overflowY)) break;
     }
-    if (cut) continue;
+    if (away) continue;
+    if (cut) { out.add('cut: ' + cut + ' «' + word + '»'); continue; }
     // A word that goes on in the next line without a hyphen (a Chinese text goes to a new line anywhere).
     if (r.getClientRects().length > 1 && !p.closest('pre, code')) {
       for (const m of n.data.matchAll(/[\p{L}\p{M}\u00ad]{4,}/gu)) {
@@ -205,8 +206,9 @@ for (const lang of LANGS) {
       for (const where of SCREENS) { await show(page, where); await look(where); }
       for (const [what, button] of Object.entries(OPEN)) {
         await show(page, 'quick 1');
-        if (what === 'privacy') await page.locator(OPEN.menu).filter({ visible: true }).first().click();
-        await page.locator(button).filter({ visible: true }).first().click();
+        const there = page.locator(button).filter({ visible: true }).first();
+        if (!await there.count()) await page.locator(OPEN.menu).filter({ visible: true }).first().click(); // what is not on the screen is in the menu
+        await there.click();
         await page.waitForTimeout(80);
         await look(what);
         if (what === 'assistant') break;

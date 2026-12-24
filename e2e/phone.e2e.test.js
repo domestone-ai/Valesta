@@ -122,7 +122,8 @@ test('phone: the closed panel is not there for the keyboard, for a reading voice
   await page.keyboard.press('Escape');
   await closed('closed with Escape');
   await page.tap('#ctx-toggle');
-  await page.tap('#ctx .ctx-close');
+  await page.focus('#ctx .ctx-close');
+  await page.keyboard.press('Enter'); // with a finger, in Safari, the focus is on no button
   await closed('closed with its button');
   await page.emulateMedia({ media: 'print' });
   const sheets = await page.evaluate(() => [...document.querySelectorAll('#report .page')].map((x) => x.checkVisibility({ visibilityProperty: true }) && x.offsetHeight > 1000));
@@ -135,10 +136,15 @@ test('tablet: the commands that are found end above the keyboard, also when it c
   const page = await phone(t, { viewport: { width: 1180, height: 746 }, deviceScaleFactor: 1 });
   await page.evaluate(() => window.__valesta.goStep('identity'));
   const keyboard = (height) => page.evaluate((h) => {
-    Object.defineProperty(window.visualViewport, 'height', { get: () => innerHeight - h, configurable: true });
+    Object.defineProperty(VisualViewport.prototype, 'height', { // on the prototype: WebKit does not keep what is written on the object
+      get: () => innerHeight - h, configurable: true });
     window.visualViewport.dispatchEvent(new Event('resize'));
   }, height);
-  const list = () => page.evaluate(() => { const l = document.querySelector('#pal-list'); return { foot: Math.round(l.offsetTop + l.offsetHeight), height: l.offsetHeight, goesOn: l.scrollHeight > l.clientHeight }; });
+  const list = () => page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map((x) => x.finished.catch(() => {})));
+    const l = document.querySelector('#pal-list');
+    return { foot: Math.round(l.getBoundingClientRect().bottom), height: l.offsetHeight, goesOn: l.scrollHeight > l.clientHeight };
+  });
   await page.click('#cmd-btn');
   const whole = await list();
   await keyboard(400);

@@ -30,6 +30,9 @@ const DIST = path.join(__dirname, '..', 'dist', 'Web');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const COMPUTER = { viewport: { width: 1360, height: 860 } };
 const PHONE = { viewport: { width: 384, height: 752 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true };
+// How long a test waits for the page, in milliseconds: a good answer comes at once. The limit is for a computer that is busy with other work,
+// and for the engine of Safari, that is slower there.
+const WAIT = process.env.VALESTA_ENGINE ? 40000 : 15000;
 let server = null;
 let browser = null;
 let base = '';
@@ -69,7 +72,7 @@ async function visitor(t, o) {
   const outside = [];
   await context.route((u) => /^https?:$/.test(u.protocol) && !u.href.startsWith(base), (r) => { outside.push(r.request().url()); return r.abort(); });
   const page = await context.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(WAIT);
   const errors = [];
   page.on('pageerror', (e) => { if (!REFUSED_IN_WEBKIT.test(e)) errors.push(String(e)); });
   page.on('console', (m) => { if (m.type() === 'error' && !REFUSED.test(m.text())) errors.push(m.text()); });
@@ -87,10 +90,10 @@ async function first(t, o) {
 const ready = (page) => page.waitForFunction(() => !!window.__valesta);
 const at = (page) => page.evaluate(() => { const v = window.__valesta; return [v.screen, v.screen === 'step' ? v.step : v.screen === 'quick' ? v.part : ''].filter(Boolean).join(' '); });
 // The screen that a click opens: the valuation that leaves is saved first.
-const is = async (page, where, why) => { for (let i = 0; i < 60 && await at(page) !== where; i++) await page.waitForTimeout(50); assert.equal(await at(page), where, why || `the screen ${where}`); };
+const is = async (page, where, why) => { for (const end = Date.now() + WAIT / 2; await at(page) !== where && Date.now() < end;) await page.waitForTimeout(50); assert.equal(await at(page), where, why || `the screen ${where}`); };
 const state = (page) => page.evaluate(() => window.__valesta.state);
 const kept = (page) => page.evaluate(() => window.ValestaStore.list().then((l) => l.map((r) => r.title)));
-const soon = async (page, f, arg) => { for (let i = 0; i < 60; i++) { if (await page.evaluate(f, arg)) return; await page.waitForTimeout(50); } assert.fail(`not in time: ${f}`); };
+const soon = async (page, f, arg) => { for (const end = Date.now() + WAIT / 2; Date.now() < end;) { if (await page.evaluate(f, arg)) return; await page.waitForTimeout(50); } assert.fail(`not in time: ${f}`); };
 const next = (page) => page.click('.q-next');
 const put = (page, bind, value) => page.fill(`[data-bind="${bind}"]`, String(value));
 // A new version on the server, for the rest of this test.

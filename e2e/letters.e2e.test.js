@@ -20,6 +20,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PHONE, COMPUTER, address, serve, visitor, first, ready, is, next, overflow, larger, property, comparables } = require('./page-kit.js');
 const { appleLetters } = require('./edges.js');
+// WebKit on Linux and on Windows measures the letters in the dots of the screen: there both screens have the same ones. An iPhone and a Mac do not.
+const DESK = process.env.VALESTA_ENGINE === 'Safari' ? { ...COMPUTER, deviceScaleFactor: PHONE.deviceScaleFactor } : COMPUTER;
 
 const short = async (page) => {
   await page.click('.hm-hero [data-action="new"]');
@@ -44,7 +46,7 @@ const same = (got, wanted) => {
 };
 
 test('letters: on a phone with larger letters the report has the same pages, with the same sizes, as on a computer', async (t) => {
-  const computer = await first(t, COMPUTER);
+  const computer = await first(t, DESK);
   await short(computer);
   const wanted = await paper(computer);
   assert.ok(wanted.sizes.length > 8 && wanted.sizes.every((x) => x > 5), JSON.stringify(wanted));
@@ -57,7 +59,7 @@ test('letters: on a phone with larger letters the report has the same pages, wit
 });
 
 test('letters: an iPhone tells how large they are, and the page follows, also while it is open; the pages of the report do not', async (t) => {
-  const computer = await first(t, COMPUTER);
+  const computer = await first(t, DESK);
   await short(computer);
   const wanted = await paper(computer);
   const phone = await visitor(t, PHONE);

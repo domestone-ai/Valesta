@@ -250,6 +250,19 @@ const appleLetters = (size) => {
   window.__body = (px) => sheet.replaceSync(`.letters-ios { font: ${px}px/1 sans-serif !important; }`);
   window.__body(size);
   document.adoptedStyleSheets = [sheet];
+  if (was('-webkit-text-size-adjust', '150%')) return;
+  // WebKit takes the percentage only on the devices of Apple. On Linux and on Windows the sizes of the style sheet are multiplied, as larger()
+  // does (page-kit.js); those of the report are in another style sheet.
+  const set = CSSStyleDeclaration.prototype.setProperty;
+  let plain = '';
+  CSSStyleDeclaration.prototype.setProperty = function (name, value, ...x) {
+    if (name !== '-webkit-text-size-adjust') return set.call(this, name, value, ...x);
+    const css = document.getElementById('css-app');
+    plain = plain || css.textContent;
+    const k = parseFloat(value) / 100;
+    css.textContent = plain.replace(/\b(font|font-size|line-height):([^;{}]*)/g, (rule, what, v) => `${what}:${v.replace(/([\d.]+)(px|vw|cqw|cqi)\b/g, (y, n, unit) => `${n * k}${unit}`)}`);
+    return undefined;
+  };
 };
 
 module.exports = { wrong, walk, SCREENS, openExample, appleLetters };

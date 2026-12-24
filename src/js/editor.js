@@ -2776,10 +2776,10 @@
     pop.style.maxHeight = `max(200px, ${window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16}px - var(--safe-b))`;
   }
   // Safari, and Chrome on Android, lay the keyboard over the page, and only here they tell what is left of it: the commands that are found
-  // end above the keyboard.
+  // end above the keyboard. (Not offsetTop: in Safari it counts from the window while that is still rising into its place.)
   function roomForPal() {
     const v = window.visualViewport, l = $('#pal-list');
-    if (v && !$('#palette').hidden) l.style.maxHeight = v.scale > 1.01 ? '' : `min(52vh, ${Math.max(120, Math.floor(v.offsetTop + v.height - l.offsetTop - 12))}px)`;
+    if (v && !$('#palette').hidden) l.style.maxHeight = v.scale > 1.01 ? '' : `min(52vh, ${Math.max(120, Math.floor(v.offsetTop + v.height - l.getBoundingClientRect().top - 12))}px)`;
   }
   // The page at the top of the panel, and which part of it is above the edge: the place where a person is reading.
   function placeOfPages() {

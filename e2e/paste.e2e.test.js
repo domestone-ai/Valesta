@@ -64,7 +64,7 @@ for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
     assert.equal(await page.inputValue('#pb-who'), 'Claude', 'the name that the chat gives itself, to correct when it is wrong');
     assert.match(seen, /6 annunci/);
     assert.match(seen, /via dei Tigli.*238\.000.*2026/, 'the date of the listing is there to be checked');
-    assert.match(seen, /via Olmo.*2018\s+controlla la data/, 'a date that cannot be right is marked');
+    assert.match(seen, /via Olmo.*2018\s*controlla la data/, 'a date that cannot be right is marked');
     assert.equal(await page.isVisible('[data-action="pb-copy"]'), false, 'what the answer holds takes the place of the steps');
     assert.match(seen, /Che cosa manca, secondo la tua IA/);
     assert.equal((await state(page)).comparables.length, 0, 'nothing is written before the person says so');

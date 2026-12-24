@@ -69,7 +69,7 @@ test('the built page is small, whole and closed: its own scripts only, nothing f
   assert.doesNotMatch(page, /<(script|img|iframe|link)[^>]+(src|href)="https?:(?!\/\/domestone-ai\.github\.io\/Valesta\/install\/")/, 'nothing comes from outside');
 });
 
-test('every language has the letters of the app, never two fonts in a word, and no file that its page does not show', async (t) => {
+test('every language has the letters of the app, never two fonts in a word, and no file that its page does not show', { skip: !!process.env.VALESTA_ENGINE && 'only Chrome says which font draws a letter' }, async (t) => {
   const needless = { it: /literata-/, pl: /literata-cyr/, ru: /literata-lat/, zh: /-(lat|cyr)/ }; // tests/fonts.test.js has the letters of all the languages
   for (const [lang, no] of Object.entries(needless)) {
     const page = await visitor(t, computer(UA.windows, { locale: lang }));

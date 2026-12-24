@@ -49,7 +49,7 @@ after(async () => { if (browser) await browser.close(); if (desk && desk !== bro
 const watch = (t, page, who) => {
   const errors = [];
   page.on('pageerror', (e) => { if (!/^Fetch API cannot load/.test(e)) errors.push(String(e)); }); // WebKit writes so of a request that ended with its page or its server
-  page.setDefaultTimeout(10000); // a step that cannot go on says where it is before the time of the test ends
+  page.setDefaultTimeout(process.env.VALESTA_ENGINE ? 40000 : 15000); // a step that cannot go on says where it is before the time of the test ends
   t.after(() => assert.deepEqual(errors, [], `no errors in the page of the ${who}`));
 };
 const ready = (page) => page.waitForFunction(() => !!window.__valesta);
@@ -98,9 +98,9 @@ async function phone(t, url, o) {
   if (!(o && o.quick)) await phase(page, 'on');
   return { context, page, state: (fn, a) => page.evaluate(`(${fn})(window.__valesta.state, ${JSON.stringify(a === undefined ? null : a)})`) };
 }
-const phase = (page, p) => page.waitForFunction((x) => { const b = document.querySelector('#link-bar'); return b && b.dataset.phase === x; }, p, { timeout: 8000 });
+const WAIT = process.env.VALESTA_IOS || process.env.VALESTA_ENGINE ? 25000 : 8000; // a simulator and the engine of Safari are slower
+const phase = (page, p) => page.waitForFunction((x) => { const b = document.querySelector('#link-bar'); return b && b.dataset.phase === x; }, p, { timeout: WAIT });
 // Waits until a condition is true: on the valuation of a device, or any other.
-const WAIT = process.env.VALESTA_IOS ? 25000 : 8000; // a simulator is slower
 const soon = async (fn, what) => { for (const end = Date.now() + WAIT; !await fn();) { if (Date.now() > end) assert.fail(`not in time: ${what}`); await new Promise((r) => setTimeout(r, 40)); } };
 const until = (d, fn, a, what) => soon(() => d.state(fn, a), what || String(fn));
 // A picture as large as a photo is for the link: noise, so it does not become small.

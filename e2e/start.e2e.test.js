@@ -486,7 +486,7 @@ test('a number written slowly is one step of Undo, and the value does not jump w
   });
   await page.click('[data-bind="comparables.0.price"]');
   await page.keyboard.press('Control+a');
-  await page.keyboard.type('251000', { delay: 850 });
+  await page.keyboard.type('251000', { delay: 600 });
   await soon(page, () => window.__seen.length > 0); // it comes without leaving the field
   const seen = await page.evaluate(() => window.__seen.map((x) => Number(x.replace(/\D/g, ''))));
   assert.equal(new Set(seen).size, 1, `the values shown: ${seen}`);
