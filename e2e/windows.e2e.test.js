@@ -21,6 +21,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { address, visitor, ready, is, soon } = require('./page-kit.js');
 
+const windows = (name, run) => test(name, { skip: !!process.env.VALESTA_ENGINE && 'the Windows app is Chrome' }, run);
+
 // The example on its value, in the Windows app. In the page: __did (what it asked), __place (the window that asks where is confirmed),
 // __file (the name written, '' when the file cannot be written) and __end (the end of a "Save as"). With __slow the window that asks where
 // the PDF goes waits for __answer(), as when Windows takes long to open it.
@@ -49,7 +51,7 @@ const said = (page) => page.evaluate(() => { const x = document.querySelector('#
 const quiet = (page) => page.evaluate(() => { const x = document.getElementById('toast'); if (x) x.classList.remove('show'); });
 const counted = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem('valesta-support')) || { exports: 0 }).exports);
 
-test('windows: the PDF asks only where to put it, and opens with one click', async (t) => {
+windows('windows: the PDF asks only where to put it, and opens with one click', async (t) => {
   const page = await windowsApp(t);
   const title = await page.title();
   await page.click('.q-bar [data-action="print"]');
@@ -66,7 +68,7 @@ test('windows: the PDF asks only where to put it, and opens with one click', asy
   assert.deepEqual(await did(page), [['open']]);
 });
 
-test('windows: who closes the window that asks where finds the page as it was', async (t) => {
+windows('windows: who closes the window that asks where finds the page as it was', async (t) => {
   const page = await windowsApp(t);
   await page.evaluate(() => { window.__place = false; });
   await page.click('.q-bar [data-action="print"]');
@@ -78,7 +80,7 @@ test('windows: who closes the window that asks where finds the page as it was', 
 });
 
 const WHERE = 'Si apre la finestra di Windows: scegli dove salvare il file.';
-test('windows: while its window opens the app says so, and another touch opens no other window', async (t) => {
+windows('windows: while its window opens the app says so, and another touch opens no other window', async (t) => {
   const page = await windowsApp(t);
   await page.evaluate(() => { window.__slow = true; });
   const pdf = page.locator('.q-bar [data-action="print"]');
@@ -101,7 +103,7 @@ test('windows: while its window opens the app says so, and another touch opens n
   await soon(page, () => window.__did.length === 2);
 });
 
-test('windows: when the file cannot be written, the app says why and what to do', async (t) => {
+windows('windows: when the file cannot be written, the app says why and what to do', async (t) => {
   const page = await windowsApp(t);
   await page.evaluate(() => { window.__file = ''; });
   await page.click('.q-bar [data-action="print"]');
@@ -110,13 +112,13 @@ test('windows: when the file cannot be written, the app says why and what to do'
   assert.equal(await page.evaluate(() => document.body.classList.contains('printing')), false);
 });
 
-test('windows: Ctrl+P is for paper', async (t) => {
+windows('windows: Ctrl+P is for paper', async (t) => {
   const page = await windowsApp(t);
   await page.keyboard.press('Control+p');
   assert.deepEqual(await did(page), [['print']]);
 });
 
-test('windows: a valuation, a report and a digital file are said to be there only when they are', async (t) => {
+windows('windows: a valuation, a report and a digital file are said to be there only when they are', async (t) => {
   const page = await windowsApp(t);
   await page.evaluate(() => window.__valesta.goStep('deliver'));
   for (const [action, words] of [['save', 'Valutazione salvata'], ['export-html', 'Report scaricato'], ['export-dossier', 'Fascicolo pronto']]) {
