@@ -1643,10 +1643,11 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
       const fit = opts.fit || {};
       // The symbols of the whole report: ¤ is the currency of the valuation, and Russian writes m² in its own letters.
       const symbols = (html) => (ctx.lang === 'ru' ? withCurrency(html).replace(/m²/g, 'м²') : withCurrency(html));
-      // A price per square metre stays on one line: after its slash Firefox and Safari can go to a new one. (A word joiner would come out of a PDF as a space.)
+      // A price per square metre stays on one line (.nw in report.css): after its slash Firefox and Safari can go to a new one. (A word joiner would come out of a PDF as a space.)
+      // Not in a span: many boxes of the report have a style for it.
       // Only between two tags, and not in a drawing. Chinese has no spaces: the words before a price are not a part of it.
       const PRICE = /(?:(?!\p{Script=Han})[\p{L}\p{N}\p{Sc}.,–·])+\/[mм]²/gu;
-      const whole = (html) => html.replace(/<svg[\s\S]*?<\/svg>|>[^<]*\/[mм]²/g, (x) => (x[0] === '<' ? x : x.replace(PRICE, '<span class="nw">$&</span>')));
+      const whole = (html) => html.replace(/<svg[\s\S]*?<\/svg>|>[^<]*\/[mм]²/g, (x) => (x[0] === '<' ? x : x.replace(PRICE, '<data class="nw">$&</data>')));
       const divided = (html) => (opts.letters > 0 && opts.letters !== 1 ? html.replace(/ font-size="([\d.]+)"/g, (all, n) => ` font-size="${Math.round((n / opts.letters) * 1000) / 1000}"`) : html);
       return divided(whole(symbols(pages.map((p) => {
         const body = bodyOf(p);

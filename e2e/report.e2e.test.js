@@ -151,6 +151,38 @@ test('with the largest letters no page cuts its words, in every language', { tim
   I18N.setCurrency('EUR');
   assert.deepEqual(cut, []);
 });
+// Safari and Firefox go to a new line after the slash of "€/m²", Chrome only before a Russian letter. What holds the price is an element inside
+// boxes that have rules for their own: a span took the small letters of the box of the value, and a line of its own.
+test('a price per square metre stays on one line, with the look of the words around it', { timeout: 120000 * SLOW }, async (t) => {
+  let page = null;
+  let all = 0;
+  const wrong = [];
+  for (const lang of ['en', 'it', 'hu', 'zh', 'ru']) for (const [base, country] of [[DEFAULT_STATE, 'ES'], [require('../src/js/data_it.js'), 'HU']]) {
+    const st = AppCore.validateState(JSON.parse(JSON.stringify(base)), DEFAULT_STATE).state;
+    AppCore.setCountry(st, country);
+    st.meta.reportLang = lang;
+    page = await pagesOf(t, st, lang, page);
+    const seen = await page.evaluate(() => {
+      const out = { all: 0, wrong: [] };
+      const r = document.createRange();
+      const top = (text, i) => { r.setStart(text, i); r.setEnd(text, i + 1); return r.getBoundingClientRect().top; };
+      const say = (e, what) => out.wrong.push(`page ${e.closest('.page').dataset.page}, ${e.parentElement.className || e.parentElement.localName}: ${what} «${e.textContent.slice(0, 40)}»`);
+      const texts = document.createTreeWalker(document.querySelector('.report'), NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const x = texts.currentNode;
+        if (x.parentElement.closest('svg')) continue;
+        for (const m of x.data.matchAll(/\/[mм]²/g)) { out.all++; if (Math.abs(top(x, m.index) - top(x, m.index + 1)) > 3) say(x.parentElement, 'divided'); }
+      }
+      document.querySelectorAll('.nw').forEach((e) => { const [a, b] = [getComputedStyle(e), getComputedStyle(e.parentElement)]; if (a.display !== 'inline' || a.fontSize !== b.fontSize || a.color !== b.color) say(e, 'another look'); });
+      return out;
+    });
+    all += seen.all;
+    wrong.push(...seen.wrong.map((x) => `${lang} ${country} ${x}`));
+  }
+  I18N.setCurrency('EUR');
+  assert.ok(all > 400, `${all} prices`);
+  assert.deepEqual(wrong.slice(0, 8), [], `${wrong.length} of ${all}`);
+});
 test('long data at the head and at the foot of the pages: room between the groups, the number of the page on one line', { timeout: 60000 * SLOW }, async (t) => {
   for (const headerLogo of ['S', 'L']) {
     const st = few('it', Object.assign({}, HOME, { address: 'Strada Statale 12 dell’Abetone e del Brennero 1248/B', floorDoor: 'scala B, piano 3, interno 12', municipality: 'San Giovanni in Persiceto' }), PLACE,

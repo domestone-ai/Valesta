@@ -256,8 +256,10 @@ when it is long (`--n`). The example is in euros and leaves some fields empty. T
 in the currency of other countries, with all the methods and with a long number in every field.
 
 **A price per square metre.** Safari and Firefox can start a new line after the slash of `€/m²`. In the app, `PM2()` and `whole()` of
-`editor.js` put a word joiner (U+2060) after the slash, and the price stays whole. In the report, the price is in a `<span class="nw">`,
-because a PDF gives a word joiner back as a space.
+`editor.js` put a word joiner (U+2060) after the slash, and the price stays whole. In the report, the price is in a `<data class="nw">`,
+because a PDF gives a word joiner back as a space. It is not in a `<span>`, because many boxes of the report have a style for `span`.
+`report.css` holds the price only in Safari, in Firefox and in Russian. In the other languages Chrome does not divide it, and in Chrome a
+part that cannot wrap switches off `text-wrap: pretty` in its paragraph.
 
 ### Large letters
 

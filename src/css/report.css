@@ -34,7 +34,10 @@
 }
 .page *, .page *::before, .page *::after { box-sizing: border-box; }
 .tnum, .num { font-variant-numeric: tabular-nums; }
-.nw { white-space: nowrap; }
+/* A price per square metre (report.js): after its slash Safari and Firefox go to a new line, Chrome only before a Russian letter. Elsewhere in
+   Chrome nothing holds it: a part that does not wrap switches off `text-wrap: pretty`, and a word stays alone on the last line of its paragraph. */
+[lang="ru"] .nw { white-space: nowrap; }
+@supports (-webkit-hyphens: none) or (-moz-appearance: none) { .nw { white-space: nowrap; } }
 .tc-logo { display: inline-block; line-height: 0; }
 .tc-logo svg { height: 100%; width: auto; display: block; }
 /* custom and text logos (white-label) */
