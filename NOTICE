@@ -13,9 +13,10 @@ their logos (the files in brand/). See TRADEMARK_POLICY.md.
 Valesta includes or uses the third-party components below. Each component is under
 its own licence. The licence texts are in LICENSES/.
 
-1. Fonts embedded in src/css/fonts.css (Latin subsets in WOFF2 format, as served by
-   Google Fonts). SIL Open Font License 1.1. None of these fonts declares a
-   Reserved Font Name.
+1. Fonts embedded in src/css/fonts.css (subsets in WOFF2 format, made by
+   tools/fetch_fonts.py: the Latin letters as served by Google Fonts, Inter without the
+   sign U+02BC; the letters of the other languages cut to what Valesta needs). SIL Open
+   Font License 1.1. None of these fonts declares a Reserved Font Name.
    - Figtree. Copyright 2022 The Figtree Project Authors
      (https://github.com/erikdkennedy/figtree)
    - Inter. Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)

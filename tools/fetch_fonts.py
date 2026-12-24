@@ -43,7 +43,7 @@ FAMILIES = [
 ]
 # Beside "latin", as served: the other Latin letters of Europe and the Cyrillic ones (the languages of Valesta, and the names of persons
 # and places), the signs of the formulas, the ruble, the lira and the number sign. A family gives those that it has: Figtree has no
-# Cyrillic, and its text goes on in Inter.
+# Cyrillic and no old Romanian "ţ", and there its text goes on in Inter.
 MORE = {
     "latin-ext": {*range(0x100, 0x180), *range(0x218, 0x21C), 0x1E9E, 0x20BA, 0x20BD},
     "cyrillic": {*range(0x400, 0x460), 0x490, 0x491, 0x2116},
@@ -74,14 +74,19 @@ def woff2(font):
     return out.getvalue()
 
 
+# Without the hour of the work in the file: the same letters give the same bytes.
+def opened(data):
+    return TTFont(io.BytesIO(data), recalcTimestamp=False)
+
+
 def signs(data):
-    return set(TTFont(io.BytesIO(data)).getBestCmap())
+    return set(opened(data).getBestCmap())
 
 
 # A drawing for one sign only. A PDF gives back the first sign that a drawing has: Inter draws ’ and ʼ (U+02BC, a letter of other languages)
 # with the same one, and who looks for a word of the report with ’, or copies it, would get the other. e2e/print.e2e.test.js looks at the PDF.
 def one_sign(data):
-    font = TTFont(io.BytesIO(data))
+    font = opened(data)
     drawn = {}
     for sign, drawing in font.getBestCmap().items():
         drawn.setdefault(drawing, []).append(sign)
@@ -96,7 +101,7 @@ def one_sign(data):
 
 # The file with these signs only, with its weights and its kerning.
 def cut(data, keep):
-    font = TTFont(io.BytesIO(data))
+    font = opened(data)
     options = subset.Options()
     options.layout_features = ["*"]
     options.name_IDs = ["*"]
@@ -105,6 +110,15 @@ def cut(data, keep):
     cutter.populate(unicodes=sorted(keep))
     cutter.subset(font)
     return woff2(font)
+
+
+# The signs of a unicode-range: "U+0000-00FF, U+0131".
+def declared(text):
+    out = set()
+    for part in text.split(","):
+        first, _, last = part.strip()[2:].partition("-")
+        out.update(range(int(first, 16), int(last or first, 16) + 1))
+    return out
 
 
 def ranges(points):
@@ -135,12 +149,12 @@ def main():
             face = files.setdefault(url, {"part": part, "name": get("font-family"), "style": get("font-style"), "range": get("unicode-range"), "weights": []})
             face["weights"] += [int(w) for w in get("font-weight").split()]
         order = ["latin", *MORE]
-        plain = {}  # the signs that the Latin file of a style already has
+        plain = {}  # the signs that the browser takes from the Latin file of a style: it can have others, and nobody asks it for them
         for url, f in sorted(files.items(), key=lambda e: (e[1]["style"] != "normal", order.index(e[1]["part"]))):
             data = fetch(cache, url, "f_" + hashlib.sha1(url.encode()).hexdigest()[:20] + ".woff2")
             if f["part"] == "latin":
                 data = one_sign(data)
-                plain[f["style"]] = signs(data)
+                plain[f["style"]] = signs(data) & declared(f["range"])
             else:
                 keep = (MORE[f["part"]] & signs(data)) - plain[f["style"]]
                 if not keep:

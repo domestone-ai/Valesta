@@ -350,24 +350,30 @@ self.addEventListener('fetch', (e) => {{
     return cache
 
 
+def page_fonts(dest):
+    """The two fonts of the app as files, one for each group of letters, and their rules: a browser gets only those that the page shows."""
+    rules = []
+    for family, part, face in re.findall(r"/\* (Inter|Literata) normal (latin|latin-ext|cyrillic) \*/\n(@font-face \{.*?\n\})", read("src/css/fonts.css"), flags=re.S):
+        name = family.lower() + ("" if part == "latin" else "-" + part) + ".woff2"
+        with open(os.path.join(dest, name), "wb") as f:
+            f.write(base64.b64decode(re.search(r"base64,([A-Za-z0-9+/=]+)\)", face).group(1)))
+        rules.append(re.sub(r"url\(data:[^)]+\)", f"url({name})", face))
+    if len(rules) != 6:
+        sys.exit("a font of the installation page is missing in fonts.css")
+    return "\n".join(rules)
+
+
 def install_page(web):
     """The page that installs Valesta (install/): the 17 languages, the look of the app (its tokens and its two fonts, here as
     files) and the links to the files of this version. It connects to no other server: its policy allows its own parts only."""
     dest = os.path.join(web, "install")
     os.makedirs(dest, exist_ok=True)
-    fonts = read("src/css/fonts.css")
-    for family in ("Inter", "Literata"):
-        face = re.search(r"@font-face \{\s*font-family: '" + family + r"';\s*font-style: normal;.*?base64,([A-Za-z0-9+/=]+)\)", fonts, flags=re.S)
-        if not face:
-            sys.exit(f"font {family} missing in fonts.css")
-        with open(os.path.join(dest, family.lower() + ".woff2"), "wb") as f:
-            f.write(base64.b64decode(face.group(1)))
     app = read("src/css/app.css")
     tokens = [re.search(r"^" + re.escape(selector) + r" \{.*?^\}", app, flags=re.S | re.M) for selector in (":root", ':root[data-theme="dark"]')]
     if not all(tokens):
         sys.exit("design tokens missing in app.css")
     links = {k: {"name": name, "mb": mb, "url": f"{RELEASES}/download/v{VERSION}.0/{name}"} for k, (name, mb) in FILES.items()}
-    parts = {"/*@TOKENS@*/": re.sub(r"/\*.*?\*/\s*", "", "\n".join(m.group(0) for m in tokens), flags=re.S), "/*@PAGE_CSS@*/": read("src/install/page.css"),
+    parts = {"/*@TOKENS@*/": re.sub(r"/\*.*?\*/\s*", "", "\n".join(m.group(0) for m in tokens), flags=re.S), "/*@PAGE_CSS@*/": read("src/install/page.css"), "/*@FONTS@*/": page_fonts(dest),
              "<!--@APP_ICON@-->": inline_svg(ICON_ROUND), "<!--@WORDMARK@-->": inline_svg(brand_svg("valesta-wordmark.svg"), True),
              "@APK@": links["apk"]["url"], "@EXE@": links["exe"]["url"], "@RELEASE@": RELEASES + "/latest",
              "/*@RELEASE_JS@*/": "self.VALESTA_RELEASE = " + json.dumps({"version": VERSION + ".0", **links}) + ";",

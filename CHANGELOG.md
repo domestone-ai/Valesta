@@ -148,6 +148,9 @@ Read this part before you open a valuation of an earlier version.
 - A button that you pressed while Valesta drew the page again could do nothing.
 - "1,250" is one thousand two hundred and fifty in English, and "1.250" in Italian.
 - For a property in another country, the documents had an English "in" before its name in 14 languages.
+- In Polish, Czech, Hungarian, Romanian, Croatian and Russian, all the letters are in the fonts of Valesta. Before,
+  letters such as "ś", "ž" and "ț", and all the Russian text, came from another font of the device, and the cover
+  showed it.
 
 #### Android
 

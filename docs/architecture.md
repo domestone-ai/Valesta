@@ -95,7 +95,8 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 | | `zip.js` | ZIP writer for the digital dossier |
 
 The styles are in `src/css/`: `app.css` (interface and design tokens), `report.css` (A4 pages), `fonts.css` and
-`fonts-cjk.css` (embedded fonts). The installation page is in `src/install/`: `page.html`, `page.css`, `page.js`,
+`fonts-cjk.css` (embedded fonts, with the letters of the 17 languages: `tools/fetch_fonts.py` and
+`tools/subset_cjk.py` make them). The installation page is in `src/install/`: `page.html`, `page.css`, `page.js`,
 `texts.js` (17 languages) and `device.js` (which device opens the page).
 
 ```mermaid

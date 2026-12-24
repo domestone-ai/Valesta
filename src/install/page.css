@@ -15,11 +15,10 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /* The page that installs Valesta. The colours, the letters and the spacing are the tokens of the app (app.css, copied by build.py),
- * so the page is a part of Valesta. The two font files hold the Latin letters only: the languages with other letters use the
- * fonts of the system for the whole text, not two fonts in one word. */
-@font-face { font-family: 'Inter'; font-weight: 400 800; font-display: swap; src: url(inter.woff2) format('woff2'); }
-@font-face { font-family: 'Literata'; font-weight: 400 700; font-display: swap; src: url(literata.woff2) format('woff2'); }
-:root:is(:lang(pl), :lang(cs), :lang(hu), :lang(ro), :lang(hr), :lang(zh), :lang(ru)) {
+ * so the page is a part of Valesta. Its fonts are files, one for each group of letters. Chinese uses the fonts of the system for the
+ * whole text, not two fonts in one line. */
+/*@FONTS@*/
+:root:lang(zh) {
   --ui-font: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Noto Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --ui-font-editorial: Georgia, 'Noto Serif', 'Songti SC', 'Noto Serif SC', serif;
 }
