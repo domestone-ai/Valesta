@@ -7,7 +7,7 @@ This file records the changes of each version of Valesta that users can see.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.2.0] - 2026-12-24
+## [1.2.0] - 2026-12-25
 
 ### Added
 
