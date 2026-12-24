@@ -56,10 +56,11 @@ The point of success that the platform actually reports:
 |---|---|
 | HTML report, digital file (ZIP), in the browser | the file was made without error and handed to the browser's download. The browser does not tell whether the user then saved it, so this is not a proof that a file is on disk. |
 | Same, in the Windows app | the file is on the disk; closing the window "Save as" counts nothing. |
-| Same, in the Android and iOS apps | the system share sheet completed; cancelling it counts nothing. |
+| Same, in the Android and iOS apps | the file is saved, or the system share sheet completed; cancelling counts nothing. |
 | Share (Web Share API) | the share completed; cancelling it counts nothing. |
 | PDF, in the Windows app | the app wrote the file. |
-| PDF, in the browser and in the Android and iOS apps | **never**: they do not tell whether a PDF was made or the window was closed. |
+| PDF, in the Android app | the file is saved, or the system share sheet completed; cancelling counts nothing. |
+| PDF, in the browser and in the iOS app | **never**: they do not tell whether a PDF was made or the window was closed. |
 | Valuation file (JSON), Standard format, agency profile | never: they are not report exports. |
 
 A failed export (an error while making the file) counts nothing.

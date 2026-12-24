@@ -172,6 +172,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Con le lettere più grandi le ultime fonti del metodo finivano sopra il piè di pagina ed erano tagliate. Ora l'elenco
   continua in una seconda pagina.
 - L'apostrofo del PDF era un altro segno quando copiavi o cercavi una parola.
+- Con un browser o un Android System WebView meno recente, il PDF di un report con molte foto pesava fino a dieci volte più
+  delle foto. Ora le foto ci entrano così come sono.
 - Un testo scritto da te mostrava solo la prima lettera nel report in un'altra lingua.
 - L'etichetta del valore adottato era sopra le barre del grafico, e alcuni numeri erano sopra la sua linea.
 - Rifiutare una proposta dell'IA non toglie più i documenti allegati.
@@ -221,9 +223,14 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - **Indietro** chiude ciò che è aperto, e poi torna alle schermate viste prima. Prima chiudeva l'app.
 - **Salva** chiede dove mettere il file. Prima apriva solo il pannello per condividerlo. Un file di Valesta si apre da altre
   app.
+- **Crea il PDF** crea il file, e poi chiede se salvarlo o condividerlo. Prima si apriva la finestra di stampa di Android:
+  su un telefono che non aveva mai stampato non aveva un pulsante per salvare. In un browser del telefono quella finestra si
+  apre ancora, e Valesta dice prima che cosa scegliere.
 - **La mia posizione** chiede il permesso. Prima non poteva funzionare. Se rifiuti la fotocamera o la posizione, Valesta dice
   che cosa non funziona senza, e un pulsante apre le impostazioni.
 - Le valutazioni e le chiavi restano fuori dalla copia del telefono nel cloud.
+- Android System WebView, la parte di Android che mostra l'app, non invia a Google dati di diagnostica su Valesta. Prima
+  poteva farlo, se lo avevi permesso sul telefono.
 - Le barre del telefono hanno i colori del tema. Su Android 7 sono nere: lì i pulsanti sono sempre bianchi.
 - Fino ad Android 14 la pagina poteva avere una striscia vuota sopra e una sotto.
 - Con le lettere ingrandite sul telefono, alcune pagine del report erano tagliate. Ora il report è uguale a quello del

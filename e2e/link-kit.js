@@ -205,15 +205,24 @@ async function app(t, o) {
       const calls = window.__calls = [];
       const does = (name, fn) => async (x) => { calls.push([name, x]); return fn ? fn(x) : {}; };
       window.__fire = (name) => heard[name] && heard[name]();
+      const sheet = () => ({ title: document.title, printing: document.body.classList.contains('printing') }); // the page while it becomes a PDF
       window.Capacitor = {
         isNativePlatform: () => true, getPlatform: () => platform, convertFileSrc: (x) => x,
         Plugins: {
           ValestaSystem: {
-            theme: does('theme'), opened: () => window.__opened(), saveAs: does('saveAs', () => ({ saved: true })), settings: does('settings'), camera: does('camera', () => ({ allowed: !window.__noCamera })), position: does('position', () => ({ lat: 45.4642, lon: 9.19, accuracy: 6 })),
+            theme: does('theme'), opened: () => window.__opened(), saveAs: does('saveAs', () => ({ saved: !window.__back })), settings: does('settings'), camera: does('camera', () => ({ allowed: !window.__noCamera })), position: does('position', () => ({ lat: 45.4642, lon: 9.19, accuracy: 6 })),
             addListener: (name, fn) => { heard[name] = fn; },
           },
           Filesystem: { writeFile: (x) => window.__fs('write', x), readFile: (x) => window.__fs('read', x), deleteFile: (x) => window.__fs('delete', x), readdir: (x) => window.__fs('list', x) },
-          Share: { share: does('share') },
+          Share: { share: does('share', () => { if (window.__back) throw new Error('Share canceled'); return {}; }) },
+          // Android writes the PDF and gives its place (__noPdf: it cannot; __slow: it waits for __answer()); the iPhone shows its own window.
+          ValestaPrint: Object.assign({ print: (x) => does('print')(Object.assign(sheet(), x)) }, platform === 'android' && {
+            pdf: (x) => does('pdf', async () => {
+              if (window.__noPdf) throw new Error('The PDF was not made');
+              if (window.__slow) await new Promise((resolve) => { window.__answer = resolve; });
+              return { path: `file:///cache/report/${x.name}.pdf` };
+            })(Object.assign(sheet(), x)),
+          }),
           ValestaLink: { post: (x) => window.__post(x.address, x.body, x.timeout).catch((e) => { throw /closed/.test(e.message) ? Object.assign(e, { code: 'noPermission' }) : e; }), device: async () => ({ name: 'Telefono di prova' }) },
         },
       };

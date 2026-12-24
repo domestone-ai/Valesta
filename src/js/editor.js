@@ -2114,6 +2114,7 @@
     if (w) w(v);
   }
   function nameClosed() {
+    if ($('#dlg').open) return; // the news of a window that another question has already taken
     $('#dlg').classList.remove('dlg-small');
     if (nameWait) { const w = nameWait; nameWait = null; w(null); }
   }
@@ -3321,11 +3322,9 @@
     if (!fs) throw new Error('Filesystem plugin missing');
     return fs.writeFile({ path: name, data: await blobToBase64(blob), directory: 'CACHE' });
   }
-  // The system asks where to save the file (Downloads, Drive, Files, …).
-  async function nativeSaveFile(blob, name) {
-    const w = await nativeFile(blob, name);
-    return !!(await nativePlugin('ValestaSystem').saveAs({ path: w.uri, name, type: String(blob.type || 'application/octet-stream').split(';')[0] })).saved;
-  }
+  // The system asks where to save a file of the cache (Downloads, Drive, Files, …).
+  const nativeSave = async (path, name, type) => !!(await nativePlugin('ValestaSystem').saveAs({ path, name, type })).saved;
+  const nativeSaveFile = async (blob, name) => nativeSave((await nativeFile(blob, name)).uri, name, String(blob.type || 'application/octet-stream').split(';')[0]);
   // A file or a link opened with Valesta from another app: at the start, and while the app is running.
   async function nativeOpened() {
     const sys = nativePlugin('ValestaSystem');
@@ -3340,13 +3339,13 @@
     sys.addListener('opened', take);
     await take();
   }
-  async function nativeShareFile(blob, name, title) {
+  // true once shared, false if the user cancelled the share sheet
+  async function nativeShare(path, title) {
     const sh = nativePlugin('Share');
     if (!sh) throw new Error('Share plugin missing');
-    const w = await nativeFile(blob, name);
-    // true once shared, false if the user cancelled the share sheet
-    try { await sh.share({ title: title || name, dialogTitle: title || name, files: [w.uri] }); return true; } catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; return false; }
+    try { await sh.share({ title, dialogTitle: title, files: [path] }); return true; } catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; return false; }
   }
+  const nativeShareFile = async (blob, name, title) => nativeShare((await nativeFile(blob, name)).uri, title || name);
   // In the Windows app a window of Windows asks where a file goes, and Windows can take many seconds to open it. Until it is answered the
   // page says so, and another touch opens no other window (after a minute it does: a window that never came stops nothing).
   let filing = 0;
@@ -3451,6 +3450,20 @@
     rd.readAsText(file);
   }
   let printTitle = null;
+  // While the PDF is made a photo that its frame cuts is drawn whole, behind the frame: the web views and the browsers of 2025 and before put
+  // in the file the part in sight without the compression of the photo, up to seven times as heavy.
+  function wholePhotos(on) {
+    for (const img of $$('#report .photo-grid img, #report img.cover-photo')) {
+      img.removeAttribute('style');
+      if (!on || !img.naturalWidth) continue;
+      const box = img.parentElement.getBoundingClientRect();
+      const wide = (img.naturalWidth / img.naturalHeight) / (box.width / box.height);
+      if (!wide || !isFinite(wide)) continue;
+      const [x, y] = getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
+      const [w, h] = [100 * Math.max(1, wide), 100 * Math.max(1, 1 / wide)];
+      img.style.cssText = `position:relative;object-fit:fill;max-width:none;width:${w}%;height:${h}%;left:${(100 - w) * x / 100}%;top:${(100 - h) * y / 100}%`;
+    }
+  }
   function beforePrint() {
     if (ctxTab !== 'preview') setCtx('preview');
     if (printTitle == null) { printTitle = document.title; document.title = reportName('pdf').replace(/\.pdf$/, ''); }
@@ -3459,10 +3472,12 @@
     const rep = $('#report');
     rep.classList.remove('spread');
     rep.style.setProperty('--zoom', 1);
+    wholePhotos(true);
   }
   function afterPrint() {
     if (printTitle != null) { document.title = printTitle; printTitle = null; }
     document.body.classList.remove('printing');
+    wholePhotos(false);
     applyZoom();
   }
   // In the Windows app the window writes the PDF by itself: the person says only where.
@@ -3479,26 +3494,68 @@
     if (name) toast(t('nativeSaved')(name), [[t('bOpen'), () => FILES.open()]]);
     else toast(t('pdfLocked'), null, 9000);
   }
-  async function printPdf() {
-    if (isFiling()) return;
-    if (!NATIVE && !FILES && !window.ValestaMobile.apple()) toast(t('toastPrint'), null, 7000);
+  // In the Android app the page becomes a PDF without the print window: on a phone that never printed, that window has no button until a
+  // printer is chosen. Then the person says where the file goes, as iOS asks. The print window stays for an Android that makes no PDF.
+  const MAKING = 180000; // after this time a PDF that never came stops nothing
+  let making = 0;
+  async function phonePdf(printer) {
+    if (Date.now() - making < MAKING) return toast(t('pdfMaking'), null, MAKING);
+    making = Date.now();
+    const name = reportName('pdf');
+    let path = '';
+    const say = () => toast(t('pdfMaking'), null, MAKING);
+    say();
+    try {
+      if (!await sheetsReady()) return;
+      say(); // again: a question on the pages can have come between
+      beforePrint();
+      try { ({ path } = await printer.pdf({ name: name.replace(/\.pdf$/, '') })); } catch (e) { /* the print window, below */ }
+      afterPrint();
+    } finally {
+      making = 0;
+      $('#toast').classList.remove('show');
+    }
+    if (path) return handPdf(path, name);
+    if (await sayHow('pdfPrinter')) printWindow(printer);
+  }
+  // Who goes back from the window of the system finds the question again.
+  async function handPdf(path, name) {
+    const send = () => nativeShare(path, Report.documentTitle(state)).catch((e) => { toast(t('aiError')(e.message || e)); return null; });
+    const save = () => nativeSave(path, name, 'application/pdf').catch((e) => { toast(t('aiError')(e.message || e)); return null; });
+    for (let done = false; done === false;) {
+      const to = await askChoice(t('pdfReadyT'), t('pdfReady'), [['share', t('pbShare')], ['save', t('bSave'), true]]);
+      if (!to) return;
+      done = await (to === 'save' ? save() : send());
+      if (done) reportExported(true);
+      if (done && to === 'save') toast(t('nativeSaved')(name), [[t('pbShare'), send]]);
+    }
+  }
+  // The print window hides the page: what to choose in it is said before.
+  const sayHow = async (key) => await askChoice(t('bPdf'), t(key), [['go', t('mtGoOn'), true]]) === 'go';
+  function printWindow(printer) {
+    if (!printer || typeof printer.print !== 'function') { toast(t('nativePrintNo')); shareReport(); return; }
+    beforePrint();
+    printer.print({ name: reportName('pdf').replace(/\.pdf$/, '') }).catch(() => shareReport()).finally(() => setTimeout(afterPrint, 600));
+  }
+  // The pages are complete, and the person knows of a text that does not fit in its page.
+  async function sheetsReady() {
     await pagesReady();
     const over = atFullSize(fitAndCheck);
-    if (over.length) {
-      const what = await askChoice(t('ovT'), t('confirmOverflow')(over.join(', ')), [['go', t('ovGo')], ['see', t('ovSee'), true]]);
-      if (what === 'see') { setView('preview'); showPage($(`#report .page[data-page="${over[0]}"]`)); }
-      if (what !== 'go') return;
-    }
+    if (!over.length) return true;
+    const what = await askChoice(t('ovT'), t('confirmOverflow')(over.join(', ')), [['go', t('ovGo')], ['see', t('ovSee'), true]]);
+    if (what === 'see') { setView('preview'); showPage($(`#report .page[data-page="${over[0]}"]`)); }
+    return what === 'go';
+  }
+  async function printPdf() {
+    if (isFiling()) return;
+    const printer = NATIVE && nativePlugin('ValestaPrint');
+    if (printer && printer.pdf) return phonePdf(printer);
+    const how = window.ValestaMobile.apple() ? 'mtPdfIos' : window.ValestaMobile.android() ? 'pdfPrinter' : '';
+    if (!NATIVE && !FILES && !how) toast(t('toastPrint'), null, 7000);
+    if (!await sheetsReady()) return;
     if (FILES) return writePdf();
-    if (NATIVE) {
-      const pr = nativePlugin('ValestaPrint');
-      beforePrint();
-      if (pr && typeof pr.print === 'function') {
-        pr.print({ name: reportName('pdf').replace(/\.pdf$/, '') }).catch(() => shareReport()).finally(() => setTimeout(afterPrint, 600));
-      } else { afterPrint(); toast(t('nativePrintNo')); shareReport(); }
-      return;
-    }
-    if (window.ValestaMobile.apple() && await askChoice(t('bPdf'), t('mtPdfIos'), [['go', t('mtGoOn'), true]]) !== 'go') return; // its print window hides the page
+    if (NATIVE) return printWindow(printer);
+    if (how && !await sayHow(how)) return;
     beforePrint();
     setTimeout(() => window.print(), 80);
   }

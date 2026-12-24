@@ -59,14 +59,15 @@ test('ios: every source and resource of the shell is in the project', () => {
   for (const f of ['InfoPlist.xcstrings', 'PrivacyInfo.xcprivacy']) assert.ok(fs.existsSync(path.join(APP, f)), f);
 });
 
+// Android writes the PDF with a call of its own, pdf(): on iOS print() writes it and asks where it goes.
 test('ios: the page finds the same calls as on Android, and the position besides', () => {
   const JAVA = path.join(ROOT, 'native', 'android', 'app', 'src', 'main', 'java', 'com', 'domestone', 'valesta');
-  for (const [name, more] of [['System', ['position']], ['Link', []], ['Print', []]]) {
+  for (const [name, more, less] of [['System', ['position'], []], ['Link', [], []], ['Print', [], ['pdf']]]) {
     const android = Array.from(read(JAVA, `Valesta${name}Plugin.java`).matchAll(/@PluginMethod\b[^\n]*\n\s*public void (\w+)\(/g), (m) => m[1]);
     const text = read(APP, `Valesta${name}Plugin.swift`);
     const ios = Array.from(text.matchAll(/CAPPluginMethod\(name: "(\w+)"/g), (m) => m[1]);
     assert.ok(android.length, name);
-    assert.deepEqual(ios.sort(), android.concat(more).sort(), name);
+    assert.deepEqual(ios.concat(less).sort(), android.concat(more).sort(), name);
     for (const call of ios) assert.match(text, new RegExp(`@objc func ${call}\\(_ call: CAPPluginCall\\)`), `${name}.${call}`);
   }
 });

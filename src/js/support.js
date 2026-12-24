@@ -225,8 +225,8 @@
     maybeShow();
   }
   // A report export ended. done resolves to true only when the file was made and handed over: to the browser's
-  // download (the browser does not tell whether it was then saved) or, in the Android and iOS apps, to the share sheet
-  // without cancelling. A PDF counts only in the Windows app, which writes it: a browser and the phone apps do not tell.
+  // download (the browser does not tell whether it was then saved) or, in the Android and iOS apps, saved or shared without
+  // cancelling. A PDF counts in the apps for Windows and Android, which write it: a browser and the iOS app do not tell.
   function exported(done) {
     if (!INVITE) return;
     Promise.resolve(done).then((ok) => {

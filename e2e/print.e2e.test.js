@@ -63,6 +63,46 @@ test('the words of the PDF are the ones of the report, and its bookmarks are the
   assert.deepEqual(wrong, {});
 });
 
+// The web views and the browsers of 2025 and before put in a PDF the part of a photo that its frame shows, without the compression of the
+// photo: up to seven times as heavy. A photo that is drawn whole, behind its frame, keeps the compression.
+test('while the PDF is made a photo that its frame cuts is drawn whole behind the frame, in the same place', async (t) => {
+  const page = await first(t);
+  await page.click('[data-action="home-demo"]');
+  await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
+  const files = await page.evaluate(() => [[800, 600], [600, 800], [1200, 400]].map(([w, h]) => {
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const g = c.getContext('2d');
+    g.fillStyle = '#7a8'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff'; g.fillRect(w / 4, h / 4, w / 2, h / 2);
+    return c.toDataURL('image/jpeg').split(',')[1];
+  }));
+  await page.evaluate(() => { window.__valesta.state.design.coverStyle = 'photo'; window.__valesta.goStep('photos'); });
+  await page.setInputFiles('#file-photos', files.map((x, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(x, 'base64') })));
+  await page.waitForFunction(() => window.__valesta.state.photos.length === 3 && document.querySelectorAll('.ft-card img[src]').length === 3);
+  await page.locator('.ft-card').first().locator('[data-action="ft-cover"]').click();
+  await page.evaluate(() => window.__valesta.goStep('deliver'));
+  await page.waitForFunction(() => { const l = document.querySelectorAll('#report .photo-grid img, #report img.cover-photo'); return l.length === 4 && Array.from(l).every((x) => x.complete && x.naturalWidth); });
+  // Where each photo is behind its frame, in hundredths of the frame: as the browser puts it by itself (object-fit: cover), and as it is now.
+  const look = () => page.evaluate(() => Array.from(document.querySelectorAll('#report .photo-grid img, #report img.cover-photo'), (img) => {
+    const [a, b] = [img.getBoundingClientRect(), img.parentElement.getBoundingClientRect()];
+    const k = Math.max(b.width / img.naturalWidth, b.height / img.naturalHeight);
+    const [x, y] = getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+    const [w, h] = [img.naturalWidth * k, img.naturalHeight * k];
+    const part = (...v) => [v[0] / b.width, v[1] / b.height, v[2] / b.width, v[3] / b.height].map((n) => Math.round(100 * n));
+    return { want: part((b.width - w) * x, (b.height - h) * y, w, h), is: part(a.left - b.left, a.top - b.top, a.width, a.height), style: img.getAttribute('style') };
+  }));
+  const before = await look();
+  assert.ok(before.every((p) => p.is.join() === '0,0,100,100' && p.style === null));
+  assert.ok(before.some((p) => p.want[2] > 150) && before.some((p) => p.want[3] > 110), 'photos that their frame cuts, wide and high');
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  const now = await look();
+  assert.deepEqual(now.map((p) => p.is), now.map((p) => p.want));
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  assert.deepEqual((await look()).map((p) => p.is), now.map((p) => p.want), 'also when the browser says it a second time');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  assert.deepEqual((await look()).map((p) => [p.is.join(), p.style]), before.map(() => ['0,0,100,100', null]), 'and then as it was');
+});
+
 test('firefox: the report is printed on as many sheets as its pages', { skip: inFirefox }, async (t) => {
   const file = results('firefox.pdf');
   // The settings of its print window as they are the first time, without the window.

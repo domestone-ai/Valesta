@@ -145,6 +145,23 @@ test('android: the phone link speaks only with the local network, and the rest o
   assert.doesNotMatch(plugin + java('LinkCall'), /getByName|HttpURLConnection|new URL\(/, 'no name is looked up');
 });
 
+test('android: the report becomes a PDF without the print window, and the page always has an answer', () => {
+  const plugin = java('ValestaPrintPlugin');
+  assert.match(plugin, /@PluginMethod\s+public void pdf\(PluginCall call\)/);
+  assert.ok(/MediaSize\.ISO_A4/.test(plugin) && /NO_MARGINS/.test(plugin) && /setResolution\(/.test(plugin), 'the web view asks for the sheet, the margins and the resolution');
+  assert.ok(/catch \(Exception \| LinkageError e\)/.test(plugin), 'an Android that does not allow it says so with an error of another kind');
+  assert.match(plugin, /PdfFile\.write\(/);
+  // The answers of a PrintDocumentAdapter can be made only in its package.
+  const file = read(MAIN, 'java', 'android', 'print', 'PdfFile.java');
+  assert.match(file, /^package android\.print;$/m);
+  for (const end of ['onLayoutFailed', 'onLayoutCancelled', 'onWriteFinished', 'onWriteFailed', 'onWriteCancelled']) assert.ok(new RegExp(`public void ${end}\\(`).test(file), `${end}: or the page waits for ever`);
+});
+
+test('android: no library asks Google Play services for the font of the emoji, and the web view sends no statistics', () => {
+  assert.match(manifest, /android:name="androidx\.startup\.InitializationProvider"[^>]*tools:node="merge"[\s\S]*?<meta-data android:name="androidx\.emoji2\.text\.EmojiCompatInitializer" tools:node="remove" \/>/);
+  assert.match(manifest, /<meta-data android:name="android\.webkit\.WebView\.MetricsOptOut" android:value="true" \/>/);
+});
+
 test('android: the two plugins of Capacitor that call any address outside the rules of the browser are off: Valesta does not use them', () => {
   const { plugins } = JSON.parse(read(ROOT, 'native', 'capacitor.config.json'));
   for (const p of ['CapacitorHttp', 'CapacitorCookies']) assert.deepEqual(plugins[p], { disabled: true }, p);

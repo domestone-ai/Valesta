@@ -174,6 +174,8 @@ Read this part before you open a valuation of an earlier version.
 - With the largest letters, the last sources of the method went over the foot of the page and were cut. Now the list
   goes on over a second page.
 - The apostrophe of the PDF was another sign when you copied a word or searched for it.
+- With an older browser, or an older Android System WebView, the PDF of a report with many photos was up to ten times as
+  large as the photos. Now the photos go in it as they are.
 - A text that you typed showed only its first letter in the report in another language.
 - The label of the adopted value was over the bars of the chart, and some numbers were over its line.
 - Refusing a proposal of the AI no longer takes away the attached documents.
@@ -222,9 +224,14 @@ Read this part before you open a valuation of an earlier version.
 - **Back** closes what is open, and then goes to the screens that you saw before. Before, it closed the app.
 - **Save** asks where to put the file. Before, it only opened the panel to share it. A Valesta file opens from other
   apps.
+- **Create the PDF** makes the file, and then asks to save it or to share it. Before, the print window of Android
+  opened: on a phone that never printed, it had no button to save. In a browser of the phone that window still opens,
+  and Valesta first says what to choose in it.
 - **My position** asks for the permission. Before, it could not work. When you refuse the camera or the position,
   Valesta tells what does not work without them, and a button opens the settings.
 - Valuations and keys stay out of the cloud backup of the phone.
+- Android System WebView, the part of Android that shows the app, sends no diagnostic data about Valesta to Google.
+  Before, it could, if you allowed it on the phone.
 - The bars of the phone have the colours of the theme. On Android 7, they are black: the buttons there are always white.
 - On Android 14 and earlier, the page could have an empty strip above it and one below it.
 - With larger letters on the phone, some pages of the report were cut. Now the report is the same as on a computer,

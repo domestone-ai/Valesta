@@ -166,7 +166,8 @@ the environment variables `VALESTA_KEYSTORE`, `VALESTA_KEY_ALIAS`, `VALESTA_KEYS
 
 The app has three plugins of its own:
 
-- `ValestaPrint` prints the report, or saves it as PDF, with the print service of Android;
+- `ValestaPrint` makes the PDF of the report with the print service of Android but without its window, and the page asks to
+  save it or to share it. An Android that does not make it opens that window;
 - `ValestaLink` carries the sealed messages of the link to the computer;
 - `ValestaSystem` gives the colours of the system bars, the files and links that other apps open with Valesta, the camera, the
   permissions of the app and the window to save a file.
@@ -174,7 +175,8 @@ The app has three plugins of its own:
 ### iPhone and iPad app
 
 `native/ios` holds the same page, for iOS and iPadOS 18 or later. `npm --prefix native run ios` puts the page in it, and Xcode 26
-builds it. The three plugins have the same names and the same messages as on Android: `tests/ios.test.js` compares them.
+builds it. The three plugins have the same names and the same messages as on Android, except `pdf`, that iOS does not need:
+`tests/ios.test.js` compares them.
 
 - `ValestaPrint` makes a PDF of the A4 pages, to save or to share;
 - `ValestaLink` carries the sealed messages of the link, only to addresses of the local network, never through the mobile network;

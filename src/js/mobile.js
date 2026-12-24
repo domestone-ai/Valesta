@@ -562,6 +562,7 @@
     label: 'mtLink',
     guest: () => !!page || bare,
     apple: () => !app && /^iP/.test(deviceName()), // Safari on an iPhone or iPad
+    android: () => !app && android(), // a browser on an Android phone or tablet
     mount(functions) {
       ed = functions;
       t = ed.t;
