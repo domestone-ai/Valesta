@@ -95,7 +95,7 @@
   // A text missing in the language of the app is shown in English.
   const tRaw = (k) => { const v = (UI_I18N[uiLang] || UI_I18N.en)[k]; return v == null ? (UI_I18N.en[k] == null ? k : UI_I18N.en[k]) : v; };
   // After the slash of «€/m²» Safari and Firefox can go to a new line: with a word joiner (an invisible sign) the unit stays whole.
-  const whole = (x) => x.replace(/\/m²/g, '/\u2060m²');
+  const whole = (x) => x.replace(/\/(?=[mм]²)/g, '/\u2060');
   // ¤ in UI strings stands for the currency of the valuation.
   const curText = (x) => (typeof x === 'string' && x.includes('¤') ? whole(I18N.withCurrency(x)) : x);
   const t = (k) => { const v = tRaw(k); return typeof v === 'function' ? (...a) => curText(v(...a)) : curText(v); };
@@ -493,7 +493,7 @@
   function renderIssues() {
     const el = $('#pane-issues');
     if (!el || !flow) return;
-    el.innerHTML = flow.issues.length ? flow.issues.map((x, i) => `<div class="iss ${x.level}">${ic('alert')}<div><b>${esc(L3(x.title))}</b>${L3(x.detail) ? `<p>${esc(L3(x.detail))}</p>` : ''}</div>
+    el.innerHTML = flow.issues.length ? flow.issues.map((x, i) => `<div class="iss ${x.level}">${ic('alert')}<div><b>${esc(L3(x.title))}</b>${L3(x.detail) ? `<p>${esc(whole(L3(x.detail)))}</p>` : ''}</div>
       <div class="iss-a"><button type="button" class="link" data-action="iss-go" data-i="${i}">${esc(t('issGo'))} · ${esc(Workflow.stepLabel(x.step, uiLang))}</button>${window.ValestaAI ? `<button type="button" class="link ai" data-action="iss-fix" data-i="${i}">${esc(t('issFix'))}</button>` : ''}</div></div>`).join('')
       : `<div class="iss ok">${ic('check')}<div><b>${esc(t('issNone'))}</b></div></div>`;
   }
@@ -719,7 +719,7 @@
     'subject.cadastralCommon': 'cadCommon', 'subject.cadastralShare': 'cadShare', 'subject.gas': 'gas', 'subject.electricity': 'electricity', 'subject.pois': 'cPois', 'subject.gardenM2': 'privGarden', 'subject.newBuild': 'newBuild',
     // Those that only a comparable has: its fields are asked with the names of the property.
     'subject.price': 'price', 'subject.source': 'sourceType', 'subject.sourceName': 'sourceName', 'subject.url': 'qkLink', 'subject.date': 'date', 'subject.description': 'description', 'subject.negotiation': 'negOpt', 'subject.include': 'inCalc' };
-  const PATH_UNITS = { 'subject.energyKwh': 'kWh/m²' };
+  const PATH_UNITS = { 'subject.energyKwh': whole('kWh/m²') };
   ['areaBuilt', 'areaBuiltCommon', 'areaUseful', 'terraceM2', 'galleryM2', 'gardenM2', 'cadastralPrivate', 'cadastralCommon'].forEach((k) => { PATH_UNITS[`subject.${k}`] = 'm²'; });
   // Values that are codes: the words that the editor shows for them.
   const named = (opts) => (v) => (opts().find((o) => String(o[0]) === String(v)) || [])[1];
@@ -1221,7 +1221,7 @@
     const x = state.technical || {};
     if (topic === 'energy') {
       const e = x.energy || {};
-      return [e.class && `${T2('eClass')}: ${e.class}`, e.ep != null && `${fmtIn(e.ep)} kWh/m²`, e.certifier].filter(Boolean).join(' · ') || [T2('eClass'), T2('eIndex'), T2('eBy')].join(' · ');
+      return [e.class && `${T2('eClass')}: ${e.class}`, e.ep != null && whole(`${fmtIn(e.ep)} kWh/m²`), e.certifier].filter(Boolean).join(' · ') || [T2('eClass'), T2('eIndex'), T2('eBy')].join(' · ');
     }
     if (topic === 'seismic') {
       const z = x.seismic || {};
@@ -1905,7 +1905,7 @@
     const issues = rv.checks.filter((c) => c.level !== 'ok').sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
     const oks = rv.checks.filter((c) => c.level === 'ok');
     const L = L3;
-    const row = (c) => `<li class="q-${cls[c.level]}"><span class="q-dot"></span><div><b>${esc(I18N.soft(L(c.title)))}</b><span class="q-area">${esc(t('areas')[c.area])} · ${esc(t('levels')[c.level])}</span>${L(c.detail) ? `<p>${esc(I18N.soft(L(c.detail)))}</p>` : ''}</div>${c.level !== 'ok' && c.fix ? btn('goto-tab', esc(t('goFix')), { key: c.fix.tab }) : '<span></span>'}</li>`;
+    const row = (c) => `<li class="q-${cls[c.level]}"><span class="q-dot"></span><div><b>${esc(I18N.soft(L(c.title)))}</b><span class="q-area">${esc(t('areas')[c.area])} · ${esc(t('levels')[c.level])}</span>${L(c.detail) ? `<p>${esc(whole(I18N.soft(L(c.detail))))}</p>` : ''}</div>${c.level !== 'ok' && c.fix ? btn('goto-tab', esc(t('goFix')), { key: c.fix.tab }) : '<span></span>'}</li>`;
     return `<section class="card quality" id="quality"><h3>${esc(t('qualityT'))}<span class="grow"></span>${window.ValestaAI ? btn('ai-review', `<span class="ai-spark">✦</span> ${esc(t('aiReview'))}`) : ''}</h3>
       <div class="q-top"><div class="q-ring g-${rv.grade}" style="--p:${rv.score}"><b>${rv.score}</b><span>${rv.grade}</span></div>
       <div class="q-counts">${['error', 'warn', 'info', 'ok'].map((l) => `<span class="q-${cls[l]}"><i></i>${rv.counts[l]} ${esc(t('levels')[l])}</span>`).join('')}</div></div>
@@ -4043,7 +4043,7 @@
       saveRest, draw: renderTab, pressing, outside: servicesOn, toolNote, paper: () => LETTERS.paper,
     });
     QUICK.mount({
-      t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, perM2: PM2, pct: PC, soft: I18N.soft, short: shortMoney, loanNote, langName, toolNote,
+      t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, perM2: PM2, whole, pct: PC, soft: I18N.soft, short: shortMoney, loanNote, langName, toolNote,
       letters: () => LETTERS.page, screen: () => screen, drawResult, go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
       fields: { card, fText, fNum, fSel, fDate, triRow, fmtIn, fmtAmount, conditionOpts, floorOpts, orientOpts, sourceOpts, energyOpts: ENERGY },
     });

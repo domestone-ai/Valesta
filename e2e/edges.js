@@ -148,6 +148,8 @@ const wrong = ([top, right, bottom, left]) => {
     const say = (m, n) => out.push(`«${m[0]}» is on ${n} lines in ${p.localName}.${p.className || p.parentElement.className}`);
     for (const m of text.data.matchAll(/(?<![\w./-])\d[\d.,’'\u00a0\u202f]*\d(?![\w/-])/g)) if (lines(m) > 1) say(m, lines(m));
     for (const m of text.data.matchAll(/(?:\d[\u00a0\u202f])?(?:[€£]|(?<!\p{L})\p{Lu}{3}(?!\p{L}))\/\u2060?m²|\d[\u00a0\u202f](?:[€£]|\p{Lu}{3}(?!\p{L})|m²)/gu)) if (lines(m) > 1) say(m, lines(m));
+    // After a slash Safari and Firefox can go to a new line, and Chrome does not: there a word joiner keeps «€/m²» whole (editor.js, whole).
+    if (/\/[mм]²/.test(text.data) && getComputedStyle(p).whiteSpace !== 'nowrap') out.push(`«${text.data.trim().slice(0, 40)}» can be divided after its slash in ${p.localName}.${p.className || p.parentElement.className}`);
     const run = (m) => /\S*$/.exec(text.data.slice(0, m.index))[0].length + /^\S*/.exec(text.data.slice(m.index))[0].length; // what a browser with a dictionary counts: all that stands between two spaces
     for (const m of text.data.matchAll(/(?:(?!\p{Script=Han})\p{L}){2,}/gu)) if (lines(m) > (run(m) < (innerWidth < 360 ? 9 : 12) ? 1 : 2)) say(m, lines(m)); // a short word stays whole; Chinese goes to a new line after any sign
     // It is in its box, which is the nearest thing around it with a line or a colour of its own, and nothing cuts it but the dots.

@@ -222,7 +222,7 @@
     if (!all.length || needs().length) return '';
     const order = (o) => (o.x.level === 'error' ? 0 : 2) + (partOf(o.x) ? 0 : 1);
     const list = all.slice().sort((a, b) => order(a) - order(b) || a.i - b.i).slice(0, SHOWN);
-    return `<section class="card q-solid"><h3>${esc(t('qkSolid'))}</h3><ul>${list.map(({ x, i }) => `<li><button type="button" class="${x.level === 'error' ? 'err' : 'warn'}" data-action="q-fix" data-i="${i}">${ed.ic('alert')}<span><b>${esc(ed.label(x.title))}</b><small>${esc(ed.label(x.detail))}</small></span>${ed.ic('chev')}</button></li>`).join('')}</ul>
+    return `<section class="card q-solid"><h3>${esc(t('qkSolid'))}</h3><ul>${list.map(({ x, i }) => `<li><button type="button" class="${x.level === 'error' ? 'err' : 'warn'}" data-action="q-fix" data-i="${i}">${ed.ic('alert')}<span><b>${esc(ed.label(x.title))}</b><small>${esc(ed.whole(ed.label(x.detail)))}</small></span>${ed.ic('chev')}</button></li>`).join('')}</ul>
       ${all.length > list.length ? `<button type="button" class="link" data-action="ctx-issues">${esc(t('qkChecks')(all.length))}</button>` : ''}</section>`;
   }
   const loan = () => ed.loanNote(ed.state().meta.country || 'ES', ed.state().meta.purposeCode);
