@@ -2771,7 +2771,7 @@
   function placePop() {
     const pop = $('#pop');
     const r = placePop.at.getBoundingClientRect();
-    pop.style.left = `max(8px + var(--safe-l), min(${r.left}px, 100vw - 308px - var(--safe-r)))`;
+    pop.style.left = `max(8px + var(--safe-l), min(${r.left}px, 100vw - 8px - var(--pop-w) - var(--safe-r)))`;
     pop.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 240)) + 'px';
     pop.style.maxHeight = `max(200px, ${window.innerHeight - Math.min(r.bottom + 6, window.innerHeight - 240) - 16}px - var(--safe-b))`;
   }

@@ -409,3 +409,20 @@ test('edges: the texts of the other languages stay in their buttons on a small p
   }
   assert.deepEqual(found, []);
 });
+
+// Long words and the largest letters together. VALESTA_LANGS=1: in every language, also on a tablet.
+for (const [width, height, edges] of process.env.VALESTA_LANGS ? [[375, 667, [20, 0, 0, 0]], [820, 1180, [24, 0, 20, 0]]] : [[375, 667, [20, 0, 0, 0]]]) {
+  test(`edges: the other languages with letters at 200 % on a screen of ${width} px, every screen and every window stays usable`, { skip }, async (t) => {
+    const p = await app(t, { platform: 'ios', screen: { width, height }, letters: 34 });
+    await room(p, edges);
+    const found = [];
+    const { LANGS } = await p.page.evaluate(() => ({ LANGS: window.I18N.LANGS }));
+    for (const lang of process.env.VALESTA_LANGS ? LANGS : ['ru']) {
+      await p.page.evaluate((x) => { window.__valesta.setUiLang(x); window.__valesta.goHome(); }, lang);
+      await p.page.waitForFunction((x) => document.documentElement.lang === x && !!document.querySelector('.hm-hero, .hm-c, .hc-first'), lang);
+      await p.page.waitForTimeout(300); // the fonts and the movements
+      for (const x of await walk(p.page, edges)) found.push(`${lang} ${x}`);
+    }
+    assert.deepEqual(found, []);
+  });
+}

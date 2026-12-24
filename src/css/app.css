@@ -60,7 +60,7 @@
   --color-selection: var(--ui-accent-50); --color-focus: var(--ui-focus); --color-success: var(--ui-green); --color-warning: var(--ui-warn);
   --color-danger: var(--ui-danger); --color-info: var(--ui-info); --color-ai: var(--ui-ai);
   /* workspace geometry: steps column, preview, header; forms 800 px wide, comparison and analysis 1120 px */
-  --side: 216px; --side-col: calc(var(--side) + var(--safe-l)); --ctx: 480px; --top: 58px;
+  --side: 216px; --side-col: calc(var(--side) + var(--safe-l)); --ctx: 480px; --top: 58px; --pop-w: 300px;
   --form-w: 800px; --form-w-wide: 1120px; --ws-pad: 32px;
   /* safe areas: Capacitor injects --safe-area-inset-* on older Android WebViews; browsers and iOS use env() */
   --safe-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --safe-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -1063,7 +1063,7 @@ body.pv-full .ctx-tabs { display: none; }
 .pi svg.i { color: var(--ui-muted); } .pi.is-ai svg.i { color: var(--ui-ai); } .pi.is-ai.on { background: var(--ui-ai-50); }
 .pi span { flex: 1; } .pi small { color: var(--ui-muted); font-size: 12px; }
 .pal-foot { display: flex; gap: 14px; padding: 10px 14px; border-top: 1px solid var(--ui-border); font-size: 12px; color: var(--ui-muted); flex-wrap: wrap; }
-.pop { position: fixed; z-index: 50; background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow-2); max-height: 62vh; overflow: auto; padding: 6px; width: 300px; }
+.pop { position: fixed; z-index: 50; background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow-2); max-height: 62vh; overflow: auto; padding: 6px; width: var(--pop-w); }
 .pop-h { font-size: 12px; font-weight: 600; color: var(--ui-muted); text-transform: uppercase; letter-spacing: .05em; padding: 8px 10px 4px; }
 .pop-i { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: 8px; text-align: left; font-size: 14px; }
 .pop-i:hover { background: var(--ui-surface-2); } .pop-i.on { background: var(--ui-accent-50); font-weight: 600; }
@@ -2051,7 +2051,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 /* A phone can enlarge the letters; --letters says how much (layout.js). Texts, fields and buttons follow
  * it. What stands in a bar, a circle or a tag grows up to a quarter, a title up to a half. From 145 % on what stood side by side
  * goes one under the other. */
-:root[data-letters] { --most: min(1, 1.25 / var(--letters)); --half: min(1, 1.5 / var(--letters)); --nav: var(--most); }
+:root[data-letters] { --most: min(1, 1.25 / var(--letters)); --half: min(1, 1.5 / var(--letters)); --nav: var(--most); --pop-w: min(300px * min(1.5, var(--letters)), 100vw - 16px); }
 /* the bars, the circles and the tags */
 [data-letters] .crumbs { font-size: calc(14px * var(--most)); line-height: calc(19px * var(--most)); }
 [data-letters] :is(.tkpi-v, .tq-v) { font-size: calc(16px * var(--most)); line-height: calc(20px * var(--most)); }
@@ -2097,10 +2097,17 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 [data-letters] .q-chips { grid-template-columns: minmax(0, 1fr); }
 [data-letters] .comp-o > .cr { flex-wrap: wrap; gap: 0 8px; }
 [data-letters] :is(.main, .dlg) :is(h2, h3, h4, .fld > span, .btn, .vs-t) { hyphens: auto; }
+[data-letters] .ocard :is(b, span) { max-width: 100%; hyphens: auto; overflow-wrap: anywhere; }
+[data-letters] .card > .btn { max-width: 100%; padding-block: 6px; white-space: normal; }
+@media (min-width: 761px) { [data-letters] .menu { width: min(310px * min(1.5, var(--letters)), 100vw - 24px); } }
 /* one under the other */
 [data-letters="largest"] :is(.grid, .grid-3, .grid-4, .grid.pair, .figs, .sum-row, .checks, .sec-list, .qc-f, .poi-2, .chk-src) { grid-template-columns: minmax(0, 1fr); }
 [data-letters="largest"] :is(.grid, .grid-3, .grid-4, .qc-f) > * { grid-column: 1 / -1 !important; }
 [data-letters="largest"] .vs-top .btn { flex-basis: 100%; }
+@container work (min-width: 480px) { [data-letters="largest"] .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-letters="largest"] .q-list li { grid-template-columns: 10px minmax(0, 1fr); }
+[data-letters="largest"] .q-list li > .btn { grid-column: 2; justify-self: start; }
+@media (max-width: 1100px) { [data-letters="largest"] :is(.hm-hero, .hm-s) { grid-template-columns: minmax(0, 1fr); } }
 [data-letters="largest"] .loc-base { flex: 1 0 100%; }
 [data-letters="largest"] .pi { flex-wrap: wrap; row-gap: 0; }
 [data-letters="largest"] .pi small { flex: 1 0 100%; padding-left: 28px; }
