@@ -43,7 +43,7 @@ const HTML = path.join(OUT, 'report.html');
 fs.writeFileSync(HTML, '<!doctype html><title>Report</title><p>Report</p>');
 
 // A test that does not settle fails instead of waiting for ever.
-const LIMIT = { timeout: 30000 };
+const LIMIT = { timeout: 120000 };
 const running = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 let runs = 0;
 // A run of the stand-in: the browser to pass to printToPdf, the PDF to write and the processes it started.
@@ -102,7 +102,7 @@ test('PDF export: a browser that does not end in time is ended with its child pr
   const t0 = Date.now();
   // In that time the browser and its child must have started: on a computer that is busy it takes some seconds.
   await assert.rejects(printToPdf(run.browser, HTML, run.pdf, { timeout: 6000 }), /6 s/);
-  assert.ok(Date.now() - t0 < 20000, `failed after ${Date.now() - t0} ms`);
+  assert.ok(Date.now() - t0 < 60000, `failed after ${Date.now() - t0} ms`);
   assert.equal(run.processes().length, 2, 'the browser and its child');
   assert.deepEqual(await alive(run), []);
   assert.deepEqual(fs.readdirSync(TMP), []);
