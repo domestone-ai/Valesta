@@ -201,18 +201,25 @@ test('the type of the property is found by writing what it is, with one click', 
   assert.match(await page.innerText('.q-types [aria-checked="true"]'), /negozio/i);
 });
 
-// On a Mac the menu of the right button opens when the button goes down, and the page does not hear when it goes up.
-test('after the menu of the right button the report goes on following what is typed', async (t) => {
+// On a Mac the menu of the right button opens when the button goes down, and the page does not hear when it goes up. Safari does not
+// say it either when a link has been dragged.
+test('after the menu of the right button, or after a link was dragged, the report goes on following what is typed', async (t) => {
   const page = await first(t);
   await page.click('[data-action="home-demo"]');
   await is(page, 'quick 3');
   await page.evaluate(() => window.__valesta.goStep('identity'));
-  const box = await page.locator('.step-nav .btn-primary').boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const over = async (sel) => { const r = await page.locator(sel).boundingBox(); const at = [r.x + r.width / 2, r.y + r.height / 2]; await page.mouse.move(...at); return at; };
+  await over('.step-nav .btn-primary');
   await page.mouse.down({ button: 'right' });
   await put(page, 'meta.client.name', 'Ada Bianchi');
   await soon(page, () => /Ada Bianchi/.test(document.getElementById('report').textContent));
   await page.mouse.up({ button: 'right' });
+  const [x, y] = await over('a.brand');
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x + i * 8, y + i * 6);
+  await page.mouse.up();
+  await put(page, 'meta.client.name', 'Carla Neri');
+  await soon(page, () => /Carla Neri/.test(document.getElementById('report').textContent));
 });
 
 test('the levels of the comparables follow the data, until a person sets one', async (t) => {

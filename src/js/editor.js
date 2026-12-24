@@ -3896,7 +3896,7 @@
     document.addEventListener('focusout', (e) => { amount(e, fmtAmount); fieldLeft(e.target); });
     // The menu of the right button (on a Mac also with Control) can keep the end of the click for itself: only the first button holds.
     document.addEventListener('pointerdown', (e) => { down = true; pressed = !e.button && !e.ctrlKey && !!e.target.closest('button, a, summary, [data-action]'); }, true);
-    ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { down = pressed = false; }); }, true));
+    ['pointerup', 'pointercancel', 'dragstart'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { down = pressed = false; }); }, true)); // Safari says nothing more after a drag
     // Undo inside a field of one line is that of Valesta, a step for each field: the list of the browser holds single keys, and
     // writes them again over an amount that meanwhile has its thousands or has lost them. Also from the menu of the right button.
     const oneLine = (el) => !!el.matches && el.matches('input[data-bind], select[data-bind]') && !el.closest('dialog');
