@@ -76,7 +76,8 @@ they ask the person:
 | It removes something, or writes over it | `remove_comparable`; `report_export`, because a report takes the place of the one with the same name |
 | It uses an outside service | `geocode`, `nearby_places`, `cadastre_lookup`; `report_export` with `--maps` |
 
-The other tools change the valuation. The person can reject their proposal in the web app, and the values of before come back.
+The other tools write data in the valuation, or open a valuation or the web app. The person can reject each proposal in the web
+app, and the values of before come back.
 
 **`project_new`** starts from `template: "blank"` or `"example"`. A blank valuation needs the country of the property (`country`,
 for example `IT`): the documents, the rules, the words and the currency of the report follow it. The other arguments are optional:
