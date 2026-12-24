@@ -1767,7 +1767,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 }
 /* The names of the buttons on one line, as far as they can. */
 @media (max-width: 400px) { .q-bar { gap: 8px; } .q-go .btn-lg { padding: 0 10px; } .vs-acts .btn { padding: 0 6px; } }
-@media (max-width: 340px) { .vs-sides .unit em, .q-type svg.i, .ctx-tabs button[data-ctx] > svg.i { display: none; } .vs-sides .unit input { padding: 0 6px; } .q-nav button + button { margin-left: 16px; } .q-nav button + button::before { width: 10px; } .q-bar:has(.q-see) .q-sum { display: none; } .q-bar:has(.q-see) :is(.q-go, .btn-primary) { flex: 1; } .rate-w > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } }
+@media (max-width: 355px) { .vs-sides .unit em, .q-type svg.i, .ctx-tabs button[data-ctx] > svg.i { display: none; } .vs-sides .unit input { padding: 0 6px; } .q-nav button + button { margin-left: 16px; } .q-nav button + button::before { width: 10px; } .q-bar:has(.q-see) .q-sum { display: none; } .q-bar:has(.q-see) :is(.q-go, .btn-primary) { flex: 1; } .rate-w > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } }
 /* The narrowest phones: thinner margins, more room for the floor; a date, and the level of a factor, need the line for themselves. */
 @media (max-width: 355px) { :root { --ws-pad: 8px; } .grid > .flr { grid-column: span 4; } .grid > .flr + * { grid-column: span 2; } .qc-said { overflow-wrap: anywhere; } .rate > .rate-w { grid-column: 1 / -1; min-height: 0; } .main .grid > .fld:has(> input[type="date"]), .sys-t td:has(input[type="date"]), .sys-t td:has(input[type="date"]) + td { grid-column: 1 / -1; } }
 /* style step: six sections as tabs (editor.js styleStep), choices, sliders, cover layers, font pairs */
