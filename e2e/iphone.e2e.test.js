@@ -344,9 +344,10 @@ const room = async (p, [top, right, bottom, left]) => {
   const chrome = await p.context.newCDPSession(p.page);
   await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
 };
-for (const [name, width, height, edges] of [
+for (const [name, width, height, edges, fresh] of [
   ['iphone 17 pro max', 440, 956, [62, 0, 34, 0]], ['iphone se', 375, 667, [20, 0, 0, 0]], ['iphone 17 on its side', 874, 402, [0, 62, 20, 62]],
   ['iphone 17 pro max on its side', 956, 440, [0, 62, 20, 62]], ['ipad pro', 1032, 1376, [32, 0, 25, 0]], ['ipad on its side', 1376, 1032, [32, 0, 25, 0]],
+  ['ipad with a new valuation', 820, 1180, [24, 0, 20, 0], true],   // without data the words are others
 ]) {
   test(`edges: ${name}, no screen and no window goes under the clock or the home bar`, { skip }, async (t) => {
     const p = await app(t, { platform: 'ios', screen: { width, height } });
@@ -355,6 +356,10 @@ for (const [name, width, height, edges] of [
     await p.page.waitForSelector('.hm-hero');
     if (see) await see('00-first');
     const found = (await p.page.evaluate(wrong, edges)).map((x) => `00-first: ${x}`);
+    if (fresh) {
+      await p.page.evaluate(() => window.__valesta.goNew());
+      await p.page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 1);
+    }
     assert.deepEqual(found.concat(await walk(p.page, edges, see)), []);
   });
 }
