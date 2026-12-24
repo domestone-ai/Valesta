@@ -29,7 +29,7 @@ let browser = null;
 before(async () => {
   assert.ok(fs.existsSync(APP), 'build first: python -I build.py');
   for (const channel of ['chrome', 'msedge']) {
-    try { browser = await chromium.launch({ channel, headless: true }); break; } catch (e) { /* try the next browser */ }
+    try { browser = await chromium.launch({ channel, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] }); break; } catch (e) { /* try the next browser */ }
   }
   assert.ok(browser, 'Chrome or Edge not found');
 });

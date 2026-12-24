@@ -52,7 +52,7 @@ function few(lang, subject, more, design) {
 
 test('the chapters that share a page fit on it, in every language and with every look', { timeout: 120000 * SLOW }, async (t) => {
   let browser = null;
-  for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true }); break; } catch { /* try the next browser */ } }
+  for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] }); break; } catch { /* try the next browser */ } }
   assert.ok(browser, 'Chrome or Edge not found');
   t.after(() => browser.close());
   const seen = await Promise.all(I18N.LANGS.map(async (lang) => {
@@ -86,7 +86,7 @@ test('the chapters that share a page fit on it, in every language and with every
 
 test('the exported file breaks its lines on a phone as on paper, with no empty room after the last page', { timeout: 60000 * SLOW }, async (t) => {
   let browser = null;
-  for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true }); break; } catch { /* try the next browser */ } }
+  for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] }); break; } catch { /* try the next browser */ } }
   assert.ok(browser, 'Chrome or Edge not found');
   t.after(() => browser.close());
   const st = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -98,7 +98,7 @@ test('the exported file breaks its lines on a phone as on paper, with no empty r
     return page.evaluate(() => {
       const pages = [...document.querySelectorAll('.page')];
       return { texts: pages.map((p) => [...p.querySelectorAll('p, li, td')].map((x) => x.offsetHeight)), fit: pages.map((p) => { const b = p.querySelector('.pg-body'); return b ? b.style.getPropertyValue('--fit') : ''; }),
-        wide: document.documentElement.scrollWidth - innerWidth, after: Math.round(document.documentElement.scrollHeight - scrollY - pages.at(-1).getBoundingClientRect().bottom), page: Math.round(pages[0].getBoundingClientRect().width) };
+        wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, after: Math.round(document.documentElement.scrollHeight - scrollY - pages.at(-1).getBoundingClientRect().bottom), page: Math.round(pages[0].getBoundingClientRect().width) };
     });
   };
   // The same density of the screen for both: WebKit on Linux gives the letters another width on a screen with double density.

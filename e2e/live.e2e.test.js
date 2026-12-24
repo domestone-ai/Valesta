@@ -34,7 +34,7 @@ before(async () => {
   assert.ok(fs.existsSync(path.join(WEB, 'index.html')), 'build first: python -I build.py');
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-live-'));
   for (const channel of ['chrome', 'msedge']) {
-    try { browser = await chromium.launch({ channel, headless: true }); break; } catch (e) { /* try the next browser */ }
+    try { browser = await chromium.launch({ channel, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] }); break; } catch (e) { /* try the next browser */ }
   }
   assert.ok(browser, 'Chrome or Edge not found');
 });

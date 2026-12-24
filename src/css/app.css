@@ -115,7 +115,9 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 /* Each column holds its own hidden parts (.sr-only is out of the flow): without "relative" they make the whole page longer than
    the window, and at the end of a column the app goes out of the screen. */
 .vside, .main, .ctx { position: relative; }
-.vside { grid-row: 2; grid-column: 1; overflow-y: auto; background: var(--ui-panel); border-right: 1px solid var(--ui-border); padding: 14px 10px calc(12px + var(--safe-b)) calc(10px + var(--safe-l)); display: flex; flex-direction: column; gap: 2px; }
+.vside { grid-row: 2; grid-column: 1; overflow: hidden auto; background: var(--ui-panel); border-right: 1px solid var(--ui-border); padding: 14px 10px calc(12px + var(--safe-b)) calc(10px + var(--safe-l)); display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
+/* Beside the page its rows have one width: the bar that scrolls the list, where it takes room, takes that of the margin and not that of the names. */
+.app[data-nav="side"] .vside { padding-right: 0; } .app[data-nav="side"] .vside > * { width: calc(var(--side) - 22px); }
 .main { grid-row: 2; grid-column: 2; overflow-y: auto; padding: 28px calc(var(--ws-pad) + var(--safe-r)) calc(80px + var(--safe-b)) calc(var(--ws-pad) + var(--safe-l)); min-width: 0; -webkit-overflow-scrolling: touch; }
 .main-in { max-width: var(--form-w); margin: 0 auto; }
 /* A step and a screen of the short path end with their bar, at the foot of the window also when the page is short. */
@@ -263,7 +265,7 @@ svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linec
 .v-head:has(.v-way) > :is(h1, .vlead) { grid-column: 1 / -1; }
 .step-strip { display: none; }
 /* The step before and the next one, at hand all the time: a bar at the foot of the page, from edge to edge (as .q-bar). */
-.step-nav { --out: calc(50cqw - 50% + var(--ws-pad)); position: sticky; bottom: 0; z-index: 7; display: flex; justify-content: space-between; gap: 10px; margin: 0 calc(-1 * var(--out)); padding: 9px var(--out) calc(9px + var(--safe-b)); background: var(--ui-panel); border-top: 1px solid var(--ui-border); }
+.step-nav { position: sticky; bottom: 0; z-index: 7; display: flex; justify-content: space-between; gap: 10px; padding: 9px 0 calc(9px + var(--safe-b)); background: var(--ui-panel); border-top: 1px solid var(--ui-border); }
 .step-nav .btn { min-width: 0; } .step-nav .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .step-nav svg.i { width: 17px; height: 17px; }
 /* While a screen comes in from the side it does not make the page wider. */
@@ -611,8 +613,11 @@ table.contrib th { white-space: normal; vertical-align: bottom; } table.contrib 
 .q-ai { margin: 0 0 14px; }
 .q-brand { margin-top: 16px; text-align: left; }
 /* The bar at the foot: the value as it is now and the next thing to do, from edge to edge of the page. */
-.q-bar { --out: calc(50cqw - 50% + var(--ws-pad)); position: sticky; bottom: 0; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 0 calc(-1 * var(--out)); padding: 12px var(--out) calc(12px + var(--safe-b)); background: var(--ui-panel); border-top: 1px solid var(--ui-border); }
-.q-bar, .step-nav { box-shadow: 0 1px 0 var(--ui-panel); } /* where a point of the page is not a whole number of dots, nothing shows under the bar */
+.q-bar { position: sticky; bottom: 0; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 0 calc(12px + var(--safe-b)); background: var(--ui-panel); border-top: 1px solid var(--ui-border); }
+/* Their colour and their line go on to both edges of the work, up to the bar that scrolls it, as a picture: it makes nothing wider, as a wider box would. It
+   goes on for one point below too: where a point of the page is not a whole number of dots, nothing shows under the bar. */
+.q-bar, .step-nav { border-image: linear-gradient(var(--ui-border) 1px, var(--ui-panel) 1px) fill 0 / 0 / 0 100vw 1px; }
+@media (forced-colors: active) { .q-bar, .step-nav { border-image: none; } }
 .q-sum { min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; color: var(--ui-muted); }
 .q-sum b { font-size: 20px; line-height: 26px; color: var(--ui-text); font-variant-numeric: tabular-nums; }
 .q-left { color: var(--ui-ink-2); }

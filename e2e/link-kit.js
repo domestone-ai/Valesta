@@ -40,7 +40,7 @@ before(async () => {
   assert.ok(fs.existsSync(APP), 'build first: python -I build.py');
   page0 = fs.readFileSync(APP);
   for (const channel of ['chrome', 'msedge']) {
-    try { browser = await chromium.launch({ channel, headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }); break; } catch (e) { /* try the next browser */ }
+    try { browser = await chromium.launch({ channel, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }); break; } catch (e) { /* try the next browser */ }
   }
   assert.ok(browser, 'Chrome or Edge not found');
   desk = process.env.VALESTA_ENGINE ? await chromium.chrome() : browser; // the Windows app is Chrome also when the phone is Safari

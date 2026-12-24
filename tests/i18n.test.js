@@ -258,6 +258,7 @@ test('a long word of the interface can break where its parts meet, and only ther
   assert.deepEqual(parts('Primærenergibehov'), ['Primærenergi', 'behov']);
   assert.deepEqual(parts('Gemeinschaftsflächen'), ['Gemein', 'schafts', 'flächen']);
   assert.deepEqual(parts('Modernisierungsbedürftig'), ['Modernisierungs', 'bedürftig']);
+  assert.deepEqual(parts('Vergleichsobjekte'), ['Vergleichs', 'objekte']);
   assert.equal(I18N.soft('Prezzo richiesto'), 'Prezzo richiesto');
   // No label of a field has a word of more than 17 letters that cannot break: it would not stay in half the width of a phone.
   const UI = require('../src/js/ui_i18n.js');

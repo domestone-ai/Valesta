@@ -559,14 +559,29 @@ test('the same case has the same value with the app in Italian and in English', 
   assert.equal(totals[0], totals[1]);
 });
 
-test('the bar with the value and the next step is at the foot of the window also when the page is short', async (t) => {
+test('the bar with the value and the next step is at the foot of the window also when the page is short, from edge to edge and no wider', async (t) => {
   const atFoot = () => { const [m, b] = ['#main', '.q-bar, .step-nav'].map((s) => document.querySelector(s).getBoundingClientRect()); return !document.querySelector('.entering') && Math.abs(m.bottom - b.bottom) < 1; };
-  for (const o of [{ viewport: { width: 1500, height: 1500 } }, Object.assign({}, PHONE, { viewport: { width: 384, height: 1400 } })]) {
+  for (const o of [{ viewport: { width: 1500, height: 1500 } }, { viewport: { width: 1360, height: 640 } }, Object.assign({}, PHONE, { viewport: { width: 384, height: 1400 } }), PHONE]) {
     const page = await first(t, o);
+    const foot = async (what) => {
+      await soon(page, atFoot);
+      assert.equal(await overflow(page), 0, `${what} on ${o.viewport.width} × ${o.viewport.height}: nothing is wider than the work`);
+      // One colour at the two ends of the work and in the bar: beside a page that moves up and down the work ends at the bar of the scrolling.
+      const at = await page.evaluate(() => {
+        const main = document.querySelector('#main');
+        const [m, b] = [main, document.querySelector('.q-bar, .step-nav')].map((x) => x.getBoundingClientRect());
+        const right = m.right - (main.scrollHeight > main.clientHeight ? main.offsetWidth - main.clientWidth : 0);
+        const even = (n) => 2 * Math.round(n / 2); // a whole number of dots, on a phone too
+        return { y: even(b.bottom - 5), x: [m.left + 2, b.left + 2, right - 12].map(even) };
+      });
+      const dots = [];
+      for (const x of at.x) dots.push((await page.screenshot({ clip: { x, y: at.y, width: 4, height: 2 } })).toString('base64'));
+      assert.ok(dots.every((d) => d === dots[1]), `${what} on ${o.viewport.width} × ${o.viewport.height}: the bar ends at both edges`);
+    };
     await page.click('.hm-hero [data-action="new"]');
     await is(page, 'quick 1');
-    for (const n of [1, 2, 3]) { await page.evaluate((x) => window.__valesta.goQuick(x), n); await soon(page, atFoot); }
-    for (const s of ['photos', 'marketdata', 'methods']) { await page.evaluate((x) => window.__valesta.goStep(x), s); await soon(page, atFoot); }
+    for (const n of [1, 2, 3]) { await page.evaluate((x) => window.__valesta.goQuick(x), n); await foot(`quick ${n}`); }
+    for (const s of ['photos', 'marketdata', 'methods']) { await page.evaluate((x) => window.__valesta.goStep(x), s); await foot(s); }
   }
 });
 
