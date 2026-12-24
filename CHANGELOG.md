@@ -224,7 +224,8 @@ Read this part before you open a valuation of an earlier version.
 
 #### Web app
 
-- After an update, the browser could show the old version for some minutes.
+- After an update, the browser could show the old version for some minutes, or until the second visit. When you come back
+  from version 1.1.0, the page becomes the new one by itself, with your work.
 - Safari deletes the data of a website that you do not open for 7 days. Valesta tells it, with the two remedies:
   install the web app, or save a file.
 - On a phone, some tables were wider than their card.

@@ -167,6 +167,25 @@ test('a new version is ready: a message, and Reload shows it with the same work 
   assert.equal((await state(page)).subject.address, 'Via dei Tigli 4');
 });
 
+// The page of 1.1.0, the first web app, comes from the browser and cannot say that there is a new version: who opened it after a release
+// saw the old one, and the new one only at the next visit.
+test('who comes back from version 1.1.0 gets the new version at once', async (t) => {
+  const page = await visitor(t, on(UA.windows));
+  serve(t, 'index.html', () => '<!DOCTYPE html><title>1.1.0</title><script>navigator.serviceWorker.register("sw.js")</script>');
+  serve(t, 'sw.js', (s) => s.replace(/const CACHE = '[^']+'/, "const CACHE = 'valesta-b594565d0aec'").replace("const ASSETS = ['./', ", "const ASSETS = ['./', './index.html', "));
+  await page.goto(address());
+  await soon(page, () => !!navigator.serviceWorker.controller);
+  serve(t, 'index.html', (s) => s);
+  serve(t, 'sw.js', (s) => s);
+  const r = await page.goto(address());
+  assert.equal(r.fromServiceWorker(), true, 'the old page, from the browser');
+  await ready(page);
+  assert.deepEqual(await page.evaluate(() => caches.keys().then((k) => k.length)), 1, 'nothing of the old version stays');
+  await page.evaluate(() => { window.__same = true; });
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => window.__same), true, 'only once');
+});
+
 test('without a network the web app opens from every address that it has', async (t) => {
   const page = await first(t, on(UA.android));
   await soon(page, () => !!navigator.serviceWorker.controller);

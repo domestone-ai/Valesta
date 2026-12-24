@@ -229,7 +229,8 @@ away from it. The link then rests, and goes on when the page is back.
 - **Storage.** When there is a valuation to keep, the app asks the browser to keep the data of the site (`navigator.storage`).
   In Firefox, which would ask the person, it does not.
 - **New version.** The service worker keeps one version of the app in its cache. When a new version is ready, a message offers
-  to load it. Before that, the app saves the open valuation.
+  to load it. Before that, the app saves the open valuation. The page of version 1.1.0 has no message: the new service
+  worker loads it again when the person has just opened it.
 
 The installation page (`install/`) and the privacy policy (`privacy/`) are always read from the network. The links of the first
 lead to the files of the last version, and the second says what is true now.

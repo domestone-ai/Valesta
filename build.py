@@ -340,8 +340,17 @@ const CACHE = '{cache}';
 const ASSETS = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 // The browser asks the server again for each file: an old copy of its own must not enter the cache of a new version.
 self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((a) => new Request(a, {{ cache: 'no-cache' }})))).then(() => self.skipWaiting())); }});
+// A page says that a new version is ready, and the person reloads it. The page of 1.1.0 cannot: just opened, it becomes the new one by
+// itself. Only the cache of 1.1.0 has index.html.
+const BEGAN = Date.now();
 self.addEventListener('activate', (e) => {{
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => (k.startsWith('valesta-') || k.startsWith('valorem-')) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {{
+    const old = (await caches.keys()).filter((k) => (k.startsWith('valesta-') || k.startsWith('valorem-')) && k !== CACHE);
+    const silent = (await Promise.all(old.map((k) => caches.open(k).then((c) => c.match('./index.html'))))).some(Boolean);
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    if (silent && Date.now() - BEGAN < 10000) (await self.clients.matchAll({{ type: 'window' }})).forEach((c) => c.navigate && c.navigate(c.url).catch(() => {{}}));
+  }})());
 }});
 self.addEventListener('fetch', (e) => {{
   const req = e.request;
