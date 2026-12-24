@@ -90,6 +90,21 @@ test('every language has the letters of the app, never two fonts in a word, and 
   }
 });
 
+test('who comes from the app reads if there is a new version, and that the valuations stay', async (t) => {
+  const fill = (s, have) => s.replace('{have}', have).replace('{v}', VERSION);
+  for (const [o, way1, file] of [[computer(UA.windows), 'windows', `Valesta-Setup-${VERSION}.exe`], [phone(UA.android), 'android', `Valesta-${VERSION}.apk`]]) {
+    const old = await open(t, o, `?lang=it#${way1},1.0`);
+    assert.equal(await text(old, '#update'), fill(IT.upNew, '1.0'), way1);
+    assert.equal(await way(old), way1);
+    assert.ok((await link(old, '#panel a.get')).endsWith(`/${file}`), 'the file to install is on the same page');
+    assert.ok((await old.locator('#update').boundingBox()).y < (await old.locator('#panel a.get').boundingBox()).y, 'said before the file');
+    const last = await open(t, o, `?lang=it#${way1},${VERSION.replace(/\.0$/, '')}`);
+    assert.equal(await text(last, '#update'), fill(IT.upLast, VERSION.replace(/\.0$/, '')), `${way1}: nothing to do`);
+  }
+  // Who only looks for the program, or another device, reads nothing of a version.
+  for (const where of ['?lang=it', '?lang=it#windows', '?lang=it#windows,<b>1.0</b>']) assert.equal(await (await open(t, computer(UA.windows), where)).locator('#update').count(), 0, where);
+});
+
 test('each device finds its own way first, with the file of this version', async (t) => {
   const base = `https://github.com/domestone-ai/Valesta/releases/download/v${VERSION}/`;
   for (const [name, o, title, href] of [

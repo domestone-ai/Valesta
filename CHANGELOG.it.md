@@ -44,6 +44,8 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). I num
   codice QR porta la pagina dal computer al telefono.
 - **App web**: **Installa Valesta** è nella prima schermata, nell'elenco delle valutazioni e nel menu. Valesta avvisa quando
   è pronta una versione nuova, e chiede al browser di conservare le valutazioni.
+- **Nuove versioni** nel menu delle app per Windows e Android apre la pagina di installazione, che dice se c'è una versione
+  più nuova della tua. Valesta non la cerca da sola.
 
 #### IA
 

@@ -45,6 +45,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   A QR code brings the page from the computer to the phone.
 - **Web app**: **Install Valesta** is on the first screen, in the list of the valuations and in the menu. Valesta
   tells when a new version is ready, and asks the browser to keep the valuations.
+- **New versions** in the menu of the apps for Windows and Android opens the installation page, which says if there is a
+  newer version than yours. Valesta does not look for one by itself.
 
 #### AI
 

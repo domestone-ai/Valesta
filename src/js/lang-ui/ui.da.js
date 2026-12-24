@@ -493,7 +493,7 @@
     phFileOnly: 'Den direkte forbindelse med QR-koden findes kun i Valesta til Windows.', phHere: 'Åbn her den vurdering, du har på computeren: fotos, mål og noter kommer derover, mens du indtaster dem.',
     wbGet: 'Installér Valesta', wbGo: 'Installér', wbText: 'Med sit eget ikon åbner den som en app, også uden net.',
     wbClears: 'Safari kan slette vurderingerne, hvis du ikke åbner Valesta i 7 dage. Installér den, eller læg dem i en fil med »Gem«.',
-    wbDone: 'Valesta er installeret: du finder den blandt dine apps med sit eget ikon.', wbNew: 'En ny version af Valesta er klar.', wbReload: 'Genindlæs',
+    wbDone: 'Valesta er installeret: du finder den blandt dine apps med sit eget ikon.', wbNew: 'En ny version af Valesta er klar.', wbReload: 'Genindlæs', verNew: 'Nye versioner',
     cfT: (n) => (n === 1 ? 'Én værdi er ændret på begge sider' : `${n} værdier er ændret på begge sider`),
     cfLead: 'Mens denne enhed var væk, blev disse værdier også ændret på computeren. Den nyeste bliver; en kopi af vurderingen, som den var før, ligger i arkivet.',
     cfSee: 'Se', cfUse: 'Brug den anden', cfBack: 'Sæt den første tilbage', cfCopy: (d) => `Kopi fra før samlingen med telefonen, ${d}`,

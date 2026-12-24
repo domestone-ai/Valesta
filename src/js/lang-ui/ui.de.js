@@ -495,7 +495,7 @@
     phFileOnly: 'Die direkte Verbindung mit dem QR-Code gibt es nur in Valesta für Windows.', phHere: 'Öffnen Sie hier die Bewertung, die Sie auf dem Computer haben: Fotos, Maße und Notizen kommen dort an, während Sie sie eingeben.',
     wbGet: 'Valesta installieren', wbGo: 'Installieren', wbText: 'Mit eigenem Symbol öffnet sie sich wie eine App, auch ohne Netz.',
     wbClears: 'Safari kann die Bewertungen löschen, wenn Sie Valesta 7 Tage lang nicht öffnen. Installieren Sie die App, oder sichern Sie die Bewertungen mit „Speichern“ in einer Datei.',
-    wbDone: 'Valesta ist installiert: Sie finden sie unter den Apps, mit eigenem Symbol.', wbNew: 'Eine neue Version von Valesta ist bereit.', wbReload: 'Neu laden',
+    wbDone: 'Valesta ist installiert: Sie finden sie unter den Apps, mit eigenem Symbol.', wbNew: 'Eine neue Version von Valesta ist bereit.', wbReload: 'Neu laden', verNew: 'Neue Versionen',
     cfT: (n) => (n === 1 ? 'Ein Wert wurde auf beiden Seiten geändert' : `${n} Werte wurden auf beiden Seiten geändert`),
     cfLead: 'Während dieses Gerät getrennt war, haben sich diese Werte auch auf dem Computer geändert. Der neueste bleibt; eine Kopie der Bewertung, wie sie vorher war, liegt im Archiv.',
     cfSee: 'Ansehen', cfUse: 'Den anderen verwenden', cfBack: 'Den ersten wiederherstellen', cfCopy: (d) => `Kopie vor dem Zusammenführen mit dem Telefon, ${d}`,

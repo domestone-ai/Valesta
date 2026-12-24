@@ -493,7 +493,7 @@
     phFileOnly: 'Den direkte tilkoblingen, med QR-koden, finnes bare i Valesta for Windows.', phHere: 'Åpne her verdivurderingen du har på datamaskinen: bilder, mål og notater kommer dit mens du legger dem inn.',
     wbGet: 'Installer Valesta', wbGo: 'Installer', wbText: 'Med sitt eget ikon åpnes den som en app, også uten nett.',
     wbClears: 'Safari kan slette verdivurderingene hvis du ikke åpner Valesta på 7 dager. Installer den, eller legg dem i en fil med «Lagre».',
-    wbDone: 'Valesta er installert: du finner den blant appene, med sitt eget ikon.', wbNew: 'En ny versjon av Valesta er klar.', wbReload: 'Last inn på nytt',
+    wbDone: 'Valesta er installert: du finner den blant appene, med sitt eget ikon.', wbNew: 'En ny versjon av Valesta er klar.', wbReload: 'Last inn på nytt', verNew: 'Nye versjoner',
     cfT: (n) => (n === 1 ? 'Én verdi er endret på begge sider' : `${n} verdier er endret på begge sider`),
     cfLead: 'Mens denne enheten var borte, ble disse verdiene også endret på datamaskinen. Den nyeste blir stående; en kopi av verdivurderingen slik den var før, ligger i arkivet.',
     cfSee: 'Se', cfUse: 'Bruk den andre', cfBack: 'Sett tilbake den første', cfCopy: (d) => `Kopi fra før sammenslåingen med telefonen, ${d}`,

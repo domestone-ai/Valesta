@@ -67,6 +67,8 @@ gives the checksum of each file. `Valesta-MCP-1.1.0.zip` is only for the connect
   Android System WebView 111 or later, which the Play Store updates. With an older one, Valesta tells you what to do.
 - **The web app keeps the valuations in the browser.** Safari deletes the data of a website that you do not open for 7 days.
   Thus install the web app, and keep a copy of each valuation with **Save**.
+- **A new version.** In the app for Windows or Android, open the menu **⋯** and select **New versions**: the page tells you if
+  there is one. Install it over the old one, and the valuations stay. The web app gets it by itself.
 
 ## First valuation
 

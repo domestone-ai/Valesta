@@ -34,7 +34,9 @@
 
   const device = Device.of(navigator);
   const handheld = device === 'android' || device === 'ios';
-  const fromAddress = () => { const w = location.hash.slice(1); return WAYS.includes(w) ? w : ''; };
+  const fromAddress = () => { const w = location.hash.slice(1).split(',')[0]; return WAYS.includes(w) ? w : ''; };
+  const app = Device.from(location.hash); // the app that opened this page, with its version
+  const old = !!app && Device.older(app.version, RELEASE.version);
   let way = fromAddress() || device;
   const spoken = () => Device.language({ query: location.search, kept: kept(), list: navigator.languages }, Object.keys(TEXTS));
   let lang = spoken();
@@ -82,6 +84,7 @@
   // A sentence: the names of the buttons stand out as buttons, {dots}, {phone} and {bar} are drawings.
   const say = (s) => esc(s).replace(/\{(\w+)\}/g, (m, k) => {
     if (k === 'v') return esc(RELEASE.version);
+    if (k === 'have') return esc(app.version);
     if (k === 'dots') return '<b class="w">⋯</b>';
     if (k === 'phone' || k === 'bar') return `<b class="w" role="img" aria-label="${esc(W[k === 'bar' ? 'installApp' : k])}">${ic(k)}</b>`;
     return `<b class="w">${k === 'share' ? ic('share', 'lead-i') : ''}${esc(W[k])}</b>`;
@@ -141,7 +144,8 @@
 
   // Opened inside another app, or already in the window of the installed web app: that comes before everything.
   const inside = Device.inApp(navigator.userAgent);
-  const notes = () => `<section class="note warn" id="inside"${inside ? '' : ' hidden'}>${ic('warn')}<div><h2>${esc(T.inT)}</h2><p>${esc(T.inL)}</p><code class="addr">${esc(address())}</code>
+  const notes = () => `${app ? `<section class="note${old ? '' : ' ok'}" id="update" role="status">${ic(old ? 'down' : 'check')}<div><p>${say(old ? T.upNew : T.upLast)}</p></div></section>` : ''}
+    <section class="note warn" id="inside"${inside ? '' : ' hidden'}>${ic('warn')}<div><h2>${esc(T.inT)}</h2><p>${esc(T.inL)}</p><code class="addr">${esc(address())}</code>
     <div class="acts">${device === 'android' ? `<a class="btn btn-primary" href="${esc(Device.outside(here()))}">${ic('out')}${esc(T.inGo)}</a>` : ''}<button type="button" class="btn" id="copy" data-act="copy">${ic('copy')}<span>${esc(T.inCopy)}</span></button></div></div></section>
     <section class="note ok" id="installed" role="status"${installed ? '' : ' hidden'}>${ic('check')}<div><h2>${esc(T.okT)}</h2><p>${esc(T.okL)}</p><div class="acts"><a class="btn btn-primary" href="../">${esc(T.okGo)}</a></div></div></section>`;
   const foot = () => `<footer><p class="notice">${ic('shield')}<span>${esc(T.support)}</span></p>

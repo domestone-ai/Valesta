@@ -499,7 +499,7 @@
     phFileOnly: 'Izravnu vezu QR kodom ima samo Valesta za Windows.', phHere: 'Otvorite ovdje procjenu koju imate na računalu: fotografije, mjere i bilješke stižu onamo dok ih unosite.',
     wbGet: 'Instaliraj Valestu', wbGo: 'Instaliraj', wbText: 'S vlastitom ikonom otvara se kao aplikacija, i bez mreže.',
     wbClears: 'Safari može izbrisati procjene ako Valestu ne otvorite 7 dana. Instalirajte je ili ih stavite u datoteku gumbom „Spremi”.',
-    wbDone: 'Valesta je instalirana: naći ćete je među aplikacijama, s vlastitom ikonom.', wbNew: 'Nova verzija Valeste je spremna.', wbReload: 'Učitaj ponovno',
+    wbDone: 'Valesta je instalirana: naći ćete je među aplikacijama, s vlastitom ikonom.', wbNew: 'Nova verzija Valeste je spremna.', wbReload: 'Učitaj ponovno', verNew: 'Nove verzije',
     cfT: (n) => `${n} ${h.pl(n, { one: 'vrijednost promijenila se', few: 'vrijednosti promijenile su se', other: 'vrijednosti promijenilo se' })} na obje strane`,
     cfLead: 'Dok je ovaj uređaj bio odspojen, ove su se vrijednosti promijenile i na računalu. Ostaje najnovija; kopija procjene u prijašnjem stanju nalazi se u arhivi.',
     cfSee: 'Pogledaj', cfUse: 'Uzmi drugu', cfBack: 'Vrati prvu', cfCopy: (d) => `Kopija prije spajanja s telefonom, ${d}`,

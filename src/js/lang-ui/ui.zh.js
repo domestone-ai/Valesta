@@ -488,7 +488,7 @@
     phFileOnly: '只有 Windows 版 Valesta 支持二维码直接连接。', phHere: '在这里打开您电脑上的估价：您输入照片、尺寸和备注时，它们会同步到电脑。',
     wbGet: '安装 Valesta', wbGo: '安装', wbText: '有自己的图标，像应用一样打开，没有网络也可以。',
     wbClears: '如果您 7 天没有打开 Valesta，Safari 可能会删除估价。请安装它，或用“保存”将估价存为文件。',
-    wbDone: 'Valesta 已安装：您可以在应用中找到它的图标。', wbNew: 'Valesta 新版本已就绪。', wbReload: '重新加载',
+    wbDone: 'Valesta 已安装：您可以在应用中找到它的图标。', wbNew: 'Valesta 新版本已就绪。', wbReload: '重新加载', verNew: '新版本',
     cfT: (n) => `${n} 个数值在两边都有改动`,
     cfLead: '此设备断开期间，这些数值在电脑上也有改动。保留最新的数值；估价改动前的副本保存在档案中。',
     cfSee: '查看', cfUse: '使用另一个', cfBack: '恢复第一个', cfCopy: (d) => `与手机合并前的副本，${d}`,

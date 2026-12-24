@@ -45,7 +45,7 @@ test('the page speaks the 17 languages of the app, in the same order, and every 
 });
 
 test('every button that a text names has its name in that language', () => {
-  const drawn = ['dots', 'bar', 'v']; // signs and the number of the version, the same everywhere
+  const drawn = ['dots', 'bar', 'v', 'have']; // signs and the numbers of the versions, the same everywhere
   const named = new Set(Object.values(TEXTS.en).flatMap((s) => s.match(/\{(\w+)\}/g) || []).map((x) => x.slice(1, -1)).filter((x) => !drawn.includes(x)));
   for (const lang of I18N.LANGS) {
     assert.deepEqual(Object.keys(WORDS[lang]), Object.keys(WORDS.en), `${lang}: the same words as English`);
@@ -124,6 +124,17 @@ test('the language: the one of the address, then the one chosen in Valesta, then
   assert.equal(pick('', '', ['zh-Hant-TW']), 'zh');
   assert.equal(pick('', '', ['ja', 'ko']), 'en');
   assert.equal(pick('', null, undefined), 'en');
+});
+
+test('the app says its version in the address, and the page knows which of two versions is older', () => {
+  assert.deepEqual(Device.from('#windows,1.2'), { way: 'windows', version: '1.2' });
+  assert.deepEqual(Device.from('#android,1.10.3'), { way: 'android', version: '1.10.3' });
+  for (const no of ['', '#windows', '#ios,1.2', '#windows,', '#windows,1', '#windows,1.2.3.4', '#windows,1.2<b>', '#mac,1.2', undefined]) assert.equal(Device.from(no), null, String(no));
+  for (const [a, b] of [['1.1', '1.2.0'], ['1.2', '1.2.1'], ['1.9', '1.10.0'], ['1.9.9', '2.0']]) {
+    assert.equal(Device.older(a, b), true, `${a} is older than ${b}`);
+    assert.equal(Device.older(b, a), false, `${b} is not older than ${a}`);
+  }
+  assert.equal(Device.older('1.2', '1.2.0'), false, 'the same version');
 });
 
 test('the way out of another app on Android: the same address in the browser of the phone', () => {

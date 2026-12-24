@@ -495,7 +495,7 @@
     phFileOnly: 'La connexion directe, avec le code QR, n’existe que dans Valesta pour Windows.', phHere: 'Ouvrez ici l’évaluation que vous avez sur l’ordinateur : photos, mesures et notes y arrivent à mesure que vous les saisissez.',
     wbGet: 'Installer Valesta', wbGo: 'Installer', wbText: 'Avec sa propre icône, elle s’ouvre comme une app, même sans réseau.',
     wbClears: 'Safari peut effacer les évaluations si vous n’ouvrez pas Valesta pendant 7 jours. Installez-la, ou mettez-les dans un fichier avec « Enregistrer ».',
-    wbDone: 'Valesta est installée : vous la trouvez parmi les apps, avec son icône.', wbNew: 'Une nouvelle version de Valesta est prête.', wbReload: 'Recharger',
+    wbDone: 'Valesta est installée : vous la trouvez parmi les apps, avec son icône.', wbNew: 'Une nouvelle version de Valesta est prête.', wbReload: 'Recharger', verNew: 'Nouvelles versions',
     cfT: (n) => (n === 1 ? 'Une valeur a changé des deux côtés' : `${n} valeurs ont changé des deux côtés`),
     cfLead: 'Pendant que cet appareil était déconnecté, ces valeurs ont aussi changé sur l’ordinateur. La plus récente reste ; une copie de l’évaluation telle qu’elle était avant se trouve dans les archives.',
     cfSee: 'Voir', cfUse: 'Utiliser l’autre', cfBack: 'Remettre la première', cfCopy: (d) => `Copie avant la réunion avec le téléphone, ${d}`,

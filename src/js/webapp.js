@@ -26,6 +26,7 @@
   let on = false; // the web app: a page with a manifest and a service worker
   let ready = false; // it is known that this is not the page of the MCP server
   let question = null; // the question of the browser, kept until the person asks for the installation
+  let copy = ''; // the app for Windows or for Android: it does not change by itself
   const shows = (mode) => window.matchMedia(`(display-mode: ${mode})`).matches;
   const own = navigator.standalone === true || ['standalone', 'minimal-ui', 'window-controls-overlay'].some(shows); // in a window of its own
   const stored = () => { try { return localStorage.getItem(DONE_KEY) === '1'; } catch (e) { return false; } };
@@ -85,11 +86,18 @@
       ready = location.protocol === 'https:'; // on this computer the MCP server has the same page: known a moment later
       if (on && own) store();
       if (on) start();
+      copy = window.ValestaDesktop ? 'windows' : app === 'android' ? app : '';
+      document.getElementById('m-versions').hidden = !copy;
       paint();
     },
     // The page of the MCP server follows a project of the assistant: it is no app to install.
     known(live) { if (ready !== !live) { ready = !live; paint(); } },
-    act(name) { if (name !== 'install') return false; install(); return true; },
+    act(name) {
+      if (name === 'install') install();
+      else if (name === 'versions') window.open(page(`${copy},${ed.version}`), '_blank', 'noopener'); // the page says which one is the last
+      else return false;
+      return true;
+    },
     offered: () => can() && !stored(),
     page, keep,
     // For another device: the address of this web app, if another device can open it.

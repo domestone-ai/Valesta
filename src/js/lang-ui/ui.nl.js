@@ -495,7 +495,7 @@
     phFileOnly: 'De directe verbinding met de QR-code zit alleen in Valesta voor Windows.', phHere: 'Open hier de taxatie die u op de computer hebt: foto’s, maten en notities komen daar binnen terwijl u ze invoert.',
     wbGet: 'Valesta installeren', wbGo: 'Installeren', wbText: 'Met een eigen pictogram opent Valesta als een app, ook zonder netwerk.',
     wbClears: 'Safari kan de taxaties wissen als u Valesta 7 dagen niet opent. Installeer de app, of zet de taxaties in een bestand met „Opslaan”.',
-    wbDone: 'Valesta is geïnstalleerd: u vindt haar tussen de apps, met een eigen pictogram.', wbNew: 'Er staat een nieuwe versie van Valesta klaar.', wbReload: 'Opnieuw laden',
+    wbDone: 'Valesta is geïnstalleerd: u vindt haar tussen de apps, met een eigen pictogram.', wbNew: 'Er staat een nieuwe versie van Valesta klaar.', wbReload: 'Opnieuw laden', verNew: 'Nieuwe versies',
     cfT: (n) => (n === 1 ? 'Eén waarde is aan beide kanten gewijzigd' : `${n} waarden zijn aan beide kanten gewijzigd`),
     cfLead: 'Terwijl dit apparaat niet verbonden was, zijn deze waarden ook op de computer gewijzigd. De meest recente blijft; een kopie van de taxatie zoals die daarvoor was, staat in het archief.',
     cfSee: 'Bekijken', cfUse: 'De andere gebruiken', cfBack: 'De eerste terugzetten', cfCopy: (d) => `Kopie van vóór het samenvoegen met de telefoon, ${d}`,

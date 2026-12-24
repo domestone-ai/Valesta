@@ -500,7 +500,7 @@
     phFileOnly: 'A közvetlen, QR-kódos kapcsolat csak a Windowsra készült Valestában van meg.', phHere: 'Nyissa meg itt a számítógépén lévő értékbecslést: a fényképek, méretek és jegyzetek megérkeznek oda, ahogy beviszi őket.',
     wbGet: 'A Valesta telepítése', wbGo: 'Telepítés', wbText: 'Saját ikonjával alkalmazásként nyílik meg, hálózat nélkül is.',
     wbClears: 'A Safari törölheti az értékbecsléseket, ha 7 napig nem nyitja meg a Valestát. Telepítse, vagy tegye őket fájlba a „Mentés” gombbal.',
-    wbDone: 'A Valesta telepítve van: az alkalmazások között találja, saját ikonnal.', wbNew: 'Elkészült a Valesta új verziója.', wbReload: 'Újratöltés',
+    wbDone: 'A Valesta telepítve van: az alkalmazások között találja, saját ikonnal.', wbNew: 'Elkészült a Valesta új verziója.', wbReload: 'Újratöltés', verNew: 'Új verziók',
     cfT: (n) => (n === 1 ? 'Egy érték mindkét oldalon megváltozott' : `${n} érték mindkét oldalon megváltozott`),
     cfLead: 'Amíg ez az eszköz nem volt csatlakoztatva, ezek az értékek a számítógépen is megváltoztak. A legfrissebb marad meg; az értékbecslés korábbi állapotának másolata az archívumban van.',
     cfSee: 'Megtekintés', cfUse: 'A másik használata', cfBack: 'Az első visszaállítása', cfCopy: (d) => `Másolat a telefonnal való egyesítés előttről, ${d}`,

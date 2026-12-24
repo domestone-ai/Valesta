@@ -501,7 +501,7 @@
     phFileOnly: 'Bezpośrednie połączenie kodem QR ma tylko Valesta dla Windows.', phHere: 'Otwórz tutaj wycenę, którą masz na komputerze: zdjęcia, pomiary i notatki trafiają tam w miarę wprowadzania.',
     wbGet: 'Zainstaluj Valestę', wbGo: 'Zainstaluj', wbText: 'Z własną ikoną otwiera się jak aplikacja, także bez sieci.',
     wbClears: 'Safari może usunąć wyceny, jeśli nie otworzysz Valesty przez 7 dni. Zainstaluj ją albo przenieś wyceny do pliku przyciskiem „Zapisz”.',
-    wbDone: 'Valesta jest zainstalowana: znajdziesz ją wśród aplikacji, z własną ikoną.', wbNew: 'Nowa wersja Valesty jest gotowa.', wbReload: 'Wczytaj ponownie',
+    wbDone: 'Valesta jest zainstalowana: znajdziesz ją wśród aplikacji, z własną ikoną.', wbNew: 'Nowa wersja Valesty jest gotowa.', wbReload: 'Wczytaj ponownie', verNew: 'Nowe wersje',
     cfT: (n) => (n === 1 ? 'Jedna wartość zmieniła się po obu stronach' : `${n} ${h.pl(n, { few: 'wartości zmieniły się', many: 'wartości zmieniło się', other: 'wartości zmieniło się' })} po obu stronach`),
     cfLead: 'Gdy to urządzenie było rozłączone, te wartości zmieniły się także na komputerze. Zostaje najnowsza; kopia wyceny w poprzednim stanie jest w archiwum.',
     cfSee: 'Zobacz', cfUse: 'Użyj drugiej', cfBack: 'Przywróć pierwszą', cfCopy: (d) => `Kopia sprzed synchronizacji z telefonem, ${d}`,

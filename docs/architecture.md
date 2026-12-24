@@ -231,6 +231,9 @@ away from it. The link then rests, and goes on when the page is back.
 - **New version.** The service worker keeps one version of the app in its cache. When a new version is ready, a message offers
   to load it. Before that, the app saves the open valuation. The page of version 1.1.0 has no message: the new service
   worker loads it again when the person has just opened it.
+- **The apps for Windows and Android** do not change by themselves, and do not look for a new version. **New versions** in the
+  menu opens the installation page with the version of the app in the address (`#windows,1.2`). The browser does not send the
+  part after `#`. The page compares that version with the last one.
 
 The installation page (`install/`) and the privacy policy (`privacy/`) are always read from the network. The links of the first
 lead to the files of the last version, and the second says what is true now.

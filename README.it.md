@@ -68,6 +68,8 @@ l'impronta di ogni file. `Valesta-MCP-1.1.0.zip` serve solo per il collegamento 
   richiede Android System WebView 111 o successivo, che il Play Store aggiorna. Con uno più vecchio, Valesta dice che cosa fare.
 - **L'app web tiene le valutazioni nel browser.** Safari cancella i dati di un sito che non apri per 7 giorni. Per questo
   installa l'app web, e tieni una copia di ogni valutazione con **Salva**.
+- **Una versione nuova.** Nell'app per Windows o Android apri il menu **⋯** e scegli **Nuove versioni**: la pagina dice se ce n'è
+  una. Installala sopra la vecchia, e le valutazioni restano. L'app web la riceve da sola.
 
 ## La prima valutazione
 

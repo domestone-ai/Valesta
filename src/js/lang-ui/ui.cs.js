@@ -499,7 +499,7 @@
     phFileOnly: 'Přímé připojení kódem QR má jen Valesta pro Windows.', phHere: 'Otevřete zde ocenění, které máte v počítači: fotografie, míry a poznámky tam přicházejí, jak je zadáváte.',
     wbGet: 'Nainstalovat aplikaci Valesta', wbGo: 'Nainstalovat', wbText: 'S vlastní ikonou se otevírá jako aplikace, i bez sítě.',
     wbClears: 'Safari může ocenění smazat, pokud aplikaci Valesta 7 dní neotevřete. Nainstalujte ji, nebo ocenění přeneste do souboru tlačítkem „Uložit“.',
-    wbDone: 'Valesta je nainstalovaná: najdete ji mezi aplikacemi, s vlastní ikonou.', wbNew: 'Je připravena nová verze aplikace Valesta.', wbReload: 'Načíst znovu',
+    wbDone: 'Valesta je nainstalovaná: najdete ji mezi aplikacemi, s vlastní ikonou.', wbNew: 'Je připravena nová verze aplikace Valesta.', wbReload: 'Načíst znovu', verNew: 'Nové verze',
     cfT: (n) => (n === 1 ? 'Jedna hodnota se změnila na obou stranách' : `${n} ${h.pl(n, { few: 'hodnoty se změnily', many: 'hodnoty se změnilo', other: 'hodnot se změnilo' })} na obou stranách`),
     cfLead: 'Zatímco bylo toto zařízení odpojené, změnily se tyto hodnoty i v počítači. Zůstává ta nejnovější; kopie ocenění v předchozím stavu je v archivu.',
     cfSee: 'Zobrazit', cfUse: 'Použít druhou', cfBack: 'Vrátit první', cfCopy: (d) => `Kopie před spojením s telefonem, ${d}`,

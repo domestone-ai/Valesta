@@ -53,8 +53,20 @@
     return 'en';
   }
 
+  // The app for Windows or for Android says which one it is and its version (#windows,1.2). The part after # stays in the browser.
+  function from(hash) {
+    const [, way, version] = /^#(android|windows),(\d+(?:\.\d+){1,2})$/.exec(hash || '') || [];
+    return way ? { way, version } : null;
+  }
+  // Of two versions, 1.2 is the same as 1.2.0.
+  function older(a, b) {
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    const k = [0, 1, 2].find((i) => (x[i] || 0) !== (y[i] || 0));
+    return k !== undefined && (x[k] || 0) < (y[k] || 0);
+  }
+
   // Android: an address that leaves the other app and opens the browser of the phone.
   const outside = (href) => `intent://${href.replace(/^https?:\/\//, '')}#Intent;scheme=${/^http:/.test(href) ? 'http' : 'https'};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
 
-  return { of, samsung, safari, inApp, language, outside };
+  return { of, samsung, safari, inApp, language, from, older, outside };
 });

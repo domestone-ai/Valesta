@@ -169,6 +169,30 @@ test('a new version is ready: a message, and Reload shows it with the same work 
 
 // The page of 1.1.0, the first web app, comes from the browser and cannot say that there is a new version: who opened it after a release
 // saw the old one, and the new one only at the next visit.
+test('the apps, which do not change by themselves, have in the menu the page that says if there is a new version', async (t) => {
+  const seen = async (kind) => {
+    const page = await visitor(t, { viewport: { width: 1440, height: 860 } });
+    await page.addInitScript((k) => {
+      if (k === 'windows') window.ValestaDesktop = {};
+      if (k === 'android' || k === 'ios') window.Capacitor = { isNativePlatform: () => true, getPlatform: () => k, Plugins: {}, registerPlugin: () => new Proxy({}, { get: () => () => Promise.resolve({}) }) };
+      window.open = (url) => { window.__opened = url; };
+    }, kind);
+    await page.goto(address());
+    await ready(page);
+    await page.click('#menu-btn');
+    return page;
+  };
+  for (const kind of ['windows', 'android']) {
+    const page = await seen(kind);
+    assert.equal((await page.textContent('#menu [data-action="versions"] .lbl')).trim(), 'Nuove versioni', kind);
+    assert.equal(await page.isVisible('#menu [data-action="install"]'), false, `${kind}: it is installed already`);
+    await page.click('#menu [data-action="versions"]');
+    const version = await page.evaluate(() => /[\d.]+\d/.exec(document.getElementById('menu-version').textContent)[0]);
+    assert.equal(await page.evaluate(() => window.__opened), `https://domestone-ai.github.io/Valesta/install/?lang=it#${kind},${version}`);
+  }
+  for (const kind of ['web', 'ios']) assert.equal(await (await seen(kind)).isVisible('#menu [data-action="versions"]'), false, `${kind}: it changes by itself, or with the store`);
+});
+
 test('who comes back from version 1.1.0 gets the new version at once', async (t) => {
   const page = await visitor(t, on(UA.windows));
   serve(t, 'index.html', () => '<!DOCTYPE html><title>1.1.0</title><script>navigator.serviceWorker.register("sw.js")</script>');
