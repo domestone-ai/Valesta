@@ -58,22 +58,23 @@ const ready = (page) => page.waitForFunction(() => !!window.__valesta);
 // The computer: the app as the Windows app opens it, with a bridge to the real server.
 async function computer(t) {
   const context = await desk.newContext({ locale: 'it-IT', viewport: { width: 1440, height: 900 } });
-  const c = { hub: null, port: 0, starts: 0, firewall: 0 };
+  const c = { hub: null, port: 0, starts: 0, firewall: 0, nets: [{ name: 'Wi-Fi', address: '127.0.0.1', kind: 'real' }, { name: 'NordLynx', address: '10.5.0.2', kind: 'vpn' }] };
   t.after(async () => { if (c.hub) await c.hub.stop(); await context.close(); });
   await context.exposeFunction('__start', async () => {
     c.starts += 1;
     c.hub = await createHub({ page: page0, port: c.port || 0, ask: async (bytes) => { const out = await c.page.evaluate((s) => window.__answer(s), Buffer.from(bytes).toString('base64')).catch(() => undefined); return typeof out === 'string' ? Buffer.from(out, 'base64') : out; } });
     c.port = c.hub.port; // the next start takes the same one, as on the computer
-    return { port: c.hub.port, addresses: [{ name: 'Wi-Fi', address: '127.0.0.1', kind: 'real' }, { name: 'NordLynx', address: '10.5.0.2', kind: 'vpn' }], name: 'STUDIO', firewall: true };
+    return { port: c.hub.port, addresses: c.nets, name: 'STUDIO', firewall: true };
   });
   await context.exposeFunction('__stop', async () => { const h = c.hub; c.hub = null; if (h) await h.stop(); });
   await context.exposeFunction('__firewall', async () => { c.firewall += 1; return true; });
+  await context.exposeFunction('__addresses', async () => c.nets);
   await context.addInitScript(() => {
     let fn = null;
     const bytes = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
     const text = (b) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
     window.__answer = async (s) => { const r = fn ? await fn(bytes(s)) : null; return r ? text(r) : null; };
-    window.ValestaDesktop = { link: { start: (f) => { fn = f; return window.__start(); }, stop: () => { fn = null; return window.__stop(); }, firewall: () => window.__firewall() } };
+    window.ValestaDesktop = { link: { start: (f) => { fn = f; return window.__start(); }, stop: () => { fn = null; return window.__stop(); }, firewall: () => window.__firewall(), addresses: () => window.__addresses() } };
   });
   // The Windows app is opened, or closed and opened again.
   c.restart = async () => {

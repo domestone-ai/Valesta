@@ -28,6 +28,7 @@
   const SEEN_KEY = 'valesta-link-seen'; // the last exchange with every phone (link.js), kept when the link closes
   const KEEP_KEY = 'valesta-link-keep'; // the key of the code, while the computer remembers its phones
   const HELP_AFTER = 25000;
+  const LOOK = 3000;
   const FAREWELL = 900; // the phones read that the link is closed before the server goes
   const web = window.ValestaWebApp;
   const label = !bridge && web.phone ? 'mtLink' : 'phLink'; // the browser of a phone: the code is on the computer
@@ -42,9 +43,12 @@
   let came = false; // a phone came since the server started
   let failed = false;
   let address = '';
+  let met = ''; // the address while a phone was here the last time
   let turn = Promise.resolve();
   const inTurn = (job) => { const p = turn.then(job); turn = p.catch(() => {}); return p; };
   const isOpen = (id) => id === ed.state().meta.id;
+  // The address of the code: on the network that the person chose, or else on the first one, which is the best (hub.js).
+  const choose = (all) => (all.find((a) => a.name === stored(NET_KEY)) || all[0] || { address: '' }).address;
   const keptKey = () => Sealed.fromText(stored(KEEP_KEY) || '');
   function deviceId() {
     let id = stored(DEVICE_KEY);
@@ -111,6 +115,7 @@
     if (now.some((p) => !peers.some((q) => q.id === p.id))) again = false;
     peers = now;
     if (now.length) came = true;
+    if (now.some((p) => p.on)) met = address;
     if (!had && now.some((p) => p.on) && !shown()) ed.toast(t('phOn')(names()));
     paint();
   }
@@ -124,7 +129,7 @@
       const r = await bridge.start((bytes) => link.answer(bytes));
       o.name = r.name;
       host = { link, key, port: r.port, addresses: r.addresses, firewall: r.firewall };
-      address = (r.addresses.find((a) => a.name === stored(NET_KEY)) || r.addresses[0] || { address: '' }).address;
+      address = choose(r.addresses);
       failed = false;
     } catch (e) { link.stop(); failed = true; }
     peers = [];
@@ -142,6 +147,18 @@
     if (there) await new Promise((r) => setTimeout(r, FAREWELL));
     await bridge.stop();
   });
+  // While the server runs a laptop can go to another network, or the Wi-Fi can come on: the code has the address of now. The phones
+  // of before look for the computer where it was: they need the code again.
+  const moved = () => !peers.some((p) => p.on) && !host.addresses.some((a) => a.address === met);
+  async function look() {
+    const here = host;
+    if (!here) return;
+    const all = await bridge.addresses();
+    if (host !== here || JSON.stringify(all) === JSON.stringify(here.addresses)) return;
+    here.addresses = all;
+    address = choose(all);
+    paint();
+  }
   const url = () => (host && address ? Link.url(`${address}:${host.port}`, host.key) : '');
   const names = () => (peers.filter((p) => p.on).length ? peers.filter((p) => p.on) : peers).map((p) => p.name).join(', ');
 
@@ -149,6 +166,7 @@
   let again = false; // the code is shown for one more phone
   let help = false;
   let helpTimer = null;
+  let lookTimer = null;
   let fire = '';
   const dlg = () => $('#dlg');
   const shown = () => dlg().open && dlg().dataset.phone === '1';
@@ -163,6 +181,8 @@
     draw();
     if (!d.open) d.showModal();
     if (bridge && !host) begin();
+    clearInterval(lookTimer);
+    if (bridge) { look(); lookTimer = setInterval(look, LOOK); }
     clearTimeout(helpTimer);
     helpTimer = setTimeout(() => { if (shown() && !came) { help = true; paint(); } }, HELP_AFTER);
   }
@@ -172,11 +192,12 @@
     delete d.dataset.phone;
     d.classList.remove('dlg-phone');
     clearTimeout(helpTimer);
+    clearInterval(lookTimer);
     if (!came && !keptKey()) finish();
   }
   const btn = (action, label, cls, id) => `<button type="button" class="btn${cls ? ` ${cls}` : ''}" data-action="${action}"${id ? ` data-id="${esc(id)}"` : ''}>${esc(label)}</button>`;
   function draw() {
-    const on = peers.length > 0 && !again;
+    const on = peers.length > 0 && !again && !moved();
     const body = !bridge ? noServer() : failed ? broken() : on ? linked() : waiting();
     const focus = document.activeElement && dlg().contains(document.activeElement) ? document.activeElement.id : '';
     dlg().innerHTML = `<div class="dlg-head"><h2 id="dlg-title">${esc(t(label))}</h2><button type="button" class="btn btn-icon" data-action="dlg-close" aria-label="${esc(t('bClose'))}">✕</button></div>${body}`;

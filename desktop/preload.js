@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('ValestaDesktop', {
   link: {
     start: (fn) => { answer = fn; return ipcRenderer.invoke('link:start'); },
     stop: () => { answer = null; return ipcRenderer.invoke('link:stop'); },
+    addresses: () => ipcRenderer.invoke('link:addresses'),
     firewall: () => ipcRenderer.invoke('link:firewall'),
   },
   files: {

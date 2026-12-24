@@ -226,6 +226,36 @@ test('link: when no phone comes the window gives help, the choice of the network
   await soon(() => c.hub === null, 'the server stops when no phone came');
 });
 
+// A laptop goes from home to the office with Valesta open, or its Wi-Fi comes on after the app. The phones of before look for it
+// where it was: the code is there at once, not "it connects again by itself".
+test('link: the code follows the computer to another network, also while its window is open', async (t) => {
+  const c = await computer(t);
+  await c.page.clock.install();
+  const code = (address) => c.page.waitForFunction((a) => window.__valesta.phone.url.startsWith(`http://${a}:`) && !!document.querySelector('#dlg .ph-qr svg.qr'), address);
+  const says = (words) => c.page.waitForFunction((x) => (document.querySelector('#ph-state') || { innerText: '' }).innerText.includes(x), words);
+  const home = c.nets;
+  const first = await c.url();
+  const p = await phone(t, first); // the server stays on for this phone when the window closes
+  await c.page.click('#dlg [data-action="dlg-close"]');
+  await p.page.close();
+  await c.page.clock.fastForward(20000);
+  c.nets = [{ name: 'Ethernet', address: '192.168.7.20', kind: 'real' }];
+  await c.page.click('#tb-phone');
+  await code('192.168.7.20');
+  assert.equal((await c.page.evaluate(() => window.__valesta.phone.url)).split('#')[1], first.split('#')[1], 'the same key: the phones of before have it');
+  c.nets = [];
+  await says('non è in rete');
+  c.nets = [home[1]];
+  await code('10.5.0.2');
+  c.nets = [{ name: 'Wi-Fi', address: '10.0.0.8', kind: 'real' }, home[1]];
+  await code('10.0.0.8'); // the best one, although the other is still there
+  c.nets = home;
+  await says('si ricollega da solo');
+  await phone(t, first, { context: p.context });
+  await says('collegato');
+  assert.equal(c.starts, 1);
+});
+
 test('link: the phone page has no list of valuations, no file to open and no assistant', async (t) => {
   const c = await computer(t);
   const p = await phone(t, await c.url());

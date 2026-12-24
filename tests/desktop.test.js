@@ -51,6 +51,7 @@ test('desktop: the window starts the link and answers the messages of the phone'
   assert.ok(r.port > 0); assert.equal(r.name, 'STUDIO'); assert.ok(Array.isArray(r.addresses));
   assert.deepEqual(await post(r.port, Buffer.from([1, 2, 3])), { status: 200, body: [3, 2, 1] });
   assert.equal((await d.call('link:start')).port, r.port, 'a second start is the same server');
+  assert.deepEqual(await d.call('link:addresses'), r.addresses, 'the networks of now, while the server runs');
   await d.call('link:stop');
   await assert.rejects(post(r.port, Buffer.from([1])));
 });
@@ -69,7 +70,7 @@ test('desktop: while the window goes away nobody answers; a phone does not hear 
 
 test('desktop: only the page of the app can use it', async (t) => {
   const d = desktop(t);
-  for (const name of ['link:start', 'link:stop', 'link:firewall']) await assert.rejects(d.call(name, { senderFrame: { url: 'https://evil.example/' } }), /not allowed/, name);
+  for (const name of ['link:start', 'link:stop', 'link:addresses', 'link:firewall']) await assert.rejects(d.call(name, { senderFrame: { url: 'https://evil.example/' } }), /not allowed/, name);
   const { port } = await d.call('link:start');
   setTimeout(() => d.ipcMain.emit('link:answer', { senderFrame: { url: 'https://evil.example/' } }, 1, Uint8Array.from([6])), 1);
   assert.deepEqual((await post(port, Buffer.from([4, 5]))).body, [5, 4]);
@@ -198,7 +199,7 @@ test('desktop: the page has no access to Node.js or Electron, only to the functi
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'desktop', f), 'utf8');
   const main = read('main.js'); const preload = read('preload.js'); const pack = JSON.parse(read('package.json'));
   assert.match(main, /contextIsolation: true/); assert.match(main, /nodeIntegration: false/); assert.match(main, /sandbox: true/); assert.match(main, /preload: path\.join\(__dirname, 'preload\.js'\)/);
-  assert.deepEqual([...preload.matchAll(/^ {4}(\w+): /gm)].map((m) => m[1]).sort(), ['choose', 'firewall', 'open', 'saved', 'start', 'stop', 'write']);
+  assert.deepEqual([...preload.matchAll(/^ {4}(\w+): /gm)].map((m) => m[1]).sort(), ['addresses', 'choose', 'firewall', 'open', 'saved', 'start', 'stop', 'write']);
   assert.ok(!/exposeInMainWorld\([^)]*ipcRenderer\s*[,)]/.test(preload));
   for (const f of ['main.js', 'preload.js', 'hub.js', 'link.js', 'files.js', 'app/**']) assert.ok(pack.build.files.includes(f), `${f} is in the package`);
 });
