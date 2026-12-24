@@ -212,6 +212,7 @@ const clear = async () => {
 };
 
 // The movements have ended; one without an end, as a ring that turns, does not count.
+const drawn = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // what has just changed begins to move only now
 const still = () => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity);
 
 // What the screen keeps folded is opened: how many parts there were.
@@ -223,6 +224,7 @@ async function walk(page, edges, see) {
     await page.evaluate(clear);
     await page.evaluate(go, with_);
     await new Promise((r) => setTimeout(r, 350));
+    await page.evaluate(drawn);
     await page.waitForFunction(still);
     const id = `${String(i + 1).padStart(2, '0')}-${name}`;
     if (see) await see(id);
@@ -231,6 +233,7 @@ async function walk(page, edges, see) {
     out.forEach((x) => found.push(`${id}: ${x}`));
     if (!await page.evaluate(unfold)) continue;
     await new Promise((r) => setTimeout(r, 100));
+    await page.evaluate(drawn);
     await page.waitForFunction(still);
     (await page.evaluate(wrong, edges)).filter((x) => !out.includes(x)).forEach((x) => found.push(`${id}, unfolded: ${x}`));
   }
