@@ -21,6 +21,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
+const Module = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
@@ -206,6 +207,32 @@ test('desktop: a page that dies is opened again, but not one that dies again at 
   gone('oom'); assert.equal(loads, 1);
   now += 5000; gone('crashed'); assert.equal(loads, 1, 'it would go on for ever');
   now += 120000; gone('crashed'); assert.equal(loads, 2);
+});
+
+// main.js with an Electron made here: what it asks for its window on a screen with this room.
+async function windowOn(workArea) {
+  const heard = (o) => Object.assign(new EventEmitter(), o);
+  const asked = [];
+  class BrowserWindow extends EventEmitter {
+    constructor(o) { super(); asked.push(o); this.webContents = heard({ setWindowOpenHandler() {} }); }
+    loadFile() {}
+  }
+  const electron = { app: heard({ requestSingleInstanceLock: () => true, setAppUserModelId() {}, whenReady: () => Promise.resolve() }), BrowserWindow, dialog: {}, ipcMain: heard({ handle() {} }), Menu: { setApplicationMenu() {} },
+    nativeTheme: {}, powerSaveBlocker: {}, screen: { getPrimaryDisplay: () => ({ workArea }) }, session: { defaultSession: heard({ setPermissionRequestHandler() {} }) }, shell: {} };
+  const load = Module._load;
+  const file = require.resolve('../desktop/main.js');
+  Module._load = (name, ...rest) => (name === 'electron' ? electron : load(name, ...rest));
+  try { delete require.cache[file]; require(file); await new Promise((r) => setImmediate(r)); } finally { Module._load = load; delete require.cache[file]; }
+  assert.equal(asked.length, 1);
+  return asked[0];
+}
+// Electron makes a window as small as the screen, but not smaller than its least size: the foot of the app was under the bar of Windows.
+test('desktop: the window has its place of the last time, and fits a small screen', async () => {
+  const large = await windowOn({ x: 0, y: 0, width: 2560, height: 1392 });
+  assert.deepEqual([large.minWidth, large.minHeight], [960, 640]);
+  assert.ok(large.name && large.windowStatePersistence === true, 'Electron keeps its place, its size and whether it is maximised');
+  const small = await windowOn({ x: 0, y: 0, width: 1093, height: 566 }); // 1366 × 768 at 125 %
+  assert.deepEqual([small.minWidth, small.minHeight], [960, 566]);
 });
 
 test('desktop: the page has no access to Node.js or Electron, only to the functions of the link and of its files', () => {

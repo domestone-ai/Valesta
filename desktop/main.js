@@ -21,7 +21,7 @@
  * - The page gets no permission (camera, microphone, location, notifications), except writing to the clipboard.
  * - Downloads and the PDF of the report open the usual "Save as" dialog; Ctrl+P opens the print dialog of Windows, for paper. */
 'use strict';
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, powerSaveBlocker, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, powerSaveBlocker, screen, session, shell } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -49,11 +49,14 @@ const link = phoneLink({
   power: powerSaveBlocker,
 });
 function createWindow() {
+  const { workArea } = screen.getPrimaryDisplay();
   win = new BrowserWindow({
-    width: 1440,
+    width: 1440, // the first time; Electron makes it smaller on a smaller screen
     height: 900,
-    minWidth: 960,
-    minHeight: 640,
+    minWidth: Math.min(960, workArea.width),
+    minHeight: Math.min(640, workArea.height),
+    name: 'valesta', // under this name Electron keeps the place and the size of the window, and whether it is maximised
+    windowStatePersistence: true,
     show: false,
     title: 'Valesta',
     autoHideMenuBar: true,

@@ -211,6 +211,8 @@ Read this part before you open a valuation of an earlier version.
   the file is there. The title of that window was a technical address: now it is the name of the app.
 - Windows can take many seconds to open its window. Until then Valesta for Windows says it, and a second touch does not
   open a second window.
+- Valesta for Windows opens where you left it, with the same size, or maximised. Before, its window had always the same
+  size, and on a small screen its foot could be under the bar of Windows.
 - When the memory of the computer is full, the page of the app can stop. Now Valesta for Windows opens it again by itself,
   with your work. Before, the window stayed empty.
 
