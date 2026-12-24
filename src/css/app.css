@@ -1382,7 +1382,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .tb-ai { min-width: 38px; padding: 0; }
 }
 @media (max-width: 900px) {
-  .tchip.c-type .lbl { display: none; }
+  .tchip.c-type .lbl { display: none; } .chips .tchip.c-type { min-width: 34px; justify-content: center; }
   :root { --ws-pad: 22px; }
   .main { padding-top: 22px; }
 }
