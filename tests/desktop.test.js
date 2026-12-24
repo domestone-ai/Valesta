@@ -195,6 +195,19 @@ test('desktop: only the page of the app has files', async (t) => {
   assert.deepEqual(d.seen.asked, []);
 });
 
+// Tried in the app itself with forcefullyCrashRenderer(): without this the window stays empty, and says nothing.
+test('desktop: a page that dies is opened again, but not one that dies again at once', () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'main.js'), 'utf8');
+  const body = /win\.webContents\.on\('render-process-gone', \(event, details\) => \{([\s\S]*?)\n {2}\}\);/.exec(main);
+  assert.ok(body, 'main.js hears that the page is gone');
+  let now = 1e6; let loads = 0; let died = 0;
+  const gone = (reason) => { died = new Function('details', 'Date', 'win', 'PAGE', 'died', `${body[1]}; return died;`.replace(/return;/, 'return died;'))({ reason }, { now: () => now }, { loadFile: () => { loads += 1; } }, 'page', died); };
+  gone('clean-exit'); assert.equal(loads, 0, 'the window was closed');
+  gone('oom'); assert.equal(loads, 1);
+  now += 5000; gone('crashed'); assert.equal(loads, 1, 'it would go on for ever');
+  now += 120000; gone('crashed'); assert.equal(loads, 2);
+});
+
 test('desktop: the page has no access to Node.js or Electron, only to the functions of the link and of its files', () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'desktop', f), 'utf8');
   const main = read('main.js'); const preload = read('preload.js'); const pack = JSON.parse(read('package.json'));

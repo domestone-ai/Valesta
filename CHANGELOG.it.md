@@ -210,6 +210,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
   il file c'è. Il titolo di quella finestra era un indirizzo tecnico: ora è il nome dell'app.
 - Windows può metterci molti secondi ad aprire la sua finestra. Intanto Valesta per Windows lo dice, e un secondo tocco non
   apre un'altra finestra.
+- Quando la memoria del computer è piena, la pagina dell'app può fermarsi. Ora Valesta per Windows la riapre da sola, con il
+  tuo lavoro. Prima la finestra restava vuota.
 
 #### Android
 

@@ -37,6 +37,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('com.domestone.valesta');
 
 let win = null;
+let died = 0; // when the page died the last time
 const trusted = (event) => !!event.senderFrame && event.senderFrame.url.startsWith(PAGE_URL);
 const link = phoneLink({
   ipcMain,
@@ -69,6 +70,12 @@ function createWindow() {
     if (url.startsWith(PAGE_URL)) return;
     event.preventDefault();
     if (outside(url)) shell.openExternal(url);
+  });
+  // The page died, for example because the memory is finished: it opens again with the work, which it saves while one writes.
+  win.webContents.on('render-process-gone', (event, details) => {
+    if (details.reason === 'clean-exit' || Date.now() - died < 60000) return;
+    died = Date.now();
+    win.loadFile(PAGE);
   });
   // A page that loads again has no key any more: its server goes.
   win.webContents.on('did-start-navigation', (details) => { if (details.isMainFrame && !details.isSameDocument) link.stop(); });
