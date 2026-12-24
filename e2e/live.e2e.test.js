@@ -133,6 +133,20 @@ test('a person who writes in the app while the assistant works loses nothing', a
   await soon(async () => { const st = await s.project(); return read(st) === words && st.subject.yearBuilt === 1969; }, 'both on the server');
 });
 
+test('a button held down does its work, also when the assistant writes in that moment', async (t) => {
+  const s = await served(t);
+  const { page, has } = await open(t, s.base);
+  await page.evaluate(() => window.Valesta.openStep('features'));
+  const next = await page.locator('.step-nav .btn-primary').boundingBox();
+  await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2);
+  await page.mouse.down();
+  await s.set('subject.yearBuilt', 1978);
+  await page.waitForTimeout(2200); // the window asks the server every 1.5 seconds
+  await page.mouse.up();
+  await soon(() => page.evaluate(() => window.__valesta.step !== 'features'), 'the next step');
+  await has('subject.yearBuilt', 1978);
+});
+
 test('the page of the assistants is no app to install: what installs Valesta is at its public address', async (t) => {
   const { base } = await served(t);
   const windows = await browser.newContext({ locale: 'it-IT', viewport: { width: 1360, height: 900 }, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36' });

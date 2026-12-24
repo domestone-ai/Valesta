@@ -177,8 +177,8 @@ Read this part before you open a valuation of an earlier version.
 - Refusing a proposal of the AI no longer takes away the attached documents.
 - **Undo** and **Redo** in a price could join two numbers.
 - What you typed in the last second stays when you close the window, or when the phone puts the app aside.
-- A button that you pressed while Valesta drew the page again could do nothing. It happened also when a photo or a
-  measure came from the phone in that moment.
+- A button that you pressed while Valesta drew the page again could do nothing. It happened also when an AI program
+  wrote in the open valuation in that moment.
 - "1,250" is one thousand two hundred and fifty in English, and "1.250" in Italian.
 - For a property in another country, the documents had an English "in" before its name in 14 languages.
 - The report said that the listings were consulted on the date of the valuation. Now it says the day on which they were
