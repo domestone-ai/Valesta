@@ -248,6 +248,11 @@ test('the languages translated from English are listed for the report, and the i
   }
 });
 
+test('the names of the chapters of the report are in the language of the report', () => {
+  const { summaryKicker, summaryTitle } = require('../src/js/report_i18n.js').it;
+  assert.doesNotMatch([summaryKicker, summaryTitle].join(' '), /summary/i);
+});
+
 test('a long word of the interface can break where its parts meet, and only there', () => {
   const parts = (x) => I18N.soft(x).split('\u00ad');
   assert.deepEqual(parts('Verhandlungskoeffizient'), ['Verhandlungs', 'koeffizient']);

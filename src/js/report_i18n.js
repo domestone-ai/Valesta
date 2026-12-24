@@ -264,7 +264,7 @@
       certification: ['Chiusura', 'Certificazione, firma e glossario'],
     },
     cont: '(continua)',
-    summaryKicker: 'Executive summary', summaryTitle: 'Sintesi della valutazione', mostProbable: 'Valore di mercato più probabile',
+    summaryKicker: 'In breve', summaryTitle: 'Sintesi della valutazione', mostProbable: 'Valore di mercato più probabile',
     at: (d) => `${itDay('al', d)}`, parkingSpace: 'posto auto', storageRoom: 'cantina',
     unitDwelling: (a, n) => `Valore unitario ${n.of} (${a} lordi)`, rangeLabel: (ci) => `Intervallo di confidenza della stima (${ci}%)`,
     listingPrice: 'Prezzo di uscita indicativo', rangeValue: 'Valore', rangeListing: 'Uscita',
