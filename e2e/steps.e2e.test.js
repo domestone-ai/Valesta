@@ -175,6 +175,7 @@ test('steps: on a phone the next step is at hand all the time and covers nothing
   for (const [i, step] of STEPS.entries()) {
     await is(page, `step ${step}`);
     const nav = await box(page, '.step-nav');
+    if (i === 0) assert.deepEqual([(await box(page, '.step-nav .btn-primary')).x, (await box(page, '.step-nav .btn-primary')).width].map(Math.round), [(await box(page, '#tab-body .card')).x, (await box(page, '#tab-body .card')).width].map(Math.round), 'alone, it is as wide as the cards');
     assert.ok(nav.y + nav.height <= PHONE.viewport.height, `${step}: on the screen`);
     await page.evaluate(() => { const m = document.getElementById('main'); m.scrollTop = m.scrollHeight; });
     const last = await page.evaluate(() => { const n = document.querySelector('.step-nav'); return [n.previousElementSibling.getBoundingClientRect().bottom, n.getBoundingClientRect().top]; });

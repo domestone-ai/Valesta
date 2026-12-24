@@ -376,6 +376,35 @@ for (const [name, width, height, edges, size] of [
   });
 }
 
+test('iphone: on its side and on an iPad held upright the first screen has a title of three lines at most, and its button in sight', { skip }, async (t) => {
+  const p = await app(t, { platform: 'ios' });
+  const found = [];
+  const { LANGS } = await p.page.evaluate(() => ({ LANGS: window.I18N.LANGS }));
+  for (const [width, height, edges] of [[874, 402, [0, 62, 20, 62]], [844, 390, [0, 47, 21, 47]], [768, 1024, [24, 0, 20, 0]], [820, 1180, [24, 0, 20, 0]]]) {
+    await p.page.setViewportSize({ width, height });
+    await room(p, edges);
+    for (const lang of process.env.VALESTA_LANGS ? LANGS : ['it', 'en', 'de', 'hu', 'ru']) {
+      await p.page.evaluate((x) => window.__valesta.setUiLang(x), lang);
+      await p.page.waitForFunction((x) => document.documentElement.lang === x && !!document.querySelector('.hm-hero'), lang);
+      const [lines, end] = await p.page.evaluate(() => { const h = document.querySelector('.hm-hero h1'); return [Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)), Math.round(document.querySelector('.hm-hero .btn-primary').getBoundingClientRect().bottom)]; });
+      if (lines > 3 || end > height) found.push(`${lang} ${width}: ${lines} lines, the button ends at ${end} of ${height}`);
+    }
+  }
+  assert.deepEqual(found, []);
+});
+
+test('iphone: on an iPad with the largest letters the picture of the first screen is under the words, in the middle, and its two pages stay together', { skip }, async (t) => {
+  for (const [width, height] of [[768, 1024], [820, 1180], [1032, 1376]]) {
+    const p = await app(t, { platform: 'ios', screen: { width, height }, letters: 34 });
+    await room(p, [24, 0, 20, 0]);
+    await p.page.waitForFunction(() => document.documentElement.dataset.letters === 'largest');
+    const [left, right, together] = await p.page.evaluate(() => { const [cover, page] = [...document.querySelectorAll('.hm-pg')].map((x) => x.firstElementChild.getBoundingClientRect()); return [page.left, innerWidth - cover.right, page.right - cover.left]; });
+    assert.ok(together > 40, `${width}: the pages are ${Math.round(-together)} apart`);
+    assert.ok(Math.abs(left - right) < 30, `${width}: ${Math.round(left)} on the left, ${Math.round(right)} on the right`);
+    await p.page.context().close();
+  }
+});
+
 test('iphone: on a small screen the consent for the AI keeps its buttons in sight, and all its words can be read', { skip }, async (t) => {
   for (const [width, height] of [[375, 667], [320, 568]]) {
     const p = await app(t, { platform: 'ios', screen: { width, height } });

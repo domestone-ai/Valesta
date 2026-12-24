@@ -162,6 +162,34 @@ const wrong = ([top, right, bottom, left]) => {
       break;
     }
   }
+  // An icon stands at the height of the words beside it: of all of them, of one text or of one line.
+  const letters = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--letters')) || 1;
+  const middle = (r) => (r.top + r.bottom) / 2;
+  for (const icon of on.querySelectorAll('svg.i')) {
+    const box = icon.closest('button, a, summary, label, h2, h3, li, p') || icon.parentElement;
+    if (box.closest('#report') || !icon.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    const [i, range, lines, texts] = [icon.getBoundingClientRect(), document.createRange(), [], []];
+    const all = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (all.nextNode()) {
+      if (!all.currentNode.data.trim() || forVoice(all.currentNode.parentElement)) continue;
+      range.selectNodeContents(all.currentNode);
+      lines.push(...[...range.getClientRects()].filter((r) => r.width > 1));
+      texts.push(range.getBoundingClientRect());
+    }
+    if (!i.width || !lines.some((r) => (r.right < i.left + 2 || r.left > i.right - 2) && r.bottom > i.top && r.top < i.bottom)) continue; // over or under them
+    const whole = { top: Math.min(...lines.map((r) => r.top)), bottom: Math.max(...lines.map((r) => r.bottom)) };
+    const off = Math.min(...[whole, ...texts, ...lines].map((r) => Math.abs(middle(r) - middle(i))));
+    if (off > 1.7 * letters) out.push(`${box.localName} ${box.dataset.action || box.id || box.className}: its icon is ${off.toFixed(1)} from the middle of its words`);
+  }
+  // A title, and the small line over it, never leave one number or one letter alone on their last line.
+  for (const el of on.querySelectorAll('.kick, h1')) {
+    const text = [...el.childNodes].reverse().find((n) => n.nodeType === 3 && n.data.trim());
+    const m = text && /(\S+)(\s+)(\S{1,2})\s*$/.exec(text.data);
+    if (!m || el.closest('#report') || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    const top = (from, to) => { const range = document.createRange(); range.setStart(text, from); range.setEnd(text, to); return range.getBoundingClientRect().bottom; };
+    const last = m.index + m[1].length + m[2].length;
+    if (top(last, last + m[3].length) > top(m.index, m.index + m[1].length) + 4) out.push(`${el.localName}.${el.className}: «${m[3]}» is alone on its last line`);
+  }
   // Who works on a valuation reads which one it is.
   const title = on === document && document.querySelector('.crumbs b');
   if (title && title.checkVisibility({ visibilityProperty: true }) && title.scrollWidth > title.clientWidth + 1 && title.clientWidth < 110) out.push(`the title of the valuation has ${title.clientWidth} of ${title.scrollWidth}`);
@@ -171,9 +199,14 @@ const wrong = ([top, right, bottom, left]) => {
     const s = getComputedStyle(field);
     const high = field.getBoundingClientRect().height - [s.paddingTop, s.paddingBottom, s.borderTopWidth, s.borderBottomWidth].reduce((n, x) => n + parseFloat(x), 0);
     if (high < parseFloat(s.fontSize) * 1.1) out.push(`${field.localName} ${field.dataset.bind || field.id || field.className}: letters of ${Math.round(parseFloat(s.fontSize))} in ${Math.round(high)}`);
-    if (!/^[\d.,/\u2212-]+$/.test(field.value) || field.matches('select, [type="date"]')) continue; // a number or a month is whole; a text can go on
     pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
     const frame = field.getBoundingClientRect(); // clientWidth of a field is with its padding in one engine, without it in another
+    // What a field asks for is whole while the person is in it: there Safari cuts it without dots.
+    if (field === document.activeElement && field.placeholder && !field.value && letters === 1) {
+      const [asks, has] = [pen.measureText(field.placeholder).width, frame.width - [s.paddingLeft, s.paddingRight, s.borderLeftWidth, s.borderRightWidth].reduce((n, x) => n + parseFloat(x), 0)];
+      if (asks > has + 1) out.push(`${field.dataset.bind || field.id || field.className}: «${field.placeholder}» needs ${Math.round(asks)}, its field has ${Math.round(has)}`);
+    }
+    if (!/^[\d.,/\u2212-]+$/.test(field.value) || field.matches('select, [type="date"]')) continue; // a number or a month is whole; a text can go on
     // The digits of a table are all as wide as the widest, a little more than those of a canvas.
     const [need, room] = [pen.measureText(field.value.replace(/\d/g, '0')).width * (/tabular/.test(s.fontVariantNumeric) ? 1.04 : 1) + (parseFloat(s.letterSpacing) || 0) * field.value.length, frame.width - [s.paddingLeft, s.paddingRight, s.borderLeftWidth, s.borderRightWidth].reduce((n, x) => n + parseFloat(x), 0)];
     if (need > room + 1) out.push(`${field.dataset.bind}: «${field.value}» needs ${Math.round(need)}, its field has ${Math.round(room)}`);

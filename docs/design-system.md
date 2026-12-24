@@ -118,6 +118,9 @@ This is an automatic check. Tests with screen readers and with users are still n
   colour only.
 - **Buttons**: primary is solid terracotta; secondary has an outline; AI is plum; disabled uses a sunken surface and
   the "not allowed" cursor, never opacity only.
+- **Icons**: an icon stands at the height of the words beside it, or of their first line, at every size of the letters.
+- **Equal choices**: when the person decides what leaves the device, no choice has more weight than the others. The buttons of
+  "Privacy and external services" are all secondary.
 - **Delete**: a quiet bin icon, always visible. It turns brick red and marks the row on hover or focus.
 - **Fields**: the control border is 3:1 or more. On hover the border gets darker. On focus the ring and the accent
   border show. A field that is not valid has an error border and an error background. In tables, editable cells look
@@ -244,6 +247,7 @@ click (default width). The form is never narrower than 520 px. The device keeps 
 
 **Narrow screens.** From 1240 px down the document is a drawer on the right. From 760 px down the app uses the phone
 layout. Form grids follow the work area (container queries): 4 columns, then 2, and 1 for the long fields on a phone.
+On the first screen the main button is in sight without scrolling, also on a tablet held upright and on a phone on its side.
 
 ### Large letters
 
@@ -267,7 +271,7 @@ because a narrow phone has fewer letters in a line:
 
 The percentages are for a window of 360 px or more. On 320 px, letters at 130 % count as 146 %.
 
-- Text, fields and buttons always follow the choice of the person. Do not put a limit on them. There is one exception: a month and
+- Text, fields and buttons always follow the choice of the person. A field is 40 px high, or 1.5 times its letters. Do not put a limit on them. There is one exception: a month and
   its price stop at 24 px, because they stand side by side on 320 px.
 - The pages of the report are paper. They keep their sizes in points at every size of the letters. Android enlarges them too, thus
   their sizes are divided by `--letters-paper` (`report.js`, `brandCss`). On an iPhone, the percentage is not for them (`app.css`).

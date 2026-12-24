@@ -293,7 +293,7 @@
     aiNetHint: 'kein Netz, oder der Dienst nimmt keine Anfragen aus einem Browser an (CORS)', docTitle: 'Valesta · Immobilienbewertung',
     profileFile: 'Profil', versionBuilt: (v, d) => `Version ${v}, erstellt am ${d}`,
     buildDirty: 'Das „+“ zeigt Änderungen am Code, die noch nicht in einem Commit gespeichert sind.',
-    cmdPh: 'Suchen oder springen zu…', bExport: 'Exportieren', tExport: 'Berichtsformate, Endkontrolle und Versand',
+    cmdPh: 'Suchen oder öffnen…', bExport: 'Exportieren', tExport: 'Berichtsformate, Endkontrolle und Versand',
     tPanel: 'Vorschau, KI und Prüfungen', crumbHome: 'Bewertungen', tCountry: 'Land des Objekts', tType: 'Objektart',
     chipLang: (n) => `Sprache: ${n}`, quality: 'Qualität', newValuation: 'Neue Bewertung', completeness: 'Vollständigkeit',
     stepOf: (n, of) => `Schritt ${n} von ${of}`,

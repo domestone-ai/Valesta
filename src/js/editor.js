@@ -438,7 +438,6 @@
     });
     paintPvTools();
     $('#pal-ico').innerHTML = ic('search');
-    $('#pal-input').placeholder = t('palPh');
     $('#pal-input').setAttribute('aria-label', t('palPh'));
     $('#pal-dlg').setAttribute('aria-label', t('cmdPh')); $('#pal-x').setAttribute('aria-label', t('bClose'));
     $('#pal-foot').innerHTML = `<span><kbd>↑</kbd> <kbd>↓</kbd> ${esc(t('palNav'))}</span><span><kbd>↵</kbd> ${esc(t('palRun'))}</span><span><kbd>Esc</kbd> ${esc(t('palEsc'))}</span>`;
@@ -574,6 +573,7 @@
   function openPalette(q) {
     $('#palette').hidden = false;
     const inp = $('#pal-input');
+    inp.placeholder = t(phoneMode() || document.documentElement.dataset.letters ? 'cmdPh' : 'palPh'); // Safari cuts a long one without dots
     renderPal(inp.value = q || '');
     roomForPal();
     inp.focus();
@@ -1586,7 +1586,7 @@
     const agreed = aiAgreed();
     const status = (on, when) => `<b class="priv-st${on ? ' on' : ''}">${esc(on ? t('privOn')(when ? fmtDate(when) : '—') : t('privOff'))}</b>`;
     const row = (title, desc, st, actions) => `<section class="priv-row"><div class="priv-h"><h3>${esc(title)}</h3>${st}</div><p>${esc(desc)}</p>${actions ? `<div class="row-actions">${actions}</div>` : ''}</section>`;
-    const services = row(t('privMaps'), t('privMapsDesc')(svc, place), status(!!maps, maps && maps.accepted), btn('priv-maps', esc(maps ? t('privTurnOff') : t('privTurnOn')), { key: maps ? 'off' : 'on', cls: maps ? '' : 'btn-primary' }))
+    const services = row(t('privMaps'), t('privMapsDesc')(svc, place), status(!!maps, maps && maps.accepted), btn('priv-maps', esc(maps ? t('privTurnOff') : t('privTurnOn')), { key: maps ? 'off' : 'on' }))
         + row(t('privGeo'), t('privGeoDesc'), status(geoOn, geo && geo.accepted), geoOn ? btn('priv-geo-off', esc(t('privTurnOff'))) : `<span class="hint">${esc(t('privGeoHow'))}</span>`)
         + row(t('privGeodata'), t('privGeodataDesc'), status(!!geodata, geodata && geodata.accepted), btn('priv-geodata', esc(geodata ? t('privTurnOff') : t('privTurnOn')), { key: geodata ? 'off' : 'on' }))
         + (hears ? row(t('privVoice'), t('privVoiceDesc'), status(voice, voice && voice.accepted), btn('priv-voice', esc(voice ? t('privTurnOff') : t('privTurnOn')), { key: voice ? 'off' : 'on' })) : '');
