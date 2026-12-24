@@ -130,7 +130,7 @@
   floorGround: 'Erdgeschoss', floorOrd: (f) => `${+f}.`,
   lift: 'A', newBuild: 'Neubau', newBuildLong: 'Neubau',
   card: { db: 'SZ / Bad', floor: 'Geschoss', lift: 'Aufzug', year: 'Jahr', state: 'Zustand', orient: 'Ausrichtung', outdoor: 'Außenfläche', ps: 'Stellplatz / Keller', pg: 'Pool / Garten', energy: 'Energie' },
-  kwh: (v) => `${v} kWh/m²·a`, inCalc: 'Verwendet', usefulAbbr: (v) => `${v} Nutzfläche`, homogenized: 'Angepasst',
+  kwh: (v) => `${v} kWh/m²·a`, inCalc: 'Verwendet', refOnly: 'Referenz', usefulAbbr: (v) => `${v} Nutzfläche`, homogenized: 'Angepasst',
   kWeight: (k, w) => `K = ${k} · Gewicht ${w}`, yes: 'Ja', no: 'Nein',
   homogLead: (n) => `Jede Spalte zeigt die Preisbereinigung des Vergleichsobjekts und die für die ${n} Faktoren angesetzten Koeffizienten. Die Symbole geben die Einstufung des <strong>Bewertungsobjekts im Vergleich zum Vergleichsobjekt</strong> an: ++ viel besser · + besser · = ähnlich · − schlechter · −− viel schlechter.`,
   concept: 'Position', gPrice: 'Preisbereinigung', gFactors: 'Anpassungsfaktoren (Stufe · Koeffizient)', gResult: 'Ergebnis',

@@ -135,7 +135,7 @@
   floorGround: 'földszint', floorOrd: (f) => `${+f}.`,
   lift: 'L', newBuild: 'új', newBuildLong: 'Új építésű',
   card: { db: 'HSz / F', floor: 'Emelet', lift: 'Lift', year: 'Év', state: 'Állapot', orient: 'Tájolás', outdoor: 'Kültér', ps: 'Parkoló / tároló', pg: 'Medence / kert', energy: 'Energia' },
-  kwh: (v) => `${v} kWh/m²·év`, inCalc: 'Felhasználva', usefulAbbr: (v) => `${v} hasznos`, homogenized: 'Korrigált',
+  kwh: (v) => `${v} kWh/m²·év`, inCalc: 'Felhasználva', refOnly: 'Referencia', usefulAbbr: (v) => `${v} hasznos`, homogenized: 'Korrigált',
   kWeight: (k, w) => `K = ${k} · súly ${w}`, yes: 'Igen', no: 'Nem',
   homogLead: (n) => `Minden oszlop az összehasonlító árkorrekcióját és a(z) ${n} tényezőre alkalmazott együtthatókat mutatja. A jelek az <strong>értékelt ingatlan összehasonlítóhoz viszonyított</strong> minősítését jelzik: ++ sokkal jobb · + jobb · = hasonló · − rosszabb · −− sokkal rosszabb.`,
   concept: 'Tétel', gPrice: 'Árkorrekció', gFactors: 'Korrekciós tényezők (fokozat · együttható)', gResult: 'Eredmény',

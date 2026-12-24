@@ -187,6 +187,8 @@ Read this part before you open a valuation of an earlier version.
 - With an energy rating, the report said that the certificate was supplied. Now it says that the rating is assumed, as
   stated in the data of the property.
 - With a sale among the comparables, the table of the adjustments called every price an asking price.
+- In 13 languages, the card of a comparable that is not in the calculation had the words for the number of a file. Now it
+  has the word for "reference".
 - In Polish, Czech, Hungarian, Romanian, Croatian and Russian, all the letters are in the fonts of Valesta. Before,
   letters such as "ś", "ž" and "ț", and all the Russian text, came from another font of the device, and the cover
   showed it.

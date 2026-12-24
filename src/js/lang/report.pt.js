@@ -129,7 +129,7 @@
   floorGround: 'rés-do-chão', floorOrd: (f) => `${+f}.º`,
   lift: 'E', newBuild: 'nova', newBuildLong: 'Construção nova',
   card: { db: 'Q / WC', floor: 'Piso', lift: 'Elevador', year: 'Ano', state: 'Estado', orient: 'Orientação', outdoor: 'Exterior', ps: 'Estac. / arrec.', pg: 'Piscina / jardim', energy: 'Energia' },
-  kwh: (v) => `${v} kWh/m²·ano`, inCalc: 'Utilizado', usefulAbbr: (v) => `${v} úteis`, homogenized: 'Homogeneizado',
+  kwh: (v) => `${v} kWh/m²·ano`, inCalc: 'Utilizado', refOnly: 'Referência', usefulAbbr: (v) => `${v} úteis`, homogenized: 'Homogeneizado',
   kWeight: (k, w) => `K = ${k} · peso ${w}`, yes: 'Sim', no: 'Não',
   homogLead: (n) => `Cada coluna mostra a depuração do preço do comparável e os coeficientes aplicados aos ${n} fatores. Os símbolos indicam a classificação do <strong>imóvel avaliado face ao comparável</strong>: ++ muito melhor · + melhor · = semelhante · − pior · −− muito pior.`,
   concept: 'Conceito', gPrice: 'Depuração do preço', gFactors: 'Fatores de homogeneização (nível · coeficiente)', gResult: 'Resultado',

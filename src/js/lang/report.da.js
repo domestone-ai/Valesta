@@ -131,7 +131,7 @@
   floorGround: 'stueetage', floorOrd: (f) => `${+f}.`,
   lift: 'E', newBuild: 'nyt', newBuildLong: 'Nybyggeri',
   card: { db: 'SV / B', floor: 'Etage', lift: 'Elevator', year: 'År', state: 'Stand', orient: 'Orientering', outdoor: 'Udendørs', ps: 'Parkering / depot', pg: 'Pool / have', energy: 'Energi' },
-  kwh: (v) => `${v} kWh/m²·år`, inCalc: 'Anvendt', usefulAbbr: (v) => `${v} netto`, homogenized: 'Reguleret',
+  kwh: (v) => `${v} kWh/m²·år`, inCalc: 'Anvendt', refOnly: 'Reference', usefulAbbr: (v) => `${v} netto`, homogenized: 'Reguleret',
   kWeight: (k, w) => `K = ${k} · vægt ${w}`, yes: 'Ja', no: 'Nej',
   homogLead: (n) => `Hver kolonne viser prisrensningen for sammenligningen og koefficienterne for de ${n} faktorer. Symbolerne angiver vurderingen af <strong>ejendommen i forhold til sammenligningen</strong>: ++ meget bedre · + bedre · = tilsvarende · − ringere · −− meget ringere.`,
   concept: 'Post', gPrice: 'Prisrensning', gFactors: 'Reguleringsfaktorer (niveau · koefficient)', gResult: 'Resultat',

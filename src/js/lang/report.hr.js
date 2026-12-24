@@ -134,7 +134,7 @@
   floorGround: 'prizemlje', floorOrd: (f) => `${+f}.`,
   lift: 'D', newBuild: 'novo', newBuildLong: 'Novogradnja',
   card: { db: 'SS / K', floor: 'Kat', lift: 'Dizalo', year: 'Godina', state: 'Stanje', orient: 'Orijentacija', outdoor: 'Vanjski prostor', ps: 'Parking / spremište', pg: 'Bazen / vrt', energy: 'Energija' },
-  kwh: (v) => `${v} kWh/m²·god.`, inCalc: 'Korišteno', usefulAbbr: (v) => `${v} korisno`, homogenized: 'Prilagođeno',
+  kwh: (v) => `${v} kWh/m²·god.`, inCalc: 'Korišteno', refOnly: 'Referenca', usefulAbbr: (v) => `${v} korisno`, homogenized: 'Prilagođeno',
   kWeight: (k, w) => `K = ${k} · težina ${w}`, yes: 'Da', no: 'Ne',
   homogLead: (n) => `Svaki stupac prikazuje pročišćavanje cijene usporedive nekretnine i koeficijente primijenjene na ${n} ${P(n, 'čimbenik', 'čimbenika', 'čimbenika')}. Simboli označuju ocjenu <strong>procjenjivane nekretnine u odnosu na usporedivu</strong>: ++ mnogo bolja · + bolja · = slična · − lošija · −− mnogo lošija.`,
   concept: 'Stavka', gPrice: 'Pročišćavanje cijene', gFactors: 'Čimbenici prilagodbe (razina · koeficijent)', gResult: 'Rezultat',

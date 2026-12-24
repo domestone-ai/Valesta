@@ -1193,7 +1193,7 @@ ${ctx.told.place && ctx.told.layout ? `<div class="callout">${T.selection(esc(ct
     const r = x.r;
     const source = [c.sourceName, shortUrl(c.url)].filter(Boolean).join(' · ');
     return `<article class="comp-card${r.include ? '' : ' comp-card--ref'}">
-  <header><span class="badge${r.include ? '' : ' badge--ref'}">${esc(c.id)}</span><div class="cc-t"><strong>${esc(c.address)}</strong><span>${esc([c.zone, r.distanceKm != null ? ctx.KM(r.distanceKm) : ''].filter(Boolean).join(' · '))}</span></div><span class="chip ${r.include ? 'chip--in' : 'chip--out'}">${esc(r.include ? T.inCalc : T.reference)}</span></header>
+  <header><span class="badge${r.include ? '' : ' badge--ref'}">${esc(c.id)}</span><div class="cc-t"><strong>${esc(c.address)}</strong><span>${esc([c.zone, r.distanceKm != null ? ctx.KM(r.distanceKm) : ''].filter(Boolean).join(' · '))}</span></div><span class="chip ${r.include ? 'chip--in' : 'chip--out'}">${esc(r.include ? T.inCalc : T.refOnly)}</span></header>
   <div class="cc-price"><strong>${EUR(c.price)}</strong><span>${ctx.PM2(r.unitAsk)} · ${M2(c.areaBuilt, 0)}${c.areaUseful ? ` (${esc(T.usefulAbbr(M2(c.areaUseful, 0)))})` : ''}</span></div>
   <dl class="cc-data">${rows.map(([name, value, has]) => `<div><dt>${esc(name)}</dt><dd>${esc(has(c) ? value(c) : '—')}</dd></div>`).join('')}</dl>
   <p class="cc-desc"><span>${esc(L(c.description))}</span></p>

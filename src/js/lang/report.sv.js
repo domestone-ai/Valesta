@@ -131,7 +131,7 @@
   floorGround: 'bottenvåning', floorOrd: (f) => `${+f} tr`, // flights up: 3 tr = third floor above ground
   lift: 'H', newBuild: 'ny', newBuildLong: 'Nyproduktion',
   card: { db: 'SR / BR', floor: 'Våning', lift: 'Hiss', year: 'År', state: 'Skick', orient: 'Väderstreck', outdoor: 'Uteplats', ps: 'Parkering / förråd', pg: 'Pool / trädgård', energy: 'Energi' },
-  kwh: (v) => `${v} kWh/m²·år`, inCalc: 'Används', usefulAbbr: (v) => `${v} boarea`, homogenized: 'Justerat',
+  kwh: (v) => `${v} kWh/m²·år`, inCalc: 'Används', refOnly: 'Referens', usefulAbbr: (v) => `${v} boarea`, homogenized: 'Justerat',
   kWeight: (k, w) => `K = ${k} · vikt ${w}`, yes: 'Ja', no: 'Nej',
   homogLead: (n) => `Varje kolumn visar prisjusteringen av jämförelseobjektet och koefficienterna för de ${n} faktorerna. Symbolerna anger bedömningen av <strong>objektet i förhållande till jämförelseobjektet</strong>: ++ mycket bättre · + bättre · = likvärdigt · − sämre · −− mycket sämre.`,
   concept: 'Post', gPrice: 'Prisjustering', gFactors: 'Justeringsfaktorer (nivå · koefficient)', gResult: 'Resultat',

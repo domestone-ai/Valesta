@@ -129,7 +129,7 @@
   floorGround: 'Rez-de-chaussée', floorOrd: (f) => `${+f === 1 ? '1er' : +f + 'e'}`,
   lift: 'A', newBuild: 'Neuf', newBuildLong: 'Construction neuve',
   card: { db: 'Ch. / SdB', floor: 'Étage', lift: 'Ascenseur', year: 'Année', state: 'État', orient: 'Orientation', outdoor: 'Extérieur', ps: 'Stationnement / cave', pg: 'Piscine / jardin', energy: 'Énergie' },
-  kwh: (v) => `${v} kWh/m²·an`, inCalc: 'Retenue', usefulAbbr: (v) => `${v} utiles`, homogenized: 'Ajusté',
+  kwh: (v) => `${v} kWh/m²·an`, inCalc: 'Retenue', refOnly: 'Référence', usefulAbbr: (v) => `${v} utiles`, homogenized: 'Ajusté',
   kWeight: (k, w) => `K = ${k} · poids ${w}`, yes: 'Oui', no: 'Non',
   homogLead: (n) => `Chaque colonne présente l’épuration du prix de la référence et les coefficients appliqués aux ${n} facteurs. Les symboles expriment la notation du <strong>bien évalué par rapport à la référence</strong> : ++ bien meilleur · + meilleur · = semblable · − moins bon · −− bien moins bon.`,
   concept: 'Élément', gPrice: 'Épuration du prix', gFactors: 'Facteurs d’ajustement (niveau · coefficient)', gResult: 'Résultat',

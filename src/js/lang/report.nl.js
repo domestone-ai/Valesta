@@ -129,7 +129,7 @@
   floorGround: 'begane grond', floorOrd: (f) => `${+f}e`,
   lift: 'L', newBuild: 'nieuw', newBuildLong: 'Nieuwbouw',
   card: { db: 'SK / BK', floor: 'Verdieping', lift: 'Lift', year: 'Jaar', state: 'Staat', orient: 'Oriëntatie', outdoor: 'Buitenruimte', ps: 'Parkeren / berging', pg: 'Zwembad / tuin', energy: 'Energie' },
-  kwh: (v) => `${v} kWh/m²·jaar`, inCalc: 'Gebruikt', usefulAbbr: (v) => `${v} gebruiksopp.`, homogenized: 'Gecorrigeerd',
+  kwh: (v) => `${v} kWh/m²·jaar`, inCalc: 'Gebruikt', refOnly: 'Referentie', usefulAbbr: (v) => `${v} gebruiksopp.`, homogenized: 'Gecorrigeerd',
   kWeight: (k, w) => `K = ${k} · gewicht ${w}`, yes: 'Ja', no: 'Nee',
   homogLead: (n) => `Elke kolom toont de prijszuivering van de referentie en de coëfficiënten voor de ${n} factoren. De symbolen geven de beoordeling van het <strong>object ten opzichte van de referentie</strong>: ++ veel beter · + beter · = vergelijkbaar · − slechter · −− veel slechter.`,
   concept: 'Post', gPrice: 'Prijszuivering', gFactors: 'Correctiefactoren (niveau · coëfficiënt)', gResult: 'Uitkomst',

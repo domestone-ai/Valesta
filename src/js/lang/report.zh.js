@@ -130,7 +130,7 @@
   floorGround: '一层', floorOrd: (f) => `${+f + 1}层`,
   lift: '梯', newBuild: '新建', newBuildLong: '新建房屋',
   card: { db: '卧 / 卫', floor: '楼层', lift: '电梯', year: '年份', state: '状况', orient: '朝向', outdoor: '室外空间', ps: '车位 / 储藏室', pg: '泳池 / 花园', energy: '能效' },
-  kwh: (v) => `${v} kWh/m²·年`, inCalc: '已采用', usefulAbbr: (v) => `使用面积 ${v}`, homogenized: '修正后',
+  kwh: (v) => `${v} kWh/m²·年`, inCalc: '已采用', refOnly: '参考实例', usefulAbbr: (v) => `使用面积 ${v}`, homogenized: '修正后',
   kWeight: (k, w) => `K = ${k} · 权重 ${w}`, yes: '是', no: '否',
   homogLead: (n) => `每列显示可比实例的价格修正及 ${n} 个因素的修正系数。符号表示<strong>估价对象相对于可比实例</strong>的评级：++ 明显更优 · + 更优 · = 相近 · − 较差 · −− 明显较差。`,
   concept: '项目', gPrice: '价格修正', gFactors: '修正因素（等级 · 系数）', gResult: '结果',

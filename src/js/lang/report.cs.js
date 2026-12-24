@@ -135,7 +135,7 @@
   floorGround: 'přízemí', floorOrd: (f) => `${+f}.`,
   lift: 'V', newBuild: 'nový', newBuildLong: 'Novostavba',
   card: { db: 'L / K', floor: 'Podlaží', lift: 'Výtah', year: 'Rok', state: 'Stav', orient: 'Orientace', outdoor: 'Venkovní plocha', ps: 'Parkování / sklep', pg: 'Bazén / zahrada', energy: 'Energie' },
-  kwh: (v) => `${v} kWh/m²·rok`, inCalc: 'Použito', usefulAbbr: (v) => `${v} užitné`, homogenized: 'Korigováno',
+  kwh: (v) => `${v} kWh/m²·rok`, inCalc: 'Použito', refOnly: 'Reference', usefulAbbr: (v) => `${v} užitné`, homogenized: 'Korigováno',
   kWeight: (k, w) => `K = ${k} · váha ${w}`, yes: 'Ano', no: 'Ne',
   homogLead: (n) => `Každý sloupec ukazuje očištění ceny srovnatelné nemovitosti a koeficienty použité pro ${n} faktorů. Symboly udávají hodnocení <strong>oceňované nemovitosti vůči srovnatelné</strong>: ++ mnohem lepší · + lepší · = podobná · − horší · −− mnohem horší.`,
   concept: 'Položka', gPrice: 'Očištění ceny', gFactors: 'Korekční faktory (stupeň · koeficient)', gResult: 'Výsledek',

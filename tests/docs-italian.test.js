@@ -53,6 +53,7 @@ const names = (text) => sorted(Array.from(text.replace(/```[\s\S]*?```/g, '').ma
 const sources = (text) => sorted(Array.from(text.matchAll(/\[([A-Z][A-Z0-9]*-[A-Z0-9-]+)\]/g), (m) => m[1]));
 const links = (text) => sorted(Array.from(text.matchAll(/\]\(([^)\s]+)\)/g), (m) => target(m[1])));
 const rows = (text) => count(text, /^\s*\|.*\|\s*$/gm);
+const items = (text) => count(text, /^\s*(?:[-*]|\d{1,2}\.)\s/gm);
 const blocks = (text) => count(text, /^\s*>?\s*```/gm) / 2;
 // Numbers with a decimal sign or a sign of the thousands, and percentages: 1,234.5 in English is 1.234,5 in Italian. An article, a section
 // or a version keeps its point in both.
@@ -76,7 +77,7 @@ test('documents in Italian: each one has its English document, and each language
 });
 
 for (const f of ITALIAN) {
-  test(`documents in Italian: ${f} has the parts, the tables, the numbers, the sources and the names of the English one`, () => {
+  test(`documents in Italian: ${f} has the parts, the tables, the lists, the numbers, the sources and the names of the English one`, () => {
     const [en, it] = [parts(read(englishOf(f))), parts(read(f))];
     assert.deepEqual(it.map((p) => p.level), en.map((p) => p.level), 'the headings');
     en.forEach((e, i) => {
@@ -84,6 +85,7 @@ for (const f of ITALIAN) {
       const no = (t) => (/^(?:\w+ )?([\d.]+)(?=\s)/.exec(t) || [])[1];
       assert.equal(no(it[i].title), no(e.title), `${at}: the number of the heading`);
       assert.equal(rows(it[i].text), rows(e.text), `${at}: rows of the tables`);
+      assert.equal(items(it[i].text), items(e.text), `${at}: items of the lists`);
       assert.equal(blocks(it[i].text), blocks(e.text), `${at}: blocks of code`);
       assert.equal(names(it[i].text), names(e.text), `${at}: names of the code`);
       assert.equal(sources(it[i].text), sources(e.text), `${at}: sources`);

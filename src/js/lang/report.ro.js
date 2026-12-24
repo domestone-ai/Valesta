@@ -133,7 +133,7 @@
   floorGround: 'parter', floorOrd: (f) => `${+f}`,
   lift: 'L', newBuild: 'nouă', newBuildLong: 'Construcție nouă',
   card: { db: 'D / B', floor: 'Etaj', lift: 'Lift', year: 'An', state: 'Stare', orient: 'Orientare', outdoor: 'Exterior', ps: 'Parcare / boxă', pg: 'Piscină / grădină', energy: 'Energie' },
-  kwh: (v) => `${v} kWh/m²·an`, inCalc: 'Utilizată', usefulAbbr: (v) => `${v} utili`, homogenized: 'Ajustat',
+  kwh: (v) => `${v} kWh/m²·an`, inCalc: 'Utilizată', refOnly: 'Referință', usefulAbbr: (v) => `${v} utili`, homogenized: 'Ajustat',
   kWeight: (k, w) => `K = ${k} · pondere ${w}`, yes: 'Da', no: 'Nu',
   homogLead: (n) => `Fiecare coloană arată ajustarea prețului comparabilei și coeficienții aplicați pentru ${RO(n, 'factor', 'factori')}. Simbolurile indică clasificarea <strong>imobilului evaluat față de comparabilă</strong>: ++ mult mai bun · + mai bun · = similar · − mai slab · −− mult mai slab.`,
   concept: 'Element', gPrice: 'Ajustarea prețului', gFactors: 'Factori de ajustare (nivel · coeficient)', gResult: 'Rezultat',

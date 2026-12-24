@@ -131,7 +131,7 @@
   floorGround: 'første etasje', floorOrd: (f) => `${+f + 1}.`, // Norwegian count: ground floor = 1. etasje
   lift: 'H', newBuild: 'ny', newBuildLong: 'Nybygg',
   card: { db: 'SR / B', floor: 'Etasje', lift: 'Heis', year: 'År', state: 'Tilstand', orient: 'Himmelretning', outdoor: 'Uteplass', ps: 'Parkering / bod', pg: 'Basseng / hage', energy: 'Energi' },
-  kwh: (v) => `${v} kWh/m²·år`, inCalc: 'Brukt', usefulAbbr: (v) => `${v} BRA`, homogenized: 'Justert',
+  kwh: (v) => `${v} kWh/m²·år`, inCalc: 'Brukt', refOnly: 'Referanse', usefulAbbr: (v) => `${v} BRA`, homogenized: 'Justert',
   kWeight: (k, w) => `K = ${k} · vekt ${w}`, yes: 'Ja', no: 'Nei',
   homogLead: (n) => `Hver kolonne viser prisjusteringen av sammenligningen og koeffisientene for de ${n} faktorene. Symbolene viser vurderingen av <strong>eiendommen sammenlignet med sammenligningen</strong>: ++ mye bedre · + bedre · = tilsvarende · − dårligere · −− mye dårligere.`,
   concept: 'Post', gPrice: 'Prisjustering', gFactors: 'Justeringsfaktorer (nivå · koeffisient)', gResult: 'Resultat',

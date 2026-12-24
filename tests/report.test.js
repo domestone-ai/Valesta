@@ -1491,3 +1491,17 @@ test('the report has the same words without the texts of the interface (MCP serv
     cases.forEach(([name, st], i) => assert.deepEqual(words(st).filter((w, k) => w !== server[i][k]), [], name));
   } finally { delete global.UI_I18N; }
 });
+
+// "Reference" is one word in English, Italian, Spanish and French; elsewhere the number of a file has another name.
+test('the card of a comparable that is not in the calculation calls it as the map does, not with the name of the number of the file', () => {
+  const { LANGS } = require('../src/js/i18n.js');
+  const wrong = LANGS.flatMap((lang) => {
+    const st = fresh();
+    st.meta.reportLang = lang;
+    const html = Report.render(st, MCA.compute(st));
+    const card = /chip--out">([^<]+)</.exec(html)[1].toLowerCase();
+    const map = /dot--ref"><\/i> ([^<]+)</.exec(html)[1].toLowerCase();
+    return map.includes(card.slice(0, 4)) ? [] : [`${lang}: ${card} / ${map}`];
+  });
+  assert.deepEqual(wrong, []);
+});

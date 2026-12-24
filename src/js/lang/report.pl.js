@@ -134,7 +134,7 @@
   floorGround: 'parter', floorOrd: (f) => `${+f}.`,
   lift: 'W', newBuild: 'nowe', newBuildLong: 'Nowe budownictwo',
   card: { db: 'S / Ł', floor: 'Piętro', lift: 'Winda', year: 'Rok', state: 'Stan', orient: 'Ekspozycja', outdoor: 'Na zewnątrz', ps: 'Miejsce / komórka', pg: 'Basen / ogród', energy: 'Energia' },
-  kwh: (v) => `${v} kWh/m²·rok`, inCalc: 'Wykorzystane', usefulAbbr: (v) => `${v} pow. użytk.`, homogenized: 'Skorygowana',
+  kwh: (v) => `${v} kWh/m²·rok`, inCalc: 'Wykorzystane', refOnly: 'Referencja', usefulAbbr: (v) => `${v} pow. użytk.`, homogenized: 'Skorygowana',
   kWeight: (k, w) => `K = ${k} · waga ${w}`, yes: 'Tak', no: 'Nie',
   homogLead: (n) => `Każda kolumna pokazuje oczyszczenie ceny porównania i współczynniki zastosowane dla ${n} czynników. Symbole oznaczają ocenę <strong>wycenianej nieruchomości względem porównania</strong>: ++ znacznie lepsza · + lepsza · = podobna · − gorsza · −− znacznie gorsza.`,
   concept: 'Pozycja', gPrice: 'Oczyszczenie ceny', gFactors: 'Czynniki korygujące (stopień · współczynnik)', gResult: 'Wynik',
