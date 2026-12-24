@@ -154,7 +154,7 @@ change.
 | 2 | `src/js/report.js:1307` (`function sensitivityRows`), `src/js/engine.js:257` (`const listingStep`), `src/js/engine.js:486` (`marketInValue =`); the interval is called «confidence interval of the estimate» |
 | 3 | report texts in English, Spanish and Italian ([6-code-findings.md](6-code-findings.md) gives each anchor) |
 | 4 | the standards are cited by title; the citations that could not be verified were removed (F-16) |
-| 5 | `src/js/references.js:27` (`const REFERENCES`), generated from [5-bibliography.md](5-bibliography.md); the report page `src/js/report.js:1473` (`function pRefs`) |
+| 5 | `src/js/references.js:28` (`const REFERENCES`), generated from [5-bibliography.md](5-bibliography.md); the report page `src/js/report.js:1473` (`function pRefs`) |
 | 6 | `src/js/method.js:38` (`function facts`); the technical page `src/js/report.js:1107` (`function pMethodApplied`) and the client page `src/js/report.js:1118` (`function pMethodShort`); the reasoning of the weights `src/js/review.js:206` (`'method-reconciliation'`) |
 | 7 | `src/js/editor.js:1947` (`function methodPanel`), `src/js/editor.js:1954` (`function sourcesPanel`), `src/js/review.js:179` (`'method-market'`), `src/js/engine.js:259` (`function factorOrigin`) |
 | 8 | `tests/methodology-docs.test.js` |

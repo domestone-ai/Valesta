@@ -188,6 +188,9 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Con una vendita tra i comparabili, la tabella degli aggiustamenti chiamava ogni prezzo «prezzo di offerta».
 - In 13 lingue la scheda di un comparabile fuori dal calcolo portava le parole del numero di una pratica. Ora porta la
   parola «riferimento».
+- In un report in una lingua diversa dall'inglese le fonti del metodo avevano note in inglese, come «in force since». Ora
+  ogni fonte è scritta come la scrive il suo Paese. Il report in italiano portava le parole «Executive summary» sopra la
+  sintesi.
 - In polacco, ceco, ungherese, romeno, croato e russo, tutte le lettere sono nei caratteri di Valesta. Prima lettere come «ś»,
   «ž» e «ț», e tutto il testo in russo, venivano da un altro carattere del dispositivo, e in copertina si vedeva.
 

@@ -109,10 +109,11 @@
   // Sources view of a country (src/js/references.js): standards, EU rules in member states, the country's references
   // and the literature on the method, each with its verification status.
   const RF = () => G.References || (typeof require === 'function' ? (G.References = require('./references.js')) : null);
-  function sources(cc) {
+  function sources(cc, lang) {
     const R = RF();
     if (!R) return { standards: [], eu: [], country: [], method: [] };
-    return { standards: R.international(), eu: R.euRules(cc), country: R.byCountry(cc), method: R.method() };
+    const say = (list) => list.map((r) => ({ ...r, text: R.textIn(r, lang) }));
+    return { standards: say(R.international()), eu: say(R.euRules(cc)), country: say(R.byCountry(cc)), method: say(R.method()) };
   }
 
   return { facts, explain, sources, DOC, SIMILARITY_FLOOR };

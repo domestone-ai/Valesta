@@ -46,7 +46,7 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 | Data and rules (pure) | `taxonomy.js` | Property types, purposes, approaches and the 19 country packs |
 | | `rooms.js` | The rooms of a property and the places of a site visit: names in 17 languages, measures, names and order of the photos |
 | | `checks.js` | Document checks and the wording of what the valuer verified |
-| | `references.js` | Methodological sources with their verification status |
+| | `references.js` | Methodological sources with their verification status, in English and as each country writes them |
 | | `data.js`, `data_it.js` | The two examples (synthetic data): a flat in Castelldefels and, in Italian, a flat in Modena |
 | | `data_langs.js` | The words of the first example and of a new valuation in the 14 other languages |
 | | `profiles.js`, `profiles_assets.js` | Agency profiles: a neutral profile and three fictitious example agencies |

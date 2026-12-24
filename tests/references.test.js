@@ -62,3 +62,27 @@ test('the sources chapter lists the methodological references with their status'
   assert.ok(html.includes('International Valuation Standards'));
   assert.ok(html.includes('verified on 24 November 2026'));
 });
+
+// A bibliography has its notes in the language of who writes it. Out of English each source stands as its country writes it.
+test('out of English no source has a note in English, and its numbers are the same', () => {
+  const NOTES = /\b(?:effective|in effect|in force|publish\w*|edition|signed|inserted|as amended|amended in|consolidated act|consolidated text|reprinted|explanatory|state of|approved|last updated|and others|recognised|described|documentation|function|agency|January|February|March|April|May|June|July|August|September|October|November|December)\b/;
+  const ENGLISH = ['GB', 'IE'];
+  const shown = References.REFERENCES.filter((r) => r.group !== 'eu' && !ENGLISH.includes(r.country) && (r.country || r.group === 'standard' || References.method().includes(r)));
+  assert.ok(shown.length > 50, String(shown.length));
+  assert.deepEqual(shown.map((r) => References.textIn(r, 'it')).filter((x) => NOTES.test(x)), []);
+  const numbers = (x) => x.match(/\d+/g) || [];
+  for (const r of References.REFERENCES) {
+    assert.equal(References.textIn(r, 'en'), r.text);
+    assert.deepEqual(numbers(References.textIn(r, 'it')).filter((n) => !numbers(r.text).includes(n)), [], r.key);
+  }
+});
+
+test('the report and the app give the sources of the country without notes in English', () => {
+  const s = JSON.parse(JSON.stringify(require('../src/js/data_it.js')));
+  const html = (lang) => { s.meta.reportLang = lang; return Report.render(s, MCA.compute(s)); };
+  assert.ok(html('it').includes('in vigore dal 10 dicembre 2015') && !html('it').includes('in force since'));
+  assert.ok(html('en').includes('in force since 10 December 2015'));
+  const { sources } = require('../src/js/method.js');
+  assert.ok(sources('IT', 'it').country.some((r) => r.text.includes('in vigore dal 10 dicembre 2015') && r.key === 'IT-UNI11612'));
+  assert.ok(sources('IT', 'en').country.some((r) => r.text.includes('in force since 10 December 2015')));
+});

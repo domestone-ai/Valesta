@@ -1953,7 +1953,7 @@
   // Methodological sources of the country of the valuation (src/js/references.js), with their verification status.
   function sourcesPanel() {
     const cc = (state.meta && state.meta.country) || 'ES';
-    const V = Method.sources(cc);
+    const V = Method.sources(cc, uiLang);
     const G = t('srcGroups');
     const S = t('srcStatus');
     const short = (u) => String(u || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');

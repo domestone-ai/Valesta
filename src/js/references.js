@@ -16,7 +16,8 @@
  */
 /* References — the methodological sources of Valesta with their verification status: «content» (the point cited was
  * checked on the official text), «bibliographic» (only the bibliographic data were checked) or «tbv» (to be verified).
- * Generated from docs/methodology/5-bibliography.md; keep the two in step (tests/references.test.js checks it).
+ * Generated from docs/methodology/5-bibliography.md; keep the two in step (tests/references.test.js checks it). «own»: the same
+ * source as its country writes it, without the English notes of «text»: for the reports and the app in another language.
  * Pure data, no DOM. */
 (function (root, factory) {
   const mod = factory();
@@ -30,6 +31,7 @@
       "group": "standard",
       "country": null,
       "text": "International Valuation Standards Council. International Valuation Standards, effective 31 January 2025 (published January 2024). London: IVSC. ISBN 978-0-9931513-7-8.",
+      "own": "International Valuation Standards Council. International Valuation Standards (IVS) 2025. London: IVSC. ISBN 978-0-9931513-7-8.",
       "url": "https://www.ivsc.org/standards/",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -39,6 +41,7 @@
       "group": "standard",
       "country": null,
       "text": "Royal Institution of Chartered Surveyors. RICS Valuation – Global Standards («Red Book»), 2025 edition, effective 31 January 2025.",
+      "own": "Royal Institution of Chartered Surveyors. RICS Valuation – Global Standards («Red Book»), 2025.",
       "url": "https://www.rics.org/profession-standards/rics-standards-and-guidance/sector-standards/valuation-standards/red-book/red-book-global",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -48,6 +51,7 @@
       "group": "standard",
       "country": "GB",
       "text": "Royal Institution of Chartered Surveyors. RICS Valuation – Global Standards: UK national supplement, in effect from 31 May 2024.",
+      "own": "Royal Institution of Chartered Surveyors. RICS Valuation – Global Standards: UK national supplement, 2024.",
       "url": "https://www.rics.org/profession-standards/rics-standards-and-guidance/sector-standards/valuation-standards/red-book/red-book-global",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -57,6 +61,7 @@
       "group": "standard",
       "country": null,
       "text": "TEGoVA. European Valuation Standards 2025, tenth edition, effective 1 January 2025.",
+      "own": "TEGoVA. European Valuation Standards (EVS) 2025.",
       "url": "https://tegova.org/european-valuation-standards-evs",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -66,6 +71,7 @@
       "group": "eu",
       "country": null,
       "text": "Regulation (EU) No 575/2013 on prudential requirements for credit institutions, consolidated text of 1 January 2025.",
+      "own": "Regulation (EU) No 575/2013 on prudential requirements for credit institutions.",
       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02013R0575-20250101",
       "status": "content",
       "date": "2026-11-24"
@@ -75,6 +81,7 @@
       "group": "eu",
       "country": null,
       "text": "Regulation (EU) 2024/1623 of 31 May 2024 amending Regulation (EU) No 575/2013 as regards requirements for credit risk, credit valuation adjustment risk, operational risk, market risk and the output floor; applies from 1 January 2025, with exceptions.",
+      "own": "Regulation (EU) 2024/1623 of 31 May 2024 amending Regulation (EU) No 575/2013 as regards requirements for credit risk, credit valuation adjustment risk, operational risk, market risk and the output floor.",
       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32024R1623",
       "status": "content",
       "date": "2026-11-24"
@@ -93,6 +100,7 @@
       "group": "eu",
       "country": null,
       "text": "European Banking Authority. Guidelines on loan origination and monitoring, EBA/GL/2020/06, final report of 29 May 2020, applying from 30 June 2021.",
+      "own": "European Banking Authority. Guidelines on loan origination and monitoring, EBA/GL/2020/06.",
       "url": "https://www.eba.europa.eu/regulation-and-policy/credit-risk/guidelines-on-loan-origination-and-monitoring",
       "status": "content",
       "date": "2026-11-24"
@@ -138,6 +146,7 @@
       "group": "national",
       "country": "BE",
       "text": "OVAM (Flemish public waste agency). Het asbestattest.",
+      "own": "OVAM. Het asbestattest.",
       "url": "https://ovam.vlaanderen.be/asbestattest",
       "status": "content",
       "date": "2026-11-24"
@@ -156,6 +165,7 @@
       "group": "national",
       "country": "HR",
       "text": "Pravilnik o metodama procjene vrijednosti nekretnina, Narodne novine 105/2015 (2 October 2015).",
+      "own": "Pravilnik o metodama procjene vrijednosti nekretnina, Narodne novine 105/2015 (2. listopada 2015.).",
       "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2015_10_105_2060.html",
       "status": "content",
       "date": "2026-11-24"
@@ -174,6 +184,7 @@
       "group": "national",
       "country": "CZ",
       "text": "Vyhláška č. 441/2013 Sb. (oceňovací vyhláška), as amended.",
+      "own": "Vyhláška č. 441/2013 Sb. (oceňovací vyhláška), ve znění pozdějších předpisů.",
       "url": "https://e-sbirka.gov.cz/sb/2013/441",
       "status": "content",
       "date": "2026-11-24"
@@ -183,6 +194,7 @@
       "group": "national",
       "country": "DK",
       "text": "Lov om forbrugerbeskyttelse ved erhvervelse af fast ejendom m.v., consolidated act LBK nr. 1123 of 22 September 2015.",
+      "own": "Lov om forbrugerbeskyttelse ved erhvervelse af fast ejendom m.v., LBK nr. 1123 af 22. september 2015.",
       "url": "https://www.retsinformation.dk/eli/lta/2015/1123",
       "status": "content",
       "date": "2026-11-24"
@@ -192,6 +204,7 @@
       "group": "national",
       "country": "FR",
       "text": "Charte de l'expertise en évaluation immobilière, 5th edition, March 2017, amended in 2022.",
+      "own": "Charte de l'expertise en évaluation immobilière, 5e édition, mars 2017, modifiée en 2022.",
       "url": "https://acpr.banque-france.fr/system/files/import/acpr/media/2021/11/05/20211105_notice.pdf",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -246,6 +259,7 @@
       "group": "national",
       "country": "DE",
       "text": "Immobilienwertermittlungsverordnung vom 14. Juli 2021 (BGBl. I S. 2805), in force 1 January 2022.",
+      "own": "Immobilienwertermittlungsverordnung vom 14. Juli 2021 (BGBl. I S. 2805), in Kraft seit 1. Januar 2022.",
       "url": "https://www.gesetze-im-internet.de/immowertv_2022/",
       "status": "content",
       "date": "2026-11-24"
@@ -273,6 +287,7 @@
       "group": "national",
       "country": "DE",
       "text": "Wohnflächenverordnung, in force since 1 January 2004.",
+      "own": "Wohnflächenverordnung, in Kraft seit 1. Januar 2004.",
       "url": "https://www.gesetze-im-internet.de/woflv/",
       "status": "content",
       "date": "2026-11-24"
@@ -282,6 +297,7 @@
       "group": "national",
       "country": "DE",
       "text": "§ 87 «Pflichtangaben in einer Immobilienanzeige». The official portal now titles the act Gebäudemodernisierungsgesetz (GModG), formerly GEG.",
+      "own": "Gebäudemodernisierungsgesetz (GModG, früher GEG), § 87 Pflichtangaben in einer Immobilienanzeige.",
       "url": "https://www.gesetze-im-internet.de/geg/__87.html",
       "status": "content",
       "date": "2026-11-24"
@@ -291,6 +307,7 @@
       "group": "national",
       "country": "HU",
       "text": "25/1997. (VIII. 1.) PM rendelet a termőföldnek nem minősülő ingatlanok hitelbiztosítéki értékének meghatározására vonatkozó módszertani elvekről (state of 1 January 2024).",
+      "own": "25/1997. (VIII. 1.) PM rendelet a termőföldnek nem minősülő ingatlanok hitelbiztosítéki értékének meghatározására vonatkozó módszertani elvekről (2024. január 1-jei állapot).",
       "url": "https://net.jogtar.hu/jogszabaly?docid=99700025.PM",
       "status": "content",
       "date": "2026-11-24"
@@ -327,6 +344,7 @@
       "group": "national",
       "country": "IT",
       "text": "UNI. UNI 11612:2015 Stima del valore di mercato degli immobili, in force since 10 December 2015.",
+      "own": "UNI. UNI 11612:2015 Stima del valore di mercato degli immobili, in vigore dal 10 dicembre 2015.",
       "url": "https://store.uni.com/uni-11612-2015",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -345,6 +363,7 @@
       "group": "national",
       "country": "IT",
       "text": "ABI and others. Linee guida per la valutazione degli immobili a garanzia delle esposizioni creditizie, 2022 edition (signed 5 April 2022).",
+      "own": "ABI e altri. Linee guida per la valutazione degli immobili a garanzia delle esposizioni creditizie, edizione 2022 (firmata il 5 aprile 2022).",
       "url": "https://www.tecnoborsa.com/osservatorio/linee-guida-valutazioni-immobiliari-abi/",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -354,6 +373,7 @@
       "group": "national",
       "country": "IT",
       "text": "D.Lgs. 1 settembre 1993, n. 385 (Testo unico bancario), art. 120-duodecies, inserted by D.Lgs. 21 aprile 2016, n. 72.",
+      "own": "D.Lgs. 1 settembre 1993, n. 385 (Testo unico bancario), art. 120-duodecies, inserito dal D.Lgs. 21 aprile 2016, n. 72.",
       "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1993-09-01;385~art120duodecies",
       "status": "content",
       "date": "2026-11-24"
@@ -381,6 +401,7 @@
       "group": "national",
       "country": "NL",
       "text": "Nederlands Register Vastgoed Taxateurs. Reglement Wonen and practice guidance; agreement with the Ministry of Housing (September 2025).",
+      "own": "Nederlands Register Vastgoed Taxateurs. Reglement Wonen.",
       "url": "https://www.nrvt.nl/voor-register-taxateurs/regelgeving/reglement-wonen/download",
       "status": "content",
       "date": "2026-11-24"
@@ -390,6 +411,7 @@
       "group": "national",
       "country": "NL",
       "text": "Nationale Hypotheek Garantie. Voorwaarden & Normen, explanatory note 2023-1.",
+      "own": "Nationale Hypotheek Garantie. Voorwaarden & Normen, toelichting 2023-1.",
       "url": "https://www.nhg.nl/media/igijw31s/20221101-toelichting-vn-2023-1-def.pdf",
       "status": "content",
       "date": "2026-11-24"
@@ -399,6 +421,7 @@
       "group": "national",
       "country": "NL",
       "text": "NEN 2580 (area of buildings), as described by Statistics Netherlands.",
+      "own": "NEN 2580 (oppervlakten van gebouwen), zoals beschreven door het CBS.",
       "url": "https://www.cbs.nl/nl-nl/onze-diensten/methoden/begrippen/gebruiksoppervlakte-zelfstandige-woningen",
       "status": "content",
       "date": "2026-11-24"
@@ -444,6 +467,7 @@
       "group": "national",
       "country": "RO",
       "text": "Ordonanța Guvernului nr. 24/2011, approved by Legea nr. 99/2013; consolidated text published by ANEVAR.",
+      "own": "Ordonanța Guvernului nr. 24/2011, aprobată prin Legea nr. 99/2013; text consolidat publicat de ANEVAR.",
       "url": "https://www.anevar.ro/images/documente/og_24_2011_versiune_consolidata.pdf",
       "status": "content",
       "date": "2026-11-24"
@@ -453,6 +477,7 @@
       "group": "national",
       "country": "RO",
       "text": "ANEVAR. Standardele de evaluare a bunurilor, 2022 edition.",
+      "own": "ANEVAR. Standardele de evaluare a bunurilor, ediția 2022.",
       "url": "https://www.anevar.ro",
       "status": "content",
       "date": "2026-11-24"
@@ -462,6 +487,7 @@
       "group": "national",
       "country": "ES",
       "text": "Orden ECO/805/2003, de 27 de marzo, sobre normas de valoración de bienes inmuebles y de determinados derechos para ciertas finalidades financieras. BOE núm. 85, 9 April 2003; consolidated text, last updated 12 June 2025.",
+      "own": "Orden ECO/805/2003, de 27 de marzo, sobre normas de valoración de bienes inmuebles y de determinados derechos para ciertas finalidades financieras. BOE núm. 85, de 9 de abril de 2003; texto consolidado, última actualización: 12 de junio de 2025.",
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2003-7253",
       "status": "content",
       "date": "2026-11-24"
@@ -471,6 +497,7 @@
       "group": "national",
       "country": "ES",
       "text": "Orden ECM/599/2025, de 10 de junio, por la que se modifica la Orden ECO/805/2003. BOE núm. 141, 12 June 2025.",
+      "own": "Orden ECM/599/2025, de 10 de junio, por la que se modifica la Orden ECO/805/2003. BOE núm. 141, de 12 de junio de 2025.",
       "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-2025-11815",
       "status": "content",
       "date": "2026-11-24"
@@ -480,6 +507,7 @@
       "group": "national",
       "country": "ES",
       "text": "Real Decreto 775/1997, de 30 de mayo, sobre el régimen jurídico de homologación de los servicios y sociedades de tasación. BOE núm. 141, 13 June 1997.",
+      "own": "Real Decreto 775/1997, de 30 de mayo, sobre el régimen jurídico de homologación de los servicios y sociedades de tasación. BOE núm. 141, de 13 de junio de 1997.",
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1997-12854",
       "status": "content",
       "date": "2026-11-24"
@@ -489,6 +517,7 @@
       "group": "national",
       "country": "ES",
       "text": "Banco de España. Appraisal companies and services.",
+      "own": "Banco de España. Sociedades de tasación.",
       "url": "https://www.bde.es/wbe/en/areas-actuacion/normativa/regulacion-sistema-financiero/sociedades-de-tasacion.html",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -498,6 +527,7 @@
       "group": "national",
       "country": "ES",
       "text": "Real Decreto 390/2021, de 1 de junio, por el que se aprueba el procedimiento básico para la certificación de la eficiencia energética de los edificios. BOE núm. 131, 2 June 2021.",
+      "own": "Real Decreto 390/2021, de 1 de junio, por el que se aprueba el procedimiento básico para la certificación de la eficiencia energética de los edificios. BOE núm. 131, de 2 de junio de 2021.",
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2021-9176",
       "status": "content",
       "date": "2026-11-24"
@@ -534,6 +564,7 @@
       "group": "national",
       "country": "CH",
       "text": "Swiss Bankers Association. Guidelines on examining, valuing and processing mortgage-backed loans, and minimum requirements for mortgage financing, recognised by FINMA.",
+      "own": "Schweizerische Bankiervereinigung. Richtlinien für die Prüfung, Bewertung und Abwicklung grundpfandgesicherter Kredite; Richtlinien betreffend Mindestanforderungen bei Hypothekarfinanzierungen.",
       "url": "https://www.swissbanking.ch/en/topics/regulation-and-compliance/mortgage-market-regulation",
       "status": "content",
       "date": "2026-11-24"
@@ -597,6 +628,7 @@
       "group": "literature",
       "country": null,
       "text": "Appraisal Institute (2026). The Appraisal of Real Estate, 16th edition. Chicago: Appraisal Institute. ISBN 978-1-935328-98-8.",
+      "own": "Appraisal Institute (2026). The Appraisal of Real Estate, 16th ed. Chicago: Appraisal Institute. ISBN 978-1-935328-98-8.",
       "url": "https://www.appraisalinstitute.org/insights-and-resources/resources/books/the-appraisal-of-real-estate-16th-edition",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -642,6 +674,7 @@
       "group": "statistics",
       "country": null,
       "text": "Kish, L. (1965). Survey Sampling. New York: John Wiley & Sons (reprinted 1995, ISBN 978-0-471-10949-5).",
+      "own": "Kish, L. (1965). Survey Sampling. New York: John Wiley & Sons (1995, ISBN 978-0-471-10949-5).",
       "url": "https://www.wiley.com/en-us/Survey+Sampling-p-9780471109495",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -651,6 +684,7 @@
       "group": "statistics",
       "country": null,
       "text": "GNU Scientific Library 2.8 documentation, Statistics – Weighted Samples, function gsl_stats_wvariance.",
+      "own": "GNU Scientific Library 2.8. Statistics – Weighted Samples, gsl_stats_wvariance.",
       "url": "https://www.gnu.org/software/gsl/doc/html/statistics.html",
       "status": "content",
       "date": "2026-11-24"
@@ -705,6 +739,7 @@
       "group": "statistics",
       "country": null,
       "text": "Joint Committee for Guides in Metrology (2008). JCGM 101:2008 Evaluation of measurement data – Supplement 1 to the «Guide to the expression of uncertainty in measurement» – Propagation of distributions using a Monte Carlo method, first edition. BIPM. doi:10.59161/JCGM101-2008.",
+      "own": "Joint Committee for Guides in Metrology (2008). JCGM 101:2008 Evaluation of measurement data – Supplement 1 to the «Guide to the expression of uncertainty in measurement» – Propagation of distributions using a Monte Carlo method. BIPM. doi:10.59161/JCGM101-2008.",
       "url": "https://www.bipm.org/en/committees/jc/jcgm/publications",
       "status": "bibliographic",
       "date": "2026-11-24"
@@ -715,6 +750,7 @@
   const byKey = {};
   REFERENCES.forEach((r) => { byKey[r.key] = r; });
   const get = (key) => byKey[key] || null;
+  const textIn = (r, lang) => (lang === 'en' ? r.text : r.own || r.text);
   const international = () => REFERENCES.filter((r) => r.group === 'standard' && !r.country);
   const euRules = (cc) => (EU.includes(cc) ? REFERENCES.filter((r) => r.group === 'eu') : []);
   const byCountry = (cc) => REFERENCES.filter((r) => r.country === cc);
@@ -724,5 +760,5 @@
   const METHOD_KEYS = ['AI-ARE-16', 'PAGOURTZI-2003', 'ROSEN-1974', 'FRENCH-GABRIELLI-2004', 'STUDENT-1908', 'KISH-1965', 'GSL-WSTATS',
     'HYNDMAN-FAN-1996', 'METROPOLIS-ULAM-1949', 'JCGM-101-2008'];
   const method = () => METHOD_KEYS.map(get).filter(Boolean);
-  return { REFERENCES, EU, get, international, euRules, byCountry, literature, method };
+  return { REFERENCES, EU, get, textIn, international, euRules, byCountry, literature, method };
 });

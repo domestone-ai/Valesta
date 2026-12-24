@@ -1476,7 +1476,7 @@ ${credit ? `<p class="note">${esc(credit)}</p>` : ''}` : ''}`;
 ${first ? `${h3(X.title)}
 <p class="lead-sm">${esc(X.scope(String(ctx.T.natureTitle || '').replace(/[.。]\s*$/, '')))}</p>` : ''}
 <table class="tbl tbl--compact sources refs"><tbody>${groups.map(([title, list]) => `<tr><th colspan="2">${esc(title)}</th></tr>` +
-      list.map((r) => `<tr><td>${esc(r.text)}<span class="sub">${esc(X.status(r.status, ctx.DATE(r.date)))}</span></td><td class="url">${esc(shortUrl(r.url))}</td></tr>`).join('')).join('')}</tbody></table>
+      list.map((r) => `<tr><td>${esc(RF().textIn(r, ctx.lang))}<span class="sub">${esc(X.status(r.status, ctx.DATE(r.date)))}</span></td><td class="url">${esc(shortUrl(r.url))}</td></tr>`).join('')).join('')}</tbody></table>
 ${last ? `<p class="note">${esc(X.note)}</p>` : ''}`;
   }
 
