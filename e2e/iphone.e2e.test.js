@@ -71,8 +71,10 @@ test('iphone: a file from another app opens, a file is saved where the person ch
   x.meta.id = 'vfile0001';
   x.subject.address = 'Via Del File 1';
   await p.page.route('**/cache/opened/file.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(x) }));
+  p.side.files.set('CACHE/opened/file.json', 'the copy that the system made for the page');
   await p.open({ name: 'via.json', path: 'https://localhost/cache/opened/file.json' });
   await until(p, (s) => s.meta.id === 'vfile0001', null, 'the file is open');
+  await soon(() => !p.side.files.has('CACHE/opened/file.json'), 'read, the copy goes');
   await p.page.evaluate(() => document.querySelector('[data-action="save"]').click());
   await soon(async () => (await p.calls('saveAs')).length === 1, 'iOS asks where');
   const [file] = await p.calls('saveAs');
@@ -322,6 +324,41 @@ test('iphone: what was written a moment before is saved when the app goes behind
     return notes();
   });
   assert.match(rec, /Ultima parola/);
+});
+
+// ---------- what passes through the folders of the app ----------
+// A file to save or to share, the PDF, and on an iPhone each photo that iOS gives to the page: the archive does not know these copies, and the
+// person does not see them. (The photos of the camera of Android: tests/android.test.js.)
+for (const [platform, name] of [['ios', 'iphone'], ['android', 'android']]) test(`${name}: a copy left in the folders of the app goes after an hour, at the start or when the app comes back`, { skip }, async (t) => {
+  let p = await app(t, { platform });
+  const put = (file, minutes) => { p.side.files.set(file, 'x'); p.side.times.set(file, Date.now() - minutes * 60000); };
+  const there = () => [...p.side.files.keys()].filter((k) => /^(CACHE|TEMPORARY)\//.test(k)).sort();
+  const left = ['CACHE/Rapporto.html', 'CACHE/Rapporto.zip', 'CACHE/Valutazione.json', 'CACHE/report/Rapporto.pdf', 'TEMPORARY/WKFileUploadPanel-a1B2c3D4/IMG_0001.HEIC', 'TEMPORARY/WKWebFileUpload-a1B2c3D4/image.jpg'];
+  const stay = ['CACHE/WebView/x.json', 'CACHE/Cache.db', 'TEMPORARY/com.apple.x/image.jpg']; // of the web view and of the system
+  const recent = ['CACHE/Valutazione2.json', 'CACHE/report/Rapporto2.pdf', 'TEMPORARY/WKWebFileUpload-e5F6g7H8/image.jpg']; // another app can still be reading it
+  const fill = () => { left.concat(stay).forEach((x) => put(x, 61)); recent.forEach((x) => put(x, 55)); };
+  const gone = (what) => soon(() => left.every((x) => !p.side.files.has(x)), what);
+
+  fill();
+  await behind(p, true);
+  assert.equal(there().length, left.length + stay.length + recent.length, 'not while it goes behind another one');
+  await behind(p, false);
+  await gone('the app comes back');
+  assert.deepEqual(there(), stay.concat(recent).sort());
+
+  fill();
+  await p.page.close();
+  p = await app(t, { context: p.context });
+  await gone('the app starts');
+  assert.deepEqual(there(), stay.concat(recent).sort());
+
+  // The window that asks where the PDF goes can be open since yesterday: its file is still there.
+  fill();
+  await p.page.evaluate(() => window.__valesta.phone.open());
+  await behind(p, true);
+  await behind(p, false);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(there().length, left.length + stay.length + recent.length, 'not while a window is open');
 });
 
 // ---------- the room of the clock and of the home bar ----------

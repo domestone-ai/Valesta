@@ -3336,11 +3336,31 @@
       try {
         const x = await sys.opened();
         if (x && x.link) LINK.join(x.link);
-        else if (x && x.path) { const r = await fetch(CAP.convertFileSrc(x.path)); openProject(new File([await r.blob()], x.name || 'valesta.json')); }
+        else if (x && x.path) {
+          const r = await fetch(CAP.convertFileSrc(x.path));
+          openProject(new File([await r.blob()], x.name || 'valesta.json'));
+          nativePlugin('Filesystem').deleteFile({ path: 'opened/file.json', directory: 'CACHE' }).catch(() => null);
+        }
       } catch (e) { toast(t('invalidProject')); }
     };
     sys.addListener('opened', take);
     await take();
+  }
+  // A file to save or to share, the PDF, and on an iPhone each photo that iOS gives to the page leave a copy in the folders of the app: the archive
+  // does not know it, and nobody else takes it away. It goes after an hour. Before, another app can still be reading it, and a window or a
+  // message here can still give it. (The photos of the camera of Android: MainActivity.java.)
+  const LEFT = [['CACHE', '', /\.(json|html|zip)$/], ['CACHE', 'report', /\.pdf$/], ['TEMPORARY', '', /^WK(WebFileUpload|FileUploadPanel|VideoUpload)-/]];
+  async function nativeTidy() {
+    const fs = nativePlugin('Filesystem');
+    if (!fs || $('#dlg').open || $('#toast').classList.contains('show')) return;
+    for (const [directory, folder, ours] of LEFT) {
+      const { files } = await fs.readdir({ path: folder, directory }).catch(() => ({ files: [] }));
+      for (const f of files) {
+        if (!ours.test(f.name) || !(Date.now() - f.mtime > 3600000)) continue;
+        const at = { path: folder ? `${folder}/${f.name}` : f.name, directory };
+        await (f.type === 'directory' ? fs.rmdir(Object.assign({ recursive: true }, at)) : fs.deleteFile(at)).catch(() => null);
+      }
+    }
   }
   // true once shared, false if the user cancelled the share sheet
   async function nativeShare(path, title) {
@@ -4087,7 +4107,7 @@
       fields: { card, fNum, fSel, fDate, triRow, fArea, fmtIn, conditionOpts, floorOpts, orientOpts, energyOpts: ENERGY },
     });
     // A phone can close the page any time after it goes behind another one, without a word.
-    document.addEventListener('visibilitychange', () => { if (document.hidden) saveRest(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveRest(); else if (NATIVE) nativeTidy(); });
     LINK.mount({
       t, ic, toast, closeDialog, version: VERSION, plugin: nativePlugin, state: () => state, title: titleOf, edited: () => editedAt, settled: () => replaced, quiet, pressing, apply: applyRemote,
       lines: (list) => list.map((x) => `<li><span>${esc(x).replace(/Wi-Fi/g, '<span class="nowrap">$&</span>')}</span></li>`).join(''),
@@ -4109,7 +4129,7 @@
     $('#dlg').addEventListener('submit', nameSubmit);
     trail.start();
     window.ValestaBack = trail.back; // the Back button of the Android app (MainActivity.java)
-    if (NATIVE) nativeOpened();
+    if (NATIVE) { nativeOpened(); nativeTidy(); }
     window.__valesta = { get state() { return state; }, get result() { return numbers(); }, get fit() { return lastFit; }, get step() { return step; }, get part() { return part; }, get screen() { return screen; }, checkOverflow, fitAndCheck, nameOf: (path) => pathLabel({ path }), setView, setUiLang, undo, redo, buildReportHtml, goStep, goQuick, goVisit, goHome, goNew: () => goNew(), openPalette, phone: LINK };
   }
 

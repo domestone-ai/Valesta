@@ -99,6 +99,13 @@ test('android: what another app asked to open is opened once, also when Android 
   assert.match(before, /if \(savedInstanceState != null \|\| \(getIntent\(\)\.getFlags\(\) & Intent\.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY\) != 0\) setIntent\(new Intent\(\)\);/);
 });
 
+test('android: a photo of the camera does not stay for ever in a folder that the person does not see', () => {
+  const activity = java('MainActivity');
+  assert.match(activity, /public void onStart\(\) \{\s*super\.onStart\(\);/, 'each time that the app comes back, also from the camera');
+  assert.match(activity, /getExternalFilesDir\(Environment\.DIRECTORY_PICTURES\)/, 'the folder of the photos of Capacitor (createImageFile in BridgeWebChromeClient.java)');
+  assert.match(activity, /photo\.lastModified\(\) > READ\) photo\.delete\(\);/, 'not the one that the page is reading');
+});
+
 test('android: the smallest letters of a page keep their size, so the report has the same pages as on a computer', () => {
   const main = java('MainActivity');
   for (const set of ['setMinimumFontSize(1)', 'setMinimumLogicalFontSize(1)']) assert.ok(main.includes(set), `${set}: a web view of Android draws nothing under 8 px`);

@@ -172,18 +172,23 @@ const agent = (screen) => ({ userAgent: `Mozilla/5.0 (${AGENT[screen && Math.min
 async function app(t, o) {
   if (process.env.VALESTA_IOS) return require('./ios-kit.js').app(t, o);
   const context = (o && o.context) || await browser.newContext(Object.assign({}, PHONE, o && o.platform === 'ios' && agent(o.screen), o && o.screen && { viewport: o.screen }));
-  const side = context.side = context.side || { net: true, open: null, calls: new Set(), files: new Map(), first: true };
+  const side = context.side = context.side || { net: true, open: null, calls: new Set(), files: new Map(), times: new Map(), first: true };
   if (side.first) {
     side.first = false;
     t.after(() => context.close());
     await context.route('https://localhost/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: page0 }));
-    // The files of the app: "FOLDER/path" → text.
+    // The files of the app: "FOLDER/path" → text. side.times: when one was written, if not now.
     await context.exposeFunction('__fs', (op, x) => {
-      const at = `${x.directory}/${x.path}`;
-      if (op === 'write') { side.files.set(at, x.data); return { uri: `file:///${x.directory.toLowerCase()}/${x.path}` }; }
+      const at = x.path ? `${x.directory}/${x.path}` : x.directory;
+      if (op === 'write') { side.files.set(at, x.data); side.times.delete(at); return { uri: `file:///${x.directory.toLowerCase()}/${x.path}` }; }
       const under = [...side.files.keys()].filter((k) => k.startsWith(`${at}/`));
-      if (op === 'list' ? !under.length : !side.files.has(at)) throw new Error('File does not exist');
-      if (op === 'list') return { files: under.map((k) => ({ name: k.slice(at.length + 1) })) };
+      if (op === 'list' || op === 'rmdir' ? !under.length : !side.files.has(at)) throw new Error('File does not exist');
+      const written = (keys) => Math.max(...keys.map((k) => side.times.get(k) || Date.now()));
+      if (op === 'list') {
+        return { files: [...new Set(under.map((k) => k.slice(at.length + 1).split('/')[0]))].map((name) => (side.files.has(`${at}/${name}`)
+          ? { name, type: 'file', mtime: written([`${at}/${name}`]) } : { name, type: 'directory', mtime: written(under.filter((k) => k.startsWith(`${at}/${name}/`))) })) };
+      }
+      if (op === 'rmdir') { under.forEach((k) => side.files.delete(k)); return {}; }
       if (op === 'delete') { side.files.delete(at); return {}; }
       return { data: side.files.get(at) };
     });
@@ -215,7 +220,7 @@ async function app(t, o) {
             theme: does('theme'), opened: () => window.__opened(), saveAs: does('saveAs', () => ({ saved: !window.__back })), settings: does('settings'), camera: does('camera', () => ({ allowed: !window.__noCamera })), position: does('position', () => ({ lat: 45.4642, lon: 9.19, accuracy: 6 })),
             addListener: (name, fn) => { heard[name] = fn; },
           },
-          Filesystem: { writeFile: (x) => window.__fs('write', x), readFile: (x) => window.__fs('read', x), deleteFile: (x) => window.__fs('delete', x), readdir: (x) => window.__fs('list', x) },
+          Filesystem: { writeFile: (x) => window.__fs('write', x), readFile: (x) => window.__fs('read', x), deleteFile: (x) => window.__fs('delete', x), readdir: (x) => window.__fs('list', x), rmdir: (x) => window.__fs('rmdir', x) },
           Share: { share: does('share', () => { if (window.__back) throw new Error('Share canceled'); return {}; }) },
           // Android writes the PDF and gives its place (__noPdf: it cannot; __slow: it waits for __answer()); the iPhone shows its own window.
           ValestaPrint: Object.assign({ print: (x) => does('print')(Object.assign(sheet(), x)) }, platform === 'android' && {

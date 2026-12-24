@@ -71,6 +71,12 @@ test('the servers that the code knows are the ones of the policy', () => {
   for (const lang of ['en', 'it']) for (const name of Object.values(known)) assert.ok(name instanceof RegExp ? name.test(part[lang]) : part[lang].includes(name), `${lang}: ${name}`);
 });
 
+test('a deleted valuation leaves nothing behind: the copies in the folders of the apps go after the time that the policy says', () => {
+  assert.match(read('src/js/editor.js'), /Date\.now\(\) - f\.mtime > 3600000/, 'the files and the PDF; on an iPhone the photos too');
+  assert.match(read('native/android/app/src/main/java/com/domestone/valesta/MainActivity.java'), /READ = 60 \* 60 \* 1000;/, 'the photos of the camera of Android');
+  for (const [lang, said] of [['en', /leave a copy in the app for a short time: Valesta deletes it .+ after an hour or more\./], ['it', /lasciano per poco una copia nell’app: Valesta la elimina .+ dopo almeno un’ora\./]]) assert.match(text(part[lang]), said, lang);
+});
+
 test('the permissions that the apps ask for are the ones of the policy', () => {
   const told = { NSCameraUsageDescription: /Camera|Fotocamera/, NSPhotoLibraryUsageDescription: /Photos|Foto/, NSPhotoLibraryAddUsageDescription: /Photos|Foto/, NSLocationWhenInUseUsageDescription: /Position|Posizione/, NSLocalNetworkUsageDescription: /Local network|Rete locale/ };
   assert.deepEqual(all(read('native/ios/App/App/Info.plist'), /<key>(NS\w+UsageDescription)<\/key>/g).sort(), Object.keys(told).sort());

@@ -229,6 +229,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
   apre ancora, e Valesta dice prima che cosa scegliere.
 - **La mia posizione** chiede il permesso. Prima non poteva funzionare. Se rifiuti la fotocamera o la posizione, Valesta dice
   che cosa non funziona senza, e un pulsante apre le impostazioni.
+- Quando salvavi o condividevi un file, nell'app ne restava una copia finché non eliminavi l'app. Ora Valesta toglie quella
+  copia quando riapri l'app, dopo almeno un'ora.
 - Le valutazioni e le chiavi restano fuori dalla copia del telefono nel cloud.
 - Android System WebView, la parte di Android che mostra l'app, non invia a Google dati di diagnostica su Valesta. Prima
   poteva farlo, se lo avevi permesso sul telefono.

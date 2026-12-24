@@ -187,6 +187,13 @@ The archive is in the storage of the page, and iOS can empty that storage. Thus 
 of the app. The copy stays on the device: it is not in its backups. The app uses only the encryption of iOS: `gcm.js` is not in the
 package.
 
+### Copies in the folders of the two apps
+
+A file to save or to share, the PDF and each photo of the camera leave a copy in the folders of the app. The archive does not know these
+copies, and neither Android nor iOS deletes them when a valuation is deleted. Thus Valesta deletes each one after an hour, when the app
+starts or comes back. Before that, another app can still read the file. `nativeTidy()` in `editor.js` does this on both systems, and
+`MainActivity` does it for the photos of the camera on Android. The copy of a file that another app opens with Valesta goes at once.
+
 ## Phone and computer
 
 A phone can work on the valuations of Valesta for Windows without a cable, an account or a server on the internet. The two

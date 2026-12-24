@@ -230,6 +230,8 @@ Read this part before you open a valuation of an earlier version.
   and Valesta first says what to choose in it.
 - **My position** asks for the permission. Before, it could not work. When you refuse the camera or the position,
   Valesta tells what does not work without them, and a button opens the settings.
+- When you saved or shared a file, a copy of it stayed in the app until you deleted the app. Now Valesta deletes that copy
+  when you open the app again, after an hour or more.
 - Valuations and keys stay out of the cloud backup of the phone.
 - Android System WebView, the part of Android that shows the app, sends no diagnostic data about Valesta to Google.
   Before, it could, if you allowed it on the phone.

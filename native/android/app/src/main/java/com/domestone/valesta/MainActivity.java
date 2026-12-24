@@ -21,15 +21,20 @@ package com.domestone.valesta;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Environment;
 import android.webkit.WebSettings;
 
 import androidx.activity.OnBackPressedCallback;
 
 import com.getcapacitor.BridgeActivity;
 
+import java.io.File;
+
 public class MainActivity extends BridgeActivity {
     /** The page goes back (closes a window, returns to the previous step) and answers true, or answers false: nothing to go back to. */
     private static final String BACK_IN_PAGE = "!!(window.ValestaBack && window.ValestaBack())";
+    /** After an hour the page has read a photo long ago. */
+    private static final long READ = 60 * 60 * 1000;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -51,5 +56,14 @@ public class MainActivity extends BridgeActivity {
                 getBridge().getWebView().evaluateJavascript(BACK_IN_PAGE, (done) -> { if (!"true".equals(done)) moveTaskToBack(true); });
             }
         });
+    }
+
+    /** The camera leaves here each photo, as large as it made it, and nobody takes it away: the valuation has a copy of its own (src/js/photos.js). */
+    @Override
+    public void onStart() {
+        super.onStart();
+        File folder = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+        File[] photos = folder == null ? null : folder.listFiles();
+        if (photos != null) for (File photo : photos) if (System.currentTimeMillis() - photo.lastModified() > READ) photo.delete();
     }
 }
