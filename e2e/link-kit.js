@@ -120,8 +120,8 @@ const bar = async (page) => {
   return () => page.evaluate(() => window.__said);
 };
 // Waits until a condition is true: on the valuation of a device, or any other.
-const soon = async (fn, what) => { for (const end = Date.now() + WAIT; !await fn();) { if (Date.now() > end) assert.fail(`not in time: ${what}`); await new Promise((r) => setTimeout(r, 40)); } };
-const until = (d, fn, a, what) => soon(() => d.state(fn, a), what || String(fn));
+const soon = async (fn, what, time) => { for (const end = Date.now() + (time || WAIT); !await fn();) { if (Date.now() > end) assert.fail(`not in time: ${what}`); await new Promise((r) => setTimeout(r, 40)); } };
+const until = (d, fn, a, what, time) => soon(() => d.state(fn, a), what || String(fn), time);
 // A picture as large as a photo is for the link: noise, so it does not become small.
 const png = (file, seed) => {
   const w = 200; const h = 150;

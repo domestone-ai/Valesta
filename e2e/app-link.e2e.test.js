@@ -261,7 +261,8 @@ test('app: a computer that remembers its phones is found again without a code', 
   await c.page.click('#dlg [data-action="dlg-close"]');
   await c.restart();
   await note(p.page, 'Dopo il riavvio');
-  await until(c, (s) => /Dopo il riavvio/.test(JSON.stringify(s.subject.notes)), null, 'the phone comes back by itself');
+  // The phone looks for the computer after 1, 2, 4, 8 and 15 seconds: the longer the computer takes to open, the longer the next pause.
+  await until(c, (s) => /Dopo il riavvio/.test(JSON.stringify(s.subject.notes)), null, 'the phone comes back by itself', 40000);
   await c.page.click('#tb-phone');
   await c.page.click('#dlg [data-action="ph-stop"]');
   await c.restart();

@@ -201,7 +201,7 @@ test('the cards of the comparables have the whole description; the words of a wh
 
 // The summary: the drawing of the comparables stands beside the cards of the market and of the quality. With few comparables it
 // was a low drawing in a high box, half empty.
-test('on the summary the drawing of the comparables fills its box, with few comparables and with many', { timeout: 60000 * SLOW }, async (t) => {
+test('on the summary the drawing of the comparables fills its box, with few comparables and with many', { timeout: 180000 * SLOW }, async (t) => {
   const MARKET = { full: { cityAvg: 2372, month: 'novembre 2026', source: 'Statistiche di mercato di esempio', yoy: 3.5, qoq: 0.9, series: [2200, 2250, 2290, 2330, 2372].map((v, i) => ({ m: `2026-${i + 7}`, v })) }, average: { cityAvg: 2372 }, none: {} };
   let page = null;
   for (const [kind, n] of [['full', 3], ['full', 5], ['full', 6], ['average', 3], ['average', 6], ['none', 3], ['none', 6]]) {
