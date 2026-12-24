@@ -35,7 +35,7 @@ function desktop(t, o) {
   const win = { webContents: { send(name, id, bytes) { assert.equal(name, 'link:message'); setImmediate(() => ipcMain.emit('link:answer', good, id, o && o.refuse ? null : Uint8Array.from(bytes).reverse())); } } };
   const run = [];
   const link = phoneLink(Object.assign({ ipcMain, window: () => win, trusted: (e) => e.senderFrame.url === PAGE, page: () => Buffer.from('<!DOCTYPE html>app'), port: 0, name: 'STUDIO', program: 'C:\\Valesta\\Valesta.exe',
-    run: async (line) => { run.push(line); return 0; } }, o));
+    run: async (line) => { run.push(line); return 0; }, power: { start: () => 1, stop: () => {} } }, o));
   t.after(() => link.stop());
   return { ipcMain, link, run, call: (name, event) => ipcMain.calls[name](event || good) };
 }
@@ -82,6 +82,30 @@ test('desktop: the firewall is changed only on request, with a question of Windo
   assert.equal(d.run.length, 1); assert.match(d.run[0], /remoteip=localsubnet/);
   const no = desktop(t, { run: async () => 1 });
   assert.equal(await no.call('link:firewall'), false);
+});
+
+// Windows goes to sleep after some minutes without a touch, and a visit is longer.
+test('desktop: the computer does not go to sleep by itself while a phone is at work, and for a while after', async (t) => {
+  const asked = [];
+  const d = desktop(t, { awake: 150, power: { start: (kind) => { asked.push(kind); return 7; }, stop: (id) => { asked.push(id); } } });
+  const { port } = await d.call('link:start');
+  assert.deepEqual(asked, [], 'a code on the screen asks nothing');
+  await post(port, Buffer.from([1]));
+  await post(port, Buffer.from([2]));
+  assert.deepEqual(asked, ['prevent-app-suspension'], 'asked once; the screen can go dark');
+  await new Promise((r) => setTimeout(r, 400));
+  assert.deepEqual(asked.splice(0), ['prevent-app-suspension', 7], 'no phone any more');
+  await post(port, Buffer.from([3]));
+  await d.call('link:stop');
+  assert.deepEqual(asked, ['prevent-app-suspension', 7], 'the link is closed: at once');
+});
+
+test('desktop: who does not have the code keeps no computer awake', async (t) => {
+  const asked = [];
+  const d = desktop(t, { refuse: true, power: { start: (kind) => asked.push(kind), stop: () => {} } });
+  const { port } = await d.call('link:start');
+  await post(port, Buffer.from([1]));
+  assert.deepEqual(asked, []);
 });
 
 // The files: Electron made here. at: what the person chooses in the window of Windows (null: closed without choosing).

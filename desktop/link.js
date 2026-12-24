@@ -21,6 +21,7 @@ const { spawn } = require('child_process');
 const { createHub, addresses, firewall, PORT } = require('./hub.js');
 
 const ANSWER = 60000;
+const AWAKE = 30 * 60000;
 // Runs a command line as administrator: Windows asks first. Resolves to its exit code.
 function elevated(line) {
   return new Promise((resolve) => {
@@ -33,7 +34,7 @@ function elevated(line) {
 }
 
 // o: ipcMain, window() → the BrowserWindow, trusted(event) (the page of the app sent it), page() → Buffer, name (of the
-// computer), program (path of the app), and for the tests port and run.
+// computer), program (path of the app), power (powerSaveBlocker of Electron), and for the tests port, run and awake.
 function phoneLink(o) {
   const waiting = new Map();
   let last = 0;
@@ -46,7 +47,22 @@ function phoneLink(o) {
     waiting.set(id, (answer) => { clearTimeout(timer); waiting.delete(id); resolve(answer); });
     win.webContents.send('link:message', id, bytes);
   });
+  // A visit is longer than the minutes after which Windows goes to sleep: it waits until half an hour after the last message of a
+  // phone. The screen can go dark. (A laptop that is closed, or on battery, can sleep all the same: the phone keeps the work.)
+  let block = null;
+  let rest = null;
+  function sleepy() {
+    clearTimeout(rest);
+    if (block !== null) o.power.stop(block);
+    block = null;
+  }
+  function awake() {
+    clearTimeout(rest);
+    rest = setTimeout(sleepy, o.awake || AWAKE);
+    if (block === null) block = o.power.start('prevent-app-suspension');
+  }
   async function stop() {
+    sleepy();
     const old = hub;
     hub = null;
     if (old) await old.then((h) => h.stop(), () => {});
@@ -65,7 +81,10 @@ function phoneLink(o) {
   o.ipcMain.on('link:answer', (event, id, bytes) => {
     if (!o.trusted(event)) return;
     const done = waiting.get(id);
-    if (done) done(bytes instanceof Uint8Array ? bytes : null);
+    if (!done) return;
+    const opened = bytes instanceof Uint8Array; // the message has the key of the code
+    if (opened) awake();
+    done(opened ? bytes : null);
   });
   return { stop };
 }

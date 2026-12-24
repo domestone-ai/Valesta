@@ -21,7 +21,7 @@
  * - The page gets no permission (camera, microphone, location, notifications), except writing to the clipboard.
  * - Downloads and the PDF of the report open the usual "Save as" dialog; Ctrl+P opens the print dialog of Windows, for paper. */
 'use strict';
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, powerSaveBlocker, session, shell } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -45,6 +45,7 @@ const link = phoneLink({
   page: () => fs.readFileSync(PAGE),
   name: os.hostname(),
   program: process.execPath,
+  power: powerSaveBlocker,
 });
 function createWindow() {
   win = new BrowserWindow({
