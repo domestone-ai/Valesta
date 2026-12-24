@@ -53,18 +53,19 @@ function computer(o) {
   c.put = put;
   return c;
 }
-// The phone. `net` = { lose: chance, off: true } acts on the messages.
+// The phone. `net` = { lose: chance, off: true, slow: ms before a message fails } acts on the messages; `sent` counts them.
 function phone(c, o) {
-  const p = { state: null, status: {}, log: [], net: { lose: 0, off: false, rnd: Math.random }, bytes: 0, writes: 0, infos: [], memory: (o && o.memory) || new Map() };
+  const p = { state: null, status: {}, log: [], net: { lose: 0, off: false, rnd: Math.random }, sent: 0, bytes: 0, writes: 0, infos: [], memory: (o && o.memory) || new Map() };
   const send = async (bytes) => {
     p.bytes += bytes.length;
-    await sleep(p.net.rnd() * 2);
+    p.sent += 1;
+    await sleep(p.net.off && p.net.slow ? p.net.slow : p.net.rnd() * 2);
     if (p.net.off || p.net.rnd() < p.net.lose) throw new TypeError('Failed to fetch');
     const answer = await c.host.answer(bytes);
     if (p.net.off || p.net.mute || p.net.rnd() < p.net.lose) throw new TypeError('Failed to fetch');
     return answer;
   };
-  p.guest = Link.guest(Object.assign({ key: c.key, app: '1.2.0', me: { id: 'guest1', name: 'S24' }, send, pace: { settle: 5, retry: [5, 10, 20] },
+  p.guest = Link.guest(Object.assign({ key: c.key, app: '1.2.0', me: { id: 'guest1', name: 'S24' }, send, pace: { settle: 5, retry: [5, 10, 20], slow: 60 },
     read: () => p.state, write: (state, info) => { p.state = state; p.writes += 1; p.infos.push(info); }, onStatus: (s) => { p.status = s; p.log.push(s.phase); },
     store: { load: async (id) => p.memory.get(id) || null, save: async (id, rec) => { p.memory.set(id, rec); }, done: async (id) => { p.memory.delete(id); } } }, o));
   p.edit = (fn) => { fn(p.state); p.guest.changed(); };
@@ -142,6 +143,56 @@ test('link: without a connection the phone keeps its changes, says so, and sends
   await equal(c, p);
   assert.equal(c.state().photos.length, 4);
   await until(() => !p.memory.has('v1'), 'nothing stays on the phone');
+});
+
+// The camera is over the page, or another app: the phone takes the network away from what is not in sight.
+test('link: out of sight the phone tells no lost connection and tries nothing; in sight again it goes on at once', async (t) => {
+  const c = computer(); const p = phone(c); t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.guest.start(); await on(p);
+  p.guest.sleep();
+  p.net.off = true;
+  await sleep(200); // longer than the wait for news
+  const sent = p.sent;
+  await sleep(200);
+  assert.equal(p.sent, sent, 'no message leaves while nobody looks');
+  assert.equal(p.status.phase, 'on');
+  c.edit((s) => { s.subject.zone = 'Centro'; });
+  p.edit((s) => { s.photos.push({ id: 'cam', dataUrl: picture('cam'), caption: 'Cucina', cover: false }); }); // the photo is there before the page is in sight
+  p.net.off = false;
+  p.guest.wake();
+  await until(() => c.state().photos.length === 3 && p.state.subject.zone === 'Centro', 'the photo and the change of the computer');
+  await equal(c, p);
+  c.edit((s) => { s.subject.zone = 'Duomo'; });
+  await until(() => p.state.subject.zone === 'Duomo', 'the phone hears the computer again');
+  assert.ok(!p.log.includes('lost'), p.log.join(' '));
+});
+
+test('link: in sight again without the computer the phone says that it looks for it, then that the connection is lost', async (t) => {
+  const c = computer(); const p = phone(c); t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.guest.start(); await on(p);
+  p.guest.sleep();
+  p.net.off = true;
+  await sleep(200);
+  p.log.length = 0;
+  p.net.slow = 250;
+  p.guest.wake();
+  await until(() => p.status.phase === 'lost', 'lost');
+  assert.deepEqual(p.log, ['connecting', 'lost']);
+  p.net.off = false;
+  await equal(c, p);
+});
+
+test('link: a page that goes out of sight while it is still connecting connects when it is in sight again', async (t) => {
+  const c = computer(); const p = phone(c); t.after(() => { p.guest.stop(); c.host.stop(); });
+  p.net.off = true; p.net.slow = 50;
+  p.guest.start();
+  p.guest.sleep();
+  await sleep(200);
+  assert.deepEqual(p.log, ['connecting']);
+  p.net.off = false;
+  p.guest.wake();
+  await on(p);
+  assert.deepEqual(p.state, c.state());
 });
 
 test('link: a phone page that restarts with changes not sent yet sends them', async (t) => {

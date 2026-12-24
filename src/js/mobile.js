@@ -535,11 +535,11 @@
     'mt-take': (b) => take(b.dataset.id),
     'mt-join': (b) => bring(b.dataset.id),
   };
-  // Back from the camera or from another app, network gone or back: a new start tells at once how things are.
+  // Out of sight, and back from the camera or from another app; the network gone or back.
   function look() {
-    if (document.hidden) { if (camera) { stopCamera(); draw(); } return; }
-    if (guest && ['on', 'lost'].includes(status.phase)) guest.start();
-    if (live && ['on', 'lost'].includes(live.status.phase)) live.guest.start();
+    const g = guest || (live && live.guest);
+    if (document.hidden) { if (camera) { stopCamera(); draw(); } if (g) g.sleep(); return; }
+    if (g) g.wake();
     if (mate && ['on', 'lost'].includes(mate.phase)) meet(mate, true);
   }
   // The keyboard takes its part of the screen, at once or little by little: the field where one writes stays in sight. On iOS the event of

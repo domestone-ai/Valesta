@@ -284,14 +284,14 @@
   // o: key, app (version), me { id, name }, send(bytes, options), read() → state, write(state, info), onStatus(status),
   // ready() (a promise: the changes of the computer wait for it), store { load(id, device), save(id, record), done(id, record) },
   // want (id of the valuation; else the one open on the computer), give (true: a valuation that the computer does not have goes
-  // there), pace { settle, retry }. A record { base, sent, note, theirs, device, state, assets, updated } is what the two sides
+  // there), pace { settle, retry, slow }. A record { base, sent, note, theirs, device, state, assets, updated } is what the two sides
   // agreed on (theirs: when the computer had changed its version) and what the phone has; without `state` the valuation is on the
   // screen already and read() gives it. write() gets the first part of it in info.link: who keeps both writes them together, so
   // that a phone that stops never has one without the other.
   // status: phase (connecting, loading, on, lost, ended, refused), sending (pictures not on the computer yet), changes (true when
   // something is not there yet), done and total (loading), computer, title, why (refused: key, version, none, busy).
   function guest(o) {
-    const pace = Object.assign({ settle: 350, retry: [1000, 2000, 4000, 8000] }, o.pace);
+    const pace = Object.assign({ settle: 350, retry: [1000, 2000, 4000, 8000], slow: 800 }, o.pace);
     const ask = Wire.client({ box: Sealed.box(o.key), send: o.send });
     const me = { guest: o.me.id, name: o.me.name };
     let device = ''; // the computer
@@ -312,6 +312,8 @@
     let fails = 0;
     let running = null; // the exchange at work: { life, work }
     let more = false;
+    let asleep = false; // the page is out of sight: the phone can take the network away from it at any moment
+    let cut = false; // it did
     let info = {};
     let retryTimer = null;
     let soon = null;
@@ -489,6 +491,8 @@
     async function start() {
       const mine = ++life;
       clearTimeout(retryTimer);
+      cut = false;
+      const slow = info.phase === 'on' ? setTimeout(() => { if (mine === life) say('connecting'); }, pace.slow) : null;
       try {
         await before(mine);
         if (!isOpen() || forgot) await enter(mine); else await exchange(mine);
@@ -497,7 +501,7 @@
         say('on');
         listen(mine);
         if (info.changes) push(); // changed while the start was at its end
-      } catch (e) { failed(e, mine); }
+      } catch (e) { failed(e, mine); } finally { clearTimeout(slow); }
     }
     // What the person changes goes after a short pause.
     function push() {
@@ -516,6 +520,7 @@
       if (['key', 'version', 'none', 'busy'].includes(e.code)) { save(); say('refused', { why: e.code }); return; }
       forgot = forgot || e.code === 'open' || e.code === 'bad';
       save();
+      if (asleep) { cut = true; return; } // nobody looks: no fault to tell, and no try helps
       say('lost', { why: e.code || 'error' });
       retryTimer = setTimeout(start, pace.retry[Math.min(fails, pace.retry.length - 1)]);
       fails += 1;
@@ -530,6 +535,9 @@
       start,
       status: () => info,
       retry() { if (info.phase === 'lost') start(); },
+      // The page goes out of sight (the camera, another app, a dark screen) and comes back: a new start tells at once how things are.
+      sleep() { asleep = true; clearTimeout(retryTimer); },
+      wake() { asleep = false; if (cut || ['on', 'lost'].includes(info.phase)) start(); },
       // The valuation changed on the phone.
       changed() {
         updated = Date.now();

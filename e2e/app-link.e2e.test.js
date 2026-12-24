@@ -20,7 +20,7 @@
 // Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { computer, app, make, filed, phase, soon, until, png, note } = require('./link-kit.js');
+const { computer, app, make, filed, phase, sight, bar, soon, until, png, note } = require('./link-kit.js');
 
 const text = (d, sel) => d.page.innerText(sel);
 const tap = (d, action, id) => d.page.click(`#dlg [data-action="${action}"]${id ? `[data-id="${id}"]` : ''}`);
@@ -83,6 +83,23 @@ test('app: a valuation of the computer opens on the site visit, also one that is
   await tap(p, 'mt-take');
   await p.page.waitForFunction(() => !document.querySelector('#dlg').open);
   assert.deepEqual(await p.page.evaluate(() => [window.__valesta.screen, window.__valesta.step]), ['step', 'photos']);
+});
+
+test('app: a photo made with the camera over the app arrives, and nobody speaks of a lost connection', async (t) => {
+  const { c, p } = await pair(t, 'vcasa0001', 'Via Prova 7');
+  const said = await bar(p.page);
+  for (const n of [1, 2]) {
+    await sight(p.page, false);
+    await p.cut();
+    await p.page.waitForTimeout(1500);
+    await p.page.setInputFiles('#file-photos', png(`IMG_${n}.png`, n));
+    await p.back();
+    await sight(p.page, true);
+    await until(c, (s, x) => s.photos.length === x, n, 'the photo');
+    await phase(p.page, 'on');
+  }
+  const words = await said();
+  assert.ok(words.every((x) => !/persa/.test(x)), words.join(' | '));
 });
 
 test('app: a visit without a network, with the app closed in the meantime; at the return the computer has the work by itself', async (t) => {

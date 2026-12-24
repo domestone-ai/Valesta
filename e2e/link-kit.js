@@ -101,6 +101,13 @@ async function phone(t, url, o) {
 }
 const WAIT = process.env.VALESTA_IOS || process.env.VALESTA_ENGINE ? 25000 : 8000; // a simulator and the engine of Safari are slower
 const phase = (page, p) => page.waitForFunction((x) => { const b = document.querySelector('#link-bar'); return b && b.dataset.phase === x; }, p, { timeout: WAIT });
+// The page of a phone goes out of sight, as when the camera is over it, or comes back. (Playwright keeps every page in sight.)
+const sight = (page, seen) => page.evaluate((x) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => !x }); document.dispatchEvent(new Event('visibilitychange')); }, seen);
+// What the bar of the link says from now on: bar(page) → a function that gives it all.
+const bar = async (page) => {
+  await page.evaluate(() => { const el = document.querySelector('#link-bar'); const said = window.__said = [el.innerText.trim()]; new MutationObserver(() => { const x = el.innerText.trim(); if (x !== said[said.length - 1]) said.push(x); }).observe(el, { childList: true, subtree: true, characterData: true, attributes: true }); });
+  return () => page.evaluate(() => window.__said);
+};
 // Waits until a condition is true: on the valuation of a device, or any other.
 const soon = async (fn, what) => { for (const end = Date.now() + WAIT; !await fn();) { if (Date.now() > end) assert.fail(`not in time: ${what}`); await new Promise((r) => setTimeout(r, 40)); } };
 const until = (d, fn, a, what) => soon(() => d.state(fn, a), what || String(fn));
@@ -226,4 +233,4 @@ async function make(d, id, address, change) {
 // A valuation in the archive of a device: its record, or null.
 const filed = (d, id) => d.page.evaluate((x) => window.ValestaStore.get(x).then((r) => r || null), id);
 
-module.exports = { computer, phone, app, make, filed, ready, phase, soon, until, png, note, fakeCamera };
+module.exports = { computer, phone, app, make, filed, ready, phase, sight, bar, soon, until, png, note, fakeCamera };

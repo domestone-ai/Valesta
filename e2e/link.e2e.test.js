@@ -20,7 +20,7 @@
 // Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { computer, phone, make, ready, phase, soon, until, png, note } = require('./link-kit.js');
+const { computer, phone, make, ready, phase, sight, bar, soon, until, png, note } = require('./link-kit.js');
 
 test('link: the phone opens the valuation of the computer with the code, and each sees the work of the other', async (t) => {
   const c = await computer(t);
@@ -93,6 +93,25 @@ test('link: without the network the phone keeps its work, also after a reload, a
   // Nothing of the valuation stays on the phone.
   const left = await p.page.evaluate(async () => ({ keys: Object.keys(localStorage).filter((k) => /state|current|profiles/.test(k)), dbs: (await indexedDB.databases()).map((d) => d.name) }));
   assert.deepEqual(left, { keys: [], dbs: ['valesta-link'] });
+});
+
+// A phone takes the network away from a page that is not in sight: while the camera is over it, and that is no fault.
+test('link: a photo made with the camera over the page arrives, and nobody speaks of a lost connection', async (t) => {
+  const c = await computer(t);
+  const p = await phone(t, await c.url());
+  const said = await bar(p.page);
+  for (const n of [1, 2]) {
+    await sight(p.page, false);
+    await p.context.setOffline(true);
+    await p.page.waitForTimeout(1500);
+    await p.page.setInputFiles('#file-photos', png(`IMG_${n}.png`, n)); // the photo is there before the page is in sight
+    await p.context.setOffline(false);
+    await sight(p.page, true);
+    await until(c, (s, x) => s.photos.length === x, n, 'the photo');
+    await phase(p.page, 'on');
+  }
+  const words = await said();
+  assert.ok(words.every((x) => /STUDIO|foto|computer/.test(x) && !/persa/.test(x)), words.join(' | '));
 });
 
 test('link: a value changed on both sides while the phone was away: the newer stays, with a list to choose and a copy in the archive', async (t) => {
