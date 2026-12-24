@@ -504,6 +504,7 @@ test('the interface starts in the language chosen, else in the first browser lan
   assert.equal(AppCore.uiLangFor(null, ['ja-JP', 'es-ES', 'it']), 'es', 'the order of the browser languages counts');
   assert.equal(AppCore.uiLangFor(null, ['de-DE', 'es-ES']), 'de', 'all the languages of the report');
   assert.equal(AppCore.uiLangFor(null, ['nb-NO']), 'nb');
+  for (const tag of ['nn-NO', 'no']) assert.equal(AppCore.uiLangFor(null, [tag, 'en-US']), 'nb', `${tag} is Norwegian too`);
   assert.equal(AppCore.uiLangFor(null, ['zh-Hans-CN']), 'zh');
   assert.equal(AppCore.uiLangFor(null, ['ES']), 'es');
   assert.equal(AppCore.uiLangFor(null, ['it_IT']), 'it');

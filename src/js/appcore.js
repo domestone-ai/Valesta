@@ -513,7 +513,8 @@
     if (UI_LANGS.includes(chosen)) return chosen;
     for (const tag of Array.isArray(browserLangs) ? browserLangs : []) {
       const l = String(tag || '').toLowerCase().split(/[-_]/)[0];
-      if (UI_LANGS.includes(l)) return l;
+      const known = l === 'no' || l === 'nn' ? 'nb' : l; // Norwegian has three names
+      if (UI_LANGS.includes(known)) return known;
     }
     return 'en';
   }

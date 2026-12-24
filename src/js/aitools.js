@@ -239,11 +239,11 @@
     const o = m.office || {};
     return [[(m.client || {}).name, CLIENT]].concat(['address', 'phone', 'email', 'license'].map((k) => [o[k], CONTACT]))
       .map(([w, mark]) => [String(w || '').trim(), mark]).filter(([w]) => w.length > 3)
-      .map(([w, mark]) => [new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), mark]);
+      .map(([w, mark]) => [new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), mark]);
   }
   const inTexts = (v, f) => (typeof v === 'string' ? f(v) : Array.isArray(v) ? v.map((x) => inTexts(x, f))
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, inTexts(x, f)])) : v);
-  const hide = (v, state) => { const list = secrets(state); return list.length ? inTexts(v, (s) => list.reduce((t, [re, mark]) => t.replace(re, () => mark), s)) : v; };
+  const hide = (v, state) => { const list = secrets(state); return list.length ? inTexts(v, (s) => list.reduce((t, [re, mark]) => t.replace(re, (all, before) => before + mark), s)) : v; };
   const reveal = (v, state) => { const name = String(((state.meta || {}).client || {}).name || ''); return name ? inTexts(v, (s) => s.split(CLIENT).join(name)) : v; };
   const WRITES = new Set(['update_fields', 'add_comparable', 'update_comparable', 'remove_comparable', 'set_rooms', 'set_report_text']);
 

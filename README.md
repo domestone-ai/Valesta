@@ -45,7 +45,7 @@ want Valesta. The page knows the device and shows the steps for it, in 17 langua
 |---|---|---|
 | Windows | `Valesta-Setup-1.1.0.exe` | Windows 10 or 11, 64-bit. No administrator rights |
 | Android phone or tablet | `Valesta-1.1.0.apk` | Android 7.0 or later |
-| Mac, iPhone, iPad, Linux, Chromebook | The [web app](https://domestone-ai.github.io/Valesta/) | Safari, Chrome, Edge or Firefox |
+| Mac, iPhone, iPad, Linux, Chromebook | The [web app](https://domestone-ai.github.io/Valesta/) | Safari, Chrome, Edge or Firefox, a version of 2024 or later |
 
 The files are also in the [latest release](https://github.com/domestone-ai/Valesta/releases/latest). `SHA256SUMS.txt`
 gives the checksum of each file. `Valesta-MCP-1.1.0.zip` is only for the connection with an AI program: see [AI](#ai).
@@ -54,6 +54,8 @@ gives the checksum of each file. `Valesta-MCP-1.1.0.zip` is only for the connect
   digital signature. Do this only for a file from this repository.
 - **On the phone nothing happens.** On Samsung phones, the protection **Auto Blocker** can stop the apps that do not come
   from a store. The installation page tells you what to do.
+- **An old browser.** Valesta needs Chrome or Edge 111, Firefox 121 or Safari 16.2, or a later version. On Android it needs
+  Android System WebView 111 or later, which the Play Store updates. With an older one, Valesta tells you what to do.
 - **The web app keeps the valuations in the browser.** Safari deletes the data of a website that you do not open for 7 days.
   Thus install the web app, and keep a copy of each valuation with **Save**.
 

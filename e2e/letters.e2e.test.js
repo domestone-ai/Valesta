@@ -56,12 +56,14 @@ test('letters: on a phone with larger letters the report has the same pages, wit
 const broken = () => {
   const out = [];
   const range = document.createRange();
+  // A name that is only for a reading voice is in a box of one pixel.
+  const unseen = (el) => { for (let x = el; x; x = x.parentElement) if (x.getBoundingClientRect().width < 2 && getComputedStyle(x).overflow === 'hidden') return true; return false; };
   for (const box of document.querySelectorAll('.top, .q-bar, .bottomnav, .step-nav, .q-nav, .vp-axis')) {
     if (!box.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
     const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const p = n.parentElement;
-      if (!n.data.trim() || p.closest('svg, [hidden]') || !p.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || p.getBoundingClientRect().width < 2) continue;
+      if (!n.data.trim() || p.closest('svg, [hidden]') || !p.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || unseen(p)) continue;
       const frame = p.closest('button, .brandmark, .tb-doc, .q-n, .top') || box;
       const f = frame.getBoundingClientRect();
       for (const m of n.data.matchAll(/\S+/g)) {
