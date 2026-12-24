@@ -63,13 +63,7 @@ public class ValestaSystemPlugin extends Plugin {
     private boolean barDark = false;
     private Intent pending = null;
 
-    @Override
-    public void load() {
-        // After a rotation Android gives the first intent again: only a new start counts.
-        Intent first = getActivity().getIntent();
-        if (first != null && (first.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) pending = first;
-    }
-
+    /** Capacitor calls it also at the start, with the first intent (MainActivity.java says when it counts). */
     @Override
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);

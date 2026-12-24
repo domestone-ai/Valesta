@@ -49,7 +49,7 @@ For clients, «Method» and «Sources» chapters in the report are proposed in
 
 ## Conventions
 
-- **Code anchors.** References to the code use the form `src/js/engine.js:232` (`factorK`): the file, the line in the
+- **Code anchors.** References to the code use the form `src/js/engine.js:238` (`factorK`): the file, the line in the
   same version of the repository and an identifier found on that line. `tests/methodology-docs.test.js` checks every
   anchor, the factor table, the worked examples of Parts 1–3 and the bibliography keys: when the code moves, the test
   fails and the documents are updated in the same change. Quotations of the pre-release code carry no line number.

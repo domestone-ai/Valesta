@@ -17,6 +17,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const MCA = require('../src/js/engine.js');
 global.MCA = MCA;
 const DEFAULT_STATE = require('../src/js/data.js');
@@ -715,4 +717,20 @@ test('a valuation of a person at the address of the Italian example is no exampl
   assert.equal(AppCore.isExample(own), false);
   assert.ok(AppCore.isExample(Object.assign({}, en, { meta: Object.assign({}, en.meta, { id: 'voldarchive1' }) })), 'kept by an earlier version, with an id of its own');
   assert.equal(AppCore.isExample(Object.assign({}, it, { subject: Object.assign({}, it.subject, { address: 'Via Uno 1' }) })), false, 'somebody made a valuation out of it');
+});
+
+test('today is the day of the person, not the day in Greenwich', (t) => {
+  const was = process.env.TZ;
+  t.after(() => { if (was == null) delete process.env.TZ; else process.env.TZ = was; });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 24, 2, 30) });
+  process.env.TZ = 'America/New_York'; // half past nine in the evening of the 23rd
+  assert.equal(AppCore.today(), '2026-12-23');
+  t.mock.timers.setTime(Date.UTC(2026, 11, 23, 23, 40));
+  process.env.TZ = 'Europe/Rome'; // forty minutes after midnight, of the 24th
+  assert.equal(AppCore.today(), '2026-12-24');
+  assert.equal(AppCore.today(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+  // No module takes the day from the time in Greenwich.
+  const root = path.join(__dirname, '..');
+  const files = fs.readdirSync(path.join(root, 'src/js')).filter((f) => f.endsWith('.js')).map((f) => `src/js/${f}`).concat('mcp/valesta-mcp.js');
+  assert.deepEqual(files.filter((f) => /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/.test(fs.readFileSync(path.join(root, f), 'utf8'))), []);
 });

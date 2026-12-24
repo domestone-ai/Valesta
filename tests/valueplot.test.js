@@ -73,6 +73,27 @@ test('value plot: the prices on the line are round, two to five, in order', () =
   }
 });
 
+test('value plot: the prices under the line never touch each other nor go out of it, also with the large letters of a phone', () => {
+  const euro = (v) => `${v.toLocaleString('de-DE')} €`;
+  const width = 300; // the plot on the narrowest phone
+  const sets = [[205000, 231000, 189000], [180000, 189000, 205000, 231000], [99000, 101000, 100000], [1200000, 1350000, 1490000], [48000, 52000, 61000, 66000]];
+  for (const letters of [1, 1.3, 1.7, 2]) {
+    for (const prices of sets) {
+      const m = plot(few(prices));
+      const html = ValuePlot.html(m, { money: euro, name: (p) => p.id, label: 'x', action: 'a', on: -1, letters });
+      const boxes = Array.from(html.matchAll(/class="vp-tick( start| end)?" style="left:([\d.]+)%">([^<]+)</g), ([, side, x, text]) => {
+        const w = text.length * 6.7 * letters;
+        const at = (x / 100) * width;
+        return side === ' start' ? [at - 4, at - 4 + w] : side === ' end' ? [at + 4 - w, at + 4] : [at - w / 2, at + w / 2];
+      });
+      const said = `${prices} at ${letters}: ${boxes.map((b) => b.map(Math.round).join('–')).join('  ')}`;
+      assert.ok(boxes.length >= (letters < 1.7 ? 2 : 1), said);
+      boxes.forEach((b, i) => assert.ok(b[0] >= (i ? boxes[i - 1][1] + 4 : -5) && b[1] <= width + 5, said));
+      assert.equal(html.split('class="vp-grid"').length - 1, m.ticks.length, 'the lines of all the prices stay');
+    }
+  }
+});
+
 test('value plot: the drawing names each point and lets no text of a listing become markup', () => {
   const st = few([200000, 210000, 220000]);
   const m = plot(st);

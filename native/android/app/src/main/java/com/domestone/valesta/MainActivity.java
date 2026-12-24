@@ -19,7 +19,9 @@
  */
 package com.domestone.valesta;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.webkit.WebSettings;
 
 import androidx.activity.OnBackPressedCallback;
 
@@ -34,7 +36,14 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ValestaPrintPlugin.class);
         registerPlugin(ValestaSystemPlugin.class);
         registerPlugin(ValestaLinkPlugin.class);
+        // Android makes the activity again (another size of the letters, or back from the recent apps after it was closed) with the
+        // intent of its first start: that file or link has been opened already.
+        if (savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) setIntent(new Intent());
         super.onCreate(savedInstanceState);
+        // A web view draws no letter under 8 px, a browser does: with this limit the pages of the report would not be those of the computer.
+        WebSettings letters = getBridge().getWebView().getSettings();
+        letters.setMinimumFontSize(1);
+        letters.setMinimumLogicalFontSize(1);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {

@@ -200,7 +200,7 @@
   function plot() {
     const m = ValuePlot.model(ed.state(), ed.result());
     if (!m) return '';
-    return `<h4 class="q-pt">${esc(t('qkPlot'))}</h4>${ValuePlot.html(m, { money: ed.short, name: (p) => `${p.id}: ${ed.money(Math.round(p.v / 100) * 100)}`, label: t('qkPlot'), action: 'q-point', on: (m.points.find((x) => x.id === point) || {}).i })}<div class="q-point" aria-live="polite">${detail(m)}</div>`;
+    return `<h4 class="q-pt">${esc(t('qkPlot'))}</h4>${ValuePlot.html(m, { letters: ed.letters, money: ed.short, name: (p) => `${p.id}: ${ed.money(Math.round(p.v / 100) * 100)}`, label: t('qkPlot'), action: 'q-point', on: (m.points.find((x) => x.id === point) || {}).i })}<div class="q-point" aria-live="polite">${detail(m)}</div>`;
   }
   const missing = () => `${t('qkNeedT')}: ${needs().map(needText).join(', ')}`;
   function value() {

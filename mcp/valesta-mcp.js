@@ -159,7 +159,7 @@ function freeFile(name) {
   for (let n = 2; fs.existsSync(f); n++) f = path.join(PROJECTS, `${name}-${n}.json`);
   return f;
 }
-const newFile = (id) => freeFile(`valesta-${new Date().toISOString().slice(0, 10)}-${id.slice(-5)}`);
+const newFile = (id) => freeFile(`valesta-${AppCore.today()}-${id.slice(-5)}`);
 // The file that holds a valuation, whatever its name; also the one of the start, which can be in another folder.
 const fileOf = (id) => projectFiles().concat(LAUNCH_FILE).find((f) => { try { const s = fs.readFileSync(f, 'utf8'); return s.includes(id) && JSON.parse(s).meta.id === id; } catch (e) { return false; } });
 // Without a file named at the start: the valuation that was used last.
@@ -253,9 +253,10 @@ async function exportReport(args) {
   state.meta.reportLang = lang;
   const res = MCA.compute(state);
   const fontCss = ['fonts.css', 'fonts-cjk.css'].map((f) => path.join(CSS, f)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-  const fonts = Report.filterFontCss(fontCss, Report.usedFonts(state));
+  const pages = Report.render(state, res);
+  const fonts = Report.filterFontCss(fontCss, Report.usedFonts(state), pages);
   const css = fonts + '\n' + fs.readFileSync(path.join(CSS, 'report.css'), 'utf8') + '\n' + Report.brandCss(state);
-  let html = Report.documentHtml(Report.render(state, res), css, Report.documentTitle(state), lang, { autoFit: true });
+  let html = Report.documentHtml(pages, css, Report.documentTitle(state), lang, { autoFit: true });
   if (MAPS_ON) html = await Report.inlineImages(html, nodeDataUrl);   // the file contacts no outside service
   const slug = AppCore.slug(`${state.subject.address || 'property'} ${state.subject.municipality || ''}`).replace(/-/g, '_');
   fs.mkdirSync(dir, { recursive: true });
@@ -434,7 +435,7 @@ async function handle(msg, conn) {
       case 'prompts/get': {
         if (params.name !== 'valesta_assistant') return err(id, -32602, 'unknown prompt');
         const lang = ['it', 'en', 'es'].includes((params.arguments || {}).language) ? params.arguments.language : UI_LANG;
-        const sys = AITools.systemPrompt({ uiLang: lang, reportLang: project.state.meta.reportLang, today: new Date().toISOString().slice(0, 10), search: 'native' });
+        const sys = AITools.systemPrompt({ uiLang: lang, reportLang: project.state.meta.reportLang, today: AppCore.today(), search: 'native' });
         result = { description: 'Valesta valuation assistant', messages: [{ role: 'user', content: { type: 'text', text: `${sys}\n\nStart by calling get_valuation and tell me in two lines what is missing.` } }] };
         break;
       }

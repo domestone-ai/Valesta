@@ -177,6 +177,12 @@
     return 2 * R * Math.asin(Math.sqrt(a));
   }
 
+  // The day of the person (YYYY-MM-DD): the time in Greenwich has another one after midnight in Rome and in the evening in New York.
+  function today(at) {
+    const d = at || new Date();
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  }
+
   function monthsBetween(fromIso, toIso) {
     const a = Date.parse(fromIso);
     const b = Date.parse(toIso);
@@ -331,7 +337,7 @@
     const coef = (v) => { const x = num(v); return x != null && x > 0 && x <= 1.5 ? x : null; };   // negotiation coefficients
     const negDefault = negotiationDefault(settings);
     const sourceWeights = settings.sourceWeights || {};
-    const valuationDate = meta.valuationDate || new Date().toISOString().slice(0, 10);
+    const valuationDate = meta.valuationDate || today();
     const warnings = [];
 
     const comps = (state.comparables || []).map((c) => {
@@ -693,6 +699,6 @@
 
   return { approaches, negotiationDefault, NEGOTIATION_START, ESTIMATORS, roundingStep, listingStep, factorOrigin,
     FACTORS, LEVELS, SOURCES, CONDITIONS, compute, suggestRatings, noted, robustness, usefulArea, outdoorArea, subjectRefArea, compArea,
-    util: { median, quantileInc, trimmedMean, mean, stdSample, tCrit, tCrit95, roundTo, monthsBetween, num, distanceKm, mulberry32 },
+    util: { median, quantileInc, trimmedMean, mean, stdSample, tCrit, tCrit95, roundTo, today, monthsBetween, num, distanceKm, mulberry32 },
   };
 });

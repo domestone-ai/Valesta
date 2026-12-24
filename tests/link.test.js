@@ -286,6 +286,17 @@ test('link: another key or another version is refused, with the reason', async (
   r.guest.start(); await on(r);
 });
 
+test('link: a phone that went away leaves its place to a new one: the limit is for those that are there', async (t) => {
+  const c = computer(); t.after(() => c.host.stop());
+  const come = (id) => Wire.client({ box: Sealed.box(c.key), send: (bytes) => c.host.answer(bytes) })('hello', { guest: id, name: id, app: '1.2.0' });
+  for (let i = 1; i <= 8; i++) await come(`g${i}`);
+  await assert.rejects(come('g9'), { code: 'busy' }, 'eight phones are there');
+  await until(async () => { await come('g1'); return c.peers.filter((x) => x.on).length === 1; }, 'the others are away');
+  await come('g9');
+  assert.deepEqual(c.peers.filter((x) => x.on).map((x) => x.name), ['g1', 'g9']);
+  assert.equal(c.peers.length, 8, 'the one that was away the longest is gone');
+});
+
 test('link: messages that are not in order or not valid change nothing', async (t) => {
   const c = computer(); t.after(() => c.host.stop());
   const ask = Wire.client({ box: Sealed.box(c.key), send: (b) => c.host.answer(b) });

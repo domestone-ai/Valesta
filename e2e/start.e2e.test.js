@@ -233,6 +233,7 @@ test('the report can be seen from the short path, up to date, and Back returns t
 test('an exported report is the same from every screen: the text of the long pages is made to fit', async (t) => {
   const page = await first(t);
   await page.click('.hm-hero [data-action="home-demo"]');
+  await is(page, 'quick 3');
   const from = async () => page.evaluate(() => (window.__valesta.buildReportHtml().match(/--fit: ?[\d.]+/g) || []).join(' '));
   await page.evaluate(() => window.__valesta.goStep('comps'));
   await soon(page, () => document.querySelectorAll('#report .page').length > 10);
@@ -252,6 +253,7 @@ test('an exported report is the same from every screen: the text of the long pag
 test('the price of a comparable shows its thousands, and is a plain number while it is written; one left out of the calculation says it', async (t) => {
   const page = await first(t, COMPUTER);
   await page.click('.hm-hero [data-action="home-demo"]');
+  await is(page, 'quick 3');
   await page.evaluate(() => window.__valesta.goQuick(2));
   const price = page.locator('[data-bind="comparables.0.price"]');
   assert.equal(await price.inputValue(), '245.000');
@@ -380,6 +382,32 @@ test('without the place of the cards the list still shows every valuation', asyn
     return (await S.list(() => ({ size: 3 }))).map((x) => [x.title, x.size]);
   });
   assert.deepEqual(out, [['A', 3]]);
+});
+
+test('who writes without a pause sees every comparable as soon as its field is left, and never half a number', async (t) => {
+  const page = await first(t);
+  await page.click('.hm-hero [data-action="new"]');
+  await is(page, 'quick 1');
+  await property(page);
+  await next(page);
+  await is(page, 'quick 2');
+  await page.evaluate(() => {
+    window.__units = [];
+    new MutationObserver(() => { const u = document.querySelector('.qc-u').textContent.trim(); if (/\d/.test(u)) window.__units.push(u); }).observe(document.querySelector('.q-comps'), { childList: true, subtree: true, characterData: true });
+  });
+  const said = [];
+  const write = async (v) => { await page.waitForTimeout(40); await page.keyboard.type(String(v), { delay: 40 }); }; // as fast as a hand
+  for (const [i, [price, area]] of COMPS.entries()) {
+    await page.focus(`[data-bind="comparables.${i}.price"]`);
+    await write(String(price).slice(0, 2));
+    said.push(await page.evaluate(() => Number((/\d/.exec(document.querySelector('.q-sum').textContent) || [])[0]))); // the next number is being written
+    await write(String(price).slice(2));
+    await page.keyboard.press('Tab');
+    await write(area);
+  }
+  assert.deepEqual(said, COMPS.map((x, i) => 3 - i), 'how many comparables the value still needs');
+  await soon(page, () => /\d{3}\.\d{3}/.test((document.querySelector('.q-sum b') || {}).textContent || ''));
+  assert.equal(new Set(await page.evaluate(() => window.__units)).size, 1, 'the price per square metre comes once, with the whole numbers');
 });
 
 test('a number written slowly is one step of Undo, and the value does not jump while it is written', async (t) => {

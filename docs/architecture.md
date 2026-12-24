@@ -78,7 +78,7 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 | | `visit.js` | The site visit: one room at a time, with its photos and its measures |
 | | `photos.js`, `photogrid.js` | The photos: import, the window of a photo, the step with the order of the photos |
 | | `history.js` | The Back button: an entry in the browser history for each screen |
-| | `layout.js`, `theme.js`, `motion.js` | Workspace modes, light and dark theme, sliding indicators |
+| | `layout.js`, `theme.js`, `motion.js` | Workspace modes and size of the letters of the phone, light and dark theme, sliding indicators |
 | | `webapp.js` | The web app: installation, permanent storage, message for a new version |
 | | `support.js` | Support invitation and feedback form |
 | AI | `aipaste.js`, `pastebox.js` | Copy and paste: the instruction for a chat, and the data in its answer |

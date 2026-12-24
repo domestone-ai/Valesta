@@ -88,6 +88,8 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+:root { --letters: 1; }
+.letters-probe { position: absolute; top: 0; left: 0; visibility: hidden; font: 1000px/1 sans-serif; } /* layout.js */
 body { font: 14px/1.43 var(--ui-font); color: var(--ui-text); background: var(--ui-bg); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 input, select { text-overflow: ellipsis; } /* a name longer than its field ends with dots */
@@ -612,7 +614,7 @@ table.contrib th { white-space: normal; vertical-align: bottom; } table.contrib 
 .q-counts i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: currentColor; }
 .q-counts .q-err { color: var(--ui-danger); } .q-counts .q-warn { color: var(--ui-warn); } .q-counts .q-info { color: var(--ui-info); } .q-counts .q-ok { color: var(--ui-green); }
 .q-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.q-list li { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; background: var(--ui-surface-2); }
+.q-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; background: var(--ui-surface-2); }
 .q-list li .q-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--ui-green); }
 .q-list li.q-err { background: var(--ui-danger-50); } .q-list li.q-err .q-dot { background: var(--ui-danger); }
 .q-list li.q-warn { background: var(--ui-warn-50); } .q-list li.q-warn .q-dot { background: var(--ui-warn); }
@@ -1194,9 +1196,10 @@ table.edt tr:has(.btn-del:hover) td, table.edt tr:has(.btn-del:focus-visible) td
 /* A step change: the content slides in from the side it comes from (forward from the right, back from the left) and
    settles; other screens rise a little, a layout change only fades. Only when the user moves, never when the same step
    is redrawn (editor.js, layout.js). */
-@keyframes ui-in-fwd { from { opacity: 0; transform: translateX(var(--ui-shift)); } }
-@keyframes ui-in-back { from { opacity: 0; transform: translateX(calc(var(--ui-shift) * -1)); } }
-@keyframes ui-in { from { opacity: 0; transform: translateY(4px); } }
+/* A page never starts from nothing: on a slow phone the first frame can stay on the screen for a moment. */
+@keyframes ui-in-fwd { from { opacity: .3; transform: translateX(var(--ui-shift)); } }
+@keyframes ui-in-back { from { opacity: .3; transform: translateX(calc(var(--ui-shift) * -1)); } }
+@keyframes ui-in { from { opacity: .3; transform: translateY(4px); } }
 @keyframes ui-soft { from { opacity: .4; } }
 .main-in.entering[data-enter="fwd"] { animation: ui-in-fwd var(--ui-dur-4) var(--ui-ease-out); }
 .main-in.entering[data-enter="back"] { animation: ui-in-back var(--ui-dur-4) var(--ui-ease-out); }
@@ -1286,7 +1289,9 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 .lay-seg button::after, .tb-tip::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap;
   background: var(--ui-toast-bg); color: var(--ui-toast-text); font: 500 12px/1.4 var(--ui-font); letter-spacing: 0; padding: 5px 8px; border-radius: 6px;
   opacity: 0; pointer-events: none; transition: opacity var(--ui-dur-1) var(--ui-ease); z-index: 60; }
-.lay-seg button:hover::after, .lay-seg button:focus-visible::after, .tb-tip:hover::after, .tb-tip:focus-visible::after { opacity: 1; transition-delay: .25s; }
+.lay-seg button:focus-visible::after, .tb-tip:focus-visible::after { opacity: 1; transition-delay: .25s; }
+@media (hover: hover) { .lay-seg button:hover::after, .tb-tip:hover::after { opacity: 1; transition-delay: .25s; } }
+@media (hover: none) { .lay-seg button::after, .tb-tip::after { content: none !important; } } /* after a touch the pointer stays there, and so would the words */
 .lay-seg button:focus-visible::after, .tb-tip:focus-visible::after { transition-delay: 0s; }
 /* Steps as a drawer: when the form and the document need the width (Form + document on smaller screens, Document review),
    and on tablets in portrait. layout.js sets data-nav; the strip of the phase's steps stays at the top of the step. */
@@ -1433,6 +1438,7 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
   .q-nav button { padding: 0 2px; } .q-nav button + button { margin-left: 26px; } .q-nav button + button::before { width: 18px; }
   .q-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .q-type { padding: 6px 10px; gap: 8px; font-size: 13.5px; }
+  :is(.card, .fold-b):has(> table.edt) { overflow-x: auto; }
   .q-m2 { width: 100%; }
   .qc { padding: 8px 12px; }
   .qc-f { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .qc-a, .qc-l { grid-column: 1 / -1; }
@@ -1669,7 +1675,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 .pills + .hint + .chk { margin-top: 10px; }
 .tri-yes, .vw-where [aria-checked="true"] { border-color: var(--ui-accent); background: var(--ui-accent-50); color: var(--ui-accent-deep); font-weight: 600; box-shadow: inset 0 0 0 1px var(--ui-accent); }
 .vw-where [aria-checked="true"]::before { content: '✓'; }
-.vs-date { display: flex; align-items: end; gap: 10px; margin-top: 14px; }
+.vs-date { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 14px; }
 .vs-pos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ui-border-2); }
 .vs-pos p { flex: 1 1 170px; min-width: 0; margin: 0; } .vs-pos b, .vs-pos span { display: block; }
 .vs-pos b { font-size: 14px; } .vs-pos span { font-size: 13px; line-height: 18px; color: var(--ui-muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -1712,7 +1718,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
   .vw-img { height: 40vh; border-radius: 0; }
   .vw-side { padding: 0 16px; }
 }
-@media (max-width: 340px) { .vs-sides .unit em { display: none; } .vs-sides .unit input { padding: 0 6px; } }
+@media (max-width: 340px) { .vs-sides .unit em, .q-type svg.i, .ctx-tabs button[data-ctx] > svg.i { display: none; } .vs-sides .unit input { padding: 0 6px; } .q-nav button + button { margin-left: 16px; } .q-nav button + button::before { width: 10px; } .q-bar:has(.q-see) .q-sum { display: none; } .q-bar:has(.q-see) :is(.q-go, .btn-primary) { flex: 1; } .rate-w > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } }
 /* The narrowest phones: a date needs the line for itself. */
 @media (max-width: 355px) { .main .grid > .fld:has(> input[type="date"]), .sys-t td:has(input[type="date"]), .sys-t td:has(input[type="date"]) + td { grid-column: 1 / -1; } }
 /* style step: six sections as tabs (editor.js styleStep), choices, sliders, cover layers, font pairs */
@@ -1990,3 +1996,48 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 .ai-way p { margin: 4px 0 12px; font-size: 13px; line-height: 1.55; color: var(--ui-ink-2); }
 .aip-more { margin: 0 0 8px; font-size: 13px; }
 .aip-more summary { cursor: pointer; width: fit-content; color: var(--ui-ai); font-weight: 600; }
+
+/* ---------- large letters ---------- */
+/* An Android phone can enlarge the letters of every app; --letters says how much (layout.js). Texts, fields and buttons follow
+ * it. What stands in a bar, a circle or a tag grows up to a quarter, a title up to a half. From 145 % on what stood side by side
+ * goes one under the other. */
+:root[data-letters] { --most: min(1, 1.25 / var(--letters)); --half: min(1, 1.5 / var(--letters)); }
+/* the bars, the circles and the tags */
+[data-letters] .crumbs { font-size: calc(14px * var(--most)); line-height: calc(19px * var(--most)); }
+[data-letters] .tkpi-v { font-size: calc(13px * var(--most)); line-height: calc(18px * var(--most)); }
+[data-letters] .bottomnav button { font-size: calc(10.5px * var(--most)); }
+[data-letters] .q-nav i { font-size: calc(13px * var(--most)); }
+[data-letters] .q-nav button { font-size: calc(14px * var(--half)); white-space: normal; text-align: left; line-height: 1.2; }
+[data-letters] :is(.cc, .vp-dot) { font-size: calc(11px * var(--most)); }
+[data-letters] .cbadge { font-size: calc(12px * var(--most)); }
+[data-letters] .seg button { font-size: calc(12px * var(--half)); }
+[data-letters] .seg-theme button { font-size: calc(12px * var(--most)); padding-inline: 4px; }
+[data-letters] .q-ring b { font-size: calc(22px * var(--most)); }
+[data-letters] .q-ring span { font-size: calc(12px * var(--most)); }
+[data-letters] .ctx { min-width: 0; max-width: 100vw; }
+[data-letters] .ctx-tabs button[data-ctx] { flex: 1 1 auto; font-size: calc(13px * min(1, 1.1 / var(--letters))); min-width: 0; padding-inline: 4px; }
+[data-letters] .ctx-tabs button[data-ctx] > svg.i { display: none; }
+[data-letters] .pv-toolbar :is(.btn, .info) { font-size: calc(12px * var(--most)); }
+/* the titles and the value */
+[data-letters] .hm-hero h1 { font-size: calc(30px * var(--half)); }
+[data-letters] .v-head h1 { font-size: calc(22px * var(--half)); line-height: 1.25; hyphens: auto; overflow-wrap: break-word; }
+[data-letters] .hc-first .hc-v { font-size: calc(28px * var(--half)); }
+[data-letters] .q-value { font-size: calc(38px * var(--most)); }
+/* what needs a second line, or a box that moves sideways */
+[data-letters] .vp-axis { height: calc(20px * var(--letters)); }
+[data-letters] .q-bar { flex-wrap: wrap; }
+[data-letters] .q-sum { flex: 1 0 100%; flex-flow: row wrap; align-items: baseline; gap: 0 8px; }
+[data-letters] .q-bar:has(.q-see) .q-sum { display: none; }
+[data-letters] .q-bar :is(.q-go, .q-next, .btn-primary) { flex: 1; }
+[data-letters] .q-chips { grid-template-columns: minmax(0, 1fr); }
+[data-letters] .comp-o > .cr { flex-wrap: wrap; gap: 0 8px; }
+[data-letters] :is(.main, .dlg) :is(h2, h3, h4, .fld > span, .btn, .vs-t) { hyphens: auto; }
+/* one under the other */
+[data-letters="largest"] :is(.grid, .grid-3, .grid-4, .grid.pair, .figs, .sum-row, .checks, .sec-list, .qc-f, .poi-2) { grid-template-columns: minmax(0, 1fr); }
+[data-letters="largest"] :is(.grid, .grid-3, .grid-4, .qc-f) > * { grid-column: 1 / -1 !important; }
+[data-letters="largest"] .vs-top .btn { flex-basis: 100%; }
+[data-letters="largest"] .loc-base { flex: 1 0 100%; }
+[data-letters="largest"] .demo-bar { flex-wrap: wrap; }
+[data-letters="largest"] .kv-live > * { flex-wrap: wrap; }
+[data-letters="largest"] .tag-draft { flex: 0 1 auto; }
+[data-letters="largest"] :is(.main, .dlg) :is(h1, h2, h3, h4, p, dt, summary, .fld > span, .fold-b, .ap-h, .kv-live, .chk-t, .rate-w, .chk, .q-solid li, .q-list li) { overflow-wrap: anywhere; hyphens: auto; }

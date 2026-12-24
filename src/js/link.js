@@ -91,7 +91,12 @@
       if (!id) throw bad();
       let g = guests.get(id);
       if (!g) {
-        if (guests.size >= MAX_GUESTS) throw Wire.error('busy', 'Too many phones');
+        if (guests.size >= MAX_GUESTS) {
+          // The one that has been away the longest leaves its place. When it comes back it opens its valuation again.
+          const away = [...guests.values()].filter((x) => !x.on).sort((a, b) => a.seen - b.seen)[0];
+          if (!away) throw Wire.error('busy', 'Too many phones');
+          guests.delete(away.id);
+        }
         g = { id, name: '', on: false, valuation: null, seen: 0, sessions: new Map(), pictures: new Map() };
         guests.set(id, g);
       }

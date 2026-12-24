@@ -91,7 +91,7 @@ try {
   Invoke-Step 'Android project (capacitor sync android)' { node node_modules/@capacitor/cli/bin/capacitor sync android }
   Set-Location (Join-Path $here 'android')
   # "clean" first: the files of an earlier build of another type can stop this one.
-  $tasks = if ($Release) { 'assembleRelease', 'bundleRelease' } else { , 'assembleDebug' }
+  [string[]]$tasks = if ($Release) { 'assembleRelease', 'bundleRelease' } else { 'assembleDebug' } # always a list: PowerShell passes a single word letter by letter
   Invoke-Step 'Android build (gradlew.bat)' { .\gradlew.bat ':app:clean' @tasks --no-daemon --console=plain }
 } finally {
   Set-Location $start
