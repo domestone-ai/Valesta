@@ -264,10 +264,11 @@ test('a long word of the interface can break where its parts meet, and only ther
   assert.deepEqual(parts('Gemeinschaftsflächen'), ['Gemein', 'schafts', 'flächen']);
   assert.deepEqual(parts('Modernisierungsbedürftig'), ['Modernisierungs', 'bedürftig']);
   assert.deepEqual(parts('Vergleichsobjekte'), ['Vergleichs', 'objekte']);
+  assert.deepEqual(parts('Afskrevet genanskaffelsesomkostning'), ['Afskrevet genanskaffelses', 'omkostning']);
   assert.equal(I18N.soft('Prezzo richiesto'), 'Prezzo richiesto');
   // No label of a field has a word of more than 17 letters that cannot break: it would not stay in half the width of a phone.
   const UI = require('../src/js/ui_i18n.js');
-  const LABELS = ['price', 'builtShort', 'usefulShort', 'floor', 'year', 'condition', 'bedrooms', 'bathrooms', 'orientation', 'energy', 'consumption', 'terrace', 'gallery', 'fees', 'neighbours', 'negotiation', 'rounding', 'ciLevel', 'ratio', 'parkingValue', 'postal', 'province', 'region', 'floorDoor'];
+  const LABELS = ['price', 'builtShort', 'usefulShort', 'floor', 'year', 'condition', 'bedrooms', 'bathrooms', 'orientation', 'energy', 'consumption', 'terrace', 'gallery', 'fees', 'neighbours', 'negotiation', 'rounding', 'ciLevel', 'ratio', 'parkingValue', 'postal', 'province', 'region', 'floorDoor', 'apMarket', 'apIncomeT', 'apCostT', 'apResT'];
   for (const l of I18N.LANGS) {
     const tech = UI[l].tech || {};
     for (const x of [...LABELS.map((k) => UI[l][k]), tech.eClass, tech.eIndex, tech.sClass, tech.sZone]) {

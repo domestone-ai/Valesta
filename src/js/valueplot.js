@@ -78,15 +78,20 @@
   const at = (n) => `${Math.round(n * 100) / 100}%`;
   const NARROW = 300; // px: the drawing on the narrowest phone
   const DIGIT = 6.7;  // px: a character of the prices under the line
-  // A price near an end of the line is written from that end inwards.
-  const end = (n, text, k) => { const half = Math.max(9, ((text.length * DIGIT * k) / 2 / NARROW) * 100 - 1); return n < half ? ' start' : n > 100 - half ? ' end' : ''; };
+  // A price near an end of the line is written from that end inwards. A long one that has no room on either side is in the middle.
+  function place(x, text, k) {
+    const wide = ((text.length * DIGIT * k) / NARROW) * 100;
+    const half = Math.max(9, wide / 2 - 1);
+    const side = x < half ? ' start' : x > 100 - half ? ' end' : '';
+    return side && (side === ' start' ? x + wide : 100 - x + wide) > 102 ? { x: 50, side: '' } : { x, side };
+  }
   // The prices that have room: when two of them would touch, one in two is written, or one in three. Their lines stay.
   function axis(ticks, money, k) {
     const list = ticks.map((t) => {
       const text = money(t.v);
-      const side = end(t.x, text, k);
-      const from = (t.x / 100) * NARROW + (side === ' start' ? -4 : side ? 4 - text.length * DIGIT * k : (-text.length * DIGIT * k) / 2);
-      return { x: t.x, text, side, from, to: from + text.length * DIGIT * k };
+      const { x, side } = place(t.x, text, k);
+      const from = (x / 100) * NARROW + (side === ' start' ? -4 : side ? 4 - text.length * DIGIT * k : (-text.length * DIGIT * k) / 2);
+      return { x, text, side, from, to: from + text.length * DIGIT * k };
     });
     const apart = (some) => some.every((l, i) => !i || l.from - some[i - 1].to >= 5);
     let shown = list.slice(0, 1);
@@ -126,7 +131,9 @@
   }
   // o: money(v); label: what the drawing says, for who does not see it.
   function spreadHtml(m, o) {
-    return `<div class="vp vp-bars"><div class="vp-top" aria-hidden="true"><b class="vp-tick${end(m.value.x, o.money(m.value.v), o.letters || 1)}" style="left:${at(m.value.x)}">${esc(o.money(m.value.v))}</b></div>`
+    const now = o.money(m.value.v);
+    const top = place(m.value.x, now, o.letters || 1);
+    return `<div class="vp vp-bars"><div class="vp-top" aria-hidden="true"><b class="vp-tick${top.side}" style="left:${at(top.x)}">${esc(now)}</b></div>`
       + `<div class="vp-in" role="img" aria-label="${esc(o.label)}">${m.ticks.map((t) => `<i class="vp-grid" style="left:${at(t.x)}"></i>`).join('')}`
       + `<i class="vp-band" style="left:${at(m.low.x)};width:${at(m.high.x - m.low.x)}"></i>`
       + m.bars.map((b) => `<i class="vp-bar${b.in ? ' in' : ''}" style="left:${at(b.x)};width:${at(b.w)};height:${at(b.h)}" title="${esc(`${o.money(b.a)} – ${o.money(b.b)} · ${b.count}`)}"></i>`).join('')

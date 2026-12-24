@@ -1643,8 +1643,12 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
       const fit = opts.fit || {};
       // The symbols of the whole report: ¤ is the currency of the valuation, and Russian writes m² in its own letters.
       const symbols = (html) => (ctx.lang === 'ru' ? withCurrency(html).replace(/m²/g, 'м²') : withCurrency(html));
+      // A price per square metre stays on one line: after its slash Firefox and Safari can go to a new one. (A word joiner would come out of a PDF as a space.)
+      // Only between two tags, and not in a drawing. Chinese has no spaces: the words before a price are not a part of it.
+      const PRICE = /(?:(?!\p{Script=Han})[\p{L}\p{N}\p{Sc}.,–·])+\/[mм]²/gu;
+      const whole = (html) => html.replace(/<svg[\s\S]*?<\/svg>|>[^<]*\/[mм]²/g, (x) => (x[0] === '<' ? x : x.replace(PRICE, '<span class="nw">$&</span>')));
       const divided = (html) => (opts.letters > 0 && opts.letters !== 1 ? html.replace(/ font-size="([\d.]+)"/g, (all, n) => ` font-size="${Math.round((n / opts.letters) * 1000) / 1000}"`) : html);
-      return divided(symbols(pages.map((p) => {
+      return divided(whole(symbols(pages.map((p) => {
         const body = bodyOf(p);
         const attrs = `class="page ${p.cls || ''}" data-page="${p.n}" data-sections="${p.sections.join(' ')}" lang="${ctx.lang}"`;
         if (p.sections[0] === 'cover') return `<section ${attrs} style="${ctx.look.style}">${body}${wm}</section>`;
@@ -1652,7 +1656,7 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
         const fitAttr = isFinite(f) && f >= 0.5 && f < 1 ? ` style="--fit:${Math.round(f * 1000) / 1000}"` : '';
         return `<section ${attrs}><header class="pg-head">${logoHtml(ctx, false, 'head')}<span class="pg-head-txt">${esc(head)}</span></header>` +
           `<div class="pg-body"${fitAttr}>${body}</div><footer class="pg-foot"><span>${esc(foot)}</span><span>${esc(note)}</span>${D.pageNumbers !== false ? `<span class="pg-num">${p.n} / ${ctx.total}</span>` : '<span></span>'}</footer>${wm}</section>`;
-      }).join('\n')));
+      }).join('\n'))));
     } finally {
       if (CH().setLocale) CH().setLocale(prevLocale);
     }

@@ -19,7 +19,7 @@
 // The real app is in e2e/ios.e2e.test.js.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { wrong, walk, openExample } = require('./edges.js');
+const { wrong, walk, room } = require('./edges.js');
 const { computer, phone, app, make, filed, note, phase, soon, until } = require('./link-kit.js');
 
 const skip = process.env.VALESTA_IOS ? 'in the simulator the native side is the real one' : false;
@@ -339,11 +339,6 @@ test('iphone: iOS tells the page the room of the clock, and the printed report d
   }
 });
 
-// The room of the system on the four sides, as in CSS: top, right, bottom, left.
-const room = async (p, [top, right, bottom, left]) => {
-  const chrome = await p.context.newCDPSession(p.page);
-  await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
-};
 for (const [name, width, height, edges, fresh] of [
   ['iphone 17 pro max', 440, 956, [62, 0, 34, 0]], ['iphone se', 375, 667, [20, 0, 0, 0]], ['iphone 17 on its side', 874, 402, [0, 62, 20, 62]],
   ['iphone 17 pro max on its side', 956, 440, [0, 62, 20, 62]], ['ipad pro', 1032, 1376, [32, 0, 25, 0]], ['ipad on its side', 1376, 1032, [32, 0, 25, 0]],
@@ -431,46 +426,17 @@ test('iphone: on a small screen the consent for the AI keeps its buttons in sigh
   }
 });
 
-// The languages with long words, on a small phone. VALESTA_LANGS=1: every screen in every language, before a release (some minutes).
+// The languages with long words, on a small phone. Every screen, also in the other languages: sizes.e2e.test.js.
 test('edges: the texts of the other languages stay in their buttons on a small phone', { skip }, async (t) => {
   const p = await app(t, { platform: 'ios', screen: { width: 375, height: 667 } });
   const edges = [20, 0, 0, 0];
   await room(p, edges);
   const found = [];
-  const { LANGS } = await p.page.evaluate(() => ({ LANGS: window.I18N.LANGS }));
-  for (const lang of process.env.VALESTA_LANGS ? LANGS : ['de', 'nl', 'ru', 'hu']) {
+  for (const lang of ['de', 'nl', 'ru', 'hu']) {
     await p.page.evaluate((x) => { window.__valesta.setUiLang(x); window.__valesta.goQuick(1); }, lang);
     await p.page.waitForFunction((x) => document.documentElement.lang === x && !!document.querySelector('.q-types'), lang);
     await p.page.waitForTimeout(300); // the fonts and the movements
-    let out = await p.page.evaluate(wrong, edges);
-    if (process.env.VALESTA_LANGS) {
-      await p.page.evaluate(openExample);
-      await p.page.waitForFunction(() => window.__valesta.part === 3);
-      out = await walk(p.page, edges);
-    }
-    for (const x of out) found.push(`${lang} ${x}`);
+    for (const x of await p.page.evaluate(wrong, edges)) found.push(`${lang} ${x}`);
   }
   assert.deepEqual(found, []);
 });
-
-// Long words and the largest letters together, in the example and in a new valuation, which has other words: what is still missing.
-// 320 px: a small iPhone with the display enlarged, as who has large letters often keeps it. VALESTA_LANGS=1: in every language, also on a tablet.
-const SMALL = [375, 667, [20, 0, 0, 0]];
-const SMALLEST = [320, 568, [20, 0, 0, 0]];
-for (const [[width, height, edges], what, one] of [[SMALL, 'the example', 'ru'], [SMALLEST, 'a new valuation', 'da'],
-  ...(process.env.VALESTA_LANGS ? [[SMALLEST, 'the example'], [[820, 1180, [24, 0, 20, 0]], 'the example']] : [])]) {
-  test(`edges: the other languages with letters at 200 % on a screen of ${width} px, ${what}: every screen and every window stays usable`, { skip }, async (t) => {
-    const p = await app(t, { platform: 'ios', screen: { width, height }, letters: 34 });
-    await room(p, edges);
-    const found = [];
-    const { LANGS } = await p.page.evaluate(() => ({ LANGS: window.I18N.LANGS }));
-    for (const lang of process.env.VALESTA_LANGS ? LANGS : [one]) {
-      await p.page.evaluate((x) => window.__valesta.setUiLang(x), lang);
-      await p.page.evaluate(what === 'the example' ? openExample : () => window.__valesta.goNew());
-      await p.page.waitForFunction(([x, part]) => document.documentElement.lang === x && window.__valesta.screen === 'quick' && window.__valesta.part === part, [lang, what === 'the example' ? 3 : 1]);
-      await p.page.waitForTimeout(300); // the fonts and the movements
-      for (const x of await walk(p.page, edges)) found.push(`${lang} ${x}`);
-    }
-    assert.deepEqual(found, []);
-  });
-}

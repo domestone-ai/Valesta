@@ -48,8 +48,10 @@
     const chip = (code, i) => `<button type="button" class="q-type" role="radio" aria-checked="${code === now}" tabindex="${code === now || (!now && !i) ? 0 : -1}" data-action="q-type" data-key="${code}">${typeIcon(code)}<span>${esc(ed.soft(typeName(code)))}</span></button>`;
     return `<div class="q-types"><div class="q-chips" role="radiogroup" aria-label="${esc(t('idType'))}">${list.map(chip).join('')}</div>
       <button type="button" class="q-type q-other" data-action="q-types" aria-expanded="${find !== null}">${ed.ic('search')}<span>${esc(t('qkOther'))}</span></button></div>
-      ${find === null ? '' : `<div class="q-finder"><input type="search" id="q-find" value="${esc(find)}" autocomplete="off" placeholder="${esc(t('typePh'))}" aria-label="${esc(t('qkFind'))}"><div id="q-found" aria-live="polite">${found()}</div></div>`}`;
+      ${find === null ? '' : `<div class="q-finder"><input type="search" id="q-find" value="${esc(find)}" autocomplete="off" placeholder="${esc(asks())}" aria-label="${esc(t('qkFind'))}"><div id="q-found" aria-live="polite">${found()}</div></div>`}`;
   }
+  // Its examples are there only where every language has the room for them: Safari cuts a long question without dots.
+  const asks = () => (window.matchMedia('(min-width: 1000px)').matches && !document.documentElement.dataset.letters ? t('typePh') : t('typePh').replace(/\s*[:：].*$/, ''));
   const fold = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   // What the words describe first, then the types with those words in their name; without words, all of them.
   function found() {
@@ -123,11 +125,12 @@
       ${f.triRow(['elevator', 'parking', 'storage', 'ac', 'heating'].map((k) => [`${p}.${k}`, k === 'parking' ? t('parkingInc') : k === 'storage' ? t('storageInc') : eq[k]]))}`}
       <div class="grid grid-3 pair mt">${f.fSel(`${p}.source`, t('sourceType'), f.sourceOpts(), { cls: 'long' })}${f.fText(`${p}.sourceName`, t('sourceName'))}${f.fDate(`${p}.date`, t('date'))}</div>`;
   }
+  const coded = () => (ed.cur().length > 1 ? ' long' : ''); // a currency without a sign: its amounts need more room (app.css)
   function item(i) {
     const c = comps()[i];
     const p = `comparables.${i}`;
     const on = !!c && open.has(c.id);
-    return `<li class="qc${c ? '' : ' qc-new'}" data-i="${i}"><div class="qc-h"><span class="cbadge">${esc(c ? c.id : i + 1)}</span><b class="qc-u">${unit(i)}</b><span class="grow"></span>
+    return `<li class="qc${c ? '' : ' qc-new'}${coded()}" data-i="${i}"><div class="qc-h"><span class="cbadge">${esc(c ? c.id : i + 1)}</span><b class="qc-u">${unit(i)}</b><span class="grow"></span>
       <button type="button" class="btn btn-icon btn-del qc-del" data-action="q-del" data-i="${i}" title="${esc(t('qkDel')(c ? c.id : ''))}" aria-label="${esc(t('qkDel')(c ? c.id : ''))}">${ed.ic('trash')}</button></div>
       <div class="qc-f">${field(`${p}.price`, t('price'), 'amount', ed.cur(), 'qc-p')}${field(`${p}.areaBuilt`, t('qkArea'), 'num', 'm²', 'qc-m')}${field(`${p}.address`, t('qkAddr'), 'text', '', 'qc-a')}${field(`${p}.url`, t('qkLink'), 'text', '', 'qc-l', ' inputmode="url"')}</div>
       <button type="button" class="qc-more" data-action="q-more" data-i="${i}" aria-expanded="${on}">${ed.ic('chev')}<span>${esc(t('qkData'))}</span><small class="qc-said">${esc(ed.soft(said(c)))}</small></button>
@@ -208,7 +211,7 @@
     const res = ed.result();
     if (need.length) return `<h3>${esc(t('qkNeedT'))}</h3><div class="q-need">${need.map((x) => `<button type="button" class="btn btn-lg" data-action="q-need" data-key="${x.key}"><span>${esc(needText(x))}</span>${ed.ic('chev')}</button>`).join('')}</div>`;
     const range = res.rangeLow > 0 && res.rangeHigh > res.rangeLow ? t('qkRange')(ed.money(res.rangeLow), ed.money(res.rangeHigh)) : '';
-    return `<div class="q-vl">${esc(t('kValue'))}</div><div class="q-value">${esc(ed.money(res.total))}</div><p class="q-rng">${[range, ed.perM2(res.unitValue)].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join(' ')}</p>
+    return `<div class="q-vl">${esc(t('kValue'))}</div><div class="q-value" style="--n:${ed.money(res.total).length}">${esc(ed.money(res.total))}</div><p class="q-rng${coded()}">${[range, ed.perM2(res.unitValue)].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join(' ')}</p>
       ${plot()}`;
   }
   // Where a check is answered: in one of the three screens, or in a step.
@@ -241,11 +244,11 @@
   function sum() {
     const need = needs();
     const n = ed.result().comps.filter((c) => c.include && c.valid).length;
-    return need.length ? `<span class="q-left">${esc(missing())}</span>` : `<b>${esc(ed.money(ed.result().total))}</b><span>${esc(t(AIReview.counts(ed.state().aiLog).open ? 'pbDraft' : 'qkNow'))}<span class="q-n"> · ${esc(t('qkN')(n))}</span></span>`;
+    return need.length ? `<span class="q-left">${esc(missing())}</span>` : `<b style="--n:${ed.money(ed.result().total).length}">${esc(ed.money(ed.result().total))}</b><span>${esc(t(AIReview.counts(ed.state().aiLog).open ? 'pbDraft' : 'qkNow'))}<span class="q-n"> · ${esc(t('qkN')(n))}</span></span>`;
   }
   function bar(n) {
     const pdf = !needs().length;
-    return `<div class="q-bar"><div class="q-sum" data-live="q-sum">${sum()}</div><div class="q-go">${n > 1 ? `<button type="button" class="btn btn-lg btn-icon q-back" data-action="quick" data-key="${n - 1}" title="${esc(t('qkParts')[n - 2])}" aria-label="${esc(t('qkParts')[n - 2])}">${ed.ic('back')}</button>` : ''}
+    return `<div class="q-bar${pdf && ed.money(ed.result().total).length > 10 ? ' long' : coded()}"><div class="q-sum" data-live="q-sum">${sum()}</div><div class="q-go">${n > 1 ? `<button type="button" class="btn btn-lg btn-icon q-back" data-action="quick" data-key="${n - 1}" title="${esc(t('qkParts')[n - 2])}" aria-label="${esc(t('qkParts')[n - 2])}">${ed.ic('back')}</button>` : ''}
       ${n < 3 ? `<button type="button" class="btn btn-lg btn-primary q-next" data-action="quick" data-key="${n + 1}">${esc(t('qkNext')[n - 1])}</button>`
         : `<button type="button" class="btn btn-lg q-see" data-action="preview-full">${ed.ic('eye')}<span>${esc(t('qkSee'))}</span></button><button type="button" class="btn btn-lg btn-primary" data-action="print"${pdf ? '' : ' disabled'}>${esc(t('qkPdf'))}</button>`}</div></div>`;
   }

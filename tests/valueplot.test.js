@@ -73,22 +73,24 @@ test('value plot: the prices on the line are round, two to five, in order', () =
   }
 });
 
+const WIDTH = 300; // px: the plot on the narrowest phone
+// Where the prices of a drawing are written: from … to, in px.
+const written = (html, letters) => Array.from(html.matchAll(/class="vp-tick( start| end)?" style="left:([\d.]+)%">([^<]+)</g), ([, side, x, text]) => {
+  const w = text.length * 6.7 * letters;
+  const at = (x / 100) * WIDTH;
+  return side === ' start' ? [at - 4, at - 4 + w] : side === ' end' ? [at + 4 - w, at + 4] : [at - w / 2, at + w / 2];
+});
 test('value plot: the prices under the line never touch each other nor go out of it, also with the large letters of a phone', () => {
   const euro = (v) => `${v.toLocaleString('de-DE')} €`;
-  const width = 300; // the plot on the narrowest phone
   const sets = [[205000, 231000, 189000], [180000, 189000, 205000, 231000], [99000, 101000, 100000], [1200000, 1350000, 1490000], [48000, 52000, 61000, 66000]];
   for (const letters of [1, 1.3, 1.7, 2]) {
     for (const prices of sets) {
       const m = plot(few(prices));
       const html = ValuePlot.html(m, { money: euro, name: (p) => p.id, label: 'x', action: 'a', on: -1, letters });
-      const boxes = Array.from(html.matchAll(/class="vp-tick( start| end)?" style="left:([\d.]+)%">([^<]+)</g), ([, side, x, text]) => {
-        const w = text.length * 6.7 * letters;
-        const at = (x / 100) * width;
-        return side === ' start' ? [at - 4, at - 4 + w] : side === ' end' ? [at + 4 - w, at + 4] : [at - w / 2, at + w / 2];
-      });
+      const boxes = written(html, letters);
       const said = `${prices} at ${letters}: ${boxes.map((b) => b.map(Math.round).join('–')).join('  ')}`;
       assert.ok(boxes.length >= (letters < 1.7 ? 2 : 1), said);
-      boxes.forEach((b, i) => assert.ok(b[0] >= (i ? boxes[i - 1][1] + 4 : -5) && b[1] <= width + 5, said));
+      boxes.forEach((b, i) => assert.ok(b[0] >= (i ? boxes[i - 1][1] + 4 : -5) && b[1] <= WIDTH + 5, said));
       assert.equal(html.split('class="vp-grid"').length - 1, m.ticks.length, 'the lines of all the prices stay');
     }
   }
@@ -141,4 +143,18 @@ test('spread of the value: a value outside the calculations is still in the draw
   assert.ok([one.value.x, one.low.x, one.high.x].every((x) => x >= 0 && x <= 100));
   const far = ValuePlot.spread(Object.assign({}, mc, { p90: 100005 }), 120000);
   assert.ok(far.value.x <= 100 && far.value.x > far.high.x);
+});
+test('spread of the value: what is written stays in the drawing, also a price of ten figures with the large letters of a phone', () => {
+  const money = (v) => `${Math.round(v).toLocaleString('de-DE')} HUF`;
+  for (const letters of [1, 1.3, 1.7, 2]) {
+    for (const value of [231000, 92300000, 1327547000]) {
+      for (const from of [0.88, 0.9, 0.93, 0.95, 0.97]) {
+        const hist = Array.from({ length: 14 }, (_, i) => ({ x0: value * (from + i * 0.01), x1: value * (from + (i + 1) * 0.01), count: 10 }));
+        const m = ValuePlot.spread({ p10: value * (from + 0.02), p90: value * (from + 0.12), hist }, value);
+        const boxes = written(ValuePlot.spreadHtml(m, { money, label: 'x', letters }), letters);
+        const said = `${money(value)} from ${from} at ${letters}: ${boxes.map((b) => b.map(Math.round).join('–')).join('  ')}`;
+        assert.ok(boxes.length >= 2 && boxes.every((b) => b[0] >= -5 && b[1] <= WIDTH + 5), said);
+      }
+    }
+  }
 });

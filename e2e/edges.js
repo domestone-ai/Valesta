@@ -19,7 +19,7 @@
 // out of the sides, a text out of its button or of its box, a number or a word broken on too many lines, a value of the program in
 // the place of a text, a control without a name for a reading voice or too small for a finger, a field that makes iOS enlarge the
 // page, goes over the one beside it, or has no room for its number or for the height of its letters.
-// For the page in Chrome (iphone.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
+// For the page in Chrome (iphone.e2e.test.js, sizes.e2e.test.js) and for the real app in the simulator (ios.e2e.test.js).
 
 // In the page. edges: the room of the system on the four sides, as in CSS: top, right, bottom, left.
 const wrong = ([top, right, bottom, left]) => {
@@ -144,14 +144,21 @@ const wrong = ([top, right, bottom, left]) => {
     const p = text.parentElement;
     if (!text.data.trim() || p.closest('a, svg, #report, .hm-rep, textarea, option') || !p.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || forVoice(p)) continue;
     const range = document.createRange();
-    const lines = (m) => { range.setStart(text, m.index); range.setEnd(text, m.index + m[0].length); return new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top / 4))).size; };
+    const lines = (m) => { range.setStart(text, m.index + (text.data[m.index - 1] === '\u00ad' ? 1 : 0)); range.setEnd(text, m.index + m[0].length); return new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top / 4))).size; };
     const say = (m, n) => out.push(`«${m[0]}» is on ${n} lines in ${p.localName}.${p.className || p.parentElement.className}`);
     for (const m of text.data.matchAll(/(?<![\w./-])\d[\d.,’'\u00a0\u202f]*\d(?![\w/-])/g)) if (lines(m) > 1) say(m, lines(m));
-    for (const m of text.data.matchAll(/(?:(?!\p{Script=Han})\p{L}){4,}/gu)) if (lines(m) > 2) say(m, lines(m)); // Chinese goes to a new line after any sign
+    for (const m of text.data.matchAll(/(?:\d[\u00a0\u202f])?(?:[€£]|(?<!\p{L})\p{Lu}{3}(?!\p{L}))\/\u2060?m²|\d[\u00a0\u202f](?:[€£]|\p{Lu}{3}(?!\p{L})|m²)/gu)) if (lines(m) > 1) say(m, lines(m));
+    const run = (m) => /\S*$/.exec(text.data.slice(0, m.index))[0].length + /^\S*/.exec(text.data.slice(m.index))[0].length; // what a browser with a dictionary counts: all that stands between two spaces
+    for (const m of text.data.matchAll(/(?:(?!\p{Script=Han})\p{L}){2,}/gu)) if (lines(m) > (run(m) < (innerWidth < 360 ? 9 : 12) ? 1 : 2)) say(m, lines(m)); // a short word stays whole; Chinese goes to a new line after any sign
     // It is in its box, which is the nearest thing around it with a line or a colour of its own, and nothing cuts it but the dots.
     range.selectNodeContents(text);
     let { left, right, top: high, bottom: low } = range.getBoundingClientRect();
     if (right - left < 2) continue;
+    // It is in its own place too, not over what stands beside it.
+    let own = p;
+    while (own !== on && /^(inline|contents)$/.test(getComputedStyle(own).display)) own = own.parentElement;
+    const [place, look] = [own.getBoundingClientRect(), getComputedStyle(own)];
+    if (place.width > 3 && look.overflowX === 'visible' && (place.left - left > 4 || right - place.right > 4)) out.push(`«${text.data.trim().slice(0, 30)}» is wider than its place, ${own.localName}.${own.className}, by ${Math.round(Math.max(place.left - left, right - place.right))}`);
     for (let e = p; e && e !== on; e = e.parentElement) {
       const s = getComputedStyle(e);
       if (s.display === 'inline' || s.display === 'contents') continue;
@@ -162,7 +169,8 @@ const wrong = ([top, right, bottom, left]) => {
       const lined = [s.borderLeftWidth, s.borderRightWidth].every((x) => parseFloat(x) > 0);
       if (!lined && s.overflowX === 'visible' && s.backgroundColor === 'rgba(0, 0, 0, 0)') continue;
       const ink = 0.12 * parseFloat(getComputedStyle(p).fontSize); // above and below the letters a line has some room
-      const over = Math.max(c.left - left, right - c.right, c.top - high - ink, low - c.bottom - ink);
+      const rolls = /auto|scroll/.test(s.overflowY); // a list that goes on under its edge
+      const over = Math.max(c.left - left, right - c.right, ...(rolls ? [] : [c.top - high - ink, low - c.bottom - ink]));
       if (over > 1) out.push(`«${text.data.trim().slice(0, 30)}» goes out of ${e.localName}.${e.className} by ${Math.round(over)}`);
       break;
     }
@@ -173,6 +181,7 @@ const wrong = ([top, right, bottom, left]) => {
   for (const icon of on.querySelectorAll('svg.i')) {
     const box = icon.closest('button, a, summary, label, h2, h3, li, p') || icon.parentElement;
     if (box.closest('#report') || !icon.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    if (getComputedStyle(icon.parentElement).position === 'absolute') continue; // a mark in the corner of a card
     const [i, range, lines, texts] = [icon.getBoundingClientRect(), document.createRange(), [], []];
     const all = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     while (all.nextNode()) {
@@ -216,7 +225,7 @@ const wrong = ([top, right, bottom, left]) => {
       const [asks, has] = [pen.measureText(field.placeholder).width, frame.width - [s.paddingLeft, s.paddingRight, s.borderLeftWidth, s.borderRightWidth].reduce((n, x) => n + parseFloat(x), 0)];
       if (asks > has + 1) out.push(`${field.dataset.bind || field.id || field.className}: «${field.placeholder}» needs ${Math.round(asks)}, its field has ${Math.round(has)}`);
     }
-    if (!/^[\d.,/\u2212-]+$/.test(field.value) || field.matches('select, [type="date"]')) continue; // a number or a month is whole; a text can go on
+    if (!/^(?=.*\d)[\d.,\s/\u2212-]+$/.test(field.value) || field.matches('select, [type="date"]')) continue; // a number, also with spaces in it, or a month is whole; a text can go on
     // The digits of a table are all as wide as the widest, a little more than those of a canvas.
     const [need, room] = [pen.measureText(field.value.replace(/\d/g, '0')).width * (/tabular/.test(s.fontVariantNumeric) ? 1.04 : 1) + (parseFloat(s.letterSpacing) || 0) * field.value.length, frame.width - [s.paddingLeft, s.paddingRight, s.borderLeftWidth, s.borderRightWidth].reduce((n, x) => n + parseFloat(x), 0)];
     if (need > room + 1) out.push(`${field.dataset.bind}: «${field.value}» needs ${Math.round(need)}, its field has ${Math.round(room)}`);
@@ -240,7 +249,12 @@ const press = (x) => document.querySelector(`[data-action="${x}"]`).click(); // 
 // [name, what opens it (in the page), with what]
 const SCREENS = [
   ['home', () => window.__valesta.goHome()], ...[1, 2, 3].map((n) => [`quick-${n}`, (x) => window.__valesta.goQuick(x), n]), ['visit', () => window.__valesta.goVisit()],
+  // What is closed until somebody opens it: the room with the longest measure, the list of the types, the sections of the style, the checks in the panel.
+  ['room', () => { window.__valesta.goVisit(); const size = (x) => document.querySelector(`.vs-item[data-id="${x.id}"] .vs-n`).innerText.length; const long = [...window.__valesta.state.subject.rooms].sort((a, b) => size(b) - size(a))[0]; const b = long && document.querySelector(`.vs-item[data-id="${long.id}"] .vs-open[aria-expanded="false"]`); if (b) b.click(); }],
+  ['types', () => { window.__valesta.goQuick(1); if (!document.getElementById('q-find')) document.querySelector('#tab-body [data-action="q-types"]').click(); }],
   ...STEPS.map((x) => [x, step, x]),
+  ...['model', 'brand', 'cover', 'type', 'pages', 'profile'].map((k) => [`style-${k}`, (x) => { window.__valesta.goStep('style'); document.querySelector(`[data-action="st-sec"][data-key="${x}"]`).click(); }, k]),
+  ['issues', () => { window.__valesta.goStep('deliver'); document.querySelector('.ctx-tabs [data-ctx="issues"]').click(); }],
   ['find', () => window.__valesta.openPalette()], ['menu', press, 'menu'], ['countries', () => { window.__valesta.goStep('identity'); document.querySelector('#tab-body [data-action="pop-country"]').click(); }], ['report', press, 'preview-full'], ['panel', press, 'ctx-toggle'], ['assistant', () => document.querySelector('#tb-ai').click()],
   ['privacy', press, 'privacy'], ['link', () => window.__valesta.phone.open()], ['support', press, 'support'], ['feedback', press, 'feedback'],
   ['paste', () => { window.__valesta.goQuick(1); document.querySelector('#tab-body [data-action="paste"]').click(); }], ['new', () => window.__valesta.goNew()],
@@ -284,6 +298,12 @@ async function walk(page, edges, see) {
   return found;
 }
 
+// The room of the system on the four sides, as in CSS: top, right, bottom, left. p: the app of link-kit.js.
+async function room(p, [top, right, bottom, left]) {
+  const chrome = await p.context.newCDPSession(p.page);
+  await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
+}
+
 // In the page: the example in the language of the interface, as the button of the first screen opens it.
 const openExample = () => { const b = document.createElement('button'); b.dataset.action = 'home-demo'; document.body.append(b); b.click(); b.remove(); };
 
@@ -311,4 +331,4 @@ const appleLetters = (size) => {
   };
 };
 
-module.exports = { wrong, walk, SCREENS, openExample, appleLetters };
+module.exports = { wrong, walk, room, SCREENS, openExample, appleLetters };

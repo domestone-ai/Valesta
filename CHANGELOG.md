@@ -178,6 +178,7 @@ Read this part before you open a valuation of an earlier version.
   large as the photos. Now the photos go in it as they are.
 - A text that you typed showed only its first letter in the report in another language.
 - The label of the adopted value was over the bars of the chart, and some numbers were over its line.
+- In Safari and in Firefox, "€/m²" could be divided at the end of a line, also in the report.
 - Refusing a proposal of the AI no longer takes away the attached documents.
 - **Undo** and **Redo** in a price could join two numbers.
 - What you typed in the last second stays when you close the window, or when the phone puts the app aside.
@@ -243,7 +244,7 @@ Read this part before you open a valuation of an earlier version.
   from version 1.1.0, the page becomes the new one by itself, with your work.
 - Safari deletes the data of a website that you do not open for 7 days. Valesta tells it, with the two remedies:
   install the web app, or save a file.
-- On a phone, some tables were wider than their card.
+- On a phone, some tables were wider than their card, and they cut a long price, such as one in forints.
 
 #### AI and MCP server
 

@@ -94,13 +94,15 @@
   // ---------- i18n ----------
   // A text missing in the language of the app is shown in English.
   const tRaw = (k) => { const v = (UI_I18N[uiLang] || UI_I18N.en)[k]; return v == null ? (UI_I18N.en[k] == null ? k : UI_I18N.en[k]) : v; };
+  // After the slash of «€/m²» Safari and Firefox can go to a new line: with a word joiner (an invisible sign) the unit stays whole.
+  const whole = (x) => x.replace(/\/m²/g, '/\u2060m²');
   // ¤ in UI strings stands for the currency of the valuation.
-  const curText = (x) => (typeof x === 'string' && x.includes('¤') ? I18N.withCurrency(x) : x);
+  const curText = (x) => (typeof x === 'string' && x.includes('¤') ? whole(I18N.withCurrency(x)) : x);
   const t = (k) => { const v = tRaw(k); return typeof v === 'function' ? (...a) => curText(v(...a)) : curText(v); };
   const RL = () => (state && state.meta && state.meta.reportLang) || 'es';
   const N = (v, d) => I18N.fmt(v, d || 0, uiLang);
   const EUR = (v) => I18N.money(v, uiLang);
-  const PM2 = (v) => I18N.perM2(v, uiLang);
+  const PM2 = (v) => whole(I18N.perM2(v, uiLang));
   const PC = (v, d, signed) => I18N.pct(v, d || 0, uiLang, signed); // of a share: 0.081 → 8,1%
   const shortMoney = (v) => (v < 1e6 ? EUR(v) : new Intl.NumberFormat(I18N.LOCALE[uiLang], { style: 'currency', currency: I18N.currency(), notation: 'compact', maximumFractionDigits: 2 }).format(v));
   // An amount of a valuation that is not the open one, in the currency of its country.
@@ -109,6 +111,7 @@
     try { return EUR(v); } finally { I18N.setCurrency(Taxonomy.currencyOf(state)); }
   }
   const CURS = () => I18N.sym();
+  const coded = (cls) => (CURS().length > 1 ? ` ${cls || 'long'}` : ''); // a currency without a sign, as HUF: its amounts need more room (app.css)
   const ENERGY = [['', '—'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'E'], ['F', 'F'], ['G', 'G']];
   const orientOpts = () => ['', 'N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO', 'TODAS'].map((k) => [k, t('orient')[k]]);
   const floorOpts = () => [['', t('nd')], [0, t('floorsGround')]].concat(Array.from({ length: 15 }, (_, i) => [i + 1, t('floorsN')(i + 1)]));
@@ -210,8 +213,8 @@
   const fmtAmount = (v) => (typeof v === 'number' ? N(v, v % 1 ? 2 : 0) : fmtIn(v));
   const cls = (o) => (o && o.cls ? ' ' + o.cls : '');
   // A number and a date are short (class s): where the page is narrow two of them stand on a line, the other fields take it
-  // whole (app.css). The class w keeps one on a line of its own.
-  const short = (o) => (/(^| )w( |$)/.test((o && o.cls) || '') ? '' : ' s') + cls(o);
+  // whole (app.css). The class w keeps one on a line of its own, and so does a currency without a sign: its code and its digits need the room.
+  const short = (o) => (/(^| )w( |$)/.test((o && o.cls) || '') || (o && o.money && CURS().length > 1) ? '' : ' s') + cls(o);
   const langTag = () => `<i class="lt" title="${esc(t('langBadge')(RL().toUpperCase()))}">${RL().toUpperCase()}</i>`;
   function fText(p, label, o) {
     o = o || {};
@@ -229,7 +232,7 @@
   // o.money: an amount, shown with its thousands and read with them ("1.500" and "1,500" are one thousand five hundred).
   function fNum(p, label, o) {
     o = o || {};
-    return `<label class="fld${short(o)}"><span>${esc(I18N.soft(label))}</span><span class="unit"${o.unit ? ` style="--u:${String(o.unit).length}"` : ''}><input type="text" inputmode="decimal" data-bind="${p}" data-kind="${o.int ? 'int' : o.money ? 'amount' : 'num'}" value="${esc((o.money ? fmtAmount : fmtIn)(get(p)))}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${o.unit ? `<em>${esc(o.unit)}</em>` : ''}</span></label>`;
+    return `<label class="fld${short(o)}${o.money ? ` amt${coded('amt-c')}` : ''}"><span>${esc(I18N.soft(label))}</span><span class="unit"${o.unit ? ` style="--u:${String(o.unit).length}"` : ''}><input type="text" inputmode="decimal" data-bind="${p}" data-kind="${o.int ? 'int' : o.money ? 'amount' : 'num'}" value="${esc((o.money ? fmtAmount : fmtIn)(get(p)))}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${o.unit ? `<em>${esc(o.unit)}</em>` : ''}</span></label>`;
   }
   function fPct(p, label, o) {
     o = o || {};
@@ -270,7 +273,7 @@
   }
   function fColor(p, label, fallback) {
     const v = get(p) || fallback || '#365C76';
-    return `<label class="fld"><span>${esc(I18N.soft(label))}</span><span class="color"><input type="color" data-bind="${p}" data-kind="color" value="${esc(v)}"><input type="text" data-bind="${p}" data-kind="hex" value="${esc(v)}" maxlength="7"></span></label>`;
+    return `<label class="fld"><span>${esc(I18N.soft(label))}</span><span class="color"><input type="color" data-bind="${p}" data-kind="color" value="${esc(v)}"><input type="text" data-bind="${p}" data-kind="hex" value="${esc(v)}" maxlength="7" aria-label="${esc(label)}"></span></label>`;
   }
   // ---------- parts that stay closed ----------
   // What is rare is closed, and its line says what it holds. Open or closed is remembered while the valuation is open: the page is
@@ -839,7 +842,7 @@
     // Strip of the phase's steps: on phones, and on wider screens when the steps are a drawer (layout.js), whose button comes first.
     const navBtn = `<button type="button" class="strip-nav" data-nav-toggle aria-controls="side" aria-expanded="false" title="${esc(t('navStepsT'))}">${ic('list')}<span>${esc(t('navSteps'))}</span></button>`;
     const strip = `<nav class="step-strip" aria-label="${esc(Workflow.phaseLabel(pos.phase, uiLang))}">${navBtn}${ph.steps.map((x) => `<button type="button" data-step="${x}" class="${x === id ? 'on' : ''}"${x === id ? ' aria-current="step"' : ''}>${stepIcon(x)}${esc(Workflow.stepLabel(x, uiLang))}</button>`).join('')}</nav>`;
-    return `${strip}<div class="v-head"><div class="kick">${esc(Workflow.phaseLabel(pos.phase, uiLang))} · ${esc(t('stepOf')(pos.n, pos.of))}</div><button type="button" class="link v-way" data-action="quick">${esc(t('qkShort'))}</button><h1>${esc(Workflow.stepLabel(id, uiLang))}</h1><p class="vlead">${esc(t('stepLead')[id] || '')}</p></div>`;
+    return `${strip}<div class="v-head"><div class="kick">${esc(Workflow.phaseLabel(pos.phase, uiLang))} · ${esc(t('stepOf')(pos.n, pos.of).replace(/ (?=\S+$)/, '\u00a0'))}</div><button type="button" class="link v-way" data-action="quick">${esc(t('qkShort'))}</button><h1>${esc(Workflow.stepLabel(id, uiLang))}</h1><p class="vlead">${esc(t('stepLead')[id] || '')}</p></div>`;
   }
   function stepFooter(id) {
     const all = Workflow.PHASES.reduce((acc, p) => acc.concat(p.steps), []);
@@ -1232,7 +1235,7 @@
     const T2 = (k) => t('tech')[k];
     if (topic === 'energy') {
       return `<div class="grid grid-3">${fSel('technical.energy.class', T2('eClass'), [['', '—']].concat(energyClasses().map((c) => [c, c])), { cls: 's' })}
-        ${fNum('technical.energy.ep', T2('eIndex'), { unit: 'kWh/m²' })}${fText('technical.energy.code', T2('eCode'))}
+        ${fNum('technical.energy.ep', T2('eIndex'), { unit: 'kWh/m²', cls: 'w' })}${fText('technical.energy.code', T2('eCode'))}
         ${fDate('technical.energy.issued', T2('eIssued'))}${fDate('technical.energy.validUntil', T2('eValid'))}${fText('technical.energy.certifier', T2('eBy'))}</div>
         <p class="hint">${esc(T2('eHint'))}</p>`;
     }
@@ -1249,7 +1252,7 @@
       const rows = AppCore.SYSTEMS.map((k) => [k, T2('sysNames')[k]]).map(([k, name]) => `<tr><td>${esc(name)}</td><td class="w" data-l="${esc(T2('docCol'))}">${fSel(`technical.systems.${k}.status`, `${name}: ${T2('docCol')}`, opts, { cls: 'bare' })}</td>
         <td data-l="${esc(T2('dateCol'))}">${fDate(`technical.systems.${k}.date`, `${name}: ${T2('dateCol')}`, { cls: 'bare' })}</td><td data-l="${esc(T2('byCol'))}">${fText(`technical.systems.${k}.by`, `${name}: ${T2('byCol')}`, { cls: 'bare', ph: T2('byPh') })}</td></tr>`).join('');
       const ded = ((state.technical || {}).deductions || []).map((d, i) => `<tr><td>${fText(`technical.deductions.${i}.label`, T2('dedT'), { cls: 'bare', ph: T2('dedPh') })}</td>
-        <td>${fNum(`technical.deductions.${i}.amount`, `${T2('dedT')}, ${CURS()}`, { money: true, cls: 'bare', unit: CURS() })}</td><td class="x">${btn('ded-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+        <td class="w">${fNum(`technical.deductions.${i}.amount`, `${T2('dedT')}, ${CURS()}`, { money: true, cls: 'bare', unit: CURS() })}</td><td class="x">${btn('ded-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
       return `<table class="edt edt-c tech-t sys-t"><thead><tr><th>${esc(T2('sysCol'))}</th><th>${esc(T2('docCol'))}</th><th>${esc(T2('dateCol'))}</th><th>${esc(T2('byCol'))}</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="hint">${esc(it ? T2('sysHintIt') : T2('sysHint'))}</p>
         <h4 class="tech-h">${esc(T2('dedT'))}</h4><p class="hint">${esc(T2('dedHint'))}</p>
@@ -1276,14 +1279,14 @@
     const r = a && a[k];
     const on = state.approaches && state.approaches[k] && state.approaches[k].on;
     if (!on) return '';
-    return r ? `<p class="ap-val">${esc(t('apValue'))}: <b>${EUR(Math.round(r.value))}</b></p>` : `<p class="hint">${esc(t('apIncomplete'))}</p>`;
+    return r ? `<p class="ap-val${coded()}">${esc(t('apValue'))}: <b>${EUR(Math.round(r.value))}</b></p>` : `<p class="hint">${esc(t('apIncomplete'))}</p>`;
   }
   function apReconHtml() {
     const a = res && res.approaches;
     if (!a || !a.reconciled) return `<p class="hint">${esc(t('apReconNone'))}</p>`;
     const names = { market: t('apMarket'), income: t('apIncomeT'), cost: t('apCostT'), residual: t('apResT') };
     const vals = { market: res.marketGross, income: a.income && a.income.value, cost: a.cost && a.cost.value, residual: a.residual && a.residual.value };
-    return `<table class="edt"><tbody>${a.reconciled.used.map((k) => `<tr><td>${esc(names[k])}</td><td class="num">${EUR(Math.round(vals[k]))}</td><td class="num">${PC(a.reconciled.weights[k])}</td></tr>`).join('')}
+    return `<table class="edt ap-all"><tbody>${a.reconciled.used.map((k) => `<tr><td>${esc(I18N.soft(names[k]))}</td><td class="num">${EUR(Math.round(vals[k]))}</td><td class="num">${PC(a.reconciled.weights[k])}</td></tr>`).join('')}
       <tr class="tot"><td><b>${esc(t('apReconciled'))}</b></td><td class="num"><b>${EUR(Math.round(a.reconciled.value))}</b></td><td></td></tr></tbody></table>`;
   }
   // A method that is not used is a line and a switch; its fields, and the weights of all the methods, come with it.
@@ -1294,7 +1297,7 @@
     const cur = { money: true, unit: CURS() };
     const unit = { money: true, unit: CURS() + '/m²' };
     const F = (k, l, o) => fNum('approaches.' + k, t(l), o);
-    const method = (k, title, hint, fields) => `<section class="card ap"><div class="ap-h"><div><h3>${esc(t(title))}</h3><p>${esc(t(hint))}</p></div>
+    const method = (k, title, hint, fields) => `<section class="card ap"><div class="ap-h"><div><h3>${esc(I18N.soft(t(title)))}</h3><p>${esc(t(hint))}</p></div>
         <label class="tgb"><input type="checkbox" role="switch" data-bind="approaches.${k}.on" data-kind="bool" aria-label="${esc(`${t('apUse')}: ${t(title)}`)}"${on(k) ? ' checked' : ''}><i aria-hidden="true"></i></label></div>
       ${on(k) ? `<div class="grid grid-3">${fields.join('')}</div><div data-live="ap" data-k="${k}">${apValueHtml(k)}</div>` : ''}</section>`;
     const w = (k, label) => fNum('approaches.weights.' + k, t(label), { unit: '%', ph: k === 'market' ? '100' : '0' });
@@ -1724,7 +1727,7 @@
     // The adjusted value comes right after the asking values.
     const head = [[t('ctUse'), 'ct-use', true], [t('id'), 'ct-idc'], [t('ctPlace')], [t('ctAsk'), 'num'], [t('ctArea'), 'num'],
       [t('ctUnitBase'), 'num'], [t('ctFactors'), 'num'], [t('ctUnitHomog'), 'num ct-key'], [t('ctSource'), 'ct-wide'], [t('ctCond'), 'ct-wide']];
-    return `<div class="ct-wrap"><table class="ct"><caption class="sr-only">${esc(t('ctT'))}</caption><thead><tr>${head.map(([l, c, hide]) => `<th scope="col"${c ? ` class="${c}"` : ''}>${hide ? `<span class="sr-only">${esc(l)}</span>` : esc(l)}</th>`).join('')}</tr></thead>
+    return `<div class="ct-wrap${coded()}"><table class="ct"><caption class="sr-only">${esc(t('ctT'))}</caption><thead><tr>${head.map(([l, c, hide]) => `<th scope="col"${c ? ` class="${c}"` : ''}>${hide ? `<span class="sr-only">${esc(l)}</span>` : esc(l)}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody></table><p class="hint ct-legend">${esc(t('ctLegend'))}</p></div>`;
   }
   // In the calculation, or only as a reference.
@@ -1855,14 +1858,14 @@
     const m = 'market';
     const mk = state.market;
     const ser = (mk.series || []).map((p, i) => `<tr><td><input data-bind="${m}.series.${i}.m" aria-label="${esc(t('monthCol'))}" data-kind="text" value="${esc(p.m)}" placeholder="2026-10"></td><td class="num"><input data-bind="${m}.series.${i}.v" aria-label="${esc(CURS() + '/m² ' + (p.m || ''))}" data-kind="amount" inputmode="decimal" value="${esc(fmtAmount(p.v))}"></td><td class="x">${btn('ser-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
-    const dis = (mk.districts || []).map((d, i) => `<tr><td><input data-bind="${m}.districts.${i}.name" aria-label="${esc(t('district'))}" data-kind="text" value="${esc(d.name)}"></td><td class="num" data-l="${CURS()}/m²"><input data-bind="${m}.districts.${i}.v" aria-label="${esc(CURS() + '/m² ' + (d.name || ''))}" data-kind="amount" inputmode="decimal" value="${esc(fmtAmount(d.v))}"></td><td class="num" data-l="${esc(t('yoyCol'))}"><input data-bind="${m}.districts.${i}.yoy" aria-label="${esc(t('yoyCol') + ' ' + (d.name || ''))}" data-kind="pct" inputmode="decimal" value="${esc(d.yoy == null ? '' : fmtIn(Math.round(d.yoy * 1000) / 10))}"></td><td class="x">${btn('dis-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
+    const dis = (mk.districts || []).map((d, i) => `<tr><td><input data-bind="${m}.districts.${i}.name" aria-label="${esc(t('district'))}" data-kind="text" value="${esc(d.name)}"></td><td class="num" data-l="${whole(CURS() + '/m²')}"><input data-bind="${m}.districts.${i}.v" aria-label="${esc(CURS() + '/m² ' + (d.name || ''))}" data-kind="amount" inputmode="decimal" value="${esc(fmtAmount(d.v))}"></td><td class="num" data-l="${esc(t('yoyCol'))}"><input data-bind="${m}.districts.${i}.yoy" aria-label="${esc(t('yoyCol') + ' ' + (d.name || ''))}" data-kind="pct" inputmode="decimal" value="${esc(d.yoy == null ? '' : fmtIn(Math.round(d.yoy * 1000) / 10))}"></td><td class="x">${btn('dis-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
     const refs = (mk.references || []).map((r, i) => `<tr><td><input data-bind="${m}.references.${i}.label" aria-label="${esc(t('refLabel'))}" data-kind="ltext" value="${esc(I18N.loc(r.label, RL()))}"></td><td class="w" data-l="${esc(t('refValue'))}"><input data-bind="${m}.references.${i}.value" aria-label="${esc(t('refValue'))}" data-kind="ltext" value="${esc(I18N.loc(r.value, RL()))}"></td><td class="x">${btn('ref-del', ic('trash'), { i, cls: 'btn-icon btn-del', title: t('del') })}</td></tr>`).join('');
     const all = [card(t('cIndex'), `${(mk.loan || {}).town ? `<p class="note-warn loan-note">${esc(t('mkLoan')(mk.loan.town))}</p>` : ''}<div class="grid">
       ${fLText(m + '.source', t('source'), { cls: 'span-all' })}${fText(m + '.sourceUrl', t('sourceUrl'), { cls: 'span-all', type: 'url' })}
       ${fLText(m + '.month', t('month'), { ph: t('monthPh') })}${fNum(m + '.cityAvg', t('cityAvg'), { money: true, unit: CURS() + '/m²' })}
       ${fPct(m + '.yoy', t('yoy'))}${fPct(m + '.qoq', t('qoq'))}${fPct(m + '.mom', t('mom'))}</div>`),
-      fold('series', t('cSeries'), (mk.series || []).length ? `${mk.series[0].m || '—'} – ${mk.series[mk.series.length - 1].m || '—'}` : t('monthCol'), `<table class="edt"><thead><tr><th>${esc(t('monthCol'))}</th><th class="num">${CURS()}/m²</th><th></th></tr></thead><tbody>${ser}</tbody></table><div class="row-actions">${btn('ser-add', esc(t('addMonth')))}</div>`),
-      fold('districts', t('cDistricts'), (mk.districts || []).map((d) => d.name).filter(Boolean).join(' · ') || t('district'), `<div class="tscroll"><table class="edt edt-c"><thead><tr><th>${esc(t('district'))}</th><th class="num">${CURS()}/m²</th><th class="num">${esc(t('yoyCol'))}</th><th></th></tr></thead><tbody>${dis}</tbody></table></div><div class="row-actions">${btn('dis-add', esc(t('addDistrict')))}</div>`),
+      fold('series', t('cSeries'), (mk.series || []).length ? `${mk.series[0].m || '—'} – ${mk.series[mk.series.length - 1].m || '—'}` : t('monthCol'), `<table class="edt"><thead><tr><th>${esc(t('monthCol'))}</th><th class="num">${whole(CURS() + '/m²')}</th><th></th></tr></thead><tbody>${ser}</tbody></table><div class="row-actions">${btn('ser-add', esc(t('addMonth')))}</div>`),
+      fold('districts', t('cDistricts'), (mk.districts || []).map((d) => d.name).filter(Boolean).join(' · ') || t('district'), `<div class="tscroll"><table class="edt edt-c"><thead><tr><th>${esc(t('district'))}</th><th class="num">${whole(CURS() + '/m²')}</th><th class="num">${esc(t('yoyCol'))}</th><th></th></tr></thead><tbody>${dis}</tbody></table></div><div class="row-actions">${btn('dis-add', esc(t('addDistrict')))}</div>`),
       card(t('cRefs'), `<div class="tscroll"><table class="edt edt-c"><thead><tr><th>${esc(t('refLabel'))} ${langTag()}</th><th>${esc(t('refValue'))}</th><th></th></tr></thead><tbody>${refs}</tbody></table></div><div class="row-actions">${btn('ref-add', esc(t('addRef')))}</div>`),
       fold('zone-notes', t('cZone'), I18N.loc(mk.zoneNote, RL()) || I18N.loc(mk.commentary, RL()) || t('zoneNote'), `${fLText(m + '.zoneNote', t('zoneNote'), { area: true, rows: 3 })}${fLText(m + '.commentary', t('commentary'), { area: true, rows: 3, cls: 'mt' })}`)];
     return part === 'sources' ? all[3] : all.filter((x, k) => k !== 3).join('');
@@ -1879,15 +1882,15 @@
     const most = Math.max(0, ...used.map((x) => x.r.weight)) || 1;
     const figs = [[t('resUnit'), PM2(res.unitValue)], [t('resListing'), EUR(res.listingPrice)], [S.refArea, area], [S.n, st.n], [S.cv, cv], [S.median, PM2(st.median)]];
     const range = res.rangeLow != null ? `${t('resRange')(Math.round((st.ciLevel || 0.95) * 100))}: ${EUR(res.rangeLow)} – ${EUR(res.rangeHigh)}` : '';
-    return `<section class="card res-top"><div class="q-vl">${esc(t('resValue'))}</div><div class="q-value">${EUR(res.total)}</div>
-      ${res.total ? `<p class="res-words">${esc(I18N.currencyWords(res.total, uiLang))}</p>` : ''}<p class="q-rng"><span>${esc(res.total ? range : QUICK.missing())}</span></p>
-      ${QUICK.plot()}<dl class="figs">${figs.map(([l, v]) => `<div class="fig"><dt>${esc(l)}</dt><dd><b>${esc(v)}</b></dd></div>`).join('')}</dl></section>
+    return `<section class="card res-top"><div class="q-vl">${esc(t('resValue'))}</div><div class="q-value" style="--n:${EUR(res.total).length}">${EUR(res.total)}</div>
+      ${res.total ? `<p class="res-words">${esc(I18N.currencyWords(res.total, uiLang))}</p>` : ''}<p class="q-rng${coded()}"><span>${esc(res.total ? range : QUICK.missing())}</span></p>
+      ${QUICK.plot()}<dl class="figs${coded()}">${figs.map(([l, v]) => `<div class="fig"><dt>${esc(l)}</dt><dd><b>${esc(v)}</b></dd></div>`).join('')}</dl></section>
       ${res.warnings.length ? `<section class="card"><h3>${esc(t('warnings'))}</h3><ul class="warn-list">${res.warnings.map((x) => `<li>${esc(L3(x))}</li>`).join('')}</ul></section>` : ''}
       ${used.length ? `<section class="card"><h3>${esc(t('contribT'))}</h3><div class="tscroll"><table class="edt contrib"><thead><tr><th>${esc(t('ctPlace'))}</th><th class="num">${esc(t('base'))}</th><th class="num">K</th><th class="num">${esc(t('homog'))}</th><th class="num">${esc(t('weight'))}</th></tr></thead><tbody>
         ${used.map((x) => `<tr><td><button type="button" class="ct-id" data-action="comp-levels" data-i="${x.i}" title="${esc(`${t('compT')(x.c.id)} · ${t('matrixT')}`)}">${esc(x.c.id)}</button> <span class="muted">${esc(x.c.address || x.c.zone || '')}</span></td><td class="num">${N(x.r.unitBase)}</td><td class="num">${N(x.r.kTotal, 3)}</td><td class="num"><b>${N(x.r.unitHomog)}</b></td><td class="num"><span class="share" style="--w:${Math.round(x.r.weight / most * 100)}%">${PC(x.r.weight / sum, 1)}</span></td></tr>`).join('')}
       </tbody></table></div></section>` : ''}` +
-      fold('stats', t('statsT'), `${S.mean} ${PM2(st.mean)} · ${S.std} ${PM2(st.std)}`, `<div class="kv-live">${[[S.n, st.n], [S.mean, PM2(st.mean)], [S.median, PM2(st.median)], [S.trimmed, PM2(st.trimmed)], [S.weighted, PM2(st.weighted)], [S.std, PM2(st.std)], [S.cv, cv],
-        [S.minmax, I18N.rangeM2(st.min, st.max, uiLang)], [S.refArea, area], [S.split, `${EUR(res.dwellingValue == null ? null : Math.round(res.dwellingValue))} + ${EUR(res.annexValue)}`]].map(([l, v]) => `<span>${esc(l)}</span><b>${esc(v)}</b>`).join('')}</div>`);
+      fold('stats', t('statsT'), `${S.mean} ${PM2(st.mean)} · ${S.std} ${PM2(st.std)}`, `<div class="kv-live${coded()}">${[[S.n, st.n], [S.mean, PM2(st.mean)], [S.median, PM2(st.median)], [S.trimmed, PM2(st.trimmed)], [S.weighted, PM2(st.weighted)], [S.std, PM2(st.std)], [S.cv, cv],
+        [S.minmax, whole(I18N.rangeM2(st.min, st.max, uiLang))], [S.refArea, area], [S.split, `${EUR(res.dwellingValue == null ? null : Math.round(res.dwellingValue))} + ${EUR(res.annexValue)}`]].map(([l, v]) => `<span>${esc(l)}</span><b>${esc(v)}</b>`).join('')}</div>`);
   }
   // The parameters that count most, for the line of their closed part.
   function paramLine() {
@@ -1902,7 +1905,7 @@
     const issues = rv.checks.filter((c) => c.level !== 'ok').sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
     const oks = rv.checks.filter((c) => c.level === 'ok');
     const L = L3;
-    const row = (c) => `<li class="q-${cls[c.level]}"><span class="q-dot"></span><div><b>${esc(L(c.title))}</b><span class="q-area">${esc(t('areas')[c.area])} · ${esc(t('levels')[c.level])}</span>${L(c.detail) ? `<p>${esc(L(c.detail))}</p>` : ''}</div>${c.level !== 'ok' && c.fix ? btn('goto-tab', esc(t('goFix')), { key: c.fix.tab }) : '<span></span>'}</li>`;
+    const row = (c) => `<li class="q-${cls[c.level]}"><span class="q-dot"></span><div><b>${esc(I18N.soft(L(c.title)))}</b><span class="q-area">${esc(t('areas')[c.area])} · ${esc(t('levels')[c.level])}</span>${L(c.detail) ? `<p>${esc(I18N.soft(L(c.detail)))}</p>` : ''}</div>${c.level !== 'ok' && c.fix ? btn('goto-tab', esc(t('goFix')), { key: c.fix.tab }) : '<span></span>'}</li>`;
     return `<section class="card quality" id="quality"><h3>${esc(t('qualityT'))}<span class="grow"></span>${window.ValestaAI ? btn('ai-review', `<span class="ai-spark">✦</span> ${esc(t('aiReview'))}`) : ''}</h3>
       <div class="q-top"><div class="q-ring g-${rv.grade}" style="--p:${rv.score}"><b>${rv.score}</b><span>${rv.grade}</span></div>
       <div class="q-counts">${['error', 'warn', 'info', 'ok'].map((l) => `<span class="q-${cls[l]}"><i></i>${rv.counts[l]} ${esc(t('levels')[l])}</span>`).join('')}</div></div>
@@ -1922,7 +1925,7 @@
     const label = `${t('rbT1')}: ${t('rbMid')} ${k(mc.p50)}, ${k(mc.p10)} – ${k(mc.p90)}`;
     return `<section class="card"><h3>${esc(t('robT'))}<span class="rob-badge rob-${level}">${esc(t('robLevel')[level])}</span></h3><div class="rob">
       <h4>${esc(t('rbT1'))}</h4><p class="hint">${esc(t('rbH1')(mc.n))}</p>${ValuePlot.spreadHtml(ValuePlot.spread(mc, res.total), { money: k, label, letters: LETTERS.page })}
-      <dl class="figs">${[['rbLow', k(mc.p10)], ['rbMid', k(mc.p50)], ['rbHigh', k(mc.p90)], ['robSpread', `±${PC(half, 1)}`]].map(([n, v]) => `<div class="fig"><dt>${esc(t(n))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <dl class="figs${coded()}">${[['rbLow', k(mc.p10)], ['rbMid', k(mc.p50)], ['rbHigh', k(mc.p90)], ['robSpread', `±${PC(half, 1)}`]].map(([n, v]) => `<div class="fig"><dt>${esc(t(n))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       <h4>${esc(t('rbT2'))}</h4><p class="hint">${esc(t('rbH2')(N(rob.looMaxAbs * 100, 1)))}</p>${ValuePlot.withoutHtml(rob.loo, { percent: pc, name: (l) => `${l.id} · ${EUR(l.total)}` })}</div></section>`;
   }
 

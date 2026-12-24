@@ -176,6 +176,7 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
   delle foto. Ora le foto ci entrano così come sono.
 - Un testo scritto da te mostrava solo la prima lettera nel report in un'altra lingua.
 - L'etichetta del valore adottato era sopra le barre del grafico, e alcuni numeri erano sopra la sua linea.
+- In Safari e in Firefox «€/m²» poteva dividersi alla fine di una riga, anche nel report.
 - Rifiutare una proposta dell'IA non toglie più i documenti allegati.
 - **Annulla** e **Ripeti** in un prezzo potevano unire due numeri.
 - Ciò che scrivi nell'ultimo secondo resta quando chiudi la finestra, o quando il telefono mette da parte l'app.
@@ -242,7 +243,7 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
   torni dalla versione 1.1.0, la pagina diventa quella nuova da sola, con il tuo lavoro.
 - Safari cancella i dati di un sito che non apri per 7 giorni. Valesta lo dice, con i due rimedi: installare l'app web, o
   salvare un file.
-- Su un telefono alcune tabelle erano più larghe della loro scheda.
+- Su un telefono alcune tabelle erano più larghe della loro scheda, e tagliavano un prezzo lungo, come uno in fiorini.
 
 #### IA e server MCP
 

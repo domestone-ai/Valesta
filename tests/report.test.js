@@ -1471,6 +1471,23 @@ test('the pages are paper: where a phone enlarges the letters of every app, the 
   assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'css', 'report.css'), 'utf8'), /\.page--cover, \.pg-head, \.pg-foot \{ --ts: var\(--unit, 1\); \}/);
 });
 
+// After the slash of "€/m²" Firefox and Safari can go to a new line, Chrome does not.
+test('a price per square metre stays on one line, in every language and with every currency', () => {
+  const AppCore = require('../src/js/appcore.js');
+  const { LANGS } = require('../src/js/i18n.js');
+  for (const [lang, country] of LANGS.map((l) => [l, 'IT']).concat([['en', 'GB'], ['hu', 'HU'], ['sv', 'SE'], ['de', 'CH']])) {
+    const st = AppCore.validateState(fresh(), DEFAULT_STATE).state;
+    AppCore.setCountry(st, country);
+    st.meta.reportLang = lang;
+    const html = [].concat(Report.render(st, MCA.compute(st))).join('');
+    const pages = html.replace(/<svg[\s\S]*?<\/svg>/g, (drawing) => { assert.doesNotMatch(drawing, /class="nw"/, `${lang} ${country}: a drawing has no lines`); return ''; });
+    const whole = pages.match(/<span class="nw">[^<\s\p{Script=Han}]{1,24}\/[mм]²<\/span>/gu) || []; // the price alone, not the words before it
+    assert.ok(whole.length > 40, `${lang} ${country}: ${whole.length}`);
+    assert.equal(pages.replace(/<[^>]*>/g, '').match(/\/[mм]²/g).length, whole.length, `${lang} ${country}`);
+  }
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'css', 'report.css'), 'utf8'), /^\.nw \{ white-space: nowrap; \}/m);
+});
+
 // The server for the programs of AI does not load the texts of the interface: what the report takes from them would stay in English.
 test('the report has the same words without the texts of the interface (MCP server) and with them (app), in the 17 languages', () => {
   const AppCore = require('../src/js/appcore.js');

@@ -51,7 +51,7 @@ function few(lang, o) {
 }
 const texts = (st) => { const a = Report.autoTexts(st, MCA.compute(st)); I18N.setCurrency('EUR'); return a; };
 const report = (st) => { const h = Report.render(st, MCA.compute(st)); I18N.setCurrency('EUR'); return h; };
-const words = (html) => html.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, ' ').replace(/<\/(strong|b|em)>(?=[\s]*[,.;:，。；：])/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '’').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const words = (html) => html.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, ' ').replace(/<span class="nw">([^<]*)<\/span>/g, '$1').replace(/<\/(strong|b|em)>(?=[\s]*[,.;:，。；：])/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '’').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const pages = (html) => html.split(/(?=<section )/).filter((p) => p.startsWith('<section '));
 const sections = (p) => /data-sections="([^"]*)"/.exec(p)[1].split(' ');
 const page = (html, id) => pages(html).filter((p) => sections(p).includes(id)).join('\n');

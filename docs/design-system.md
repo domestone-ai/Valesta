@@ -249,6 +249,16 @@ click (default width). The form is never narrower than 520 px. The device keeps 
 layout. Form grids follow the work area (container queries): 4 columns, then 2, and 1 for the long fields on a phone.
 On the first screen the main button is in sight without scrolling, also on a tablet held upright and on a phone on its side.
 
+**Currencies.** Only the euro and the pound have a sign. The other currencies have a code (CHF, CZK, HUF), and some have many
+digits: 231 600 000 HUF is a usual price. Amounts with a code have more room (`coded` in `editor.js` and `quick.js`, class
+`long` in `app.css`). On a phone, the field of such an amount is a long field, and the value of the property has smaller letters
+when it is long (`--n`). The example is in euros and leaves some fields empty. Thus `e2e/sizes.e2e.test.js` also opens a valuation
+in the currency of other countries, with all the methods and with a long number in every field.
+
+**A price per square metre.** Safari and Firefox can start a new line after the slash of `€/m²`. In the app, `PM2()` and `whole()` of
+`editor.js` put a word joiner (U+2060) after the slash, and the price stays whole. In the report, the price is in a `<span class="nw">`,
+because a PDF gives a word joiner back as a space.
+
 ### Large letters
 
 A person can enlarge the letters of the phone, and Valesta follows this choice:
@@ -266,13 +276,15 @@ because a narrow phone has fewer letters in a line:
 | `data-letters` | When | Effect |
 |---|---|---|
 | none | up to 120 % | nothing changes |
-| `large` | 120 to 145 % | words of the bars, circles and tags grow up to 125 %; titles grow up to 150 %; the bar of the short path has two lines; the menu and the lists are wider, but never wider than the window; on a tablet, the top bar shows only icons and numbers, thus the title of the valuation stays in view |
-| `largest` | more than 145 % | also, fields and boxes that stand side by side go one under the other; a tablet shows the first screen in one column, and the comparables as cards |
+| `large` | 120 to 145 % | words of the bars, circles and tags grow up to 125 %; titles grow up to 150 %; the bar of the short path has two lines; an amount has a line of its own, and the tag of a box goes below its title; the menu and the lists are wider, but never wider than the window; on a tablet, the top bar shows only icons and numbers, thus the title of the valuation stays in view, and the comparables are cards when the tablet is upright |
+| `largest` | more than 145 % | also, fields and boxes that stand side by side go one under the other; a tablet shows the first screen in one column, the comparables always as cards, and a room without its two sides, as a phone does |
 
 The percentages are for a window of 360 px or more. On 320 px, letters at 130 % count as 146 %.
 
-- Text, fields and buttons always follow the choice of the person. A field is 40 px high, or 1.5 times its letters. Do not put a limit on them. There is one exception: a month and
-  its price stop at 24 px, because they stand side by side on 320 px.
+- Text, fields and buttons always follow the choice of the person. A field is 40 px high, or 1.5 times its letters. Do not put a limit on them. Only some
+  numbers have a limit on a phone, because a number must stay whole. A month and its price stop at 24 px, or at 20 px in a window narrower than
+  360 px, because they stand side by side. The price per square metre on the card of a comparable stops at 22 px. An amount in a currency with a
+  code stops at 24 px.
 - The pages of the report are paper. They keep their sizes in points at every size of the letters. Android enlarges them too, thus
   their sizes are divided by `--letters-paper` (`report.js`, `brandCss`). On an iPhone, the percentage is not for them (`app.css`).
 - A number stays on one line. A short word stays whole, because it is easier to read. Only a word of 12 letters or more can be divided, with a
@@ -281,8 +293,10 @@ The percentages are for a window of 360 px or more. On 320 px, letters at 130 % 
 - Each text stays in its box. What moves up and down does not move to
   the sides: only a table does, in a box of its own.
 - The test is `e2e/letters.e2e.test.js`. It uses letters at 130, 170 and 200 %, and a phone of 320 px. `e2e/iphone.e2e.test.js`
-  goes through every screen and every window with letters at 135 and 200 %, and does the checks of `e2e/edges.js`. Two of
-  these walks are in languages with long words. With `VALESTA_LANGS=1`, they are in the 17 languages.
+  goes through every screen and every window with letters at 135, 150 and 200 %, and does the checks of `e2e/edges.js`.
+  The walk also opens what is closed at first: a room of the visit, the list of the types, each section of the style, the checks.
+  `e2e/sizes.e2e.test.js` does the same in languages with long words and with long numbers, from 320 px to a tablet. With
+  `VALESTA_LANGS=1`, it uses the 17 languages, nine currencies and more sizes (300 walks: `VALESTA_JOBS` says how many at once).
   `e2e/ios.e2e.test.js` does the same with the settings of a simulated iPhone.
 
 ## 8. Themes
@@ -322,6 +336,7 @@ The percentages are for a window of 360 px or more. On 320 px, letters at 130 % 
 | `src/install/*` | installation page, with the tokens and the fonts of the app |
 | `e2e/steps.e2e.test.js`, `e2e/languages.e2e.test.js` | sizes on five screens, words in 17 languages |
 | `e2e/letters.e2e.test.js` | large letters of a phone, narrow phone |
+| `e2e/sizes.e2e.test.js`, `e2e/edges.js` | every screen and every window in other languages and currencies, on phones and tablets |
 | `tests/theme.test.js`, `e2e/app.e2e.test.js` | contrast, layout, header and states |
 | `tools/drawings/*`, `tests/drawings.test.js` | drawings of the documents |
 | `tools/screens/*`, `tests/screens.test.js` | pictures of the app in the documents and in the stores |
