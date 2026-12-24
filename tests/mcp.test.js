@@ -25,8 +25,13 @@ const { spawn } = require('child_process');
 
 const SERVER = path.join(__dirname, '..', 'mcp', 'valesta-mcp.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-mcp-'));
-// The folder goes when the tests are over; a server that has just been ended may hold one of its files for a moment.
-test.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+// The folder goes when the tests are over. A server that is told to end puts its last change on the disk first: it is waited for.
+const servers = [];
+const serve = (args, options) => { const child = spawn(process.execPath, args, options); servers.push(child); return child; };
+test.after(async () => {
+  for (const child of servers) if (child.exitCode === null && child.signalCode === null) await new Promise((done) => { child.once('exit', done); child.kill(); });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+});
 
 // file: the one to open (null: none, as the AI programs start the server).
 function startStdio(extra, file) {
@@ -34,7 +39,7 @@ function startStdio(extra, file) {
   const args = [SERVER].concat(file === null ? [] : ['--project', proj], extra || []);
   if (!args.includes('--projects')) args.push('--projects', path.join(tmp, 'Projects'));
   if (!args.includes('--reports')) args.push('--reports', path.join(tmp, 'Reports'));
-  const child = spawn(process.execPath, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = serve(args, { stdio: ['pipe', 'pipe', 'pipe'] });
   let buf = '';
   const waiters = new Map();
   child.stdout.on('data', (d) => {
@@ -181,7 +186,7 @@ function install() {
   return root;
 }
 async function listProjects(root) {
-  const child = spawn(process.execPath, [path.join(root, 'mcp', 'valesta-mcp.js')], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = serve([path.join(root, 'mcp', 'valesta-mcp.js')], { stdio: ['pipe', 'pipe', 'pipe'] });
   let buf = '';
   const reply = new Promise((resolve) => child.stdout.on('data', (d) => {
     buf += d;
@@ -225,7 +230,7 @@ function request(port, method, p, body, headers) {
 test('MCP HTTP: live sync API with optimistic versioning, MCP over HTTP, host and origin checks', async () => {
   const port = 18790 + Math.floor(Math.random() * 500);
   const proj = path.join(tmp, 'http.json');
-  const child = spawn(process.execPath, [SERVER, '--project', proj, '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = serve([SERVER, '--project', proj, '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
   try {
     await new Promise((resolve, reject) => {
       const to = setTimeout(() => reject(new Error('server did not start')), 8000);
@@ -443,7 +448,7 @@ test('MCP: the last change is on the disk when the server is told to end (Ctrl+C
     const dir = fs.mkdtempSync(path.join(tmp, 'signal-'));
     const hook = path.join(tmp, 'hook.js'); // Windows ends a program without a signal: the test gives it from inside
     fs.writeFileSync(hook, "process.on('message', (name) => process.emit(name));");
-    const child = spawn(process.execPath, ['-r', hook, SERVER, '--project', path.join(dir, 'one.json'), '--projects', dir], { stdio: ['pipe', 'pipe', 'ignore', 'ipc'] });
+    const child = serve(['-r', hook, SERVER, '--project', path.join(dir, 'one.json'), '--projects', dir], { stdio: ['pipe', 'pipe', 'ignore', 'ipc'] });
     const ask = (id, method, params) => new Promise((resolve) => {
       let all = '';
       const look = (d) => { all += d; if (all.includes(`"id":${id}`)) { child.stdout.off('data', look); resolve(); } };
@@ -478,7 +483,7 @@ test('MCP over HTTP: a valuation whose file is not in the Projects folder goes b
   const dir = fs.mkdtempSync(path.join(tmp, 'outside-'));
   const mine = path.join(fs.mkdtempSync(path.join(tmp, 'elsewhere-')), 'mine.json');
   const port = 19600 + Math.floor(Math.random() * 190);
-  const child = spawn(process.execPath, [SERVER, '--project', mine, '--projects', dir, '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = serve([SERVER, '--project', mine, '--projects', dir, '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
   try {
     await new Promise((resolve, reject) => {
       const to = setTimeout(() => reject(new Error('server did not start')), 8000);
@@ -501,7 +506,7 @@ test('MCP over HTTP: a valuation whose file is not in the Projects folder goes b
 test('MCP over HTTP: another valuation that the person opens in the app has its own file, and the first one stays', async () => {
   const dir = fs.mkdtempSync(path.join(tmp, 'pages-'));
   const port = 19800 + Math.floor(Math.random() * 190);
-  const child = spawn(process.execPath, [SERVER, '--projects', dir, '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = serve([SERVER, '--projects', dir, '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
   try {
     await new Promise((resolve, reject) => {
       const to = setTimeout(() => reject(new Error('server did not start')), 8000);
@@ -669,7 +674,7 @@ test('MCP: a new valuation starts in the country of the property, with its codes
 
 test('MCP HTTP: every change of the assistant is in the AI log, one proposal at a time; a person in the app decides it', async () => {
   const port = 19400 + Math.floor(Math.random() * 500);
-  const child = spawn(process.execPath, [SERVER, '--project', path.join(tmp, 'log.json'), '--projects', path.join(tmp, 'Projects'), '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = serve([SERVER, '--project', path.join(tmp, 'log.json'), '--projects', path.join(tmp, 'Projects'), '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
   try {
     await new Promise((resolve, reject) => {
       const to = setTimeout(() => reject(new Error('server did not start')), 8000);
@@ -705,7 +710,7 @@ test('MCP HTTP: every change of the assistant is in the AI log, one proposal at 
 
 test('MCP HTTP: two assistants on one server have each their own proposal', async () => {
   const port = 19900 + Math.floor(Math.random() * 90);
-  const child = spawn(process.execPath, [SERVER, '--project', path.join(tmp, 'two.json'), '--projects', path.join(tmp, 'Projects'), '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = serve([SERVER, '--project', path.join(tmp, 'two.json'), '--projects', path.join(tmp, 'Projects'), '--http', '--port', String(port), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
   try {
     await new Promise((resolve, reject) => {
       const to = setTimeout(() => reject(new Error('server did not start')), 8000);

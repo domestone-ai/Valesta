@@ -59,7 +59,9 @@ const soon = async (look, what) => {
 async function served(t, again) {
   const dir = again ? again.dir : fs.mkdtempSync(path.join(tmp, 's-'));
   const child = spawn(process.execPath, [path.join(ROOT, 'mcp', 'valesta-mcp.js'), '--projects', dir, '--reports', dir, '--web', WEB, '--http', '--port', String(again ? again.port : 20100 + Math.floor(Math.random() * 9000)), '--no-stdio'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  t.after(() => child.kill());
+  // Told to end, the server puts its last change on the disk first: its folder goes after that.
+  const close = () => new Promise((done) => { if (child.exitCode !== null || child.signalCode !== null) done(); else { child.once('exit', done); child.kill(); } });
+  t.after(close);
   const base = await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error('server did not start')), 8000);
     let said = '';
@@ -75,7 +77,6 @@ async function served(t, again) {
   await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-ai', version: '1' } });
   const call = async (name, args) => { const r = await rpc('tools/call', { name, arguments: args }); assert.equal(r.isError, false, r.content[0].text); return JSON.parse(r.content[0].text); };
   if (!again) await call('project_new', { template: 'blank', country: 'IT', property_type: 'RES.APARTMENT', report_language: 'it', address: 'Via dei Tigli 4', municipality: 'Carpi' });
-  const close = () => new Promise((done) => { child.once('exit', done); child.kill(); });
   return { base, call, dir, port: Number(new URL(base).port), close, set: (field, value) => call('update_fields', { updates: [{ path: field, value }] }),
     project: async () => (await (await fetch(`${base}api/project`)).json()).state };
 }
