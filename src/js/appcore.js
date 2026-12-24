@@ -401,6 +401,7 @@
           if (c.id != null) x.id = String(c.id).slice(0, 40);
           if (Number.isInteger(c.index)) x.index = c.index;
           if (c.big) x.big = true;
+          if (typeof c.mark === 'string') x.mark = c.mark.slice(0, 40);
           if ('before' in c) x.before = c.before;
           if ('after' in c) x.after = c.after;
           return x;

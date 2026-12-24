@@ -93,6 +93,54 @@ test('MCP stdio: initialize, list tools, read and edit the valuation, project sa
   } finally { s.child.kill(); }
 });
 
+// Without these labels a program must suppose the worst, and asks its person before every call. A false one would be worse than none.
+test('MCP: each tool says what it does to the work of the person, and it is true', async () => {
+  const AIReview = require('../src/js/aireview.js');
+  const READS = ['project_info', 'project_list', 'profile_list', 'get_valuation', 'compute_valuation', 'review_valuation', 'geocode', 'nearby_places', 'cadastre_lookup'];
+  const CHANGES = {
+    update_fields: { updates: [{ path: 'subject.yearBuilt', value: 1950 }, { path: 'subject.municipality', value: 'Carpi' }, { path: 'meta.country', value: 'IT' }] },
+    add_comparable: { comparable: { price: 200000, areaBuilt: 80, address: 'Via Nuova 1', url: 'https://example.com/n', date: '2026-12-01' } },
+    update_comparable: { id: 'T1', fields: { price: 99000, ratings: { loc: 2 } } },
+    set_rooms: { rooms: [{ name: 'One room', m2: 9 }] }, set_report_text: { key: 'location', text: 'Another text' }, profile_apply: { id: 'example-mirador' },
+  };
+  const FILES = ['project_new', 'project_open', 'project_save', 'open_web_app'];
+  const TAKES = ['remove_comparable', 'report_export']; // a listing goes away; a report takes the place of the one with its name
+  const file = path.join(tmp, 'labels.json');
+  const mine = JSON.parse(JSON.stringify(require('../src/js/data.js')));
+  Object.assign(mine.meta, { id: 'vlabels01' });
+  Object.assign(mine.brand, { logoMode: 'custom', logoLight: 'data:image/png;base64,' + 'A'.repeat(100000) });
+  fs.writeFileSync(file, JSON.stringify(mine));
+  const s = startStdio([], file);
+  const call = async (name, args) => (await s.rpc('tools/call', { name, arguments: args || {} })).result;
+  const saved = async () => { await call('project_save'); return JSON.parse(fs.readFileSync(file, 'utf8')); };
+  try {
+    await s.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+    const { tools } = (await s.rpc('tools/list', {})).result;
+    const label = Object.fromEntries(tools.map((t) => [t.name, t.annotations || {}]));
+    assert.deepEqual(Object.keys(label).sort(), [...READS, ...Object.keys(CHANGES), ...FILES, ...TAKES].sort(), 'a new tool needs its label, and its place in this test');
+    for (const t of tools) {
+      assert.match(t.title || '', /^[A-Z][a-z]+( [a-zA-Z]+)+$/, t.name);
+      assert.deepEqual(t.annotations, { title: t.title, readOnlyHint: READS.includes(t.name), destructiveHint: TAKES.includes(t.name),
+        openWorldHint: ['geocode', 'nearby_places', 'cadastre_lookup'].includes(t.name) }, t.name);
+    }
+    const before = await saved();
+    const version = JSON.parse((await call('project_info')).content[0].text).version;
+    for (const name of READS) await call(name, { address: 'Via Prova 1', lat: 40, lon: -3 });
+    assert.equal(JSON.parse((await call('project_info')).content[0].text).version, version, 'those that only read change nothing');
+    // The others leave a way back: the person refuses the proposal in Valesta, and the valuation is as it was, with its logo.
+    for (const [name, args] of Object.entries(CHANGES)) assert.equal((await call(name, args)).isError, false, name);
+    const st = await saved();
+    assert.ok(AIReview.diff(AIReview.snapshot(before), AIReview.snapshot(st)).length > 8);
+    assert.equal(st.aiLog.length, 1);
+    assert.equal(AIReview.reject(st, st.aiLog, st.aiLog[0].id).conflicts, 0);
+    assert.deepEqual(AIReview.diff(AIReview.snapshot(before), AIReview.snapshot(st)).map((c) => c.path), []);
+    // A new valuation leaves the one of before in its file.
+    const kept = fs.readFileSync(file, 'utf8');
+    assert.equal((await call('project_new', { template: 'blank', country: 'IT' })).isError, false);
+    assert.equal(fs.readFileSync(file, 'utf8'), kept);
+  } finally { s.child.kill(); }
+});
+
 test('MCP stdio: report export writes a standalone HTML report', async () => {
   const s = startStdio();
   try {
@@ -206,6 +254,11 @@ test('MCP HTTP: live sync API with optimistic versioning, MCP over HTTP, host an
     assert.equal(evilOrigin.status, 403);
     const traversal = await request(port, 'GET', '/..%2f..%2fSource%2fbuild.py');
     assert.equal(traversal.status, 404);
+    // Any web page can call an address here, also one that is not an address: the server says no, and stays.
+    for (const wrong of ['/%E0', '/%', '//', 'http://[']) {
+      assert.equal((await request(port, 'GET', wrong)).status, 400, wrong);
+      assert.equal((await request(port, 'GET', '/api/project')).body.state.subject.yearBuilt, 2001, `after ${wrong}`);
+    }
   } finally { child.kill(); }
 });
 
@@ -535,6 +588,32 @@ test('MCP: files and folders named by the assistant stay inside the Projects and
 });
 
 
+test('MCP: a program that writes the name of the folder before that of the file means that folder; a town that is missing is asked for', async () => {
+  const root = fs.mkdtempSync(path.join(tmp, 'named-'));
+  const s = startStdio(['--projects', path.join(root, 'Projects'), '--reports', path.join(root, 'Reports')], null);
+  const call = async (name, args) => { const r = (await s.rpc('tools/call', { name, arguments: args || {} })).result; return Object.assign(JSON.parse(r.content[0].text), { bad: r.isError }); };
+  try {
+    const first = await call('project_new', { template: 'blank', country: 'Italy', address: 'Via dei Tigli 4, Carpi, Italy', file: 'Projects/flat' });
+    assert.equal(first.file, path.join(root, 'Projects', 'flat.json'));
+    assert.equal(first.country, 'IT');
+    assert.match(first.note, /subject\.municipality.*subject\.address/);
+    await call('update_fields', { updates: [{ path: 'subject.areaBuilt', value: 98 }, { path: 'subject.municipality', value: 'Carpi' }, { path: 'subject.address', value: 'Via dei Tigli 4' }] });
+    for (const [price, areaBuilt] of [[228000, 92], [246000, 105], [255000, 101]]) await call('add_comparable', { comparable: { price, areaBuilt } });
+    const report = await call('report_export', { format: 'html', folder: 'Reports' });
+    assert.equal(path.dirname(report.html), path.join(root, 'Reports'));
+    assert.equal(path.dirname((await call('report_export', { format: 'html', folder: 'reports/December' })).html), path.join(root, 'Reports', 'December'));
+    const second = await call('project_new', { template: 'blank', country: 'IT', municipality: 'Modena' });
+    assert.equal(second.note, undefined);
+    assert.equal((await call('project_open', { file: 'projects\\flat.json' })).address, 'Via dei Tigli 4');
+    const third = await call('project_new', { template: 'blank', country: 'IT', municipality: 'Carpi', address: 'Via Po 7, 41012 Carpi, Italia' });
+    assert.deepEqual([third.ok, (await call('project_info')).address], [true, 'Via Po 7, Carpi']);
+    await call('project_open', { file: 'flat' });
+    // A subfolder that has that name is that subfolder.
+    fs.mkdirSync(path.join(root, 'Reports', 'Reports'));
+    assert.equal(path.dirname((await call('report_export', { format: 'html', folder: 'Reports' })).html), path.join(root, 'Reports', 'Reports'));
+  } finally { s.child.kill(); }
+});
+
 test('MCP: the geocode tool sends nothing unless the server is started with --geocoder', async () => {
   const s = startStdio();
   try {
@@ -567,7 +646,7 @@ test('MCP: a new valuation starts in the country of the property, with its codes
     assert.ok(tool.country.enum.includes('IT') && tool.property_type.enum.includes('RES.APARTMENT') && tool.purpose.enum.includes('sale') && tool.report_language.enum.includes('it'));
     const before = toolJson(await call('project_info', {}));
     // Without a country, or with a wrong code, nothing starts and the answer says what is right.
-    for (const args of [{ template: 'blank' }, { template: 'blank', country: 'XX' }, { template: 'blank', country: 'IT', property_type: 'FLAT' }]) {
+    for (const args of [{ template: 'blank' }, { template: 'blank', country: 'XX' }, { template: 'blank', country: 'IT', property_type: 'HOUSE' }]) {
       const r = await call('project_new', args);
       assert.equal(r.result.isError, true, JSON.stringify(args));
       assert.match(r.result.content[0].text, args.country === 'IT' ? /RES\.APARTMENT/ : /country.*IT/);

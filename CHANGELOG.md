@@ -59,7 +59,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   Valesta, the assistant tells what to do.
 - **Test connection** reads the models that the service has now.
 - **MCP server**: a new valuation starts with its country, type, purpose, language and town. The record of the
-  proposals has the name of the program that made them.
+  proposals has the name of the program that made them. Each tool tells the program what it does, so the program does not
+  have to ask you before each step.
 
 #### Comparables, photos and result
 
@@ -119,6 +120,8 @@ Read this part before you open a valuation of an earlier version.
 - An action occurs at once and **Undo** takes it back, or Valesta asks in its own window.
 - The value waits for the end of a number. **Undo** takes back the whole number, one field at a time.
 - The preview shows the pages as they are printed, at every size, and goes to the chapter of the step.
+- On a laptop, the bar at the top shows the whole address of the valuation. The country, the language and the type of
+  property are never cut.
 - The example agencies have new logos.
 - With a browser that is too old, or an old Android System WebView, Valesta says what to update.
 - Dictation: Valesta asks before the voice goes to a service of the browser. When the browser has no dictation,
@@ -160,6 +163,7 @@ Read this part before you open a valuation of an earlier version.
 - What you typed in the last second stays when you close the window, or when the phone puts the app aside.
 - A button that you pressed while Valesta drew the page again could do nothing.
 - "1,250" is one thousand two hundred and fifty in English, and "1.250" in Italian.
+- For a property in another country, the documents had an English "in" before its name in 14 languages.
 
 #### Android
 
@@ -188,10 +192,17 @@ Read this part before you open a valuation of an earlier version.
   Before, it could be lost.
 - A valuation that you open in the web app has its own file. Before, it could go into the file of another valuation.
 - The server ends with the AI program that started it, also when the web app is open.
+- With `--http`, a wrong address does not close the server. Before, any web page that you opened could do it.
 - The server tries again when an antivirus or a cloud folder holds the file. It does not write over a project file
   that it cannot read.
-- A name of a field that Valesta does not have is refused, with the right name. Before, the answer was "applied" and
-  the datum was lost.
+- A name of a field that Valesta does not have becomes the right one, or is refused with the right one. Before, the
+  answer was "applied" and the datum was lost.
+- Small local models often write a call in another form: Valesta understands it, or says what is wrong. Before, a list
+  of rooms in another form could delete the rooms, a price such as "228,000" became 228, and the page and the date of a
+  listing were lost under another name.
+- When you refuse the agency profile that an AI applied, your logo comes back. Before, a large one did not.
+- The report that an AI exports gives the name of the country in its language. Before, England and the Czech Republic
+  were in English in 14 languages.
 - A listing that comes twice is updated, not counted twice.
 - The server does not export a report without a value, unless you ask for a draft. When the PDF is open in another
   program, the new one gets the next name.

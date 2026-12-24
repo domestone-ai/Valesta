@@ -204,6 +204,119 @@ test('free-form objects sent as JSON text (Gemini) are accepted', async () => {
   assert.ok(Object.keys(t3.ratings).length > 5, 'other levels kept');
 });
 
+test('data that a model writes beside their envelope are understood; a call that says nothing is refused, and nothing changes', async () => {
+  const s = fresh();
+  const n = s.comparables.length;
+  let r = await run('add_comparable', { address: 'Calle Ejemplo, 12', price: 480000, areaBuilt: 96, url: 'https://example.com/1' }, env(s));
+  assert.equal(r.ok, true);
+  assert.deepEqual([s.comparables.length, s.comparables[n].price, s.comparables[n].areaBuilt], [n + 1, 480000, 96]);
+  r = await run('update_comparable', { id: 'T2', price: 600000 }, env(s));
+  assert.equal(r.ok, true);
+  assert.equal(s.comparables.find((c) => c.id === 'T2').price, 600000);
+  for (const [i, args] of [{ updates: { path: 'subject.yearBuilt', value: 1971 } }, { updates: { 'subject.yearBuilt': 1972 } }, { path: 'subject.yearBuilt', value: 1973 }, { 'subject.yearBuilt': 1974 }].entries()) {
+    assert.equal((await run('update_fields', args, env(s))).ok, true, JSON.stringify(args));
+    assert.equal(s.subject.yearBuilt, 1971 + i, JSON.stringify(args));
+  }
+  r = await run('set_rooms', { rooms: '[{"name":"Soggiorno","m2":30},{"name":"Camera"}]' }, env(s));
+  assert.equal(MCA.usefulArea(s.subject), 30);
+  assert.deepEqual(r.result.without_area, ['Camera'], 'the model hears which area did not arrive');
+  // With a plain answer the model would believe that it wrote, or a wrong list would delete the rooms.
+  const before = JSON.stringify(s);
+  for (const [name, args, help] of [
+    ['add_comparable', {}, /price/], ['add_comparable', { comparable: { cost: 480000 } }, /price/], ['add_comparable', { comparable: { id: 'T20' } }, /price/],
+    ['update_comparable', { id: 'T2' }, /fields/], ['update_comparable', { id: 'T2', fields: {} }, /fields/],
+    ['update_fields', {}, /updates/], ['update_fields', { updates: [] }, /updates/], ['update_fields', { updates: 'built in 1978' }, /updates/],
+    ['set_rooms', {}, /rooms/], ['set_rooms', { rooms: 'Soggiorno 30, Camera 12' }, /rooms/], ['set_rooms', { rooms: [{ name: 'Cucina', m2: 9 }, { room: 'Soggiorno', m2: 30 }] }, /name/],
+    ['set_report_text', { key: 'letter' }, /text/],
+  ]) {
+    const out = await run(name, args, env(s));
+    assert.deepEqual([out.ok, out.changed], [false, false], `${name} ${JSON.stringify(args)}`);
+    assert.match(JSON.stringify(out.result), help, `${name}: it says what to write`);
+  }
+  assert.equal(JSON.stringify(s), before);
+  assert.equal((await run('set_rooms', { rooms: [] }, env(s))).ok, true, 'an empty list is said on purpose');
+  assert.equal(s.subject.rooms.length, 0);
+});
+
+test('calls that a local model really wrote (gpt-oss:20b) lose nothing', async () => {
+  const s = fresh();
+  let r = await run('add_comparable', { comparable: { address: 'Via Verdi 3', areaBuilt: 92, city: 'Carpi', floor: 'second floor', listingUrl: 'https://example.com/a1', price: 228000, seenDate: '2026-12-01' }, suggest_ratings: true }, env(s));
+  const c = s.comparables[s.comparables.length - 1];
+  assert.deepEqual([c.price, c.areaBuilt, c.municipality, c.url, c.date], [228000, 92, 'Carpi', 'https://example.com/a1', '2026-12-01']);
+  assert.deepEqual(r.result.ignored, [{ field: 'floor', error: 'not a number' }], 'what cannot be used is said');
+  r = await run('update_fields', { updates: [{ 'subject.yearBuilt': 1978 }, { 'subject.bedrooms': 3 }, { 'subject.lift': true }] }, env(s));
+  assert.deepEqual([s.subject.yearBuilt, s.subject.bedrooms, r.ok], [1978, 3, false]);
+  assert.deepEqual(r.result.rejected, [{ path: 'subject.lift', error: 'unknown field', use: 'subject.elevator' }]);
+  r = await run('set_rooms', { rooms: [{ area: 24.5, name: 'Soggiorno' }, { area_m2: '12', name: 'Cucina' }] }, env(s));
+  assert.deepEqual([r.result.useful_area_m2, r.result.without_area], [36.5, undefined]);
+  // The right name wins over an invented one, which is said.
+  r = await run('add_comparable', { comparable: { price: 200000, area: 70, areaBuilt: 80 } }, env(s));
+  assert.equal(s.comparables[s.comparables.length - 1].areaBuilt, 80);
+  assert.deepEqual(r.result.ignored, [{ field: 'area', error: 'unknown field', use: 'areaBuilt' }]);
+});
+
+test('a code that a program writes in words is understood; what is no code is refused with the right ones', () => {
+  for (const [path, said, code] of [
+    ['meta.country', 'Italy', 'IT'], ['meta.country', 'es', 'ES'], ['meta.country', 'UK', 'GB'], ['meta.purposeCode', 'Vendita', 'sale'], ['meta.purposeCode', 'loan security', 'loan_security'],
+    ['meta.reportLang', 'Italian', 'it'], ['meta.reportLang', 'it-IT', 'it'], ['meta.reportLang', 'Deutsch', 'de'],
+    ['subject.propertyType.code', 'Flat', 'RES.APARTMENT'], ['subject.propertyType.code', 'res.villa', 'RES.VILLA'],
+    ['subject.condition', 'good', 'buen_estado'], ['comparables.2.condition', 'Very good', 'muy_bueno'], ['subject.condition', 'very_good', 'muy_bueno'], ['subject.condition', 'Ottimo stato', 'muy_bueno'],
+    ['subject.condition', 'da ristrutturare', 'a_reformar'], ['subject.condition', 'renovated', 'reformado'], ['subject.condition', 'New build', 'nuevo'], ['subject.condition', '', ''],
+    ['subject.orientation', 'South-West', 'SO'], ['subject.orientation', 'sud', 'S'], ['subject.orientation', 'nord ovest', 'NO'], ['subject.orientation', 'NO', 'NO'], ['subject.orientation', 'east', 'E'], ['subject.orientation', 'SW', 'SO'],
+    ['subject.energyCert', 'A4', 'A'], ['subject.energyCert', 'A+', 'A'], ['comparables.0.energyCert', 'class D', 'D'], ['subject.energyCert', 'e', 'E'],
+  ]) assert.deepEqual(AITools.codeOf(path, said), { v: code }, `${path} ${said}`);
+  for (const [path, said] of [['meta.country', 'Atlantis'], ['meta.reportLang', 'Klingon'], ['subject.propertyType.code', 'xyz'], ['subject.condition', 'fair'], ['subject.condition', 'not good'], ['subject.orientation', 'inside'],
+    ['subject.orientation', 'north south'], ['subject.energyCert', 'H'], ['subject.energyCert', 'no class']]) assert.match(AITools.codeOf(path, said).error, /^unknown code .* use one of: /, `${path} ${said}`);
+});
+
+test('the source of a listing is kept under the names that programs give to it; without one the program is asked for it', async () => {
+  const s = fresh();
+  let r = await run('add_comparable', { comparable: { address: 'Via Verdi 3', areaBuilt: 92, price: 228000, sourceDate: '2026-12-01', sourceUrl: 'https://example.com/a1' } }, env(s)); // Codex with gpt-oss:20b
+  let c = s.comparables.at(-1);
+  assert.deepEqual([c.url, c.date, r.result.ignored, r.result.not_given], ['https://example.com/a1', '2026-12-01', undefined, undefined]);
+  await run('add_comparable', { comparable: { price: 210000, areaBuilt: 88, listing_link: 'https://example.com/a2', dateObserved: '2026-12-02' } }, env(s));
+  c = s.comparables.at(-1);
+  assert.deepEqual([c.url, c.date], ['https://example.com/a2', '2026-12-02']);
+  r = await run('add_comparable', { comparable: { price: 246000, areaBuilt: 105, address: 'Via Rossi 8' } }, env(s));
+  c = s.comparables.at(-1);
+  assert.match(r.result.not_given, new RegExp(`url, date .*${c.date}.*update_comparable`));
+  r = await run('add_comparable', { comparable: { price: 251000, areaBuilt: 105, address: 'Via Rossi 9', date: '2026-12-03', source: 'cierre' } }, env(s));
+  assert.equal(r.result.not_given, undefined, 'a sale has no page on the web');
+});
+
+test('an address that a program writes with the town and the country keeps the street: the report does not say the town twice', async () => {
+  const blank = () => AppCore.newValuation(DEFAULT_STATE, fresh(), { country: 'IT', reportLang: 'it' });
+  const write = async (s, ...pairs) => { for (const [path, value] of pairs) await run('update_fields', { updates: [{ path: 'subject.' + path, value }] }, env(s)); return s.subject; };
+  let x = await write(blank(), ['municipality', 'Carpi'], ['address', 'Via dei Tigli 4, 41012 Carpi (MO), Italy']);
+  assert.deepEqual([x.address, x.postalCode, x.municipality], ['Via dei Tigli 4', '41012', 'Carpi']);
+  x = await write(blank(), ['address', 'Via dei Tigli 4, int. 3, Carpi, Italia'], ['municipality', 'Carpi']);
+  assert.deepEqual([x.address, x.postalCode], ['Via dei Tigli 4, int. 3', ''], 'also when the town comes later');
+  x = await write(blank(), ['postalCode', '41012'], ['municipality', 'Carpi'], ['address', 'Via Po 1, 41013 Carpi']);
+  assert.equal(x.postalCode, '41012', 'a postal code that is there stays');
+  for (const [address, town] of [['Via Rossi 8, interno 4', 'Carpi'], ['Piazza Carpi 2', 'Carpi'], ['Carpi', 'Carpi'], ['Via Po 1, Fossoli', 'Carpi'], ['Via Po 1, 12', '']]) {
+    assert.equal((await write(blank(), ['municipality', town], ['address', address])).address, address, 'what is not the town stays');
+  }
+  const s = blank();
+  await write(s, ['municipality', 'Carpi']);
+  const listing = { address: 'Via Verdi 3, Carpi, Italy', price: 228000, areaBuilt: 92 };
+  await run('add_comparable', { comparable: listing }, env(s));
+  await run('add_comparable', { comparable: listing }, env(s));
+  assert.deepEqual(s.comparables.map((c) => [c.address, c.municipality]), [['Via Verdi 3', 'Carpi']], 'sent twice, it is there once');
+  await run('update_comparable', { id: s.comparables[0].id, fields: { address: 'Via Verdi 5, Carpi' } }, env(s));
+  assert.equal(s.comparables[0].address, 'Via Verdi 5');
+});
+
+test('amounts and areas that a model writes as an English text keep their thousands', async () => {
+  const s = fresh();
+  await run('add_comparable', { comparable: { price: 'EUR 228,000', areaBuilt: '1,050 m²', communityFee: '1,200', lat: '44.783', negotiation: '0.945' } }, env(s));
+  const c = s.comparables[s.comparables.length - 1];
+  assert.deepEqual([c.price, c.areaBuilt, c.communityFee, c.lat, c.negotiation], [228000, 1050, 1200, 44.783, 0.945]);
+  await run('update_comparable', { id: c.id, fields: { price: '€231,500', areaBuilt: '96,5' } }, env(s));
+  assert.deepEqual([c.price, c.areaBuilt], [231500, 96.5]);
+  await run('update_fields', { updates: [{ path: 'market.cityAvg', value: '2,350' }, { path: 'settings.annex.parking', value: '18,000' }, { path: 'settings.trimPct', value: '0.125' }, { path: 'subject.lat', value: '44,783' }] }, env(s));
+  assert.deepEqual([s.market.cityAvg, s.settings.annex.parking, s.settings.trimPct, s.subject.lat], [2350, 18000, 0.125, 44.783]);
+});
+
 test('system prompt states the currency of the valuation', () => {
   const chf = AITools.systemPrompt({ uiLang: 'it', reportLang: 'it', currency: 'CHF', today: '2026-11-23' });
   assert.ok(chf.includes('All amounts are in CHF'), 'CHF named');

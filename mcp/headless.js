@@ -82,9 +82,10 @@ async function tryRemove(dir, ms) {
   }
 }
 
-// Removes the folder of an export; a process that still holds one of its files is ended first.
+// Removes the folder of an export; a process that still uses it is ended first. Windows does not remove the folder as long as such a
+// process runs, so there it has a moment to end by itself; Linux and macOS do, and the process would make the folder again.
 async function removeDir(dir) {
-  if (!(await tryRemove(dir, 3000))) return;
+  if (process.platform === 'win32' && !(await tryRemove(dir, 3000))) return;
   killUsers(dir);
   const error = await tryRemove(dir, 10000);
   if (error) console.warn(`could not remove ${dir}: ${error.message}`);

@@ -27,7 +27,7 @@
   const lng = (lang) => (['en', 'es', 'it'].includes(lang) ? lang : 'en');
   const IGNORE = /^(aiLog|photos|attachments|meta\.id)(\.|$)/; // the photos and the documents are the person's: refusing a proposal leaves them
   const LKEYS = ['it', 'en', 'es', 'fr', 'de', 'pt', 'nl', 'pl', 'cs', 'hu', 'ro', 'hr', 'da', 'sv', 'nb', 'zh', 'ru', '_'];
-  const MAX_VALUE = 60000;
+  const MAX_VALUE = 60000; // characters: a longer value (a logo) stays in the log only while it can still come back
 
   // Canonical JSON (sorted keys): equality that does not depend on key order.
   function canon(v) {
@@ -49,6 +49,15 @@
     return Object.assign({}, c, { ratings });
   }
   const sameComp = (a, b) => same(bare(a), bare(b));
+  const long = (v) => v !== undefined && JSON.stringify(v).length > MAX_VALUE;
+  // A long value is in the valuation already: the log keeps a mark that tells whether it is still the same.
+  function mark(v) {
+    const s = canon(bare(v));
+    let a = 5381, b = 52711;
+    for (let i = 0; i < s.length; i++) { a = Math.imul(a, 33) ^ s.charCodeAt(i); b = Math.imul(b, 31) + s.charCodeAt(i) | 0; }
+    return `${s.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
+  }
+  const isAfter = (c, v) => (c.mark ? mark(v) === c.mark : sameComp(v, c.after));
 
   function diff(before, after) {
     const out = [];
@@ -80,10 +89,7 @@
   function entry(o) {
     const x = o || {};
     seq += 1;
-    const changes = (x.changes || []).map((c) => {
-      const big = JSON.stringify(c.before === undefined ? null : c.before).length + JSON.stringify(c.after === undefined ? null : c.after).length > MAX_VALUE;
-      return Object.assign({}, c, big ? { before: undefined, after: undefined, big: true } : {}, { state: 'open' });
-    });
+    const changes = (x.changes || []).map((c) => Object.assign({}, c, long(c.before) || long(c.after) ? { big: true } : {}, long(c.after) ? { after: undefined, mark: mark(c.after) } : {}, { state: 'open' }));
     return {
       id: `ai${Date.now().toString(36)}${seq}`, at: x.at || new Date().toISOString(), status: 'open',
       request: String(x.request || '').slice(0, 400), summary: String(x.summary || '').slice(0, 600),
@@ -142,20 +148,24 @@
     if (value === undefined) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = clone(value);
   }
   function revertChange(state, c) {
-    if (c.big) return false;
+    if (c.big && !c.mark && c.before === undefined) return false; // a log of an earlier version: it does not have the value
     const list = Array.isArray(state.comparables) ? state.comparables : (state.comparables = []);
     const at = list.findIndex((x) => x && String(x.id) === c.id);
-    if (c.kind === 'comp-add') { if (at < 0) return true; if (!sameComp(list[at], c.after)) return false; list.splice(at, 1); return true; }
+    if (c.kind === 'comp-add') { if (at < 0) return true; if (!isAfter(c, list[at])) return false; list.splice(at, 1); return true; }
     if (c.kind === 'comp-remove') { if (at >= 0) return false; list.splice(Math.min(c.index, list.length), 0, clone(c.before)); return true; }
-    if (c.kind === 'comp-replace') { if (at < 0 || !sameComp(list[at], c.after)) return false; list[at] = clone(c.before); return true; }
-    if (!same(getPath(state, c.path), c.after)) return false;
+    if (c.kind === 'comp-replace') { if (at < 0 || !isAfter(c, list[at])) return false; list[at] = clone(c.before); return true; }
+    if (!isAfter(c, getPath(state, c.path))) return false;
     setPath(state, c.path, c.before);
     return true;
   }
 
   // ---------- decisions ----------
   const find = (log, id) => (log || []).find((e) => e && e.id === id);
-  const decide = (e, status) => { e.status = status; e.decidedAt = new Date().toISOString(); };
+  function decide(e, status) {
+    e.status = status;
+    e.decidedAt = new Date().toISOString();
+    e.changes.forEach((c) => { if (c.big) { delete c.before; delete c.after; delete c.mark; } });
+  }
   function accept(log, id) {
     const e = find(log, id);
     if (!e || e.status !== 'open') return false;

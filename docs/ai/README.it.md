@@ -317,6 +317,10 @@ Esempi di richieste:
 - «Calcola la valutazione e fai il controllo di qualità.»
 - «Esporta il report in PDF, in italiano.»
 
+Il tuo programma IA può chiederti il permesso prima di usare uno strumento. Valesta dice al programma quali strumenti leggono
+soltanto, e quali tolgono qualcosa o ci scrivono sopra. Il modo per permettere sempre uno strumento è nelle impostazioni del
+programma.
+
 Puoi scrivere in Valesta mentre l'IA lavora: se tu e l'IA cambiate lo stesso campo, resta il tuo valore. Se non hai rivisto
 nessuna delle proposte, il report si dichiara una bozza.
 

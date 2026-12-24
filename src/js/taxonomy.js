@@ -191,7 +191,13 @@
     c.planningDoc = ['CH', 'DK', 'NL', 'NO', 'SE'].includes(c.code) ? '' : c.docs[1] || '';
     c.checkDocs = [c.docs[0] || '', c.planningDoc].concat(c.docs.slice(2)); // documents named by the checks (index = check.doc)
   });
-  const NAME_OVERRIDE = { GB: L('England', 'Inglaterra', 'Inghilterra'), CZ: L('Czech Republic', 'República Checa', 'Repubblica Ceca') };
+  // The rules of the pack GB are those of England. Both names are here in every language (German, Danish, Swedish and Norwegian say
+  // England): the report of the MCP server does not load the texts of the interface.
+  const NAME_OVERRIDE = {
+    GB: { en: 'England', es: 'Inglaterra', it: 'Inghilterra', fr: 'Angleterre', pt: 'Inglaterra', nl: 'Engeland', pl: 'Anglia', cs: 'Anglie', hu: 'Anglia', ro: 'Anglia', hr: 'Engleska', zh: '英格兰', ru: 'Англия' },
+    CZ: { en: 'Czech Republic', es: 'República Checa', it: 'Repubblica Ceca', fr: 'République tchèque', de: 'Tschechien', pt: 'Chéquia', nl: 'Tsjechië', pl: 'Czechy', cs: 'Česko', hu: 'Csehország', ro: 'Cehia',
+      hr: 'Češka', da: 'Tjekkiet', sv: 'Tjeckien', nb: 'Tsjekkia', zh: '捷克', ru: 'Чехия' },
+  };
 
   /* ----- describing the property: keyword suggestions in Italian, Spanish and English (the AI can refine) ----- */
   const KEYWORDS = [
@@ -264,15 +270,29 @@
   const approachLabel = (code, lang) => pick(APPROACHES[code], lang);
   const country = (code) => COUNTRIES.find((c) => c.code === code) || null;
   function countryName(code, lang) {
-    if (NAME_OVERRIDE[code]) return pick(NAME_OVERRIDE[code], lang);
-    const l = /^[a-z]{2}$/.test(String(lang || '')) ? lang : lng(lang);
-    try { return new Intl.DisplayNames([l], { type: 'region' }).of(code) || code; } catch (e) { return code; }
+    if (NAME_OVERRIDE[code]) return NAME_OVERRIDE[code][lang] || NAME_OVERRIDE[code].en;
+    return regionName(code, /^[a-z]{2}$/.test(String(lang || '')) ? lang : lng(lang));
   }
-  // "in Italy", "nei Paesi Bassi", "en la República Checa": the country with its preposition and article.
-  const IN_OVERRIDE = { NL: L('in the Netherlands', 'en los Países Bajos', 'nei Paesi Bassi'), CZ: L('in the Czech Republic', 'en la República Checa', 'nella Repubblica Ceca') };
+  function regionName(code, lang) {
+    try { return new Intl.DisplayNames([lang], { type: 'region' }).of(code) || code; } catch (e) { return code; }
+  }
+  // The code of a country from its name in any language of the app ("Italy", "Itálie"); null when the app does not have it.
+  let codes = null;
+  function countryCode(name) {
+    if (!codes) {
+      codes = new Map();
+      const { LANGS } = G.I18N || require('./i18n.js');
+      COUNTRIES.forEach((c) => LANGS.forEach((l) => [countryName(c.code, l), regionName(c.code, l)].forEach((n) => codes.set(fold(n), c.code))));
+    }
+    return codes.get(fold(name).trim()) || null;
+  }
+  // "in Italy", "nei Paesi Bassi", "en la República Checa". In the other languages, where the words change with the country, its name
+  // in brackets, which is right for all of them.
+  const IN_OVERRIDE = { NL: { en: 'in the Netherlands', es: 'en los Países Bajos', it: 'nei Paesi Bassi' }, CZ: { en: 'in the Czech Republic', es: 'en la República Checa', it: 'nella Repubblica Ceca' } };
   function countryIn(code, lang) {
-    if (IN_OVERRIDE[code]) return pick(IN_OVERRIDE[code], lang);
-    return `${lng(lang) === 'es' ? 'en' : 'in'} ${countryName(code, lang)}`;
+    const name = countryName(code, lang);
+    if (!['en', 'es', 'it'].includes(lang)) return lang === 'zh' ? `（${name}）` : `(${name})`;
+    return (IN_OVERRIDE[code] || {})[lang] || `${lang === 'es' ? 'en' : 'in'} ${name}`;
   }
   // Currency of a valuation: an explicit meta.currency, otherwise the currency of its country.
   function currencyOf(state) {
@@ -286,5 +306,5 @@
     return COUNTRIES.slice().sort((a, b) => coll.compare(countryName(a.code, lang), countryName(b.code, lang)));
   }
 
-  return { CATEGORIES, TYPES, PURPOSES, APPROACHES, COUNTRIES, classifyType, typeByCode, categoryOf, typesOf, typeLabel, purposeLabel, approachLabel, country, countryName, countryIn, currencyOf, countries, fold };
+  return { CATEGORIES, TYPES, PURPOSES, APPROACHES, COUNTRIES, classifyType, typeByCode, categoryOf, typesOf, typeLabel, purposeLabel, approachLabel, country, countryName, countryCode, countryIn, currencyOf, countries, fold };
 });

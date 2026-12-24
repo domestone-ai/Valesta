@@ -215,7 +215,7 @@ test('a connected AI sets country, purpose and type by code; a wrong code is ref
   await ai(st, [{ path: 'subject.propertyType.code', value: 'RES.DETACHED_HOUSE' }]);
   assert.equal(st.subject.type, 'Villa Liberty');
   const before = JSON.stringify(st);
-  r = await ai(st, [{ path: 'meta.country', value: 'Italia' }, { path: 'meta.purposeCode', value: 'vendita' }, { path: 'subject.propertyType.code', value: 'NOT.A.CODE' }, { path: 'subject.propertyType', value: { code: 'NOT.A.CODE' } },
+  r = await ai(st, [{ path: 'meta.country', value: 'Atlantide' }, { path: 'meta.purposeCode', value: 'regalo' }, { path: 'subject.propertyType.code', value: 'NOT.A.CODE' }, { path: 'subject.propertyType', value: { code: 'NOT.A.CODE' } },
     { path: 'meta.reportLang', value: 'xx' }, { path: 'subject.condition', value: 'bellissimo' }]);
   assert.equal(JSON.stringify(st), before);
   assert.equal(r.ok, false);

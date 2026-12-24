@@ -172,10 +172,15 @@ try { if (fs.existsSync(LAUNCH_FILE)) loadProject(LAUNCH_FILE); } catch (e) {
 // Files and folders named through the tools stay inside the Projects and Reports folders (subfolders allowed), besides
 // the project file the server was started with: a manipulated assistant cannot read or overwrite files elsewhere.
 const inside = (dir, p) => { const rel = path.relative(dir, p); return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel)); };
+// Programs write "Reports/December" for the subfolder December of the folder Reports: its own name is no subfolder, unless there is one.
+const below = (dir, p) => {
+  const [first, ...rest] = p.split(/[\\/]+/);
+  return first.toLowerCase() === path.basename(dir).toLowerCase() && !fs.existsSync(path.join(dir, first)) ? rest.join('/') : p;
+};
 const resolveFile = (f) => {
   const p = String(f || '').trim();
   if (!p) return null;
-  let abs = path.resolve(PROJECTS, p);
+  let abs = path.resolve(PROJECTS, below(PROJECTS, p));
   if (!/\.json$/i.test(abs)) abs += '.json';
   if (!inside(PROJECTS, abs) && path.relative(LAUNCH_FILE, abs) !== '') throw new Error(`project files stay in the Projects folder (${PROJECTS})`);
   return abs;
@@ -191,7 +196,7 @@ const fileFor = (f, id) => {
 };
 const reportDir = (folder) => {
   if (!folder) return REPORTS;
-  const dir = path.resolve(REPORTS, String(folder));
+  const dir = path.resolve(REPORTS, below(REPORTS, String(folder).trim()));
   if (!inside(REPORTS, dir)) throw new Error(`reports stay in the Reports folder (${REPORTS}); "folder" is a subfolder name`);
   return dir;
 };
@@ -293,7 +298,21 @@ const SERVER_TOOLS = [
   { name: 'open_web_app', description: 'Open the Valesta web app (live view of this project) in the default browser. Needs the server started with --http.', inputSchema: S() },
 ];
 const AI_TOOLS = AITools.TOOLS.filter((t) => !t.optional).map((t) => ({ name: t.name, description: t.description, inputSchema: t.parameters }));
-const TOOL_LIST = SERVER_TOOLS.concat(AI_TOOLS);
+// What a program can tell its person about a tool before it uses it. Without these labels it must suppose the worst, and asks before
+// every call. What an assistant changes is a proposal that keeps the values of before: it destroys nothing, the person can refuse it.
+const TITLES = {
+  project_info: 'Current valuation', project_new: 'New valuation', project_open: 'Open a valuation', project_save: 'Save the valuation', project_list: 'List of the valuations',
+  report_export: 'Write the report', profile_list: 'List of the agency profiles', profile_apply: 'Apply an agency profile', open_web_app: 'Open the web app',
+  get_valuation: 'Read the valuation', update_fields: 'Write data of the valuation', add_comparable: 'Add a comparable', update_comparable: 'Correct a comparable',
+  remove_comparable: 'Remove a comparable', set_rooms: 'Write the rooms', set_report_text: 'Write a text of the report', compute_valuation: 'Calculate the value',
+  review_valuation: 'Check the valuation', geocode: 'Find an address', nearby_places: 'Find places nearby', cadastre_lookup: 'Read the Spanish cadastre',
+};
+const ONLINE = ['geocode', 'nearby_places', 'cadastre_lookup'].concat(MAPS_ON ? 'report_export' : []);
+const READ_ONLY = ['project_info', 'project_list', 'profile_list', 'get_valuation', 'compute_valuation', 'review_valuation', 'geocode', 'nearby_places', 'cadastre_lookup'];
+const DESTRUCTIVE = ['remove_comparable', 'report_export']; // a report takes the place of the one that has its name
+const TOOL_LIST = SERVER_TOOLS.concat(AI_TOOLS).map((t) => Object.assign({ title: TITLES[t.name] }, t, {
+  annotations: { title: TITLES[t.name], readOnlyHint: READ_ONLY.includes(t.name), destructiveHint: DESTRUCTIVE.includes(t.name), openWorldHint: ONLINE.includes(t.name) },
+}));
 let httpUrl = null;
 
 // One change at a time: a tool that waits for a service does not write on a valuation that another request has replaced.
@@ -326,6 +345,7 @@ async function callTool(name, args, conn) {
         return text({ ok: true, file: project.file, template: 'example' });
       }
       const next = AppCore.newValuation(DEFAULT_STATE, st, choices);
+      AITools.settleAddress(next);
       delete next.meta.id;
       project.state = normal(next);
       AppCore.ensureId(project.state);
@@ -334,8 +354,9 @@ async function callTool(name, args, conn) {
       propose(conn, AIReview.snapshot(Object.assign(normal(AppCore.blankState(DEFAULT_STATE, st)), { market: project.state.market })));
       touch();
       const loan = project.state.market.loan;
-      return text(Object.assign({ ok: true, file: project.file, template: 'blank', country: choices.country, property_type: choices.propertyType.code, purpose: choices.purposeCode, report_language: choices.reportLang },
-        loan ? { note: `The market data of the previous valuation in ${loan.town} were kept: check that they are still right.` } : {}));
+      const note = [!choices.municipality && 'The town is missing: write it in subject.municipality, with only the street and the number in subject.address.',
+        loan && `The market data of the previous valuation in ${loan.town} were kept: check that they are still right.`].filter(Boolean).join(' ');
+      return text(Object.assign({ ok: true, file: project.file, template: 'blank', country: choices.country, property_type: choices.propertyType.code, purpose: choices.purposeCode, report_language: choices.reportLang }, note ? { note } : {}));
     }
     case 'project_open': {
       const f = resolveFile(args.file);
@@ -490,7 +511,7 @@ function startHttp(port, attempt) {
   attempt = attempt || 0;
   const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
   const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
-  const server = http.createServer((req, res) => {
+  const answer = (req, res) => {
     const send = (code, body, type, extra) => { res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, extra || {})); res.end(body == null ? '' : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
     if (!allowedHosts.has(req.headers.host || '')) return send(403, { error: 'host not allowed' });
     if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) return send(403, { error: 'origin not allowed' });
@@ -544,6 +565,10 @@ function startHttp(port, attempt) {
     const file = path.resolve(WEB, '.' + rel);
     if (!file.startsWith(WEB + path.sep) || !TYPES[path.extname(file)] || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send(404, 'Not found', 'text/plain; charset=utf-8');
     return send(200, fs.readFileSync(file), TYPES[path.extname(file)]);
+  };
+  // Any web page can call an address here, also one that is not an address: the server says no, and stays.
+  const server = http.createServer((req, res) => {
+    try { answer(req, res); } catch (e) { if (!res.headersSent) res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Bad request'); }
   });
   server.on('error', (e) => {
     if (e.code === 'EADDRINUSE' && attempt < 9) return startHttp(port + 1, attempt + 1);

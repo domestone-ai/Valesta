@@ -106,16 +106,18 @@ def write(path, text):
 
 
 def build_info():
-    """When the app was built and from which commit ("dirty": changes not committed); shown in the menu next to the
-    version. Outside a git checkout only the time is known."""
+    """The commit of the app and its date, shown in the menu next to the version: the same commit makes the same files. With
+    changes that are not committed ("dirty") and outside a git checkout, the date is that of the build."""
     info = {"time": int(time.time() * 1000), "commit": "", "dirty": False}
 
     def git(*args):
         return subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True, check=True, timeout=30).stdout.strip()
 
     try:
-        info["commit"] = git("rev-parse", "--short", "HEAD")
+        info["commit"] = git("rev-parse", "--short=7", "HEAD")
         info["dirty"] = bool(git("status", "--porcelain"))
+        if not info["dirty"]:
+            info["time"] = int(git("log", "-1", "--format=%ct")) * 1000
     except (OSError, subprocess.SubprocessError):
         pass
     return info

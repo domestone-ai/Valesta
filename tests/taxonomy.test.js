@@ -34,6 +34,22 @@ test('property types: 48 codes in 9 categories, labelled in English, Spanish and
   assert.equal(Taxonomy.categoryOf('IND.LOGISTICS').id, 'industrial');
 });
 
+// The report of the MCP server had "Czech Republic" and "England" in 14 languages: it does not load the texts of the interface.
+test('a country has its name in the 17 languages, also without the texts of the interface, and is found by its name', () => {
+  assert.equal(global.UI_I18N, undefined, 'as in the MCP server');
+  const { LANGS } = require('../src/js/i18n.js');
+  for (const lang of LANGS) {
+    if (lang !== 'en') assert.notEqual(Taxonomy.countryName('CZ', lang), 'Czech Republic', lang);
+    for (const c of Taxonomy.COUNTRIES) assert.equal(Taxonomy.countryCode(Taxonomy.countryName(c.code, lang)), c.code, `${lang} ${c.code}`);
+  }
+  assert.deepEqual(['fr', 'nl', 'cs', 'zh', 'de'].map((l) => Taxonomy.countryName('GB', l)), ['Angleterre', 'Engeland', 'Anglie', '英格兰', 'England']);
+  for (const [said, code] of [['Italy', 'IT'], [' italia ', 'IT'], ['deutschland', 'DE'], ['United Kingdom', 'GB'], ['Regno Unito', 'GB'], ['Czechia', 'CZ'], ['Espana', 'ES'], ['Atlantis', null], ['', null], [null, null]]) {
+    assert.equal(Taxonomy.countryCode(said), code, String(said));
+  }
+  // After a preposition the words change with the country (en Italie, w Polsce, v Česku): there the name stands in brackets.
+  assert.deepEqual(['fr', 'pl', 'zh', 'de', 'it'].map((l) => Taxonomy.countryIn('IT', l)), ['(Italie)', '(Włochy)', '（意大利）', '(Italien)', 'in Italia']);
+});
+
 test('describing the property suggests a type in Italian, Spanish or English', () => {
   const c = (s) => (Taxonomy.classifyType(s) || {}).code;
   assert.equal(c('capannone di 2.000 m² con uffici'), 'IND.PRODUCTION');

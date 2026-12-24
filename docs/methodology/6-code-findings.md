@@ -71,10 +71,10 @@ Severity:
   those of the synthetic Spanish demo, including two market inputs: an annual time trend of 8.1% and annex values of
   18,000 and 4,000. A valuer who did not change them carried a fictitious market into a real valuation.
 - **Status: fixed.** New valuations start with no time trend and no annex values, and the market inputs are marked as
-  unconfirmed: `src/js/appcore.js:493` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
+  unconfirmed: `src/js/appcore.js:494` (`marketConfirmed: false`). The quality review asks the valuer to confirm them,
   together with the negotiation coefficient, and flags files saved before this version that still carry the demo's
   inputs: `src/js/review.js:177` (`const demoInputs`). The AI tools cannot confirm them for the valuer:
-  `src/js/aitools.js:339` (`settings.marketConfirmed`).
+  `src/js/aitools.js:352` (`settings.marketConfirmed`).
 
 ## F-03 — The estimator sensitivity table ignores deductions and reconciliation
 
@@ -232,7 +232,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
 - **What happened (pre-release).** The AI tools of the assistant and of the MCP server could set the hidden overrides
   `annexOverride` and `kOverride` of a comparable, which the editor does not show. On the demo, two overrides moved the
   value from 518,000 to 535,000 without any sign in the app or the report.
-- **Status: fixed.** The AI tools can no longer write them: `src/js/aitools.js:337` (`(kOverride`). Overrides set
+- **Status: fixed.** The AI tools can no longer write them: `src/js/aitools.js:350` (`(kOverride`). Overrides set
   in a file are marked with an asterisk in the adjustment table of the report (`src/js/report.js:1211` (`ovr' : ''`)) and listed
   by the quality review: `src/js/review.js:199` (`'method-overrides'`).
 
@@ -316,7 +316,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   country it started with the Spanish words for the use and the type of the property, and the report spoke of the
   Spanish order and of the Spanish cadastre.
 - **Status: fixed (1.2.0).** The market data stay only for a property in the same town:
-  `src/js/appcore.js:448` (`function settleMarket`). The invented data of the example are never kept. The texts of
+  `src/js/appcore.js:449` (`function settleMarket`). The invented data of the example are never kept. The texts of
   the report follow the country of the property. A chapter without data is left out.
 
 ## F-31 — The statement on the use of AI
@@ -325,8 +325,8 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   also when some proposals were still open. The changes of an assistant connected with the MCP server were in the log
   only when the app was open.
 - **Status: fixed (1.2.0).** The statement has three forms: every proposal reviewed, some reviewed, none reviewed
-  (then the report calls itself a draft): `src/js/aireview.js:221` (`function statement`). The MCP server writes its
-  changes in the log: `src/js/aireview.js:110` (`function record`).
+  (then the report calls itself a draft): `src/js/aireview.js:231` (`function statement`). The MCP server writes its
+  changes in the log: `src/js/aireview.js:116` (`function record`).
 
 ## F-32 — The first letter of a text typed by hand
 

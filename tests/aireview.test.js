@@ -17,6 +17,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+global.I18N = require('../src/js/i18n.js');
+global.MCA = require('../src/js/engine.js');
 const AIReview = require('../src/js/aireview.js');
 
 const base = () => ({
@@ -65,6 +67,47 @@ test('rejecting a proposal restores the previous values but keeps what the user 
   assert.ok(!st.comparables.some((c) => c.id === 'T3'));
   assert.equal(r.conflicts, 1);
   assert.equal(st.aiLog[0].status, 'rejected');
+});
+
+// Before, a value over 60 KB was not kept: after the refusal the valuation had the logo of an agency that does not exist.
+test('a logo that an assistant replaced comes back when its proposal is refused, also after the file was closed', () => {
+  const AppCore = require('../src/js/appcore.js');
+  const DEFAULT_STATE = require('../src/js/data.js');
+  const logo = (letter, n) => 'data:image/png;base64,' + letter.repeat(n);
+  const open = (x) => AppCore.validateState(clone(x), DEFAULT_STATE).state;
+  for (const [mine, theirs] of [[100000, 20000], [100000, 90000], [900, 90000]]) {
+    const st = open(DEFAULT_STATE);
+    st.brand.logoLight = logo('A', mine);
+    const before = AIReview.snapshot(st);
+    st.brand.logoLight = logo('B', theirs);
+    AIReview.record(st, before, null, { provider: 'Example' });
+    const again = open(st);
+    const e = again.aiLog[0];
+    if (theirs > 60000) assert.ok(!JSON.stringify(e).includes('BBBB'), 'the new logo is in the valuation: the log does not keep it a second time');
+    assert.deepEqual(AIReview.reject(again, again.aiLog, e.id), { reverted: 1, conflicts: 0 });
+    assert.equal(again.brand.logoLight, logo('A', mine), `${mine} → ${theirs}`);
+    assert.ok(JSON.stringify(again.aiLog).length < 60000 || mine < 60000, 'nothing large stays in the log after the decision');
+  }
+  // What the person changed afterwards stays.
+  const st = open(DEFAULT_STATE);
+  st.brand.logoLight = logo('A', 100000);
+  const before = AIReview.snapshot(st);
+  st.brand.logoLight = logo('B', 90000);
+  AIReview.record(st, before, null, { provider: 'Example' });
+  st.brand.logoLight = logo('C', 90000);
+  assert.deepEqual(AIReview.reject(st, st.aiLog, st.aiLog[0].id), { reverted: 0, conflicts: 1 });
+  assert.equal(st.brand.logoLight, logo('C', 90000));
+  // Accepted: the logo of before leaves the file. A log of an earlier version, which does not have it, is refused as before.
+  const ok = open(DEFAULT_STATE);
+  ok.brand.logoLight = logo('A', 100000);
+  const was = AIReview.snapshot(ok);
+  ok.brand.logoLight = logo('B', 90000);
+  AIReview.record(ok, was, null, { provider: 'Example' });
+  AIReview.accept(ok.aiLog, ok.aiLog[0].id);
+  assert.ok(JSON.stringify(ok.aiLog).length < 5000);
+  const old = open(DEFAULT_STATE);
+  old.aiLog = [{ id: 'ai1', at: '', status: 'open', changes: [{ path: 'brand.logoLight', kind: 'value', big: true, state: 'open' }] }];
+  assert.deepEqual(AIReview.reject(old, old.aiLog, 'ai1'), { reverted: 0, conflicts: 1 });
 });
 
 test('accepting, editing a field or accepting all close the proposals', () => {

@@ -319,6 +319,9 @@ Examples of requests:
 - “Calculate the valuation and do the quality review.”
 - “Export the report to PDF in Italian.”
 
+Your AI program can ask you before it uses a tool. Valesta tells the program which tools only read, and which ones remove something
+or write over it. The way to always allow a tool is in the settings of the program.
+
 You can write in Valesta while the AI works: if you and the AI change the same field, your value stays. If you reviewed none of the
 proposals, the report calls itself a draft.
 

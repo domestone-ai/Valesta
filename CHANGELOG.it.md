@@ -57,7 +57,8 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). I num
   l'assistente dice che cosa fare.
 - **Prova la connessione** legge i modelli che il servizio offre in quel momento.
 - **Server MCP**: una valutazione nuova parte con il suo paese, tipo, scopo, lingua e comune. Il registro delle proposte dice
-  quale programma le ha fatte.
+  quale programma le ha fatte. Ogni strumento dice al programma che cosa fa, così il programma non deve chiederti il permesso
+  prima di ogni passo.
 
 #### Comparabili, foto e risultato
 
@@ -117,6 +118,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Un'azione avviene subito e **Annulla** la toglie, oppure Valesta chiede in una finestra propria.
 - Il valore aspetta la fine di un numero. **Annulla** toglie il numero intero, un campo alla volta.
 - L'anteprima mostra le pagine come vengono stampate, a ogni dimensione, e va al capitolo del passo.
+- Su un portatile, la barra in alto mostra l'indirizzo intero della valutazione. Il paese, la lingua e il tipo dell'immobile
+  non sono mai tagliati.
 - Le agenzie di esempio hanno loghi nuovi.
 - Con un browser troppo vecchio, o un Android System WebView vecchio, Valesta dice che cosa aggiornare.
 - Dettatura: Valesta chiede prima che la voce vada a un servizio del browser. Se il browser non ha la dettatura, Valesta dice
@@ -158,6 +161,7 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Ciò che scrivi nell'ultimo secondo resta quando chiudi la finestra, o quando il telefono mette da parte l'app.
 - Un pulsante premuto mentre Valesta ridisegnava la pagina poteva non fare niente.
 - «1,250» è milleduecentocinquanta in inglese, e «1.250» in italiano.
+- Per un immobile in un altro paese, i documenti avevano un «in» inglese prima del nome del paese, in 14 lingue.
 
 #### Android
 
@@ -186,10 +190,17 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
   si poteva perdere.
 - Una valutazione che apri nell'app web ha un file suo. Prima poteva finire nel file di un'altra valutazione.
 - Il server si chiude con il programma IA che lo ha avviato, anche quando l'app web è aperta.
+- Con `--http`, un indirizzo sbagliato non chiude il server. Prima poteva farlo qualsiasi pagina web aperta da te.
 - Il server riprova quando un antivirus o una cartella in cloud tiene occupato il file. Non scrive sopra il file di una
   valutazione che non riesce a leggere.
-- Il nome di un campo che Valesta non ha viene rifiutato, con il nome giusto. Prima la risposta era «applicato» e il dato
-  andava perso.
+- Il nome di un campo che Valesta non ha diventa quello giusto, oppure viene rifiutato con quello giusto. Prima la risposta
+  era «applicato» e il dato andava perso.
+- I modelli locali piccoli scrivono spesso una richiesta in un'altra forma: Valesta la capisce, o dice che cosa non va. Prima
+  un elenco di ambienti in un'altra forma poteva cancellare gli ambienti, un prezzo come «228.000» diventava 228, e la pagina
+  e la data di un annuncio andavano perse sotto un altro nome.
+- Quando rifiuti il profilo dell'agenzia applicato da un'IA, il tuo logo torna. Prima uno grande non tornava.
+- Il report esportato da un'IA scrive il nome del paese nella sua lingua. Prima l'Inghilterra e la Repubblica Ceca erano in
+  inglese in 14 lingue.
 - Un annuncio che arriva due volte viene aggiornato, non contato due volte.
 - Il server non esporta un report senza valore, se non chiedi una bozza. Quando il PDF è aperto in un altro programma, quello
   nuovo prende il nome successivo.

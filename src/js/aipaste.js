@@ -182,9 +182,8 @@
     return own && !SHUT.includes(own) && !/^(rooms|pois|propertyType|type|cadastralUse)$/.test(own) ? `subject.${own}` : null;
   }
   const fold = (v) => String(v).trim().toLowerCase();
-  function codeFor(path, v, lang) {
+  function codeFor(path, v) {
     if (path === TYPE) { const c = AITools().codeOf(TYPE, v); return c.v || (Taxonomy().classifyType(v) || {}).code || v; }
-    if (path === 'meta.country') { const c = Taxonomy().COUNTRIES.find((x) => [lang, 'en', 'es', 'it'].some((l) => fold(Taxonomy().countryName(x.code, l)) === fold(v))); return c ? c.code : v; }
     return v;
   }
   /* Writes the data that read() found. env: { state, lang (of the texts) }. Gives what happened: fields (paths written), refused
@@ -196,7 +195,7 @@
     const out = { fields: [], refused: [], rooms: 0, added: [], updated: [], incomplete: [] };
     const asked = Object.entries(data.fields).map(([name, value]) => ({ name, value, path: pathOf(name) })).filter((x) => !(x.path && zero(x.path.split('.')[1], x.value)));
     const updates = [];
-    asked.forEach((x) => { if (x.path && !updates.some((u) => u.path === x.path)) updates.push({ path: x.path, value: codeFor(x.path, x.value, lang) }); });
+    asked.forEach((x) => { if (x.path && !updates.some((u) => u.path === x.path)) updates.push({ path: x.path, value: codeFor(x.path, x.value) }); });
     if (updates.length) {
       const { result } = await AITools().execute('update_fields', { updates }, e);
       out.fields = result.applied;

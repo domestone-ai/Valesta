@@ -390,7 +390,7 @@
       ['#menu-title-report', 'reportOnly'], ['#menu-title-ui', 'appOnly']]
       .forEach(([sel, k]) => { const el = $(sel); if (el) el.textContent = t(k); });
     if (window.ValestaSupport) window.ValestaSupport.relabel(); // Help: support the project, send feedback
-    // Version, with the date of the build and the commit of the code ("+": changes not committed), set by build.py.
+    // Version, with the commit of the code and its date ("+": changes not committed), set by build.py.
     const bi = window.VALESTA_BUILD;
     const ver = $('#menu-version');
     ver.textContent = bi && bi.time ? t('versionBuilt')(VERSION, fmtDate(bi.time)) + (bi.commit ? ` · ${bi.commit}${bi.dirty ? '+' : ''}` : '') : `${t('version')} ${VERSION}`;

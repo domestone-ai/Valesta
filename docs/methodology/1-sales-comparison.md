@@ -92,7 +92,7 @@ Cleansing turns each comparable's price into the probable price of the dwelling 
 2. the default of its source: 1.00 for land-registry and closed sales;
 3. the valuation default `settings.negotiationDefault`. It starts at 0.94 (`src/js/data.js:161` (`negotiationDefault`)), the same in
    every language of the app. A new valuation takes it from the valuation of the valuer that was open before it, and never from an
-   example (`src/js/appcore.js:469` (`function nextSettings`));
+   example (`src/js/appcore.js:470` (`function nextSettings`));
 4. 1.00, when no valid default is set: `src/js/engine.js:245` (`function negotiationDefault`), used by the engine
    (`src/js/engine.js:338` (`const negDefault`)), by the Monte Carlo (`src/js/engine.js:662` (`const neg0 = negotiationDefault`)) and by
    the report (`src/js/report.js:442` (`MCA().negotiationDefault`)).
@@ -141,11 +141,11 @@ sentence 2 and § 18 of [DE-IMMOWERTV].
 - **Amount.** It is the comparable's `annexOverride`, if numeric. Otherwise it is the parking value (if the comparable
   includes parking) plus the storage value (if it includes storage), both from `settings.annex`.
 - **Demo values.** Parking 18,000 and storage 4,000: `src/js/data.js:162` (`annex`). New valuations start without
-  annex values: `src/js/appcore.js:493` (`annex: { parking: null`) (finding F-02, fixed).
+  annex values: `src/js/appcore.js:494` (`annex: { parking: null`) (finding F-02, fixed).
 - **Purpose.** It compares dwellings with dwellings. The subject's own annexes are added back in §1.12.
 
 The engine also reads `annexOverride` and the per-factor `kOverride` (§1.6). The editor does not offer either, and
-the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:337` (`(kOverride`). A value
+the AI tools of the assistant and of the MCP server can no longer write them: `src/js/aitools.js:350` (`(kOverride`). A value
 set in a file is marked with an asterisk in the adjustment table of the report (finding F-20, fixed).
 
 ## 1.5 Unit price and area basis
@@ -449,9 +449,9 @@ What the interval means, and its approximations:
 5. **Rounding.** `src/js/engine.js:484` (`roundTo(totalRaw, rounding)`).
    - The step is `settings.rounding` if positive (at least 1); otherwise 1,000: `src/js/engine.js:255` (`1000`).
    - New valuations get a step by country: 100,000 for HU; 10,000 for CZ, DK, NO and SE; 1,000 elsewhere.
-     `src/js/appcore.js:506` (`ROUNDING`).
+     `src/js/appcore.js:507` (`ROUNDING`).
    - The country step replaces the previous one only if that was the previous country's default:
-     `src/js/appcore.js:462` (`roundingFor(state.meta.country)`).
+     `src/js/appcore.js:463` (`roundingFor(state.meta.country)`).
 6. **Unit value of the total.** V ÷ S_ref.
 7. **Listing price.** V × (1 + m/100), rounded to five rounding steps (5,000 with the step of 1,000), where m =
    `settings.listingMarginPct` (5 in the demo): `src/js/engine.js:490` (`listingMarginPct`),
