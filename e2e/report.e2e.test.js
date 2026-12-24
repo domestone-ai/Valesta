@@ -18,7 +18,7 @@
 // The pages of the report in a real browser. Short chapters share a page when a height worked out without a browser says that
 // they fit (src/js/sheet.js): here the real height decides, in every language, with the texts, the fonts, the size and the
 // room between the lines that a valuer can choose. A shared page may be squeezed by a few per cent, never more.
-const test = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -32,7 +32,9 @@ global.Taxonomy = require('../src/js/taxonomy.js');
 const DEFAULT_STATE = require('../src/js/data.js');
 const Report = require('../src/js/report.js');
 
-const SLOW = process.env.VALESTA_ENGINE ? 5 : 1; // the engine of Safari on Windows (e2e/webkit.js)
+// The limits only stop a test that would never end: a computer that is busy needs seconds for every new page, and the engine of Safari
+// on Windows (e2e/webkit.js) is slower.
+const SLOW = process.env.VALESTA_ENGINE ? 5 : 3;
 const css = ['fonts', 'report'].map((n) => fs.readFileSync(path.join(__dirname, '..', 'src', 'css', `${n}.css`), 'utf8')).join('\n');
 const HOME = { zone: 'Crocetta', bedrooms: 2, bathrooms: 1, floor: 2, elevator: true, yearBuilt: 1978, condition: 'buen_estado', energyCert: 'D' };
 const PLACE = (i) => ({ address: `Via di prova ${i + 1}`, zone: i % 2 ? 'Buon Pastore' : 'San Faustino' });
@@ -50,11 +52,14 @@ function few(lang, subject, more, design) {
   return AppCore.validateState(st, DEFAULT_STATE).state;
 }
 
-test('the chapters that share a page fit on it, in every language and with every look', { timeout: 120000 * SLOW }, async (t) => {
-  let browser = null;
+let browser = null; // one for all these tests: to start it takes many seconds on a computer that is busy
+before(async () => {
   for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] }); break; } catch { /* try the next browser */ } }
   assert.ok(browser, 'Chrome or Edge not found');
-  t.after(() => browser.close());
+});
+after(async () => { if (browser) await browser.close(); });
+
+test('the chapters that share a page fit on it, in every language and with every look', { timeout: 120000 * SLOW }, async () => {
   const seen = await Promise.all(I18N.LANGS.map(async (lang) => {
     const page = await browser.newPage({ viewport: { width: 1000, height: 1300 } });
     const list = [];
@@ -85,14 +90,12 @@ test('the chapters that share a page fit on it, in every language and with every
 });
 
 test('the exported file breaks its lines on a phone as on paper, with no empty room after the last page', { timeout: 60000 * SLOW }, async (t) => {
-  let browser = null;
-  for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] }); break; } catch { /* try the next browser */ } }
-  assert.ok(browser, 'Chrome or Edge not found');
-  t.after(() => browser.close());
   const st = JSON.parse(JSON.stringify(DEFAULT_STATE));
   const html = Report.documentHtml(Report.render(st, MCA.compute(st)), `${css}\n${Report.brandCss(st)}`, 'Report', 'en', { autoFit: true });
   const look = async (o) => {
-    const page = await (await browser.newContext(o)).newPage();
+    const context = await browser.newContext(o);
+    t.after(() => context.close());
+    const page = await context.newPage();
     await page.setContent(html);
     await page.waitForFunction(() => document.fonts.status === 'loaded' && [...document.querySelectorAll('.pg-body')].some((b) => b.style.getPropertyValue('--fit')));
     return page.evaluate(() => {
@@ -112,13 +115,10 @@ test('the exported file breaks its lines on a phone as on paper, with no empty r
   for (const x of [paper, phone]) { assert.equal(x.wide, 0); assert.ok(x.after >= 0 && x.after < 80, `after the last page: ${x.after}`); }
 });
 
-// A report in the browser, with its pages squeezed as the app and the PDF do.
-async function pagesOf(t, st, lang) {
-  let browser = null;
-  for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true }); break; } catch { /* try the next browser */ } }
-  assert.ok(browser, 'Chrome or Edge not found');
-  t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1000, height: 1300 } });
+// A report in the browser, with its pages squeezed as the app and the PDF do; in a page of its own, or in one that is already open.
+async function pagesOf(t, st, lang, open) {
+  const page = open || await browser.newPage({ viewport: { width: 1000, height: 1300 } });
+  if (!open) t.after(() => page.close());
   await page.setContent(Report.documentHtml(Report.render(st, MCA.compute(st)), css + Report.brandCss(st), 'Report', lang));
   await page.evaluate(async (fit) => {
     document.querySelector('.report').getBoundingClientRect();
@@ -203,11 +203,12 @@ test('the cards of the comparables have the whole description; the words of a wh
 // was a low drawing in a high box, half empty.
 test('on the summary the drawing of the comparables fills its box, with few comparables and with many', { timeout: 60000 * SLOW }, async (t) => {
   const MARKET = { full: { cityAvg: 2372, month: 'novembre 2026', source: 'Statistiche di mercato di esempio', yoy: 3.5, qoq: 0.9, series: [2200, 2250, 2290, 2330, 2372].map((v, i) => ({ m: `2026-${i + 7}`, v })) }, average: { cityAvg: 2372 }, none: {} };
+  let page = null;
   for (const [kind, n] of [['full', 3], ['full', 5], ['full', 6], ['average', 3], ['average', 6], ['none', 3], ['none', 6]]) {
     const st = few('it', HOME, PLACE);
     st.comparables = st.comparables.slice(0, n);
     st.market = Object.assign({}, st.market, { cityAvg: null, yoy: null, qoq: null, source: '', month: '', series: [] }, MARKET[kind]);
-    const page = await pagesOf(t, st, 'it');
+    page = await pagesOf(t, st, 'it', page);
     const seen = await page.evaluate(() => {
       const [card, stack] = document.querySelector('.sum-grid').children, box = (e) => e.getBoundingClientRect(), at = (sel) => box(card.querySelector(sel)), last = box(stack.lastElementChild);
       return { card: Math.round(box(card).height), beside: Math.round(last.bottom - box(stack).top), over: Math.round(at('.chart').top - at('.h3').bottom), under: Math.round(at('.caption').top - at('.chart').bottom), foot: Math.round(box(card).bottom - at('.caption').bottom) };
@@ -216,6 +217,5 @@ test('on the summary the drawing of the comparables fills its box, with few comp
     assert.ok(seen.over >= 0 && seen.over <= 40 && seen.under >= 0 && seen.under <= 40, `the empty room: ${said}`);
     assert.ok(seen.foot <= 20, `the words at the foot of the card: ${said}`);
     if (kind !== 'none') assert.ok(seen.card - seen.beside <= 8, `the page does not grow for the drawing: ${said}`);
-    await page.close();
   }
 });

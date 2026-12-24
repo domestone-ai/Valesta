@@ -8,6 +8,7 @@ jobs:
   app:
     name: Valesta
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -22,5 +23,6 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Lint
         run: npx --no-install eslint src/js src/install desktop mcp tests e2e
+      # A test that runs out of time can leave a browser open: with "force exit" the run ends all the same.
       - name: End-to-end tests (installed Chrome)
-        run: node --test e2e/*.test.js
+        run: node --test --test-force-exit e2e/*.test.js
