@@ -20,7 +20,9 @@
 // Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { COMPUTER, PHONE, COMPS, address, first, ready, is, state, kept, soon, next, put, overflow, property, comparables } = require('./page-kit.js');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { DIST, COMPUTER, PHONE, COMPS, address, visitor, first, ready, is, state, kept, soon, next, put, overflow, property, comparables } = require('./page-kit.js');
 
 for (const [where, screen] of [['computer', COMPUTER], ['phone', PHONE]]) {
   test(`first visit on a ${where}: what Valesta is, two ways to begin and the notice; no window on top, nothing kept`, async (t) => {
@@ -85,6 +87,21 @@ test('the two pages of the example stay in their place on the first screen, at e
     for (const p of pages) assert.ok(p[0] > place[0] - turned && p[1] > place[1] - turned && p[2] < place[2] + turned && p[3] < place[3] + turned, `${width}: ${p.map(Math.round)} in ${place.map(Math.round)}`);
     assert.ok(pages[0][2] - pages[0][0] > 200, `${width}: a page is large enough to be seen`);
   }
+});
+
+// When the screen is written again its two pages went away, and came back a moment later. The single file is as the apps: not on the web.
+test('the first screen is written once when Valesta opens; when it is written again, its two pages do not go away', async (t) => {
+  const page = await visitor(t, PHONE);
+  await page.addInitScript(() => {
+    window.__times = 0;
+    const has = (n) => n.nodeType === 1 && (n.matches('.hm-hero') || !!n.querySelector('.hm-hero'));
+    new MutationObserver((l) => { for (const m of l) window.__times += [...m.addedNodes].filter(has).length; }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(pathToFileURL(path.join(DIST, '..', 'Valesta.html')).href);
+  await page.waitForSelector('.hm-pg .page');
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.__times), 1);
+  assert.equal(await page.evaluate(() => { window.__valesta.goHome(); return document.querySelectorAll('.hm-pg .page').length; }), 2);
 });
 
 test('the example is in the country of the language, opens on its value and says that it is invented', async (t) => {

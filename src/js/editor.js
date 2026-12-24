@@ -4095,9 +4095,9 @@
       archive: linkArchive,
     });
     renderChrome();
+    WEB.mount({ t, toast, ui: () => uiLang, save: saveRest, changed: () => { if (screen === 'home') renderTab(); }, version: VERSION }, NATIVE ? CAP.getPlatform() : GUEST);
     renderTab();
     setCtx('preview');
-    WEB.mount({ t, toast, ui: () => uiLang, save: saveRest, changed: () => { if (screen === 'home') renderTab(); }, version: VERSION }, NATIVE ? CAP.getPlatform() : GUEST);
     if (window.ValestaAI) window.ValestaAI.init();
     if (!GUEST) liveDetect().then(() => WEB.known(LIVE.on));
     $('#dlg').addEventListener('close', HOME.services); // the privacy window can have changed them

@@ -42,9 +42,13 @@
   });
 
   const can = () => on && ready && !own;
+  const offered = () => can() && !stored();
+  let shown = false; // what the first screen offers: it is written again only when this changes
   function paint() {
     const el = document.getElementById('m-install');
     if (el) el.hidden = !can();
+    if (offered() === shown) return;
+    shown = !shown;
     ed.changed();
   }
   // The installation page, in the language of the app: the one beside the web app, or the public one (the MCP server has none).
@@ -88,6 +92,7 @@
       if (on) start();
       copy = window.ValestaDesktop ? 'windows' : app === 'android' ? app : '';
       document.getElementById('m-versions').hidden = !copy;
+      shown = offered(); // the first screen is not written yet
       paint();
     },
     // The page of the MCP server follows a project of the assistant: it is no app to install.
@@ -98,8 +103,7 @@
       else return false;
       return true;
     },
-    offered: () => can() && !stored(),
-    page, keep,
+    offered, page, keep,
     // For another device: the address of this web app, if another device can open it.
     get code() { return location.protocol === 'https:' && on ? page() : `${PUBLIC}?lang=${ed.ui()}`; },
     windows: /Windows NT/.test(ua),

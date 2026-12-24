@@ -164,7 +164,8 @@
     // After the screen is written: the pictures, then the list as the archive has it now.
     drawn(root) {
       const el = $('.hm-pic', root);
-      if (el) setTimeout(() => { if (el.isConnected) el.innerHTML = pages(); }, 30); // the words first
+      const show = () => { if (el.isConnected) el.innerHTML = pages(); };
+      if (el && sample && sample.lang === ed.ui()) show(); else if (el) setTimeout(show, 30); // the first time the words come before: the pages take longer
       shoot(root);
       refresh();
     },
