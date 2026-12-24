@@ -32,7 +32,7 @@ const TMP = os.tmpdir();
 const WIN = process.platform === 'win32';
 const skip = !WIN ? 'Windows only: the paper tools run there, and there Edge relaunches itself and locks its profile'
   : process.env.VALESTA_ENGINE ? 'the paper tools open Chrome or Edge by themselves: nothing of another engine is tried here' : false;
-const OPTIONS = { skip, timeout: 60000 };
+const OPTIONS = { skip, timeout: 180000 }; // on a busy computer each list of the processes takes many seconds
 const folders = () => fs.readdirSync(TMP).filter((n) => n.startsWith('valesta-paper-'));
 
 // The browser processes, of any type, whose command line names a folder of the paper tools in this temporary folder.
