@@ -130,8 +130,9 @@ async function createHub(o) {
   });
   const first = o.port === undefined ? PORT : o.port;
   let server = null;
+  // Another program can have a port, and Windows can keep some for itself (EACCES), also all of these ones: then any free one.
   for (let i = 0; !server; i++) {
-    try { server = await listen(first ? first + i : 0); } catch (e) { if (e.code !== 'EADDRINUSE' || i >= PORTS - 1) throw e; }
+    try { server = await listen(first && i < PORTS ? first + i : 0); } catch (e) { if (!['EADDRINUSE', 'EACCES'].includes(e.code) || i >= PORTS) throw e; }
   }
   port = server.address().port;
   return {

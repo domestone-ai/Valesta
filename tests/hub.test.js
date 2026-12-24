@@ -19,6 +19,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const net = require('node:net');
 const zlib = require('node:zlib');
 const { createHub, addresses, firewall } = require('../desktop/hub.js');
 
@@ -121,6 +122,23 @@ test('hub: a busy port moves to the next one, and stop frees it at once', async 
   const again = await createHub({ page: PAGE, ask: async (b) => b, port: 47861 });
   assert.equal(again.port, 47861);
   await again.stop();
+});
+
+// Hyper-V, WSL and Docker keep blocks of a hundred ports: a program that asks for one of them hears EACCES until the next start of Windows.
+test('hub: a port that Windows keeps for itself is skipped; when it keeps all ten, any free one is good', async (t) => {
+  const real = net.Server.prototype.listen;
+  t.after(() => { net.Server.prototype.listen = real; });
+  let kept = 3;
+  net.Server.prototype.listen = function listen(port, ...rest) {
+    if (port < 47870 || port >= 47870 + kept) return real.call(this, port, ...rest);
+    process.nextTick(() => this.emit('error', Object.assign(new Error('listen EACCES'), { code: 'EACCES' })));
+    return this;
+  };
+  assert.equal((await open(t, { port: 47870 })).port, 47873);
+  kept = 10;
+  const { port } = await open(t, { port: 47870 });
+  assert.ok(port > 1023 && (port < 47870 || port >= 47880), String(port));
+  assert.equal((await request(port, {})).status, 200);
 });
 
 test('hub: the address of the real network comes first; the virtual ones and the VPNs stay as a choice', () => {
