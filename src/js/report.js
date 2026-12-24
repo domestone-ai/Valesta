@@ -1149,7 +1149,7 @@ ${methodTable(ctx, methodRows(ctx, F, rob), [0, 1, 4, 5])}
   }
   // The legend of the table: bedrooms and bathrooms, lift, parking space, storage room (each when the table has it), prices.
   function sampleLegend(ctx) {
-    const parts = ctx.T.sampleNote(ctx.DATE(ctx.m.valuationDate), ctx.comps.some((x) => x.c.approxLocation), ctx.priceKind, far(ctx)).split(' · ');
+    const parts = ctx.T.sampleNote(ctx.daySeen ? ctx.DATE(ctx.daySeen) : '', ctx.comps.some((x) => x.c.approxLocation), ctx.priceKind, far(ctx)).split(' · ');
     const says = [hasRooms, (c) => c.elevator, (c) => c.parking, (c) => c.storage];
     return parts.filter((p, i) => !says[i] || ctx.comps.some((x) => says[i](x.c))).join(' · ');
   }
@@ -1218,11 +1218,14 @@ ${ctx.told.place && ctx.told.layout ? `<div class="callout">${T.selection(esc(ct
     }).join('')}</tr>`).join('');
     const heavy = ctx.used.filter((x) => x.r.grossAdj > 0.35).map((x) => x.c.id).join(', ');
     const neg = MCA().negotiationDefault(ctx.st);
+    // The price of a sale is no asking price: with a sale in the sample the rows say only "price".
+    const asking = ctx.priceKind === 'asking';
+    const unitPrice = T.steps[2][0] + T.rUnitAsk.replace(/^.*?(?=\s*[(（][^)）]*\/[mм]²)/, '');
     return `${secHead(ctx, 'homog', idx > 0)}
 ${idx === 0 ? `<p class="lead-sm">${T.homogLead(ctx.factors.length)}</p>` : ''}
 <table class="tbl matrix"><thead><tr><th>${esc(T.concept)}</th>${cols.map((x) => `<th class="num"><span class="badge">${esc(x.c.id)}</span><span class="mz">${esc(x.c.zone)}</span></th>`).join('')}</tr></thead><tbody>
 <tr class="grp"><td colspan="${cols.length + 1}">${esc(T.gPrice)}</td></tr>
-${row(T.rAsk, (x) => N(x.c.price))}${row(T.rArea, (x) => N(x.r.area, 0))}${row(T.rUnitAsk, (x) => N(x.r.unitAsk))}
+${row(asking ? T.rAsk : T.th.price, (x) => N(x.c.price))}${row(T.rArea, (x) => N(x.r.area, 0))}${row(asking ? T.rUnitAsk : unitPrice, (x) => N(x.r.unitAsk))}
 ${row(T.rK, (x) => N(x.r.kSource * x.r.kTime, 3))}${row(T.rAnnex, (x) => { const v = x.r.annexDeduct ? '−' + N(x.r.annexDeduct) : '—'; return MCA().util.num(x.c.annexOverride) != null ? `<span class="ovr">${v}*</span>` : v; })}${row(T.rBase, (x) => N(x.r.unitBase), 'em')}
 <tr class="grp"><td colspan="${cols.length + 1}">${esc(T.gFactors)}</td></tr>
 ${factorRows}
@@ -1500,9 +1503,10 @@ ${ctx.on('glossary') ? `${h3(T.glossaryTitle)}
     const level = rob.looMaxAbs <= 0.03 && half <= 0.05 ? 'robust' : rob.looMaxAbs <= 0.06 && half <= 0.1 ? 'moderate' : 'sensitive';
     const worst = rob.loo.reduce((w, l) => (!w || Math.abs(l.delta) > Math.abs(w.delta) ? l : w), null);
     const comp = (id) => (ctx.comps.find((x) => x.c.id === id) || { c: {} }).c;
+    const zones = rob.loo.every((l) => comp(l.id).zone); // all by their zone, or all by their address
     const kpi = (lbl, v, note) => `<div class="kpi"><div class="kpi-v">${v}</div><div class="kpi-l">${esc(lbl)}</div>${note ? `<div class="kpi-s">${esc(note)}</div>` : ''}</div>`;
     const hist = CH().histogram({ bins: mc.hist, band: [mc.p10, mc.p90], markers: [{ v: res.totalRaw, label: T.uncAdopted }], width: 640, height: 200, title: T.uncHistTitle });
-    const bars = CH().divergingBars({ items: rob.loo.map((l) => ({ label: `${l.id} · ${String(comp(l.id).zone || comp(l.id).address || '').slice(0, 22)}`, value: l.delta })), width: 640, title: T.uncLooTitle });
+    const bars = CH().divergingBars({ items: rob.loo.map((l) => ({ label: `${l.id} · ${String((zones && comp(l.id).zone) || comp(l.id).address || comp(l.id).zone || '').slice(0, 22)}`, value: l.delta })), width: 640, title: T.uncLooTitle });
     return `${secHead(ctx, 'result', true)}
 ${h3(sub(ctx, T.uncTitle), T.uncSub)}
 <p>${esc(T.uncIntro)}</p>

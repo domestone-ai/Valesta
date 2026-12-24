@@ -73,6 +73,11 @@ test('an inspection, a measurement and the absence of defects are stated only wi
   assert.deepEqual(said('it', /sopralluogo (effettuato|e ispezione)|visitat|durante il sopralluogo|patologie/i), []);
   assert.deepEqual(said('en', /inspected|on inspection|inspection was|apparent defects/i), []);
   assert.deepEqual(said('es', /visitad|visitamos|en la visita|durante la visita|patolog/i), []);
+  // The rating is a datum of the property. That somebody has seen its certificate is not.
+  const energy = (lang) => texts(make(lang, Object.assign({}, FULL, { energyCert: 'B' }), VISIT)).hypotheses.split('\n')[4];
+  assert.equal(energy('it'), 'Efficienza energetica: si assume la classe B, indicata nei dati dell’immobile.');
+  assert.equal(energy('en'), 'Energy performance: rating B is assumed, as stated in the data of the property.');
+  assert.equal(energy('es'), 'Eficiencia energética: se asume la clase B, indicada en los datos del inmueble.');
 });
 
 test('with all the data: the building, the property, its condition and the market in plain words', () => {

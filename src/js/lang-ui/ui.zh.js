@@ -541,7 +541,7 @@
     pbListing: (n) => `房源 ${n}`, pbOdd: '请核对日期', pbMissingT: '您的 AI 认为还缺少的内容', pbService: '所用的 AI', pbServiceL: '会写入报告的声明中。', pbUse: '使用这些数据', pbDone: '数据已添加：它们只是建议，请核对。', pbKey: '有密钥或本地 AI？请连接到助手', pbDraft: '待核对的草稿',
     pbAsk: (country, cur, day) => `请帮我准备用 Valesta 应用为一处房产估价所需的数据。国家：${country}。金额单位：${cur}。今天是${day}。`,
     pbGive: '我把手头的资料给你：待估价房产的描述和相似房产的房源，形式为文字、链接或文件。如果还没有任何资料，请向我索取。', pbForm: '请用一个 JSON 代码块按以下格式回答。用实际信息替换每个 <…>：', pbElse: '如果房产位于其他国家', pbMonth: '月', pbWho: '作出回答的 AI 服务名称', pbRoom: '房间名称', pbDate: '看到房源的日期，或成交日期',
-    pbOne: '关于该房源房产的一句话', pbBuilding: '仅建筑：类型、层数、公共部分', pbNotes: '我所知道的其他情况：装修、门窗、设备、空置还是出租', pbMissing: '缺少且需要我去查找的信息',
+    pbOne: '关于该房源房产的一句话', pbBuilding: '仅建筑：类型、层数、公共部分；不要重复年份和电梯', pbNotes: '我所知道的其他情况：装修、门窗、设备、空置还是出租', pbMissing: '缺少且需要我去查找的信息',
     pbRules: (lang) => ['只写已经说过或写明的内容：不要估计，也不要编造。缺少某项信息时，请删去该项。', '只有明确写明没有时才使用 false。', '有代码列表时，请填写其中一个代码。', '数字不带单位，也不带千位分隔符：238000。', '在“comparables”中为每个房源写一项；待估价的房产只写在“fields”中。', '只写我给你的链接，并省略人名。', `文字语言：${lang}。`],
     aiWhich: '您想使用哪种 AI？', aiChange: '更改', aiMore: '更多选项', aiLocalName: '本地 AI',
     aiCloudT: '云端 AI 服务（如 Claude、ChatGPT、Gemini）', aiCloudL: '需要某项服务的密钥：通常按用量付费，与聊天订阅分开计费。经您同意后，数据会发送给该服务。', aiOther: '其他服务，使用自己的地址',

@@ -35,16 +35,16 @@ price P of each comparable
 The report's basis of value is market value:
 
 - the report quotes the IVS definition and attributes it to «IVS 102 · RICS Red Book · EVS 2025»:
-  `src/js/report_i18n.js:488` (`mvDef`), `src/js/report_i18n.js:489` (`mvCite`);
+  `src/js/report_i18n.js:490` (`mvDef`), `src/js/report_i18n.js:491` (`mvCite`);
 - Part 4 checks those references against the current editions.
 
 The engine computes one figure on this basis. It does not compute the other bases in the code lists of Valesta
 (market rent, investment value, fair value, mortgage lending value).
 
 Every report states that it is not an official appraisal and is not valid for mortgage, court or tax purposes:
-`src/js/report_i18n.js:502` (`nature`).
+`src/js/report_i18n.js:504` (`nature`).
 
-The report's method text rests the approach on the principle of substitution: `src/js/report_i18n.js:622`
+The report's method text rests the approach on the principle of substitution: `src/js/report_i18n.js:624`
 (`principle of substitution`).
 
 ## 1.3 Comparable evidence
@@ -106,7 +106,7 @@ report calls it «starting value, to be confirmed» (finding F-34) and the quali
 
 Valesta does not estimate the coefficient; the valuer chooses it and can record the reasoning, which the method chapter
 of the report prints: `src/js/editor.js:1941` (`negotiationReason`). The report states only the coefficient applied:
-`src/js/report_i18n.js:621` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
+`src/js/report_i18n.js:623` (`chosen by the valuer`). The pre-release code also quoted a margin of 5–10% «according to
 industry sources» without naming them (finding F-10, fixed).
 
 ### Time adjustment K_t
@@ -176,7 +176,7 @@ The areas depend on `settings.areaBasis`: `src/js/engine.js:215` (`subjectRefAre
   value.
 
 The report's method chapter names the area on which the unit price is computed:
-`src/js/report_i18n.js:538` (`Cleansed price divided by the`). The pre-release code always said «the built area of the
+`src/js/report_i18n.js:540` (`Cleansed price divided by the`). The pre-release code always said «the built area of the
 comparable» (finding F-06).
 
 ## 1.6 Factors and the coefficient scale
@@ -332,7 +332,7 @@ Comparables that need smaller adjustments count more. The Spanish order requires
 justified and that each comparable's weight be stated: art. 22.1.d of [ES-ECO805]. The report prints every weight.
 
 The report's result text calls the similarity the complement of the gross adjustment, as the code computes it:
-`src/js/report_i18n.js:624` (`complement of the gross adjustment`). The pre-release code said «inverse» (finding F-05,
+`src/js/report_i18n.js:626` (`complement of the gross adjustment`). The pre-release code said «inverse» (finding F-05,
 fixed).
 
 ## 1.10 Estimators
@@ -357,7 +357,7 @@ one cannot be computed, the weighted mean is used: `src/js/engine.js:429` (`unit
   statistics, known as definition 7 in [HYNDMAN-FAN-1996] (content to be verified). See `src/js/engine.js:142`
   (`quantileInc`).
 - **The report's sensitivity table** shows the value under each estimator, computed by the engine with deductions and
-  reconciliation: `src/js/report.js:1300` (`function sensitivityRows`) (finding F-03, fixed).
+  reconciliation: `src/js/report.js:1303` (`function sensitivityRows`) (finding F-03, fixed).
 
 ## 1.11 Dispersion, reliability and confidence interval
 
@@ -433,7 +433,7 @@ What the interval means, and its approximations:
    called it the «value range» of the property and, in the letter, a «reasonable range» (finding F-22, fixed).
 5. **It does not contain the market value with the stated probability.** In the frequentist sense, the probability
    belongs to the procedure, not to one interval. The report glossary says so:
-   `src/js/report_i18n.js:598` (`Confidence interval of the estimate',`); the pre-release code did not (finding F-12,
+   `src/js/report_i18n.js:600` (`Confidence interval of the estimate',`); the pre-release code did not (finding F-12,
    fixed).
 
 ## 1.12 From unit value to market value
@@ -457,7 +457,7 @@ What the interval means, and its approximations:
    `settings.listingMarginPct` (5 in the demo): `src/js/engine.js:490` (`listingMarginPct`),
    `src/js/engine.js:257` (`const listingStep`). The pre-release code always rounded to 5,000 (finding F-08, fixed).
    - The listing price is a marketing recommendation, not a value. The report's glossary calls it «listing price»:
-     `src/js/report_i18n.js:602` (`'Listing price'`) (finding F-12, fixed).
+     `src/js/report_i18n.js:604` (`'Listing price'`) (finding F-12, fixed).
 
 ## 1.13 Warnings and quality checks
 

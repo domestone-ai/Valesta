@@ -170,6 +170,9 @@ Read this part before you open a valuation of an earlier version.
 - A new comparable had the date of the valuation. Now a listing has the day on which you add it. The date of a sale stays
   empty until you write it, and the checks say that it is missing.
 - The report said that the valuer excluded a comparable without its price or its area. Now it says what is missing.
+- With an energy rating, the report said that the certificate was supplied. Now it says that the rating is assumed, as
+  stated in the data of the property.
+- With a sale among the comparables, the table of the adjustments called every price an asking price.
 - In Polish, Czech, Hungarian, Romanian, Croatian and Russian, all the letters are in the fonts of Valesta. Before,
   letters such as "ś", "ž" and "ț", and all the Russian text, came from another font of the device, and the cover
   showed it.

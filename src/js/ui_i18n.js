@@ -1521,7 +1521,7 @@
     pbGive: 'Ti do quello che ho: la descrizione dell’immobile da valutare e gli annunci di immobili simili, come testo, link o file. Se non c’è ancora niente, chiedimelo.',
     pbForm: 'Rispondi con un solo blocco di codice JSON in questa forma. Al posto di ogni <…> metti il dato:',
     pbElse: 'se l’immobile è in un altro paese', pbMonth: 'mese', pbWho: 'nome del servizio di IA che risponde', pbRoom: 'nome del locale', pbDate: 'giorno in cui l’annuncio è stato visto, o della vendita', pbOne: 'una frase sull’immobile dell’annuncio',
-    pbBuilding: 'solo l’edificio: tipo, piani, parti comuni', pbNotes: 'il resto che so dell’immobile: finiture, infissi, impianti, se è libero o affittato', pbMissing: 'un dato che manca e che devo cercare io',
+    pbBuilding: 'solo l’edificio: tipo, piani, parti comuni; non ripetere anno e ascensore', pbNotes: 'il resto che so dell’immobile: finiture, infissi, impianti, se è libero o affittato', pbMissing: 'un dato che manca e che devo cercare io',
     pbRules: (lang) => ['Scrivi solo ciò che è detto o scritto: non stimare e non inventare. Se un dato non c’è, togli la voce.', 'Usa false solo quando è scritto che la cosa non c’è.', 'Dove c’è un elenco di codici, scrivi uno di quei codici.', 'Scrivi i numeri senza unità e senza separatore delle migliaia: 238000.', 'In «comparables» metti una voce per ogni annuncio; l’immobile da valutare sta solo in «fields».', 'Metti solo i link che ti ho dato io e lascia fuori i nomi delle persone.', `Scrivi i testi in ${lang}.`],
   });
   Object.assign(en, {
@@ -1541,7 +1541,7 @@
     pbGive: 'I give you what I have: the description of the property to value and the listings of similar properties, as text, links or files. If there is nothing yet, ask me for it.',
     pbForm: 'Answer with one block of JSON code in this form. In the place of every <…> put the datum:',
     pbElse: 'if the property is in another country', pbMonth: 'month', pbWho: 'name of the AI service that answers', pbRoom: 'name of the room', pbDate: 'day on which the listing was seen, or of the sale', pbOne: 'one sentence about the property of the listing',
-    pbBuilding: 'only the building: type, floors, common parts', pbNotes: 'the rest that I know about the property: finishes, windows, systems, whether it is vacant or let', pbMissing: 'a datum that is missing and that I have to look for',
+    pbBuilding: 'only the building: type, floors, common parts; do not repeat the year and the lift', pbNotes: 'the rest that I know about the property: finishes, windows, systems, whether it is vacant or let', pbMissing: 'a datum that is missing and that I have to look for',
     pbRules: (lang) => ['Write only what is said or written: do not estimate and do not invent. If a datum is not there, take the entry out.', 'Use false only when it is written that the thing is not there.', 'Where there is a list of codes, write one of those codes.', 'Write numbers without units and without thousands separators: 238000.', 'In “comparables” put one entry for every listing; the property to value goes only in “fields”.', 'Put only the links that I gave you, and leave out the names of people.', `Write the texts in ${lang}.`],
   });
   Object.assign(es, {
@@ -1561,7 +1561,7 @@
     pbGive: 'Te doy lo que tengo: la descripción del inmueble que hay que valorar y los anuncios de inmuebles parecidos, como texto, enlaces o archivos. Si todavía no hay nada, pídemelo.',
     pbForm: 'Responde con un solo bloque de código JSON con esta forma. En lugar de cada <…> pon el dato:',
     pbElse: 'si el inmueble está en otro país', pbMonth: 'mes', pbWho: 'nombre del servicio de IA que responde', pbRoom: 'nombre de la estancia', pbDate: 'día en que se vio el anuncio, o de la venta', pbOne: 'una frase sobre el inmueble del anuncio',
-    pbBuilding: 'solo el edificio: tipo, plantas, zonas comunes', pbNotes: 'lo demás que sé del inmueble: acabados, ventanas, instalaciones, si está libre o alquilado', pbMissing: 'un dato que falta y que tengo que buscar yo',
+    pbBuilding: 'solo el edificio: tipo, plantas, zonas comunes; no repitas el año ni el ascensor', pbNotes: 'lo demás que sé del inmueble: acabados, ventanas, instalaciones, si está libre o alquilado', pbMissing: 'un dato que falta y que tengo que buscar yo',
     pbRules: (lang) => ['Escribe solo lo que está dicho o escrito: no estimes ni inventes. Si un dato no está, quita la entrada.', 'Usa false solo cuando está escrito que la cosa no existe.', 'Donde hay una lista de códigos, escribe uno de esos códigos.', 'Escribe los números sin unidades y sin separador de miles: 238000.', 'En «comparables» pon una entrada por cada anuncio; el inmueble que hay que valorar va solo en «fields».', 'Pon solo los enlaces que te he dado y deja fuera los nombres de las personas.', `Escribe los textos en ${lang}.`],
   });
 

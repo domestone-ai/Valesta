@@ -149,7 +149,8 @@ test('the letter: the known parts of the address, one person or a company, one c
   const start = (lang, o) => texts(few(lang, o)).letter.split('\n')[0];
   const none = { subject: { municipality: '' }, address: '' };
   assert.equal(start('it'), 'in risposta alla Vostra richiesta, abbiamo il piacere di trasmetterVi il rapporto di valutazione dell’abitazione situata in Via dei Tigli 4 a Modena.');
-  assert.match(start('it', { subject: { zone: 'Crocetta' } }), / dell’abitazione situata in Via dei Tigli 4, nel quartiere di Crocetta a Modena\.$/);
+  assert.match(start('it', { subject: { zone: 'Crocetta' } }), / dell’abitazione situata in Via dei Tigli 4, in zona Crocetta a Modena\.$/);
+  assert.match(start('it', { subject: { zone: 'Zona stazione' } }), / in Via dei Tigli 4, in zona stazione a Modena\.$/, 'the word is not written twice');
   assert.match(start('it', { subject: { municipality: '' } }), / dell’abitazione situata in Via dei Tigli 4\.$/);
   assert.match(start('it', { address: '' }), / dell’abitazione situata a Modena\.$/);
   assert.match(start('it', none), / dell’abitazione\.$/);
@@ -217,7 +218,7 @@ test('the chapter on the place is there when something is known of the place', (
   assert.equal(page(h, 'location'), '');
   assert.ok(!h.includes('data-toc-target="location"'));
   assert.match(page(h, 'description'), /<span class="sec-num">02<\/span>/, 'the chapters are numbered without it');
-  const only = { it: 'L’immobile si trova nel quartiere di **Crocetta**.', en: 'The property is located in the **Crocetta** neighbourhood.', es: 'El inmueble se sitúa en el barrio de **Crocetta**.' };
+  const only = { it: 'L’immobile si trova in zona **Crocetta**.', en: 'The property is located in the **Crocetta** neighbourhood.', es: 'El inmueble se sitúa en el barrio de **Crocetta**.' };
   for (const [lang, text] of Object.entries(only)) assert.equal(texts(few(lang, { subject: { municipality: '', zone: 'Crocetta' } })).location, text);
   assert.equal(texts(few('it')).location, 'L’immobile si trova a Modena.');
   for (const lang of ALL) {
@@ -273,6 +274,17 @@ test('the table of the sample has a column for each datum that somebody gave, an
     assert.equal(+/<tr class="grp"><td colspan="(\d+)">/.exec(x.t)[1], x.heads.length);
   }
   for (const lang of ALL) for (const kind of ['asking', 'mixed', 'closed']) assert.equal(RI[lang].sampleNote('23', true, kind, true).split(' · ').length, 5, `${lang}: bedrooms, lift, parking space, storage room, prices`);
+  // The day of the prices is the one on which the listings were seen, never the one of the valuation. A sale has the day of its deed.
+  const on = (days, sale) => see({ comps: (i) => ({ date: days[i % days.length], ...(sale > i ? { source: 'registro' } : {}) }) }).note;
+  assert.equal(on(['2026-12-20']), 'Prezzi di offerta pubblicati al 20 dicembre 2026.');
+  assert.equal(on(['2026-12-20', '2026-12-21']), 'Prezzi di offerta pubblicati.', 'the list of the sources has the day of each one');
+  assert.equal(on(['2026-12-20'], 2), 'Prezzi di offerta e di compravendita.');
+  assert.equal(on(['2026-12-20'], 6), 'Prezzi di compravendita.');
+  for (const lang of ALL) for (const kind of ['asking', 'mixed', 'closed']) for (const far of [true, false]) for (const day of [I18N.dateLong('2026-12-20', lang), '']) {
+    const note = RI[lang].sampleNote(day, true, kind, far);
+    assert.equal(/\d/.test(note), kind === 'asking' && !!day, `${lang} ${kind}: ${note}`);
+    assert.ok(/[^\s.。][.。]$/.test(note) && !/ {2}| [.;,]|undefined/.test(note.replace(/\u00a0/g, '')), `${lang} ${kind}: ${note}`);
+  }
 });
 
 test('the cards show the data that at least one comparable has, and there is no page of empty cards', () => {
@@ -479,4 +491,19 @@ test('the reports of the two examples keep their pages', () => {
     st.meta.reportLang = lang;
     assert.equal(list(AppCore.validateState(st, DEFAULT_STATE).state), expected, lang);
   }
+});
+
+test('a sample with a sale in it does not call every price an asking price, and names the comparables in one way', () => {
+  const rowsOf = (o) => rows(table(page(report(few('it', o)), 'homog'), 'matrix')).map((r) => r[0]).filter((x) => /^Prezzo/.test(x)).slice(0, 2);
+  assert.deepEqual(rowsOf(), ['Prezzo di offerta (€)', 'Prezzo unitario di offerta (€/m²)']);
+  assert.deepEqual(rowsOf({ comps: (i) => (i ? {} : { source: 'registro' }) }), ['Prezzo (€)', 'Prezzo unitario (€/m²)']);
+  for (const lang of ALL) {
+    const [asking, mixed] = [{}, { comps: (i) => (i ? {} : { source: 'registro' }) }].map((o) => cells(table(page(report(few(lang, o)), 'homog'), 'matrix'), 'td').filter((x) => /[(（]€/.test(x)));
+    assert.equal(mixed.length, asking.length, lang);
+    assert.ok(mixed[0] !== asking[0] && mixed[1] !== asking[1] && /€\/(m²|м²)/.test(mixed[1]), `${lang}: ${mixed}`);
+  }
+  // The influence of each comparable: all with their address, or all with their zone.
+  const named = (comps) => [...page(report(few('it', { comps })), 'uncertainty').matchAll(/>T\d · ([^<:]+)</g)].map((m) => m[1]);
+  assert.deepEqual(named((i) => ({ address: `Via Verdi ${i + 1}`, zone: i === 4 ? 'Stazione' : '' })), [1, 2, 3, 4, 5, 6].map((n) => `Via Verdi ${n}`));
+  assert.deepEqual(named((i) => ({ address: `Via Verdi ${i + 1}`, zone: `Zona ${i + 1}` })), [1, 2, 3, 4, 5, 6].map((n) => `Zona ${n}`));
 });

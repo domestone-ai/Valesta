@@ -127,6 +127,7 @@ test('the instruction asks only for fields that the app takes, with the codes of
   }
   assert.match(prompt(blank({ country: 'PL', reportLang: 'pl' })), /PLN/);
   assert.match(prompt(blank()), /"date": "<giorno in cui l’annuncio è stato visto, o della vendita, YYYY-MM-DD>"/, 'the same day that the report says');
+  assert.match(prompt(blank()), /"subject\.buildingDesc": "<solo l’edificio: tipo, piani, parti comuni; non ripetere anno e ascensore>"/, 'the report writes them itself');
 });
 
 // ---------- the data that enter ----------

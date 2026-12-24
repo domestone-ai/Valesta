@@ -169,6 +169,9 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
   vendita resta vuota finché non la scrivi, e i controlli dicono che manca.
 - Il report diceva che il valutatore aveva escluso un comparabile senza il prezzo o senza la superficie. Ora dice che cosa
   manca.
+- Con una classe energetica, il report diceva che il certificato era stato fornito. Ora dice che si assume la classe indicata
+  nei dati dell'immobile.
+- Con una vendita tra i comparabili, la tabella degli aggiustamenti chiamava ogni prezzo «prezzo di offerta».
 - In polacco, ceco, ungherese, romeno, croato e russo, tutte le lettere sono nei caratteri di Valesta. Prima lettere come «ś»,
   «ž» e «ț», e tutto il testo in russo, venivano da un altro carattere del dispositivo, e in copertina si vedeva.
 

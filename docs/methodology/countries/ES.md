@@ -33,7 +33,7 @@ Art. 4 of the order defines three areas:
 | *Superficie construida* (built area): the useful area plus the interior elements, with façade walls at 100% and walls shared with other units at 50% | Confirmed | [ES-ECO805] |
 | *Superficie construida con partes comunes* (built area with common parts): the built area plus the unit's share of the common parts, according to its quota | Confirmed | [ES-ECO805] |
 
-The report's definition of useful area follows the 2025 amendment: `src/js/report_i18n.js:528` (`since the 2025 amendment`).
+The report's definition of useful area follows the 2025 amendment: `src/js/report_i18n.js:530` (`since the 2025 amendment`).
 Version 1.0.0 still counted covered private outdoor space at 50% (finding F-15, fixed).
 
 ## 3. Typical documents

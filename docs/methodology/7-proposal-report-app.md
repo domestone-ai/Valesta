@@ -12,7 +12,7 @@ was carried out. Code references point to this version of the repository.
   `src/js/report.js:1026` (`function pMethod`). Its texts are partly wrong (findings F-04 to F-06 and F-11), and it does
   not say where the δ values come from.
 - **«Sources and references consulted» list.** It names the market data and the comparables:
-  `src/js/report.js:1440` (`const sources`). It does not name the standards, the national rules or the literature
+  `src/js/report.js:1443` (`const sources`). It does not name the standards, the national rules or the literature
   behind the method.
 - **Client preset.** It hides the method chapter, the uncertainty analysis and the sources: `src/js/report.js:121`
   (`client:`). A client receives only the short description of the approach in the letter.
@@ -151,10 +151,10 @@ change.
 | Step | Where |
 |---|---|
 | 1 | `src/js/engine.js:245` (`function negotiationDefault`), `src/js/appcore.js:498` (`marketConfirmed: false`), `src/js/aitools.js:350` (`(kOverride`), `src/js/engine.js:428` (`ESTIMATORS.includes`) |
-| 2 | `src/js/report.js:1300` (`function sensitivityRows`), `src/js/engine.js:257` (`const listingStep`), `src/js/engine.js:486` (`marketInValue =`); the interval is called «confidence interval of the estimate» |
+| 2 | `src/js/report.js:1303` (`function sensitivityRows`), `src/js/engine.js:257` (`const listingStep`), `src/js/engine.js:486` (`marketInValue =`); the interval is called «confidence interval of the estimate» |
 | 3 | report texts in English, Spanish and Italian ([6-code-findings.md](6-code-findings.md) gives each anchor) |
 | 4 | the standards are cited by title; the citations that could not be verified were removed (F-16) |
-| 5 | `src/js/references.js:27` (`const REFERENCES`), generated from [5-bibliography.md](5-bibliography.md); the report page `src/js/report.js:1456` (`function pRefs`) |
+| 5 | `src/js/references.js:27` (`const REFERENCES`), generated from [5-bibliography.md](5-bibliography.md); the report page `src/js/report.js:1459` (`function pRefs`) |
 | 6 | `src/js/method.js:38` (`function facts`); the technical page `src/js/report.js:1106` (`function pMethodApplied`) and the client page `src/js/report.js:1117` (`function pMethodShort`); the reasoning of the weights `src/js/review.js:206` (`'method-reconciliation'`) |
 | 7 | `src/js/editor.js:1946` (`function methodPanel`), `src/js/editor.js:1953` (`function sourcesPanel`), `src/js/review.js:179` (`'method-market'`), `src/js/engine.js:259` (`function factorOrigin`) |
 | 8 | `tests/methodology-docs.test.js` |

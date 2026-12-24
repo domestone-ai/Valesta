@@ -81,7 +81,7 @@ Severity:
 - **What happened (pre-release).** The table recomputed the value of each estimator as unit value × area + annexes,
   rounded, leaving out deductions and the reconciliation, and measured its changes against the final value, which
   includes them.
-- **Status: fixed.** Every row is computed by the engine: `src/js/report.js:1300` (`function sensitivityRows`).
+- **Status: fixed.** Every row is computed by the engine: `src/js/report.js:1303` (`function sensitivityRows`).
 
 ## F-04 — The report always speaks of «asking prices»
 
@@ -90,19 +90,19 @@ Severity:
 - **Status: fixed.** The wording follows the sources used (asking, transaction or both): `src/js/report.js:367` (`ctx.priceKind =`).
   The scope, the selection criteria, the sample and the market text speak of comparables, not of offers, and the
   negotiation sentence of the market text is left out when all prices are closing prices:
-  `src/js/report_i18n.js:621` (`c.priceKind === 'closed' ? '' :`).
+  `src/js/report_i18n.js:623` (`c.priceKind === 'closed' ? '' :`).
 
 ## F-05 — «Inverse» instead of «complement» of the gross adjustment
 
 - **What happened (pre-release).** The result text called similarity «the inverse of the gross adjustment», while the
   code uses 1 − G with a minimum of 0.2.
-- **Status: fixed** in all languages: `src/js/report_i18n.js:624` (`complement of the gross adjustment`).
+- **Status: fixed** in all languages: `src/js/report_i18n.js:626` (`complement of the gross adjustment`).
 
 ## F-06 — Area basis
 
 - **What happened (pre-release).** The method chapter always said that the unit price uses the comparable's built area,
   also with the basis `useful`.
-- **Status: partly fixed.** The step now names the area basis: `src/js/report_i18n.js:538` (`Cleansed price divided by the`).
+- **Status: partly fixed.** The step now names the area basis: `src/js/report_i18n.js:540` (`Cleansed price divided by the`).
   **Open:** with the basis `builtCommon` the subject's area includes common parts while the comparables' areas are
   taken as recorded: `src/js/engine.js:224` (`function compArea`). Recording the basis of the comparables' areas remains to
   be done.
@@ -120,7 +120,7 @@ Severity:
   uncertainty page to 1,000, whatever the currency.
 - **Status: fixed.** The listing price is rounded to five rounding steps of the valuation:
   `src/js/engine.js:257` (`const listingStep`). The figures of the uncertainty page use the rounding step:
-  `src/js/report.js:1318` (`function uncertaintyKpis`).
+  `src/js/report.js:1321` (`function uncertaintyKpis`).
 
 ## F-09 — Spain-specific texts and rules used in every country
 
@@ -134,7 +134,7 @@ Severity:
 
 - **What happened (pre-release).** The report stated a margin of 5–10% between asking and transaction prices «according
   to industry sources» without naming any, and the quality check spoke of a discount «normally 1–12%».
-- **Status: fixed.** The report states only the coefficient chosen by the valuer: `src/js/report_i18n.js:621` (`chosen by the valuer`),
+- **Status: fixed.** The report states only the coefficient chosen by the valuer: `src/js/report_i18n.js:623` (`chosen by the valuer`),
   with the valuer's reasoning, a new field printed in the method chapter: `src/js/method.js:79` (`negotiationReason`). The
   check presents its range as Valesta's expectation: `src/js/review.js:172` (`Valesta expects 0.88`). When asking prices
   are corrected by the default coefficient without reasoning, the quality review asks for it:
@@ -154,8 +154,8 @@ Severity:
 - **What happened (pre-release).** The glossary said that the confidence interval contains the mean market unit value
   with the stated probability (the probability belongs to the procedure, not to one interval), and it used «Asking
   price» for the recommended listing price, the words used for the comparables' offer prices.
-- **Status: fixed** in all languages: `src/js/report_i18n.js:598` (`Confidence interval of the estimate',`) and
-  `src/js/report_i18n.js:602` (`'Listing price'`).
+- **Status: fixed** in all languages: `src/js/report_i18n.js:600` (`Confidence interval of the estimate',`) and
+  `src/js/report_i18n.js:604` (`'Listing price'`).
 
 ## F-13 — Approaches listed but not computed
 
@@ -172,21 +172,21 @@ Severity:
 - **What happened (pre-release).** The report printed the weights of the approaches but not why they were chosen. The
   Spanish order requires stated and justified weights for comparables (art. 22.1.d of [ES-ECO805]); the international
   standards are understood to expect the reconciliation to be explained (content to be verified, Part 4).
-- **Status: fixed.** A field for the valuer's reasoning, printed in the report (`src/js/report.js:1378` (`X.reasonTitle`)),
+- **Status: fixed.** A field for the valuer's reasoning, printed in the report (`src/js/report.js:1381` (`X.reasonTitle`)),
   and a quality check when another approach is used without it: `src/js/review.js:206` (`'method-reconciliation'`).
 
 ## F-15 — Spanish useful-area definition outdated
 
 - **What happened (pre-release).** The report's definition of useful area counted covered private outdoor space at 50%.
   Since 12 August 2025, Orden ECM/599/2025 excludes exterior spaces from the useful area [ES-ECM599-2025].
-- **Status: fixed** in all languages: `src/js/report_i18n.js:528` (`since the 2025 amendment`).
+- **Status: fixed** in all languages: `src/js/report_i18n.js:530` (`since the 2025 amendment`).
 
 ## F-16 — Citations of the standards to be verified
 
 - **What happened (pre-release).** Some citations could not be checked against the current texts (Part 4): «IVS 104» for
   valuation uncertainty, «IVS 106» for documenting the inspection, «IVS 101» for the purpose, and RICS VPS numbers.
 - **Status: fixed.** Statements are no longer attributed to sections that were not verified; the standards are cited by
-  title: `src/js/report_i18n.js:489` (`IVS 102 · RICS Red Book`). The list of the IVS standards by title stays, as their
+  title: `src/js/report_i18n.js:491` (`IVS 102 · RICS Red Book`). The list of the IVS standards by title stays, as their
   titles were checked on the IVSC pages [IVSC-2025].
 
 ## F-17 — Comparable without a source: two different defaults
@@ -254,7 +254,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
   and the letter called it a «reasonable range» of the value. A range for the subject's own price would be a prediction
   interval: on the demo 436,000 – 600,000 (±15.8%), against 489,000 – 547,000 (±5.6%). See Part 1, §1.11.
 - **Status: fixed.** The report and the letter call it the «confidence interval of the estimate», and the method chapter
-  says what it measures: `src/js/report_i18n.js:573` (`rangeCI: (c) =>`). The listing text no longer speaks of a
+  says what it measures: `src/js/report_i18n.js:575` (`rangeCI: (c) =>`). The listing text no longer speaks of a
   «value range», and the app calls the interval a confidence interval. A prediction interval is not shown.
 
 ## F-23 — The estimator name is not checked
@@ -279,7 +279,7 @@ Each card in [countries/](countries/README.md) ends with its corrections. In sum
 ## F-26 — The Spanish area definitions are shown for every country
 
 - **What happens.** The block of area definitions of the report shows the definitions of the Spanish order under
-  «country criterion» whatever the country: `src/js/report_i18n.js:528` (`defs: [['Usable'`).
+  «country criterion» whatever the country: `src/js/report_i18n.js:530` (`defs: [['Usable'`).
 - **Status: fixed (1.2.0).** For Spain the report quotes the Spanish order. For the other countries it gives the general
   meaning of the areas and names the measure of the country pack: `src/js/report.js:992` (`T.defsSrcCountry`).
 
