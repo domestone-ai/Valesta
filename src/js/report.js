@@ -272,6 +272,12 @@
   // ---------- context ----------
   const SECTION_IDS = ['scope', 'location', 'description', 'market', 'method', 'sample', 'homog', 'result', 'photos', 'hypotheses', 'certification'];
 
+  // The day on which all the listings were seen, when it is one: a closed sale has the date of its deed.
+  function daySeen(comps) {
+    const days = comps.map(({ c }) => ((MCA().SOURCES[c.source] || MCA().SOURCES.otro).negotiation == null ? c.date : ''));
+    return days.every((d) => d === days[0]) && I().dateLong(days[0]) !== '—' ? days[0] : '';
+  }
+
   function makeCtx(state, res) {
     const lang = I().norm((state.meta && state.meta.reportLang) || 'en');
     I().setCurrency(TX() ? TX().currencyOf(state) : 'EUR');
@@ -289,7 +295,7 @@
       PCT: (v, d, s) => I().pct(v, d, lang, s), DATE: (iso) => I().dateLong(iso, lang),
       KM: (v) => (v == null ? '—' : v < 1 ? `${N(Math.round(v * 100) * 10)} m` : `${N(v, v < 10 ? 2 : 1)} km`),
       s: cleanItem(state.subject), m: state.meta || {}, st: state.settings || {}, mk: state.market || {}, brand: brandOf(state),
-      comps, used: comps.filter((x) => x.r && x.r.include), excluded: comps.filter((x) => x.r && !x.r.include),
+      comps, used: comps.filter((x) => x.r && x.r.include), excluded: comps.filter((x) => x.r && !x.r.include), daySeen: daySeen(comps),
       photos: (state.photos || []).filter((p) => p && p.dataUrl), sections: {}, sectionPage: {}, onPage: new Set(), total: 0,
       cty: (() => {
         const code = ((state.meta || {}).country) || 'ES';
@@ -471,7 +477,7 @@
     const c = {
       and, row, br, say, par, noun: n, flat, plain, land: ctx.cat === 'land', sale: ctx.sale,
       cc: ctx.cty.cc, docs: ctx.cty.docs, planDoc: ctx.cty.planDoc, law: ctx.cty.law, reserved: ctx.cty.reserved,
-      addr: [s.address, s.floorDoor].filter(Boolean).join(', '), zone: s.zone, town, seat: town ? `${town}${br(s.province)}` : '', firm: !client || FIRM.test(client), visit: day(m.visitDate), valDate: day(m.valuationDate),
+      addr: [s.address, s.floorDoor].filter(Boolean).join(', '), zone: s.zone, town, seat: town ? `${town}${br(s.province)}` : '', firm: !client || FIRM.test(client), visit: day(m.visitDate), seenOn: day(ctx.daySeen),
       nAll: ctx.comps.length, nUsed: ctx.used.length, nExcl: ctx.excluded.length, all: !ctx.excluded.length, nFactors: ctx.factors.length - ctx.lacking.length || ctx.factors.length,
       place: ctx.told.place, layout: ctx.told.layout, at: ctx.told.place ? town : '',
       total: EUR(res.total), words: res.total ? I().currencyWords(res.total, lang) : '—', lo: res.rangeLow != null ? EUR(res.rangeLow) : '', hi: res.rangeHigh != null ? EUR(res.rangeHigh) : '',
@@ -1158,7 +1164,7 @@ ${methodTable(ctx, methodRows(ctx, F, rob), [0, 1, 4, 5])}
 <tbody>${ctx.used.map((x) => row(x)).join('')}
 ${ctx.excluded.length ? `<tr class="grp"><td colspan="${cols.length}">${esc(T.excludedGroup)}</td></tr>${ctx.excluded.map((x) => row(x, 'ref')).join('')}` : ''}</tbody></table>
 <p class="note">${esc(sampleLegend(ctx))}</p>
-${ctx.excluded.length ? `<div class="callout callout--muted"><h4>${esc(T.exclusionReasons)}</h4>${ctx.excluded.map((x) => `<p><span class="badge badge--ref">${esc(x.c.id)}</span> ${x.c.address ? `<strong>${esc(x.c.address)}.</strong> ` : ''}${esc(L(x.c.excludeReason) || T.excludedByValuer)}</p>`).join('')}</div>` : ''}
+${ctx.excluded.length ? `<div class="callout callout--muted"><h4>${esc(T.exclusionReasons)}</h4>${ctx.excluded.map((x) => `<p><span class="badge badge--ref">${esc(x.c.id)}</span> ${x.c.address ? `<strong>${esc(x.c.address)}.</strong> ` : ''}${esc(L(x.c.excludeReason) || (x.c.include === false ? T.excludedByValuer : T.noPriceArea))}</p>`).join('')}</div>` : ''}
 ${ctx.told.place && ctx.told.layout ? `<div class="callout">${T.selection(esc(ctx.s.zone || ''), ctx.flat)}</div>` : ''}`;
   }
 
@@ -1429,11 +1435,11 @@ ${kv([[X.sClass, d.z.riskClass], [X.sStructure, d.z.structure ? X.structures[d.z
 ${b.advice.length ? `<div class="cr-col"><div class="cr-h">${esc(b.adviceTitle)}</div>${b.advice.map((a) => `<p class="cr-box">${a.deep ? `<strong class="cr-deep">${esc(b.deepLabel)}</strong> ` : ''}<strong>${esc(a.label)}.</strong> ${esc(a.text)}</p>`).join('')}</div>` : ''}</div>`;
   }
   function pHypotheses(ctx) {
-    const { m, T, L } = ctx;
+    const { T, L } = ctx, one = ctx.daySeen;
     const items = listItems(txt(ctx, 'hypotheses', false));
     const sources = (ctx.cty.cc === 'ES' && ctx.cad ? [[T.catastro, T.catastroUrl, '']] : []).concat([[L(ctx.mk.source), shortUrl(ctx.mk.sourceUrl), '']])
       .concat((ctx.mk.references || []).map((r) => [L(r.label), shortUrl(r.url), '']))
-      .concat(ctx.comps.filter(({ c }) => c.address || c.zone || c.url || c.sourceName).map((x) => [[x.c.id, x.c.address].filter(Boolean).join(' · ') + (x.c.zone && !String(x.c.address).includes(x.c.zone) ? ` (${x.c.zone})` : ''), shortUrl(x.c.url), x.c.sourceName])).filter((r) => r[0]);
+      .concat(ctx.comps.filter(({ c }) => c.address || c.zone || c.url || c.sourceName).map((x) => [[x.c.id, x.c.address].filter(Boolean).join(' · ') + (x.c.zone && !String(x.c.address).includes(x.c.zone) ? ` (${x.c.zone})` : ''), shortUrl(x.c.url), [x.c.sourceName, !one && ctx.DATE(x.c.date)].filter((y) => y && y !== '—').join(' · ')])).filter((r) => r[0]);
     const credit = mapCredit(ctx);
     return `${secHead(ctx, 'hypotheses', !!ctx.checksBlock || !!ctx.techBlock)}
 <p class="lead-sm">${esc(T.hypLead)}</p>
@@ -1441,7 +1447,7 @@ ${b.advice.length ? `<div class="cr-col"><div class="cr-h">${esc(b.adviceTitle)}
       const mm = /^([^:]{3,40}):\s*(.*)$/.exec(t);
       return `<li>${mm ? `<strong>${esc(mm[1].trim())}.</strong> ${inline(cap(mm[2]))}` : inline(t)}</li>`;
     }).join('')}</ol>
-${ctx.on('sources') && (sources.length || credit) ? `${h3(T.sources, T.consulted(ctx.DATE(m.valuationDate)))}
+${ctx.on('sources') && (sources.length || credit) ? `${h3(T.sources, one ? T.consulted(ctx.DATE(one)) : '')}
 <table class="tbl tbl--compact sources"><tbody>${sources.map((r) => `<tr><td>${esc(r[0])}${r[2] ? ` <span class="sub">${esc(r[2])}</span>` : ''}</td><td class="url">${esc(r[1])}</td></tr>`).join('')}</tbody></table>
 ${credit ? `<p class="note">${esc(credit)}</p>` : ''}` : ''}`;
   }

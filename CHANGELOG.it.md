@@ -121,7 +121,8 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Su un portatile, la barra in alto mostra l'indirizzo intero della valutazione. Il paese, la lingua e il tipo dell'immobile
   non sono mai tagliati.
 - Le agenzie di esempio hanno loghi nuovi.
-- Con un browser troppo vecchio, o un Android System WebView vecchio, Valesta dice che cosa aggiornare.
+- Con un browser troppo vecchio, o un Android System WebView vecchio, Valesta dice che cosa aggiornare. Nell'app Android un
+  pulsante apre la sua pagina su Google Play.
 - Dettatura: Valesta chiede prima che la voce vada a un servizio del browser. Se il browser non ha la dettatura, Valesta dice
   quali tasti premere sul tuo sistema.
 
@@ -162,6 +163,22 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Un pulsante premuto mentre Valesta ridisegnava la pagina poteva non fare niente.
 - «1,250» è milleduecentocinquanta in inglese, e «1.250» in italiano.
 - Per un immobile in un altro paese, i documenti avevano un «in» inglese prima del nome del paese, in 14 lingue.
+- Il report diceva che gli annunci erano stati consultati nella data della valutazione. Ora dice il giorno in cui sono stati
+  visti. Quando i giorni sono diversi, l'elenco delle fonti ha la data di ogni annuncio.
+- Un comparabile nuovo aveva la data della valutazione. Ora un annuncio ha il giorno in cui lo aggiungi. La data di una
+  vendita resta vuota finché non la scrivi, e i controlli dicono che manca.
+- Il report diceva che il valutatore aveva escluso un comparabile senza il prezzo o senza la superficie. Ora dice che cosa
+  manca.
+- In polacco, ceco, ungherese, romeno, croato e russo, tutte le lettere sono nei caratteri di Valesta. Prima lettere come «ś»,
+  «ž» e «ț», e tutto il testo in russo, venivano da un altro carattere del dispositivo, e in copertina si vedeva.
+
+#### Interfaccia
+
+- Su molti portatili e tablet alcune parole erano tagliate: il numero delle pagine sopra l'anteprima, le parole della ricerca,
+  la lingua nella barra in alto e alcune voci degli elenchi.
+- In 14 lingue i nomi dei sistemi di coordinate erano in italiano.
+- Alcuni telefoni segnalano un mouse che non c'è. Su quelli i pulsanti erano piccoli, e il nome di uno strumento restava sullo
+  schermo dopo un tocco.
 
 #### Android
 

@@ -57,7 +57,7 @@ test('the built page is small, whole and closed: its own scripts only, nothing f
   assert.doesNotMatch(page, /\/\*@|<!--@|@[A-Z_]+@/, 'every part is in its place');
   assert.ok(page.length < 220 * 1024, `the page weighs ${Math.round(page.length / 1024)} KB`);
   const files = fs.readdirSync(FOLDER).sort();
-  assert.deepEqual(files, ['index.html', 'inter.woff2', 'literata.woff2']);
+  assert.deepEqual(files, ['index.html', 'inter-cyrillic.woff2', 'inter-latin-ext.woff2', 'inter.woff2', 'literata-cyrillic.woff2', 'literata-latin-ext.woff2', 'literata.woff2']);
   for (const f of files.filter((x) => x.endsWith('.woff2'))) assert.equal(fs.readFileSync(path.join(FOLDER, f)).subarray(0, 4).toString(), 'wOF2', f);
   const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(page)[1];
   const hash = (s) => `'sha256-${crypto.createHash('sha256').update(s, 'utf8').digest('base64')}'`;
@@ -67,6 +67,27 @@ test('the built page is small, whole and closed: its own scripts only, nothing f
   assert.deepEqual(rule['script-src'].slice().sort(), scripts.sort(), 'the scripts of this page, by their hash');
   assert.doesNotMatch(policy, /https?:|unsafe-eval|\*/, 'no other server');
   assert.doesNotMatch(page, /<(script|img|iframe|link)[^>]+(src|href)="https?:(?!\/\/domestone-ai\.github\.io\/Valesta\/install\/")/, 'nothing comes from outside');
+});
+
+test('every language has the letters of the app, never two fonts in a word, and no file that its page does not show', async (t) => {
+  const needless = { it: /literata-/, pl: /literata-cyr/, ru: /literata-lat/, zh: /-(lat|cyr)/ }; // tests/fonts.test.js has the letters of all the languages
+  for (const [lang, no] of Object.entries(needless)) {
+    const page = await visitor(t, computer(UA.windows, { locale: lang }));
+    const got = [];
+    page.on('request', (r) => { if (r.url().endsWith('.woff2')) got.push(r.url().split('/').pop()); });
+    await page.goto(`${address()}install/`);
+    assert.equal(await page.evaluate(() => document.fonts.ready.then(() => document.documentElement.lang)), lang);
+    assert.deepEqual(got.filter((f) => no.test(f)), [], lang);
+    if (lang === 'zh') continue; // the fonts of the system, for the whole text
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument');
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'body *' });
+    const drawn = (await Promise.all(nodeIds.map((nodeId) => cdp.send('CSS.getPlatformFontsForNode', { nodeId })))).flatMap((x) => x.fonts.map((f) => f.familyName));
+    assert.ok(drawn.length > 20, lang);
+    assert.deepEqual([...new Set(drawn)].filter((f) => !/^(Inter|Literata)/.test(f)), [], `${lang}: the fonts of the app only`);
+  }
 });
 
 test('each device finds its own way first, with the file of this version', async (t) => {

@@ -18,9 +18,9 @@ simulation. For a given seed the result is always the same.
 
 Three places call it:
 
-- the report runs 600 iterations: `src/js/report.js:1541` (`n: 600`);
+- the report runs 600 iterations: `src/js/report.js:1547` (`n: 600`);
 - the editor runs 600 iterations: `src/js/editor.js:1911` (`n: 600`);
-- the AI tools run 300 iterations: `src/js/aitools.js:634` (`n: 300`).
+- the AI tools run 300 iterations: `src/js/aitools.js:635` (`n: 300`).
 
 ## 2.2 Leave-one-out
 
@@ -99,16 +99,16 @@ Each iteration then recomputes the valuation and keeps the unrounded value: `src
 
 ## 2.4 How the report presents it
 
-`src/js/report.js:1489` (`function pUncertainty`) shows:
+`src/js/report.js:1495` (`function pUncertainty`) shows:
 
 - **P10, P50 and P90**, rounded with the rounding step of the valuation:
-  `src/js/report.js:1312` (`function uncertaintyKpis`). The pre-release code rounded them to 1,000 whatever the currency
+  `src/js/report.js:1318` (`function uncertaintyKpis`). The pre-release code rounded them to 1,000 whatever the currency
   (finding F-08, fixed).
-- **The spread** ±h, where h = (P90 − P10) ÷ 2 ÷ V: `src/js/report.js:1316` (`mc.p90 - mc.p10`).
+- **The spread** ±h, where h = (P90 − P10) ÷ 2 ÷ V: `src/js/report.js:1322` (`mc.p90 - mc.p10`).
 - **A histogram** with the P10–P90 band.
 - **A bar chart** of the leave-one-out changes.
 
-The report then classifies the estimate: `src/js/report.js:1494` (`robust`). The thresholds are conventions of
+The report then classifies the estimate: `src/js/report.js:1500` (`robust`). The thresholds are conventions of
 Valesta, not taken from a standard or estimated from data.
 
 | Class | Condition |

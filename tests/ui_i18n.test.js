@@ -62,6 +62,13 @@ test('the label extractor finds the labels of the modules, with placeholders for
   assert.ok(labels.length > 240, String(labels.length));
 });
 
+test('no module keeps names in Italian, English and Spanish only: the extractor reads them all, and the packs translate them', () => {
+  const dir = path.join(__dirname, '..', 'src', 'js');
+  const names = /\{(?=[^{}]*\bit: ['`])(?=[^{}]*\ben: ['`])(?=[^{}]*\bes: ['`])(?![^{}]*\bfr: )|\bL3?f? = \((?:en|it), /;
+  const own = ['i18n.js']; // its three words for "zero" are those of these three languages
+  assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !own.concat(UiStrings.files).includes(f) && names.test(fs.readFileSync(path.join(dir, f), 'utf8'))), []);
+});
+
 test('every interface pack has all the texts of English, in the same form, and every label', () => {
   const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? [p + k + (Array.isArray(v) ? `[${v.length}]` : '')].concat(keys(v, p + k + '.')) : [p + k]));
   const labels = UiStrings.labels();

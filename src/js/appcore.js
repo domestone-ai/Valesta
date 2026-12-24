@@ -232,6 +232,10 @@
   }
 
   const today = (at) => MCA().util.today(at);
+  // The day of a comparable that nobody has said: a listing is seen today; the day of a sale is in its deed, and only a person knows it.
+  const dayOf = (source) => ((MCA().SOURCES[source] || MCA().SOURCES.otro).negotiation == null ? today() : '');
+  // The source of a comparable has changed: a day that nobody wrote goes with it.
+  function settleDay(c) { if (!c.date || c.date === today()) c.date = dayOf(c.source); }
 
   const CHECK_STATUSES = ['verified', 'not_verified', 'to_investigate', 'not_applicable'];
   // Other approaches (income, cost, residual), their reconciliation weights and the valuer's reasoning, kept on load:
@@ -608,7 +612,7 @@
     let n = 1;
     while (used.has('T' + n)) n++;
     const c = normalizeComp({ id: 'T' + n, municipality: (state.subject && state.subject.municipality) || '', zone: (state.subject && state.subject.zone) || '',
-      date: (state.meta && state.meta.valuationDate) || today(), follow: Object.fromEntries(FOLLOWING().map((f) => [f, true])) }, state);
+      date: dayOf(), follow: Object.fromEntries(FOLLOWING().map((f) => [f, true])) }, state);
     return c;
   }
 
@@ -697,6 +701,6 @@
     return !!r.ok && profileLook(light, read) !== profileLook(r.state, read);
   }
 
-  return { today, parseNum, getPath, setPath, roundingFor, uiLangFor, countryFor, langsByName, applySuggestions, followData, setByHand, followAgain, derived, validateState, blankState, newValuation, setPropertyType, setCountry, exampleFor, isExampleId, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
+  return { today, dayOf, settleDay, parseNum, getPath, setPath, roundingFor, uiLangFor, countryFor, langsByName, applySuggestions, followData, setByHand, followAgain, derived, validateState, blankState, newValuation, setPropertyType, setCountry, exampleFor, isExampleId, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
     ensureId, newId, makeProfile, applyProfile, isProfile, profileChanged, normalizeTechnical, normalizeAttachments, syncTechnical, ENERGY_CLASSES, SEISMIC_CLASSES, STRUCTURES, SYSTEMS, SYSTEM_STATUS, ATT_KINDS };
 });

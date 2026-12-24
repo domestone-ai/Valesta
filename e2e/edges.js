@@ -120,10 +120,10 @@ const wrong = ([top, right, bottom, left]) => {
     }
     if (r.width && r.height && (w - l < FINGER - 0.5 || h - u < FINGER - 0.5)) out.push(`${el.localName} ${el.dataset.action || el.id || el.className || el.innerText.trim().slice(0, 30)}: ${Math.round(w - l)} x ${Math.round(h - u)}, too small for a finger`);
   }
-  // iOS enlarges the page around a field with letters smaller than 16 dots.
+  // On an iPhone, not on an iPad, iOS enlarges the page around a field with letters smaller than 16 dots.
   if (matchMedia('(pointer: coarse)').matches) for (const el of on.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea')) {
     const size = parseFloat(getComputedStyle(el).fontSize);
-    if (size < 16 && el.checkVisibility({ visibilityProperty: true })) out.push(`${el.localName} ${el.dataset.bind || el.id || el.className}: letters of ${size}, iOS enlarges the page`);
+    if (size < 16 && Math.min(screen.width, screen.height) < 600 && el.checkVisibility({ visibilityProperty: true })) out.push(`${el.localName} ${el.dataset.bind || el.id || el.className}: letters of ${size}, iOS enlarges the page`);
   }
   // A field has the room that the page gives it: iOS by itself makes a date wider.
   for (const el of on.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea')) {

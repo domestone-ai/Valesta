@@ -89,7 +89,7 @@ This is an automatic check. Tests with screen readers and with users are still n
   | Title of the step | 28/34 px Literata 600 (22 px on a phone) |
   | Title of a card or section | 15/21 px, 600 |
   | Value in the header, key figures | 16/20 px, 600 |
-  | Body text and fields | 14/20 px, 400 (16 px on touch screens) |
+  | Body text and fields | 14/20 px, 400 (fields: 16 px on phones) |
   | Labels, navigation items, secondary tables | 13/18 px, 500 |
   | Micro text, badges, metadata | 12/16 px |
   | Eyebrows (phase and step, menu groups) | 11/16 px, 600, spaced capitals |
@@ -106,7 +106,7 @@ This is an automatic check. Tests with screen readers and with users are still n
 
 - **Scale `--sp-*`**: 4, 8, 12, 16, 24, 32, 48 px.
 - **Distances**: label to field 6 px; related fields 12–16 px; cards and sections 24 px; card padding 20 × 24 px.
-- **Fields**: 40 px high, with 16 px text on touch screens. **Buttons**: 38 px (32 px for the small version, 46 to 52 px for
+- **Fields**: 40 px high, with 16 px text on phones. **Buttons**: 38 px (32 px for the small version, 46 to 52 px for
   the main button of the first screen and of the short path). On touch screens: 42 px or more (38 px for the small version).
 - **Radii**: 6 px for fields, 8 px for buttons, 10 px for cards and panels.
 - **Work area**: padding of 28 px at the top and 32 px at the sides (24 px up to 1440 px).
@@ -203,8 +203,8 @@ A screen shows only the zones that it needs. The first screen has the brand, the
 path and the site visit have no state, no view and no "Export": an eye opens the report.
 
 When space is short, the title of the valuation stays on a computer: from 920 px on, a usual address is whole in the 17
-languages. These items go first, in this order: the text of the search (below 1680 px; the icon stays, with a tooltip), the
-text mark (below 1600 px), "Valuations /" (from 1400 px down), the quality (from 1320 px down), the names of the figures (from
+languages. These items go first, in this order: the text of the search (below 1720 px; the icon stays, with a tooltip), the
+text mark (below 1600 px), "Valuations /" (from 1400 px down), the quality (from 1340 px down), the names of the figures (from
 1240 px down), undo, redo and the word of the assistant (from 1080 px down). On a phone the header has the icon, the title with
 the value, the assistant, the report and the menu. On its side, a phone has "Export" too; the link with the computer is in the
 menu.

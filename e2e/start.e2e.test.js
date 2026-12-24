@@ -589,3 +589,35 @@ test('what has just been written is in the paper and in the list at once; a butt
   await page.mouse.up();
   await is(page, 'step adjust');
 });
+
+test('a comparable has the day on which it is seen; when a person says that it is a sale, the day is left to write, and it stays when it is written', async (t) => {
+  const page = await first(t, Object.assign({}, COMPUTER, { viewport: { width: 1500, height: 900 } }));
+  const today = await page.evaluate(() => AppCore.today());
+  const day = async () => { const shown = await page.inputValue('[data-bind="comparables.0.date"]'); assert.equal((await state(page)).comparables[0].date, shown, 'what is shown is what is kept'); return shown; };
+  await page.click('.hm-hero [data-action="new"]');
+  await is(page, 'quick 1');
+  await property(page);
+  await next(page);
+  await is(page, 'quick 2');
+  await put(page, 'comparables.0.price', 205000);
+  await page.click('.qc[data-i="0"] [data-action="q-more"]');
+  const see = async () => {
+    const source = '[data-bind="comparables.0.source"]';
+    assert.equal(await day(), today);
+    await page.selectOption(source, 'registro');
+    assert.equal(await day(), '');
+    await page.selectOption(source, 'portal');
+    assert.equal(await day(), today);
+    await put(page, 'comparables.0.date', '2026-10-12');
+    await page.selectOption(source, 'cierre');
+    assert.equal(await day(), '2026-10-12');
+    await put(page, 'comparables.0.date', today);
+    await page.selectOption(source, 'portal');
+  };
+  await see();
+  await page.evaluate(() => window.__valesta.goStep('comps'));
+  await is(page, 'step comps');
+  assert.match(await page.innerText('.main'), /1 comparabile · 0 nel calcolo/, 'its area is missing');
+  await page.click('[data-action="comp-open"]:visible');
+  await see();
+});

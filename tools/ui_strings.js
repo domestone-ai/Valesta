@@ -75,8 +75,8 @@ function scan(file) {
 }
 
 // Labels written as objects ({ it: '…', en: '…', es: '…' }): levels, sources, conditions and warnings of the engine,
-// map services. A text with values keeps its English template in _tpl ('… {0} …').
-const OBJECT_FILES = ['engine.js', 'maps.js'];
+// map services, coordinate systems. A text with values keeps its English template in _tpl ('… {0} …').
+const OBJECT_FILES = ['engine.js', 'maps.js', 'geo.js'];
 function objectLabels(file) {
   const s = fs.readFileSync(path.join(SRC, file), 'utf8');
   const out = [];
@@ -113,7 +113,7 @@ function lacks(lang) {
   };
 }
 
-module.exports = { labels, source, lacks };
+module.exports = { labels, source, lacks, files: FILES.concat(OBJECT_FILES) };
 
 if (require.main === module) {
   const lang = process.argv[2];

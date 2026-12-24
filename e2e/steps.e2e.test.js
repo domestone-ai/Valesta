@@ -75,7 +75,7 @@ test('steps: in the header the title has its room, and under it country, languag
   for (const lang of ['it', 'de', 'ru', 'hu', 'pt', 'nb']) { // the longest names of a country, of a language and of the figures
     await page.evaluate((x) => { window.__valesta.setUiLang(x); window.__valesta.goStep('identity'); }, lang);
     await page.waitForFunction((x) => document.documentElement.lang === x && document.querySelectorAll('.tchip').length === 3, lang);
-    for (const width of [768, 820, 920, 1024, 1180, 1250, 1330, 1366, 1440, 1536, 1600, 1680, 1920]) {
+    for (const width of [768, 820, 920, 1024, 1180, 1250, 1341, 1366, 1440, 1536, 1600, 1720, 1920]) {
       await page.setViewportSize({ width, height: 1000 });
       const seen = await page.evaluate(async (w) => {
         await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });

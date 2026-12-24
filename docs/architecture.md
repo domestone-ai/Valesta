@@ -66,6 +66,7 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 | | `history.js` | The Back button: an entry in the browser history for each screen |
 | | `layout.js`, `theme.js`, `motion.js` | Workspace modes and size of the letters of the phone, light and dark theme, sliding indicators |
 | | `oldbrowser.js` | The notice for a browser that is too old. It is the first program of the page, in JavaScript of 2009 |
+| | `pointer.js` | A finger or a mouse. The device decides, because some phones report a mouse that is not there |
 | | `webapp.js` | The web app: installation, permanent storage, message for a new version |
 | | `support.js` | Support invitation and feedback form |
 | AI | `aipaste.js`, `pastebox.js` | Copy and paste: the instruction for a chat, and the data in its answer |
@@ -83,7 +84,8 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 | | `zip.js` | ZIP writer for the digital dossier |
 
 The styles are in `src/css/`: `app.css` (interface and design tokens), `report.css` (A4 pages), `fonts.css` and
-`fonts-cjk.css` (embedded fonts). The installation page is in `src/install/`: `page.html`, `page.css`, `page.js`,
+`fonts-cjk.css` (embedded fonts, with the letters of the 17 languages: `tools/fetch_fonts.py` and
+`tools/subset_cjk.py` make them). The installation page is in `src/install/`: `page.html`, `page.css`, `page.js`,
 `texts.js` (17 languages) and `device.js` (which device opens the page). The privacy policy is in `src/privacy/page.html`, in
 English and in Italian.
 

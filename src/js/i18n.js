@@ -118,7 +118,7 @@
     return BEFORE[l] ? `${BEFORE[l]()}${fmt(v, d, l)}/m²` : `${fmt(v, d, l)}${NB}${sym()}/m²`;
   }
   // Where the longest words of the interface may break at the end of a line (a soft hyphen, seen only there).
-  const PARTS = /((?:ein|mehr)familien|gemeinschafts|meergezins|flerbostads|flermanns|wielo|verhandlungs|onderhandelings|(?:för|for)handlings|betrouwbaarheids|erdbeben|aardbevings|jordskælvs|primärenergie|bevásárló|много|энерго)(?=\p{L}{3})/giu;
+  const PARTS = /((?:ein|mehr)familien|gemein(?=schafts)|schafts|modernisierungs|meergezins|flerbostads|flermanns|wielo|verhandlungs|onderhandelings|(?:för|for)handlings|betrouwbaarheids|erdbeben|aardbevings|jordskælvs|primärenergie|primærenergi|gemeen(?=schap)|bevásárló|много|энерго)(?=\p{L}{3})/giu;
   const soft = (s) => String(s == null ? '' : s).replace(PARTS, '$1\u00ad');
   // From a price to another one: the symbol once, at the end, or with each amount where it goes before it.
   const rangeM2 = (a, b, lang) => (a == null || b == null ? '—' : `${BEFORE[norm(lang)] ? money(a, lang) : fmt(a, 0, lang)} – ${perM2(b, lang)}`);
@@ -146,7 +146,7 @@
   const intlDate = (y, mo, d, l, opt) => new Intl.DateTimeFormat(LOCALE[l], Object.assign({ timeZone: 'UTC' }, opt)).format(new Date(Date.UTC(y, mo, d)));
   function dateLong(iso, lang) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
-    if (!m) return '—';
+    if (!m || new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCMonth() !== +m[2] - 1) return '—'; // the 30th of February is not a day
     const l = norm(lang);
     if (!OWN.includes(l)) return intlDate(+m[1], +m[2] - 1, +m[3], l, { day: 'numeric', month: 'long', year: 'numeric' });
     const d = +m[3];

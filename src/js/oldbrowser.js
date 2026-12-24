@@ -169,6 +169,13 @@
     + 'background:#FFFDFA;color:#27221D;border-bottom:3px solid #8E5434;box-shadow:0 6px 24px rgba(39,34,29,.25);font:15px/22px system-ui,-apple-system,Roboto,sans-serif;text-align:left';
   box.appendChild(part('strong', inApp ? t.appTitle : t.webTitle, 'display:block;font-size:16px'));
   box.appendChild(part('p', inApp ? t.app : t.web, 'margin:4px 0 0'));
+  var button = 'display:inline-block;margin:12px 10px 0 0;padding:9px 14px;border:1px solid #8E5434;border-radius:8px;font:inherit;font-weight:600;text-decoration:none;';
+  if (inApp) { // up to Android 9 the part is in Chrome, then it is an app of its own
+    var version = /Android (\d+)/.exec(navigator.userAgent);
+    var play = part('a', 'Google Play', button + 'background:#8E5434;color:#FFFDFA');
+    play.href = 'https://play.google.com/store/apps/details?id=' + (version && Number(version[1]) < 10 ? 'com.android.chrome' : 'com.google.android.webview');
+    box.appendChild(play);
+  }
   document.body.appendChild(box);
   // To go on makes sense only where the app has started.
   var looks = 0;
@@ -176,7 +183,7 @@
     looks += 1;
     if (!window.__valesta) { if (looks > 100) clearInterval(timer); return; }
     clearInterval(timer);
-    var go = part('button', t.go, 'margin-top:10px;padding:9px 14px;border:1px solid #8E5434;border-radius:8px;background:none;color:#7A4528;font:inherit;font-weight:600');
+    var go = part('button', t.go, button + 'background:none;color:#7A4528');
     go.type = 'button';
     go.addEventListener('click', function () { box.parentNode.removeChild(box); });
     box.appendChild(go);

@@ -61,6 +61,7 @@ test('dateLong writes long dates in each language', () => {
   assert.equal(I18N.dateLong('2026-11-22', 'it'), '22 novembre 2026');
   assert.equal(I18N.dateLong('2026-11-22', 'en'), '22 November 2026');
   assert.equal(I18N.dateLong('', 'it'), '—');
+  for (const lang of I18N.LANGS) for (const d of ['2026-13-01', '2026-12-45', '2026-02-30', '2026-00-10', '2026-05-00', 'ieri', null]) assert.equal(I18N.dateLong(d, lang), '—', `${lang}: ${d} is not a day`);
 });
 
 test('numberToWords: Spanish', () => {
@@ -253,6 +254,10 @@ test('a long word of the interface can break where its parts meet, and only ther
   assert.deepEqual(parts('Wohnung in einem Mehrfamilienhaus'), ['Wohnung in einem Mehrfamilien', 'haus']);
   assert.deepEqual(parts('Appartement in een meergezinsgebouw'), ['Appartement in een meergezins', 'gebouw']);
   assert.deepEqual(parts('Квартира в многоквартирном доме'), ['Квартира в много', 'квартирном доме']);
+  assert.deepEqual(parts('Gemeenschappelijke delen'), ['Gemeen', 'schappelijke delen']);
+  assert.deepEqual(parts('Primærenergibehov'), ['Primærenergi', 'behov']);
+  assert.deepEqual(parts('Gemeinschaftsflächen'), ['Gemein', 'schafts', 'flächen']);
+  assert.deepEqual(parts('Modernisierungsbedürftig'), ['Modernisierungs', 'bedürftig']);
   assert.equal(I18N.soft('Prezzo richiesto'), 'Prezzo richiesto');
   // No label of a field has a word of more than 17 letters that cannot break: it would not stay in half the width of a phone.
   const UI = require('../src/js/ui_i18n.js');

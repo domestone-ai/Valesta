@@ -95,7 +95,7 @@
     // For another device: the address of this web app, if another device can open it.
     get code() { return location.protocol === 'https:' && on ? page() : `${PUBLIC}?lang=${ed.ui()}`; },
     windows: /Windows NT/.test(ua),
-    phone: !/Windows NT/.test(ua) && window.matchMedia('(pointer: coarse)').matches,
+    phone: !/Windows NT/.test(ua) && window.Pointer.finger(),
     // Safari, and every browser of an iPhone: what a site keeps goes after seven days of use without a visit.
     // An iPad says that it is a Mac, but a Mac has no touch screen.
     clears: /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints > 1 || (/Version\/[\d.]+ .*Safari\//.test(ua) && !/Chrom|Edg/.test(ua)))),

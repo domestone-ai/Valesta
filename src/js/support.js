@@ -355,7 +355,7 @@
     ['type', 'doing', 'what'].forEach((k) => { doc().getElementById(`fb-${k}`).value = run.draft[k]; });
     paintFeedback();
     const first = doc().getElementById('fb-type');
-    if (first && !(root.matchMedia && root.matchMedia('(hover: none)').matches)) first.focus(); // an iPhone would open the list at once
+    if (first && !(root.Pointer && root.Pointer.finger())) first.focus(); // an iPhone would open the list at once
   }
   // The technical details are offered for technical problems and usability; the user can always add or remove them.
   const techOn = () => (run.draft.tech === null ? run.draft.type === 'bug' || run.draft.type === 'usability' : run.draft.tech);

@@ -47,6 +47,7 @@ PARTS = {
     "SUPPORT_JS": "src/js/support.js",
 }
 PARTS["OLDBROWSER_JS"] = "src/js/oldbrowser.js"  # the notice for a browser that is too old; the first program of the page
+PARTS["POINTER_JS"] = "src/js/pointer.js"  # a finger or a mouse, also where the browser answers wrong
 PARTS["THEME_JS"] = "src/js/theme.js"  # light, dark or automatic theme of the interface (menu "View")
 PARTS["LAYOUT_JS"] = "src/js/layout.js"  # workspace modes (Form, Form + document, Document review) and the preview divider
 PARTS["MOTION_JS"] = "src/js/motion.js"  # sliding indicators of segmented controls and tabs
@@ -369,20 +370,26 @@ def fill(rel, parts):
     return html
 
 
+def page_fonts(dest):
+    """The two fonts of the app as files, one for each group of letters, and their rules: a browser gets only those that the page shows."""
+    rules = []
+    for family, part, face in re.findall(r"/\* (Inter|Literata) normal (latin|latin-ext|cyrillic) \*/\n(@font-face \{.*?\n\})", read("src/css/fonts.css"), flags=re.S):
+        name = family.lower() + ("" if part == "latin" else "-" + part) + ".woff2"
+        with open(os.path.join(dest, name), "wb") as f:
+            f.write(base64.b64decode(re.search(r"base64,([A-Za-z0-9+/=]+)\)", face).group(1)))
+        rules.append(re.sub(r"url\(data:[^)]+\)", f"url({name})", face))
+    if len(rules) != 6:
+        sys.exit("a font of the installation page is missing in fonts.css")
+    return "\n".join(rules)
+
+
 def install_page(web):
     """The page that installs Valesta (install/): the 17 languages, the look of the app (its tokens and its two fonts, here as
     files) and the links to the files of this version. It connects to no other server: its policy allows its own parts only."""
     dest = os.path.join(web, "install")
     os.makedirs(dest, exist_ok=True)
-    fonts = read("src/css/fonts.css")
-    for family in ("Inter", "Literata"):
-        face = re.search(r"@font-face \{\s*font-family: '" + family + r"';\s*font-style: normal;.*?base64,([A-Za-z0-9+/=]+)\)", fonts, flags=re.S)
-        if not face:
-            sys.exit(f"font {family} missing in fonts.css")
-        with open(os.path.join(dest, family.lower() + ".woff2"), "wb") as f:
-            f.write(base64.b64decode(face.group(1)))
     links = {k: {"name": name, "mb": mb, "url": f"{RELEASES}/download/v{VERSION}.0/{name}"} for k, (name, mb) in FILES.items()}
-    parts = {"/*@TOKENS@*/": design_tokens(), "/*@PAGE_CSS@*/": read("src/install/page.css"),
+    parts = {"/*@TOKENS@*/": design_tokens(), "/*@PAGE_CSS@*/": read("src/install/page.css"), "/*@FONTS@*/": page_fonts(dest),
              "<!--@APP_ICON@-->": inline_svg(ICON_ROUND), "<!--@WORDMARK@-->": inline_svg(brand_svg("valesta-wordmark.svg"), True),
              "@APK@": links["apk"]["url"], "@EXE@": links["exe"]["url"], "@RELEASE@": RELEASES + "/latest",
              "/*@RELEASE_JS@*/": "self.VALESTA_RELEASE = " + json.dumps({"version": VERSION + ".0", **links}) + ";",
@@ -399,7 +406,8 @@ def privacy_page(web):
     stores ask for it, and the app leads to it. It has the look of the installation page and its fonts, and the drawing of the documents."""
     dest = os.path.join(web, "privacy")
     os.makedirs(dest, exist_ok=True)
-    parts = {"/*@TOKENS@*/": design_tokens(), "/*@PAGE_CSS@*/": read("src/install/page.css").replace("url(", "url(../install/"),
+    parts = {"/*@TOKENS@*/": design_tokens(), "/*@PAGE_CSS@*/": read("src/install/page.css"),
+             "/*@FONTS@*/": page_fonts(os.path.join(web, "install")).replace("url(", "url(../install/"),
              "<!--@APP_ICON@-->": inline_svg(ICON_ROUND), "<!--@WORDMARK@-->": inline_svg(brand_svg("valesta-wordmark.svg"), True), "@VERSION@": VERSION + ".0"}
     for lang in ("en", "it"):
         for theme in ("", ".dark"):

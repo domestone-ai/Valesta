@@ -130,7 +130,7 @@
     return `<li class="qc${c ? '' : ' qc-new'}" data-i="${i}"><div class="qc-h"><span class="cbadge">${esc(c ? c.id : i + 1)}</span><b class="qc-u">${unit(i)}</b><span class="grow"></span>
       <button type="button" class="btn btn-icon btn-del qc-del" data-action="q-del" data-i="${i}" title="${esc(t('qkDel')(c ? c.id : ''))}" aria-label="${esc(t('qkDel')(c ? c.id : ''))}">${ed.ic('trash')}</button></div>
       <div class="qc-f">${field(`${p}.price`, t('price'), 'amount', ed.cur(), 'qc-p')}${field(`${p}.areaBuilt`, t('qkArea'), 'num', 'm²', 'qc-m')}${field(`${p}.address`, t('qkAddr'), 'text', '', 'qc-a')}${field(`${p}.url`, t('qkLink'), 'text', '', 'qc-l', ' inputmode="url"')}</div>
-      <button type="button" class="qc-more" data-action="q-more" data-i="${i}" aria-expanded="${on}">${ed.ic('chev')}<span>${esc(t('qkData'))}</span><small class="qc-said">${esc(said(c))}</small></button>
+      <button type="button" class="qc-more" data-action="q-more" data-i="${i}" aria-expanded="${on}">${ed.ic('chev')}<span>${esc(t('qkData'))}</span><small class="qc-said">${esc(ed.soft(said(c)))}</small></button>
       <div class="qc-b"${on ? '' : ' hidden'}>${on ? data(i) : ''}</div></li>`;
   }
   const places = () => Math.max(CARDS, comps().length + 1);
@@ -171,7 +171,7 @@
       li.classList.toggle('qc-new', !c);
       put($('.cbadge', li), esc(c ? c.id : i + 1));
       put($('.qc-u', li), unit(i));
-      put($('.qc-said', li), esc(said(c)));
+      put($('.qc-said', li), esc(ed.soft(said(c))));
       const del = $('.qc-del', li);
       if (c && del.title !== t('qkDel')(c.id)) { del.title = t('qkDel')(c.id); del.setAttribute('aria-label', del.title); }
     });

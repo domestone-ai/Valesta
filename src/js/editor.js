@@ -1147,7 +1147,7 @@
     loadState(emptyValuation(v && v.id), { fresh: true });
     $('#main').scrollTop = 0;
     enter('in');
-    if (window.matchMedia('(pointer: fine)').matches) focusAt('[data-bind="subject.address"]');
+    if (!window.Pointer.finger()) focusAt('[data-bind="subject.address"]');
   });
   function rulesFold(code) {
     const c = Taxonomy.country(code);
@@ -1514,7 +1514,7 @@
     setPos('subject', ll.lat, ll.lon);
     if (mapView) { mapView.setMarkers(mapMarkers()); mapView.setView(ll.lat, ll.lon, 18); }
     if (input) input.value = '';
-    toast(t('coordOk')(Geo.label(p.crs, uiLang)));
+    toast(t('coordOk')(L3(Geo.label(p.crs))));
   }
   function geoSvcHtml() {
     const cfg = geocoderCfg();
@@ -1610,7 +1610,7 @@
   function coordRow() {
     const sys = Geo.systemsFor(state.meta.country || 'ES', state.subject.lon);
     const cur = crsNow();
-    return `<div class="loc-coords"><label class="fld"><span>${esc(t('coordSys'))}</span><select id="geo-crs">${sys.map((c) => `<option value="${c}"${c === cur ? ' selected' : ''}>${esc(Geo.label(c, uiLang))}</option>`).join('')}</select></label>
+    return `<div class="loc-coords"><label class="fld"><span>${esc(t('coordSys'))}</span><select id="geo-crs">${sys.map((c) => `<option value="${c}"${c === cur ? ' selected' : ''}>${esc(L3(Geo.label(c)))}</option>`).join('')}</select></label>
       <label class="fld grow"><span>${esc(t('coordIn'))}</span><input id="geo-coord" type="text" autocomplete="off" spellcheck="false" placeholder="${esc(t('coordPh'))}"></label>${btn('coord-apply', esc(t('coordGo')))}
       <div class="loc-now"><span>${esc(t('coordNow'))}</span> <b data-live="coord-now"></b></div></div>`;
   }
@@ -1716,7 +1716,7 @@
         <td class="num${high ? ' warn' : ''}"${gross != null ? ` title="${esc(t('ctGross')(gross))}"` : ''}>${net != null ? `${sign(net)}${PC(Math.abs(net) / 100, 1)}` : '—'}${high ? `<span class="sr-only"> (${esc(t('ctGross')(gross))})</span>` : ''}</td>
         <td class="num ct-key">${r.valid ? N(r.unitHomog) : '—'}</td>
         <td class="ct-2 ct-src ct-wide"><span>${esc(c.sourceName || src || '—')}</span>${c.sourceName && src ? `<small>${esc(src)}</small>` : ''}</td>
-        <td class="ct-wide">${esc(cond || '—')}</td></tr>`;
+        <td class="ct-wide">${esc(I18N.soft(cond || '—'))}</td></tr>`;
     }).join('');
     // The adjusted value comes right after the asking values.
     const head = [[t('ctUse'), 'ct-use', true], [t('id'), 'ct-idc'], [t('ctPlace')], [t('ctAsk'), 'num'], [t('ctArea'), 'num'],
@@ -1768,7 +1768,7 @@
   function tabComparabili() {
     const all = state.comparables;
     const add = (cls) => `<div class="row-actions${cls}">${btn('comp-add', `${ic('plus')}${esc(t('addComp').replace(/^\+\s*/, ''))}`, { cls: 'btn-primary' })}${btn('paste', `${ic('copy')}${esc(t('pbT'))}`)}</div>`;
-    return card(t('sampleT'), `<p class="hint">${esc(t('sampleHint'))}</p>${all.length ? compTable() : `<div class="empty">${esc(t('noComps'))}</div>`}${add('')}`, all.length ? t('compsCount')(all.length, all.filter((c) => c.include !== false).length) : '') +
+    return card(t('sampleT'), `<p class="hint">${esc(t('sampleHint'))}</p>${all.length ? compTable() : `<div class="empty">${esc(t('noComps'))}</div>`}${add('')}`, all.length ? t('compsCount')(all.length, res.comps.filter((r) => r.include).length) : '') +
       all.map(compCard).join('') + (all.length > 2 ? add(' comp-more') : '');
   }
 
@@ -2468,7 +2468,7 @@
     const cat = Taxonomy.categoryOf(code);
     const c = state.meta.country || 'ES';
     // Summary of the valuation under its title: country, language and type, each one opens its own choice. The first ones that have room are shown.
-    $('#chips').innerHTML = onStep ? `<button type="button" class="tchip" data-action="pop-country" title="${esc(t('tCountry'))}" aria-haspopup="listbox"><span class="cc">${esc(c)}</span><span class="lbl">${esc(Taxonomy.countryName(c, uiLang))}</span></button><button type="button" class="tchip" data-action="pop-lang" data-key="both" title="${esc(t('langBoth'))}" aria-haspopup="listbox" aria-label="${esc(t('chipLang')(langName(uiLang)))}${RL() !== uiLang ? ` · ${esc(RL().toUpperCase())}` : ''}">${ic('globe')}<span class="lbl">${esc(langName(uiLang))}${RL() !== uiLang ? ` · ${esc(RL().toUpperCase())}` : ''}</span></button><button type="button" class="tchip" data-action="pop-type" title="${esc(t('tType'))}" aria-haspopup="listbox">${cat ? ic(cat.icon) : ''}<span class="lbl">${esc(Taxonomy.typeLabel(code, uiLang) || '—')}</span></button>` : '';
+    $('#chips').innerHTML = onStep ? `<button type="button" class="tchip" data-action="pop-country" title="${esc(t('tCountry'))}" aria-haspopup="listbox"><span class="cc">${esc(c)}</span><span class="lbl">${esc(Taxonomy.countryName(c, uiLang))}</span></button><button type="button" class="tchip" data-action="pop-lang" data-key="both" title="${esc(t('langBoth'))}" aria-haspopup="listbox" aria-label="${esc(t('chipLang')(langName(uiLang)))}${RL() !== uiLang ? ` · ${esc(RL().toUpperCase())}` : ''}">${ic('globe')}<span class="lbl">${esc(langName(uiLang).replace(/ \(.*/, ''))}${RL() !== uiLang ? ` · ${esc(RL().toUpperCase())}` : ''}</span></button><button type="button" class="tchip" data-action="pop-type" title="${esc(t('tType'))}" aria-haspopup="listbox">${cat ? ic(cat.icon) : ''}<span class="lbl">${esc(Taxonomy.typeLabel(code, uiLang) || '—')}</span></button>` : '';
     // State of the value, from the existing checks: open checks first (errors in red), then missing essentials.
     const nIss = flow.issues.length;
     const err = flow.issues.some((i) => i.level === 'error');
@@ -2906,6 +2906,12 @@
       const r = Rooms.measure(state.subject.rooms[room[2]], room[3], v);
       ['l', 'w', 'm2'].forEach((k) => { const x = k !== room[3] && $(`[data-bind="${room[1]}${k}"]`); if (x) x.value = fmtIn(r[k]); });
     } else AppCore.setPath(state, p, v);
+    const source = /^(comparables\.(\d+)\.)source$/.exec(p);
+    if (source) {
+      const c = state.comparables[source[2]], x = $(`[data-bind="${source[1]}date"]`);
+      AppCore.settleDay(c);
+      if (x) x.value = c.date;
+    }
     if (/^comparables\.\d+\.rating/.test(p)) { AppCore.setByHand(state, p); levelsLive(); } // the level no longer follows the data
     if (layer) legacyCover();
     aiTouch(p, el);
@@ -3963,7 +3969,7 @@
       t, ic, state: () => sheet || state, ui: () => uiLang, native: NATIVE, closeDialog, pathName: (path) => pathLabel({ path }), changeLine, compLine, valueText, tryAnswer, useAnswer,
       settings: () => window.ValestaAI.settings(),
       // The list of the apps of the phone: the chat is one of them.
-      canShare: () => (NATIVE ? !!nativePlugin('Share') : !!navigator.share && window.matchMedia('(pointer: coarse)').matches),
+      canShare: () => (NATIVE ? !!nativePlugin('Share') : !!navigator.share && window.Pointer.finger()),
       shareText: (text) => (NATIVE ? nativePlugin('Share').share({ text, dialogTitle: t('pbShare') }) : navigator.share({ text })).then(() => true, (e) => /abort|cancel/i.test(`${e && e.name} ${e && e.message}`)),
     });
     PHOTOS.mount({

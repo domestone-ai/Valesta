@@ -234,3 +234,18 @@ test('every datum of the property and of a comparable has a name in the language
   });
   assert.deepEqual(bad, []);
 });
+
+test('the day of a sale that the answer does not say is marked and left empty; a listing without its day is seen today', async (t) => {
+  const page = await first(t, COMPUTER);
+  await begin(page);
+  const today = await page.evaluate(() => AppCore.today());
+  await paste(page, JSON.stringify({ valesta: 1, assistant: 'x', fields: {}, comparables: [
+    { price: 231000, areaBuilt: 97, address: 'Via Tevere 9', source: 'cierre', description: 'Venduto a ottobre 2026.' }, { price: 228000, areaBuilt: 92, address: 'Via Verdi 3', source: 'portal' }] }));
+  await page.waitForSelector('.pst-found');
+  const seen = await page.innerText('.pst-found');
+  assert.match(seen, /Via Tevere 9.*97 m²\s+controlla la data/);
+  assert.doesNotMatch(seen, /Via Verdi 3.*controlla la data/);
+  await use(page);
+  await page.waitForFunction(() => !document.querySelector('#dlg[open]'));
+  assert.deepEqual((await state(page)).comparables.map((c) => c.date), ['', today]);
+});

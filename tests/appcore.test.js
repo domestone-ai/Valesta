@@ -119,6 +119,18 @@ test('validateState drops photos that are not plain base64 images and unsafe com
   assert.equal(AppCore.safeUrl('javascript:alert(1)'), '');
 });
 
+test('a new comparable has the day on which it is seen, not that of the valuation; the day of a sale is left to the person', () => {
+  const st = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  st.meta.valuationDate = '2024-03-01';
+  const now = AppCore.today();
+  assert.equal(AppCore.newComparable(st).date, now);
+  for (const [source, date, after] of [['cierre', now, ''], ['registro', now, ''], ['registro', '2023-10-12', '2023-10-12'], ['portal', '', now], ['mandato', '2026-12-01', '2026-12-01'], ['cierre', '', '']]) {
+    const c = { source, date };
+    AppCore.settleDay(c);
+    assert.equal(c.date, after, `${source}, ${date || 'no date'}`);
+  }
+});
+
 test('newComparable gets the next free id and neutral ratings', () => {
   const st = fresh();
   const c = AppCore.newComparable(st);
