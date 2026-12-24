@@ -46,6 +46,7 @@ PARTS = {
     "TAXONOMY_JS": "src/js/taxonomy.js", "CHECKS_JS": "src/js/checks.js", "AIREVIEW_JS": "src/js/aireview.js", "WORKFLOW_JS": "src/js/workflow.js", "MAPS_JS": "src/js/maps.js", "GEO_JS": "src/js/geo.js", "GEOCODE_JS": "src/js/geocode.js", "MAPVIEW_JS": "src/js/mapview.js", "ZIP_JS": "src/js/zip.js", "STORE_JS": "src/js/store.js", "KEEP_JS": "src/js/keep.js", "ASSISTANT_JS": "src/js/assistant.js", "EDITOR_JS": "src/js/editor.js",
     "SUPPORT_JS": "src/js/support.js",
 }
+PARTS["OLDBROWSER_JS"] = "src/js/oldbrowser.js"  # the notice for a browser that is too old; the first program of the page
 PARTS["THEME_JS"] = "src/js/theme.js"  # light, dark or automatic theme of the interface (menu "View")
 PARTS["LAYOUT_JS"] = "src/js/layout.js"  # workspace modes (Form, Form + document, Document review) and the preview divider
 PARTS["MOTION_JS"] = "src/js/motion.js"  # sliding indicators of segmented controls and tabs

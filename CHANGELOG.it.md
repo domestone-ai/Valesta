@@ -7,6 +7,206 @@ Questo file registra, per ogni versione di Valesta, i cambiamenti che si vedono 
 Il formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). I numeri di versione seguono
 [Semantic Versioning](https://semver.org/).
 
+## [Non ancora pubblicata]
+
+### Aggiunto
+
+#### I primi minuti
+
+- **Prima schermata**: dice che cosa fa Valesta. **Prova con il tuo immobile** e **Guarda l'esempio** sono a un tocco. Prima
+  non si apre nessuna finestra.
+- **Percorso breve**: un valore e il suo report in tre schermate (l'immobile, i confronti, il valore e il PDF). Una riga dice
+  che cosa manca ancora per il valore, con un collegamento al campo. **Tutti i passi** apre i 14 passi con gli stessi dati.
+- **Pagina iniziale**: prima l'ultima valutazione, poi le altre in schede, con il valore e ciò che ancora manca. Puoi
+  cercarle.
+- **Un esempio nella tua lingua**: l'esempio parla la lingua dell'app, in tutte le 17 lingue. In italiano è un appartamento
+  a Modena.
+- **Avviso**: Valesta aiuta chi valuta e non lo sostituisce. Lo dicono la prima schermata, il risultato, la consegna e gli
+  assistenti IA.
+
+#### Telefono e computer
+
+- **Collega il telefono con un codice QR**: Valesta per Windows mostra il codice. Il telefono apre la valutazione nel suo
+  browser, senza installare niente, oppure nell'app Android. Ciò che scrivi su un dispositivo compare sull'altro.
+- **Diretto e cifrato**: i dati vanno da un dispositivo all'altro sulla tua rete. La chiave è solo nel codice.
+- **Sopralluogo**: un ambiente alla volta, con le misure e le foto insieme.
+- **Senza rete**: l'app Android conserva il tuo lavoro e lo passa al computer quando lo ritrova.
+- **Lo stesso dato cambiato sui due dispositivi**: resta il più recente. Valesta mostra tutti e due i valori e tiene una
+  copia della valutazione com'era prima.
+- **La mia posizione**: il telefono dà la posizione dell'immobile.
+
+#### Installazione
+
+- **[Pagina di installazione](https://domestone-ai.github.io/Valesta/install/)** in 17 lingue. Riconosce il dispositivo e
+  mostra i passi, con i nomi dei pulsanti scritti come sul dispositivo. Dice che cosa fare quando non succede niente. Un
+  codice QR porta la pagina dal computer al telefono.
+- **App web**: **Installa Valesta** è nella prima schermata, nell'elenco delle valutazioni e nel menu. Valesta avvisa quando
+  è pronta una versione nuova, e chiede al browser di conservare le valutazioni.
+
+#### IA
+
+- **Prepara con la tua IA**: copi un'istruzione, la dai alla chat della tua IA con i tuoi dati e incolli la risposta. Non
+  serve una chiave. Valesta mostra che cosa contiene la risposta e segna ciò che sembra sbagliato. I dati entrano come
+  proposte da rivedere.
+- **Due gruppi alla pari** nell'assistente: servizi IA in cloud (es. Claude, ChatGPT, Gemini) e IA locale (es. Qwen,
+  DeepSeek, Glimmer). Valesta non sceglie un servizio al posto tuo. Un altro servizio o programma funziona con il suo
+  indirizzo.
+- **Consenso per ogni servizio in cloud**: prima del primo messaggio Valesta dice il nome del servizio, il paese in cui ha
+  sede e i dati che riceve. **Privacy e servizi esterni** tiene il tuo consenso con la data, e puoi ritirarlo.
+- **IA locale**: Valesta trova da sola il programma e i suoi modelli. Se il programma è chiuso o non accetta Valesta,
+  l'assistente dice che cosa fare.
+- **Prova la connessione** legge i modelli che il servizio offre in quel momento.
+- **Server MCP**: una valutazione nuova parte con il suo paese, tipo, scopo, lingua e comune. Il registro delle proposte dice
+  quale programma le ha fatte.
+
+#### Comparabili, foto e risultato
+
+- **Comparabili**: una scheda per ognuno, con il prezzo, la superficie e ciò che ancora manca. Il modulo si apre sotto la
+  scheda. Una tabella li confronta tutti e sta nello schermo.
+- **Livelli**: cinque pulsanti per ogni fattore, con il significato di ogni livello. Vedi quali livelli seguono i dati e
+  quali hai scelto tu.
+- **Foto**: una griglia con il posto di ogni foto, un pulsante che le mette nell'ordine degli ambienti, e una sola finestra
+  per guardarle.
+- **Risultato**: il valore sulla linea dei prezzi, con un punto per ogni comparabile. Due grafici mostrano quanto è solido il
+  valore.
+- **Sì, no o non indicato**: le caratteristiche dell'immobile hanno le tre risposte.
+- **Tipo di immobile**: scrivi che cos'è, e Valesta lo trova.
+- **Capitoli pronti** per i documenti, l'urbanistica e gli aspetti legali, nelle 17 lingue del report, con i documenti e le
+  regole del paese.
+
+#### Lingue
+
+- **L'interfaccia è completa in 17 lingue.** Scrive e legge prezzi, percentuali, decimali e date come fa ogni lingua.
+
+#### Documenti
+
+- **[Informativa sulla privacy](https://domestone-ai.github.io/Valesta/privacy/)** in inglese e in italiano: che cosa resta
+  sul tuo dispositivo, che cosa può uscirne e chi lo riceve.
+- **Documenti in italiano**: il README, la guida all'IA, il metodo con il suo articolo tecnico, la pagina sulla sicurezza,
+  quella dell'aiuto e queste novità.
+- **Disegni e schermate** in un solo stile, per il tema chiaro e per quello scuro, nelle due lingue.
+
+### Cambiato
+
+#### Valori
+
+Leggi questa parte prima di aprire una valutazione di una versione precedente.
+
+- **Superficie utile**: la fanno solo gli ambienti interni. Un balcone è spazio esterno; un garage e una cantina sono
+  pertinenze. Una valutazione sulla base «Utile» che ha uno di questi nell'elenco degli ambienti ottiene un altro valore.
+- **Livelli dei comparabili**: seguono i dati dell'immobile e del comparabile, finché non ne scegli uno o non ne scrivi il
+  motivo. Le valutazioni delle versioni precedenti tengono i loro livelli finché non chiedi di nuovo il suggerimento.
+- **I dati che nessuno ha dato sono neutri.** Prima «non indicato» contava come «no». I livelli suggeriti possono cambiare.
+- **Fattori adatti al tipo**: per esempio, un terreno non ha piano, ascensore o camere.
+- **Affidabilità «alta»**: chiede anche che, in media, almeno metà dei fattori sia confrontata. Il valore non cambia, ma una
+  valutazione precedente con pochi dati può passare da «alta» a «media».
+- **Coefficiente di trattativa di partenza**: è lo stesso in ogni lingua, e il report lo chiama valore di partenza finché non
+  lo confermi.
+
+#### Report
+
+- Con pochi dati il report è più corto. I capitoli brevi stanno nella stessa pagina. Colonne, righe e schede senza dati non
+  ci sono.
+- Il report, i controlli di qualità e gli assistenti IA dicono quanti fattori sono stati confrontati. Il segno «·» e le
+  parole «Senza dati» mostrano dove nessuno ha dato l'informazione.
+- Con sette o otto comparabili, le loro schede sono su due pagine.
+
+#### Interfaccia
+
+- Al primo avvio non c'è una finestra sulla privacy. Tutti i servizi esterni sono spenti, e la prima schermata lo dice.
+- Un'azione avviene subito e **Annulla** la toglie, oppure Valesta chiede in una finestra propria.
+- Il valore aspetta la fine di un numero. **Annulla** toglie il numero intero, un campo alla volta.
+- L'anteprima mostra le pagine come vengono stampate, a ogni dimensione, e va al capitolo del passo.
+- Le agenzie di esempio hanno loghi nuovi.
+- Con un browser troppo vecchio, o un Android System WebView vecchio, Valesta dice che cosa aggiornare.
+- Dettatura: Valesta chiede prima che la voce vada a un servizio del browser. Se il browser non ha la dettatura, Valesta dice
+  quali tasti premere sul tuo sistema.
+
+#### IA
+
+- Ogni indirizzo ha la sua chiave e il suo modello. La chiave di un servizio non va mai a un altro.
+- Ai servizi che possono conservare i tuoi messaggi, Valesta chiede di non farlo.
+- Valesta usa l'interfaccia di Ollama, con lo spazio che serve a una valutazione. Prima l'impostazione abituale di Ollama era
+  troppo piccola, e Ollama rifiutava la richiesta.
+- Un errore di un servizio dice a parole che cosa fare.
+- Il server MCP apre la valutazione usata per ultima. Prima apriva l'esempio, finché non indicavi un file.
+- Le impostazioni della versione 1.1.0 restano, tranne un servizio che non avevi scelto.
+
+#### Documenti
+
+- Nuovi README, guida all'IA, documento del server MCP, architettura e regole grafiche.
+
+### Corretto
+
+#### Valutazione e report
+
+- La data di una valutazione nuova è il giorno del posto in cui sei. Prima era il giorno di Greenwich: ieri dopo mezzanotte in
+  Italia, domani la sera in America.
+- Una valutazione nuova non tiene i dati dell'esempio o di un altro comune. Gli altri paesi non ricevono parole, documenti o
+  regole della Spagna.
+- Il report scrive solo fatti che qualcuno ha dato, e il suo testo sull'IA dice che cosa hai rivisto.
+- Un report esportato o stampato è lo stesso da ogni schermata. Prima, con l'anteprima chiusa, alcune pagine lunghe non ci
+  stavano.
+- Safari stampava due fogli per ogni pagina, e metà dei fogli erano vuoti: su iPhone, su iPad, e su Mac prima di Safari 18.2.
+  Ora ogni pagina sta sul suo foglio, anche nel file HTML esportato.
+- In un PDF fatto con Safari, un colore pieno copriva la mappa o la foto della copertina.
+- L'apostrofo del PDF era un altro segno quando copiavi o cercavi una parola.
+- Un testo scritto da te mostrava solo la prima lettera nel report in un'altra lingua.
+- L'etichetta del valore adottato era sopra le barre del grafico, e alcuni numeri erano sopra la sua linea.
+- Rifiutare una proposta dell'IA non toglie più i documenti allegati.
+- **Annulla** e **Ripeti** in un prezzo potevano unire due numeri.
+- Ciò che scrivi nell'ultimo secondo resta quando chiudi la finestra, o quando il telefono mette da parte l'app.
+- Un pulsante premuto mentre Valesta ridisegnava la pagina poteva non fare niente.
+- «1,250» è milleduecentocinquanta in inglese, e «1.250» in italiano.
+
+#### Android
+
+- La fotocamera si apre quando scatti una foto. Prima si apriva la galleria.
+- **Indietro** chiude ciò che è aperto, e poi torna alle schermate viste prima. Prima chiudeva l'app.
+- **Salva** chiede dove mettere il file. Prima apriva solo il pannello per condividerlo. Un file di Valesta si apre da altre
+  app.
+- **La mia posizione** chiede il permesso. Prima non poteva funzionare. Se rifiuti la fotocamera o la posizione, Valesta dice
+  che cosa non funziona senza, e un pulsante apre le impostazioni.
+- Le valutazioni e le chiavi restano fuori dalla copia del telefono nel cloud.
+- Le barre del telefono hanno i colori del tema.
+- Con le lettere ingrandite sul telefono, alcune pagine del report erano tagliate. Ora il report è uguale a quello del
+  computer, e le schermate seguono le lettere fino al 200%.
+
+#### App web
+
+- Dopo un aggiornamento, il browser poteva mostrare la versione vecchia per qualche minuto.
+- Safari cancella i dati di un sito che non apri per 7 giorni. Valesta lo dice, con i due rimedi: installare l'app web, o
+  salvare un file.
+- Su un telefono alcune tabelle erano più larghe della loro scheda.
+
+#### IA e server MCP
+
+- Con due programmi IA aperti, uno poteva scrivere la sua copia vecchia sopra il lavoro dell'altro quando si chiudeva.
+- Ciò che scrivi nell'app web mentre un programma IA lavora, o mentre il server è chiuso, si unisce al lavoro dell'IA. Prima
+  si poteva perdere.
+- Una valutazione che apri nell'app web ha un file suo. Prima poteva finire nel file di un'altra valutazione.
+- Il server si chiude con il programma IA che lo ha avviato, anche quando l'app web è aperta.
+- Il server riprova quando un antivirus o una cartella in cloud tiene occupato il file. Non scrive sopra il file di una
+  valutazione che non riesce a leggere.
+- Il nome di un campo che Valesta non ha viene rifiutato, con il nome giusto. Prima la risposta era «applicato» e il dato
+  andava perso.
+- Un annuncio che arriva due volte viene aggiornato, non contato due volte.
+- Il server non esporta un report senza valore, se non chiedi una bozza. Quando il PDF è aperto in un altro programma, quello
+  nuovo prende il nome successivo.
+- Il nome del committente e i recapiti dell'agenzia sono nascosti anche dentro i testi.
+
+### Limiti noti
+
+- Non c'è ancora un'app per Mac, iPhone o iPad. Usa l'app web.
+- In un browser, installa l'app web o salva ogni valutazione in un file: il browser può cancellare i dati di un sito che non
+  apri da un po'.
+- Valesta per Windows e per Android non legge le foto in formato HEIC. Convertile prima in JPG.
+- Il collegamento con il codice QR passa da Valesta per Windows. Su un Mac, usa un file.
+- Safari non lascia usare un'IA locale all'app web. Usa Chrome, Edge o Firefox.
+- I programmi di installazione non hanno un certificato di firma del codice.
+- In 14 delle 17 lingue nessuna persona madrelingua ha ancora letto l'interfaccia, e nessun professionista del posto ha ancora
+  convalidato le regole dei 19 paesi.
+
 ## [1.1.0] - 2026-11-25
 
 ### Aggiunto

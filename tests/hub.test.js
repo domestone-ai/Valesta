@@ -95,6 +95,19 @@ test('hub: too long a message, and an app that does not answer', async (t) => {
   assert.equal(e.status, 500); assert.ok(!/secret/.test(e.body.toString()));
 });
 
+test('hub: many long messages together cannot fill the memory of the computer', async (t) => {
+  const { port } = await open(t, { max: 1000 });
+  const slow = () => { const req = http.request({ host: '127.0.0.1', port, method: 'POST', path: '/link', headers: { Host: `127.0.0.1:${port}`, 'Content-Length': 1000 }, agent: false }); req.on('error', () => {}); req.write(Buffer.alloc(999)); return req; };
+  const held = [slow(), slow()]; // they never end, and their bytes stay here
+  const later = () => new Promise((resolve) => { setTimeout(resolve, 150); });
+  await later();
+  assert.equal((await post(port, Buffer.alloc(500))).status, 503, 'there is no room for one more');
+  assert.equal((await request(port, {})).status, 200, 'the page is there for everybody');
+  held.forEach((r) => r.destroy());
+  await later();
+  for (let i = 0; i < 5; i++) assert.equal((await post(port, Buffer.alloc(900))).status, 200, 'the room comes back');
+});
+
 test('hub: a busy port moves to the next one, and stop frees it at once', async () => {
   const taken = await createHub({ page: PAGE, ask: async (b) => b, port: 47861 });
   const next = await createHub({ page: PAGE, ask: async (b) => b, port: 47861 });

@@ -99,6 +99,11 @@ const serve = (t, name, change) => { t.after(() => fresh.delete(name)); fresh.se
 const network = async (page, on) => { gone = !on; if (process.env.VALESTA_ENGINE !== 'Firefox') await page.context().setOffline(!on); };
 const overflow = (page) => page.evaluate(() => Math.max(...[document.documentElement, document.querySelector('.main')].filter(Boolean).map((x) => x.scrollWidth - x.clientWidth)));
 
+// What the Android app does on a phone with larger letters (Settings, Display, Font size): every letter and every height of a line
+// is k times as large, the boxes are not. For serve(): the page with its sizes multiplied.
+const larger = (k) => (html) => html.replace(/(<style id="css-(?:report|app)">)([\s\S]*?)(<\/style>)/g, (all, open, css, close) => open
+  + css.replace(/\b(font|font-size|line-height):([^;{}]*)/g, (rule, name, v) => `${name}:${v.replace(/([\d.]+)(px|pt|vw|cqw|cqi)\b/g, (x, n, unit) => `${n * k}${unit}`)}`) + close);
+
 // The nine data of a value: address, type, area, and price and area of three comparables.
 const COMPS = [[205000, 88], [231000, 97], [189000, 84]];
 async function property(page) {
@@ -113,4 +118,4 @@ async function comparables(page) {
   }
 }
 
-module.exports = { DIST, COMPUTER, PHONE, COMPS, address: () => base, serve, network, visitor, first, ready, at, is, state, kept, soon, next, put, overflow, property, comparables };
+module.exports = { DIST, COMPUTER, PHONE, COMPS, address: () => base, serve, network, visitor, first, ready, at, is, state, kept, soon, next, put, overflow, larger, property, comparables };

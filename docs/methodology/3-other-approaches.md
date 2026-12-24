@@ -43,11 +43,11 @@ The code list names all three, with these consequences (finding F-13):
   enters the reconciliation with weight 100 by default.
 
 The inputs of these approaches are percentages written as numbers (5 = 5%). Each function returns nothing when its key
-inputs are missing or not positive: `src/js/engine.js:261` (`const approaches`).
+inputs are missing or not positive: `src/js/engine.js:267` (`const approaches`).
 
 ## 3.2 Income approach: direct capitalisation
 
-`src/js/engine.js:263` (`income(o)`):
+`src/js/engine.js:269` (`income(o)`):
 
 ```text
 gross income      G   = monthly rent × 12
@@ -78,7 +78,7 @@ Limits:
 
 ## 3.3 Cost approach: depreciated replacement cost
 
-`src/js/engine.js:273` (`cost(o)`):
+`src/js/engine.js:279` (`cost(o)`):
 
 ```text
 cost new       C  = unit building cost × area
@@ -87,7 +87,7 @@ depreciated    C″ = C′ × (1 − min(1, depreciation))
 value          V  = land value + C″
 ```
 
-- **The area.** It is the reference area of the subject unless the valuer enters another one: `src/js/engine.js:310`
+- **The area.** It is the reference area of the subject unless the valuer enters another one: `src/js/engine.js:316`
   (`area: refArea`). That area depends on the area basis and excludes the annexes, which the market value includes, so
   the two values may cover different things (§3.5).
 - **Depreciation** is one percentage, capped at 100%.
@@ -108,7 +108,7 @@ Limits:
 
 ## 3.4 Residual approach: static procedure
 
-`src/js/engine.js:284` (`residual(o)`):
+`src/js/engine.js:290` (`residual(o)`):
 
 ```text
 gross development value  GDV = saleable area × sale price per m²
@@ -146,7 +146,7 @@ Limits:
 
 ## 3.5 Reconciliation
 
-`src/js/engine.js:296` (`reconcile(values, weights)`), `src/js/engine.js:305` (`function approachesOf`).
+`src/js/engine.js:302` (`reconcile(values, weights)`), `src/js/engine.js:311` (`function approachesOf`).
 
 ### Which values are used
 
@@ -157,12 +157,12 @@ Limits:
 ### How they are combined
 
 - **Weights.** They are read from `state.approaches.weights`. The market comparison has 100 by default:
-  `src/js/engine.js:313` (`market: 100`).
+  `src/js/engine.js:319` (`market: 100`).
 - **Which approaches count.** An approach counts if its value is a finite number and its weight is above zero. The
   weights of the approaches that count are normalised to sum to 1.
 - **Reconciled value.** R = Σ_k w_k · V_k.
 - **When the reconciliation applies.** Only if at least one approach other than the market comparison counts:
-  `src/js/engine.js:316` (`out.active`). Otherwise the market value stands.
+  `src/js/engine.js:322` (`out.active`). Otherwise the market value stands.
 
 ### What happens next (Part 1, §1.12)
 
@@ -182,13 +182,13 @@ These are finding F-21, fixed: the report then prints no interval in the letter,
 ### How the report shows it
 
 The report shows each approach with its inputs, and a reconciliation table with each value and its normalised weight:
-`src/js/report.js:1336` (`function pApproaches`). The cover lists the approaches used:
-`src/js/report.js:1331` (`function methodsLine`). The report's note attributes the weights to the reliability of each
+`src/js/report.js:1344` (`function pApproaches`). The cover lists the approaches used:
+`src/js/report.js:1339` (`function methodsLine`). The report's note attributes the weights to the reliability of each
 approach for the property and the market:
 `src/js/report_i18n.js:724` (`The weights reflect how reliable each approach is`). The pre-release code added «(IVS
 103)», which could not be verified on the text (finding F-16, fixed).
 
-The valuer records the reasoning of the weights, and the report prints it: `src/js/report.js:1364` (`X.reasonTitle`).
+The valuer records the reasoning of the weights, and the report prints it: `src/js/report.js:1372` (`X.reasonTitle`).
 The quality review flags other approaches weighted without reasoning:
 `src/js/review.js:206` (`'method-reconciliation'`). The Spanish order requires stated and justified weights for
 comparables (art. 22.1.d of [ES-ECO805]). The international standards and the US literature are understood to expect an

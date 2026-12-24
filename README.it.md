@@ -53,7 +53,7 @@ Valesta. La pagina riconosce il dispositivo e mostra i passi per quello, in 17 l
 |---|---|---|
 | Windows | `Valesta-Setup-1.1.0.exe` | Windows 10 o 11 a 64 bit. Non servono i diritti di amministratore |
 | Telefono o tablet Android | `Valesta-1.1.0.apk` | Android 7.0 o successivo |
-| Mac, iPhone, iPad, Linux, Chromebook | L'[app web](https://domestone-ai.github.io/Valesta/) | Safari, Chrome, Edge o Firefox |
+| Mac, iPhone, iPad, Linux, Chromebook | L'[app web](https://domestone-ai.github.io/Valesta/) | Safari, Chrome, Edge o Firefox, una versione del 2024 o successiva |
 
 I file sono anche nell'[ultima versione](https://github.com/domestone-ai/Valesta/releases/latest). `SHA256SUMS.txt` dà
 l'impronta di ogni file. `Valesta-MCP-1.1.0.zip` serve solo per il collegamento con un programma IA: vedi [IA](#ia).
@@ -62,6 +62,8 @@ l'impronta di ogni file. `Valesta-MCP-1.1.0.zip` serve solo per il collegamento 
   programma di installazione non ha una firma digitale a pagamento. Fallo solo con un file di questo repository.
 - **Sul telefono non succede niente.** Sui telefoni Samsung la protezione **Blocco automatico** può fermare le app che non
   vengono da uno store. La pagina di installazione dice che cosa fare.
+- **Un browser vecchio.** Valesta richiede Chrome o Edge 111, Firefox 121 o Safari 16.2, o una versione successiva. Su Android
+  richiede Android System WebView 111 o successivo, che il Play Store aggiorna. Con uno più vecchio, Valesta dice che cosa fare.
 - **L'app web tiene le valutazioni nel browser.** Safari cancella i dati di un sito che non apri per 7 giorni. Per questo
   installa l'app web, e tieni una copia di ogni valutazione con **Salva**.
 

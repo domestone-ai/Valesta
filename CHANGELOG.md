@@ -7,6 +7,208 @@ This file records the changes of each version of Valesta that users can see.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+#### The first minutes
+
+- **First screen**: it says what Valesta does. **Try it with your property** and **See the example** are one touch
+  away. No window opens before it.
+- **Short path**: a value and its report in three screens (the property, the comparables, the value and the PDF). A
+  line says what the value still needs, with a link to the field. **All the steps** opens the 14 steps with the same
+  data.
+- **Home**: the last valuation first, then the others as cards with their value and what they still need. You can
+  search them.
+- **An example in your language**: the example speaks the language of the app, in all the 17 languages. In Italian, it
+  is an apartment in Modena.
+- **Notice**: Valesta supports the valuer and does not replace the valuer. The first screen, the result, the delivery
+  and the AI assistants say it.
+
+#### Phone and computer
+
+- **Connect the phone with a QR code**: Valesta for Windows shows the code. The phone opens the valuation in its
+  browser, with nothing to install, or in the Android app. What you write on one device shows on the other.
+- **Direct and encrypted**: the data go from one device to the other on your network. The key is only in the code.
+- **Site visit**: one room at a time, with its measurements and its photos together.
+- **Without a network**: the Android app keeps your work and gives it to the computer when it finds it again.
+- **The same value changed on the two devices**: the most recent one stays. Valesta shows both values, and keeps a
+  copy of the valuation as it was before.
+- **My position**: the phone gives the position of the property.
+
+#### Installation
+
+- **[Installation page](https://domestone-ai.github.io/Valesta/install/)** in 17 languages. It knows your device and
+  shows the steps, with the names of the buttons as the device writes them. It tells what to do when nothing happens.
+  A QR code brings the page from the computer to the phone.
+- **Web app**: **Install Valesta** is on the first screen, in the list of the valuations and in the menu. Valesta
+  tells when a new version is ready, and asks the browser to keep the valuations.
+
+#### AI
+
+- **Prepare with your AI**: copy an instruction, give it to the chat of your AI with your data, and paste the answer.
+  You need no key. Valesta shows what the answer holds and marks what looks wrong. The data come in as proposals that
+  you review.
+- **Two groups with the same weight** in the assistant: cloud AI services (e.g. Claude, ChatGPT, Gemini) and local AI
+  (e.g. Qwen, DeepSeek, Glimmer). Valesta does not choose a service for you. Another service or program works with its
+  address.
+- **Consent for each cloud service**: before the first message, Valesta gives the name of the service, the country
+  where it is based and the data that it receives. **Privacy and outside services** keeps your consent with its date,
+  and you can take it back.
+- **Local AI**: Valesta finds the program and its models by itself. When the program is closed or does not accept
+  Valesta, the assistant tells what to do.
+- **Test connection** reads the models that the service has now.
+- **MCP server**: a new valuation starts with its country, type, purpose, language and town. The record of the
+  proposals has the name of the program that made them.
+
+#### Comparables, photos and result
+
+- **Comparables**: a card for each one with its price, its area and what it still needs. The form opens below the
+  card. A table compares all of them and fits the screen.
+- **Levels**: five buttons for each factor, with the meaning of each level. You see which levels follow the data and
+  which ones are yours.
+- **Photos**: a grid with the place of each photo, one button that puts them in the order of the rooms, and one window
+  to look at them.
+- **Result**: the value on the line of the prices, with a point for each comparable. Two drawings show how solid the
+  value is.
+- **Yes, no or not stated**: the features of the property have the three answers.
+- **Type of property**: write what it is, and Valesta finds it.
+- **Ready chapters** for the documents, the planning and the legal matters, in the 17 languages of the report, with
+  the documents and the rules of the country.
+
+#### Languages
+
+- **The interface is complete in 17 languages.** It writes and reads prices, percentages, decimals and dates as each
+  language does.
+
+#### Documents
+
+- **[Privacy policy](https://domestone-ai.github.io/Valesta/privacy/)** in English and in Italian: what stays on your
+  device, what can leave it and who receives it.
+- **Documents in Italian**: the README, the AI guide, the method with its technical paper, the security page, the help
+  page and this changelog.
+- **Drawings and pictures** in one style, for the light and the dark theme, in the two languages.
+
+### Changed
+
+#### Values
+
+Read this part before you open a valuation of an earlier version.
+
+- **Usable area**: only the rooms inside make it. A balcony is outdoor space; a garage and a cellar are annexes. A
+  valuation on the basis "usable area" that has one of them in its list of rooms gets another value.
+- **Levels of the comparables**: they follow the data of the property and of the comparable, until you set one or
+  write its reason. The valuations of earlier versions keep their levels until you ask for the suggestion again.
+- **Data that nobody gave are neutral.** Before, "not stated" counted as "no". The suggested levels can change.
+- **Factors that fit the type**: for example, a plot has no floor, no lift and no bedrooms.
+- **Reliability "high"** also needs that at least half of the factors are compared, on average. The value does not
+  change, but an earlier valuation with few data can go from "high" to "medium".
+- **Starting negotiation coefficient**: it is the same in every language, and the report calls it a starting value
+  until you confirm it.
+
+#### Report
+
+- With few data the report is shorter. Short chapters share a page. Columns, rows and cards without data are left out.
+- The report, the quality checks and the AI assistants say how many factors were compared. The mark "·" and the words
+  "No data" show where nobody gave the datum.
+- With seven or eight comparables, their cards are on two pages.
+
+#### Interface
+
+- There is no privacy window at the first start. All the outside services are off, and the first screen says it.
+- An action occurs at once and **Undo** takes it back, or Valesta asks in its own window.
+- The value waits for the end of a number. **Undo** takes back the whole number, one field at a time.
+- The preview shows the pages as they are printed, at every size, and goes to the chapter of the step.
+- The example agencies have new logos.
+- With a browser that is too old, or an old Android System WebView, Valesta says what to update.
+- Dictation: Valesta asks before the voice goes to a service of the browser. When the browser has no dictation,
+  Valesta tells which keys to press on your system.
+
+#### AI
+
+- Each address has its own key and its own model. The key of one service never goes to another.
+- Valesta asks the services that can keep your messages not to keep them.
+- Valesta uses the interface of Ollama, with the room that a valuation needs. Before, the usual setting of Ollama was
+  too small, and Ollama refused the request.
+- An error of a service tells in words what to do.
+- The MCP server opens the valuation that you used last. Before, it opened the example until you named a file.
+- The settings of version 1.1.0 stay, except a service that you had not chosen.
+
+#### Documents
+
+- New README, AI guide, reference of the MCP server, architecture and design system.
+
+### Fixed
+
+#### Valuation and report
+
+- The date of a new valuation is the day where you are. Before, it was the day in Greenwich: yesterday after midnight
+  in Italy, tomorrow in the evening in America.
+- A new valuation does not keep the data of the example or of another town. The other countries get no Spanish words,
+  documents or rules.
+- The report writes only facts that somebody gave, and its text on the AI tells what you reviewed.
+- An exported or printed report is the same from every screen. Before, some long pages did not fit when the preview
+  was closed.
+- Safari printed two sheets for each page, and half of the sheets were empty: on an iPhone, on an iPad, and on a Mac
+  before Safari 18.2. Now each page is on its sheet, in the exported HTML file also.
+- In a PDF made with Safari, a full colour covered the map or the photo of the cover.
+- The apostrophe of the PDF was another sign when you copied a word or searched for it.
+- A text that you typed showed only its first letter in the report in another language.
+- The label of the adopted value was over the bars of the chart, and some numbers were over its line.
+- Refusing a proposal of the AI no longer takes away the attached documents.
+- **Undo** and **Redo** in a price could join two numbers.
+- What you typed in the last second stays when you close the window, or when the phone puts the app aside.
+- A button that you pressed while Valesta drew the page again could do nothing.
+- "1,250" is one thousand two hundred and fifty in English, and "1.250" in Italian.
+
+#### Android
+
+- The camera opens when you take a photo. Before, the gallery opened.
+- **Back** closes what is open, and then goes to the screens that you saw before. Before, it closed the app.
+- **Save** asks where to put the file. Before, it only opened the panel to share it. A Valesta file opens from other
+  apps.
+- **My position** asks for the permission. Before, it could not work. When you refuse the camera or the position,
+  Valesta tells what does not work without them, and a button opens the settings.
+- Valuations and keys stay out of the cloud backup of the phone.
+- The bars of the phone have the colours of the theme.
+- With larger letters on the phone, some pages of the report were cut. Now the report is the same as on a computer,
+  and the screens follow the letters up to 200 %.
+
+#### Web app
+
+- After an update, the browser could show the old version for some minutes.
+- Safari deletes the data of a website that you do not open for 7 days. Valesta tells it, with the two remedies:
+  install the web app, or save a file.
+- On a phone, some tables were wider than their card.
+
+#### AI and MCP server
+
+- With two AI programs open, one of them could write its old copy over the work of the other when it closed.
+- What you write in the web app while an AI program works, or while the server is closed, joins the work of the AI.
+  Before, it could be lost.
+- A valuation that you open in the web app has its own file. Before, it could go into the file of another valuation.
+- The server ends with the AI program that started it, also when the web app is open.
+- The server tries again when an antivirus or a cloud folder holds the file. It does not write over a project file
+  that it cannot read.
+- A name of a field that Valesta does not have is refused, with the right name. Before, the answer was "applied" and
+  the datum was lost.
+- A listing that comes twice is updated, not counted twice.
+- The server does not export a report without a value, unless you ask for a draft. When the PDF is open in another
+  program, the new one gets the next name.
+- The name of the client and the contacts of the agency are hidden inside the texts also.
+
+### Known limitations
+
+- There is no Mac, iPhone or iPad app yet. Use the web app.
+- In a browser, install the web app or save each valuation to a file: a browser can delete the data of a website that
+  you do not open for some time.
+- Valesta for Windows and for Android does not read photos in the HEIC format. Change them to JPG first.
+- The connection with the QR code goes through Valesta for Windows. On a Mac, use a file.
+- Safari does not let the web app use a local AI. Use Chrome, Edge or Firefox.
+- The installers have no code-signing certificate.
+- Native speakers have not read the interface in 14 of the 17 languages, and local professionals have not validated
+  the rules of the 19 countries.
+
 ## [1.1.0] - 2026-11-25
 
 ### Added

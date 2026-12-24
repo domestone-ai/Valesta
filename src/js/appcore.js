@@ -231,9 +231,7 @@
     return out;
   }
 
-  function today() {
-    return new Date().toISOString().slice(0, 10);
-  }
+  const today = (at) => MCA().util.today(at);
 
   const CHECK_STATUSES = ['verified', 'not_verified', 'to_investigate', 'not_applicable'];
   // Other approaches (income, cost, residual), their reconciliation weights and the valuer's reasoning, kept on load:
@@ -515,7 +513,8 @@
     if (UI_LANGS.includes(chosen)) return chosen;
     for (const tag of Array.isArray(browserLangs) ? browserLangs : []) {
       const l = String(tag || '').toLowerCase().split(/[-_]/)[0];
-      if (UI_LANGS.includes(l)) return l;
+      const known = l === 'no' || l === 'nn' ? 'nb' : l; // Norwegian has three names
+      if (UI_LANGS.includes(known)) return known;
     }
     return 'en';
   }
@@ -697,6 +696,6 @@
     return !!r.ok && profileLook(light, read) !== profileLook(r.state, read);
   }
 
-  return { parseNum, getPath, setPath, roundingFor, uiLangFor, countryFor, langsByName, applySuggestions, followData, setByHand, followAgain, derived, validateState, blankState, newValuation, setPropertyType, setCountry, exampleFor, isExampleId, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
+  return { today, parseNum, getPath, setPath, roundingFor, uiLangFor, countryFor, langsByName, applySuggestions, followData, setByHand, followAgain, derived, validateState, blankState, newValuation, setPropertyType, setCountry, exampleFor, isExampleId, settleMarket, ownMarket, isDemo, isExample, fileName, slug, loadLocal, saveLocal, newComparable, normalizeComp, safeUrl, isSafeImage, isSafeLogo, BLANK_SUBJECT, BLANK_MARKET, clone,
     ensureId, newId, makeProfile, applyProfile, isProfile, profileChanged, normalizeTechnical, normalizeAttachments, syncTechnical, ENERGY_CLASSES, SEISMIC_CLASSES, STRUCTURES, SYSTEMS, SYSTEM_STATUS, ATT_KINDS };
 });

@@ -18,7 +18,8 @@
  * GET /       the app, for the browser of a phone on the same network. The page has nothing of the valuations in it.
  * POST /link  a message sealed with the key of the QR code (src/js/wire.js). The server cannot read it: it passes the bytes to
  *             the window, which has the key, and gives back the answer. Without the key there is nothing to get here.
- * No other path, no other site (Host and Origin are checked), a limit for the size and for the messages that do not open. */
+ * No other path, no other site (Host and Origin are checked), a limit for the size of a message, for all of them together and for
+ * those that do not open. */
 'use strict';
 const http = require('http');
 const os = require('os');
@@ -64,6 +65,7 @@ async function createHub(o) {
   const packed = zlib.gzipSync(o.page);
   const etag = `"${crypto.createHash('sha256').update(o.page).digest('hex').slice(0, 24)}"`;
   const wrong = new Map(); // address → messages that did not open, and since when
+  let held = 0; // bytes of all the messages that are here now: a device of the network cannot fill the memory of the computer
   let port = 0;
 
   const send = (res, status, body, headers) => {
@@ -71,11 +73,16 @@ async function createHub(o) {
       body === undefined ? {} : { 'Content-Length': Buffer.byteLength(body) }, headers));
     res.end(body);
   };
-  const read = (req) => new Promise((resolve, reject) => {
-    if (Number(req.headers['content-length']) > max) { reject(Object.assign(new Error('too long'), { status: 413 })); return; }
+  const read = (req, mine) => new Promise((resolve, reject) => {
+    const refuse = (status) => { mine.over = true; reject(Object.assign(new Error('too long'), { status })); };
+    if (Number(req.headers['content-length']) > max) { refuse(413); return; }
     const parts = [];
-    let size = 0;
-    req.on('data', (d) => { size += d.length; if (size > max) reject(Object.assign(new Error('too long'), { status: 413 })); else parts.push(d); });
+    req.on('data', (d) => {
+      if (mine.over) return;
+      mine.size += d.length;
+      held += d.length;
+      if (mine.size > max) refuse(413); else if (held > max * 2) refuse(503); else parts.push(d);
+    });
     req.on('end', () => resolve(new Uint8Array(Buffer.concat(parts))));
     req.on('error', reject);
     req.on('close', () => reject(new Error('gone')));
@@ -86,16 +93,17 @@ async function createHub(o) {
   async function message(req, res) {
     const from = req.socket.remoteAddress;
     if (blocked(from)) { send(res, 429, 'Wait'); return; }
-    let bytes;
-    try { bytes = await read(req); } catch (e) { if (e.status) { send(res, e.status, 'Too long', { Connection: 'close' }); req.destroy(); } return; }
+    const mine = { size: 0, over: false };
     let timer;
-    const late = new Promise((resolve) => { timer = setTimeout(() => resolve(undefined), wait); });
     try {
+      let bytes;
+      try { bytes = await read(req, mine); } catch (e) { if (e.status) { send(res, e.status, 'Too long', { Connection: 'close' }); req.destroy(); } return; }
+      const late = new Promise((resolve) => { timer = setTimeout(() => resolve(undefined), wait); });
       const answer = await Promise.race([Promise.resolve(o.ask(bytes)), late]);
       if (answer === undefined) send(res, 504, 'No answer');
       else if (answer === null) { count(from); send(res, 403, 'Not opened'); }
       else send(res, 200, Buffer.from(answer.buffer, answer.byteOffset, answer.byteLength), { 'Content-Type': 'application/octet-stream' });
-    } catch (e) { send(res, 500, 'Error'); } finally { clearTimeout(timer); }
+    } catch (e) { send(res, 500, 'Error'); } finally { clearTimeout(timer); held -= mine.size; }
   }
   function handle(req, res) {
     const host = String(req.headers.host || '');

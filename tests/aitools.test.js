@@ -347,12 +347,13 @@ test('the name of the client and the contacts of the agency stay on the device, 
   const s = fresh();
   s.meta.client.name = 'Mario Esempio';
   s.meta.office = { name: 'Agenzia Prova', company: '', address: 'Via Agenzia 9', phone: '0599 123456', email: 'info@prova.example', web: '', license: 'REA 77' };
-  s.texts = Object.assign({}, s.texts, { building: { it: 'Su incarico di Mario Esempio, tel. 0599 123456, si descrive la casa.' } });
+  s.texts = Object.assign({}, s.texts, { building: { it: 'Su incarico di Mario Esempio, tel. 0599 123456, si descrive la casa. Mario Esempio Mario Esempio: due volte. Via Mario Esempioni resta.' } });
   s.subject.locationDesc = { it: 'La casa di mario esempio è in centro.' };
   const read = async (redact) => JSON.stringify((await run('get_valuation', {}, env(s, { redact }))).result);
   const hidden = await read(true);
-  for (const word of ['Mario Esempio', 'mario esempio', '0599 123456', 'info@prova.example', 'Via Agenzia 9', 'REA 77']) assert.ok(!hidden.includes(word), word);
+  for (const word of ['Mario Esempio,', 'Mario Esempio ', 'mario esempio', '0599 123456', 'info@prova.example', 'Via Agenzia 9', 'REA 77']) assert.ok(!hidden.includes(word), word);
   assert.match(hidden, /Su incarico di \[client name hidden\]/);
+  assert.match(hidden, /casa\. \[client name hidden\] \[client name hidden\]: due volte\. Via Mario Esempioni resta/, 'one after the other, and not inside a longer word');
   assert.match(hidden, /Agenzia Prova/, 'the name of the agency is no contact');
   assert.match(await read(false), /Mario Esempio.*0599 123456/);
   const back = await run('update_fields', { updates: [{ path: 'subject.locationDesc', value: 'Casa di [client name hidden], in centro.' }] }, env(s, { redact: true }));

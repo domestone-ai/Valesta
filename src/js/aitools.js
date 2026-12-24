@@ -239,11 +239,11 @@
     const o = m.office || {};
     return [[(m.client || {}).name, CLIENT]].concat(['address', 'phone', 'email', 'license'].map((k) => [o[k], CONTACT]))
       .map(([w, mark]) => [String(w || '').trim(), mark]).filter(([w]) => w.length > 3)
-      .map(([w, mark]) => [new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), mark]);
+      .map(([w, mark]) => [new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), mark]);
   }
   const inTexts = (v, f) => (typeof v === 'string' ? f(v) : Array.isArray(v) ? v.map((x) => inTexts(x, f))
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, inTexts(x, f)])) : v);
-  const hide = (v, state) => { const list = secrets(state); return list.length ? inTexts(v, (s) => list.reduce((t, [re, mark]) => t.replace(re, () => mark), s)) : v; };
+  const hide = (v, state) => { const list = secrets(state); return list.length ? inTexts(v, (s) => list.reduce((t, [re, mark]) => t.replace(re, (all, before) => before + mark), s)) : v; };
   const reveal = (v, state) => { const name = String(((state.meta || {}).client || {}).name || ''); return name ? inTexts(v, (s) => s.split(CLIENT).join(name)) : v; };
   const WRITES = new Set(['update_fields', 'add_comparable', 'update_comparable', 'remove_comparable', 'set_rooms', 'set_report_text']);
 
@@ -494,7 +494,7 @@
           }
           const used = new Set((state.comparables || []).map((c) => c.id));
           if (!f.id || used.has(f.id)) f.id = AppCore().newComparable(state).id;
-          if (!f.date) f.date = (state.meta && state.meta.valuationDate) || new Date().toISOString().slice(0, 10);
+          if (!f.date) f.date = (state.meta && state.meta.valuationDate) || AppCore().today();
           if (!f.municipality && state.subject) f.municipality = state.subject.municipality || '';
           const ratings = f.ratings;
           delete f.ratings;
@@ -668,7 +668,7 @@
     const search = o.search === 'native' ? 'You can search the web with your built-in search tool.' : o.search === 'tool' ? 'Search the web with the web_search tool.' : 'Web search is not available: ask the user for listings or documents.';
     return [
       'You are the valuation assistant inside Valesta, a professional property valuation app (sales comparison approach, MCA) that produces reports aligned with IVS 2025, RICS Red Book and EVS; the report is not an official or statutory appraisal.',
-      `Talk to the user in ${ui}. Write every report text and free-text field in ${rep} (the report language). Today is ${o.today || new Date().toISOString().slice(0, 10)}.`,
+      `Talk to the user in ${ui}. Write every report text and free-text field in ${rep} (the report language). Today is ${o.today || AppCore().today()}.`,
       `All amounts are in ${cur}, the currency of the valuation: never convert them and write them in ${cur}.`,
       'Your tools edit the valuation live: the user sees each change immediately and can undo it. Start with get_valuation, then fill what is missing or wrong.',
       `Country, property type, purpose and report language decide the rules, the documents and the words of the report: set them first and only from what the user says (${CODE_HELP()})`,

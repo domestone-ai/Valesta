@@ -30,8 +30,7 @@
   const dlg = () => $('#dlg');
   const shown = () => dlg().open && dlg().dataset.paste === '1';
   const btn = (action, label, cls, icon) => `<button type="button" class="btn${cls ? ` ${cls}` : ''}" data-action="${action}">${icon ? ed.ic(icon) : ''}${esc(label)}</button>`;
-  const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
-  const instruction = () => AIPaste.prompt({ state: ed.state(), t, lang: ed.ui(), today: today() });
+  const instruction = () => AIPaste.prompt({ state: ed.state(), t, lang: ed.ui(), today: AppCore.today() });
   const touch = () => window.matchMedia('(pointer: coarse)').matches;
   // Only where the browser can give the clipboard: in the Android app and in the Windows app the person pastes by hand.
   const canPaste = () => touch() && !ed.native && !!(navigator.clipboard && navigator.clipboard.readText);
@@ -128,7 +127,7 @@
     const comp = (c) => {
       const x = c.after;
       const miss = [!(x.price > 0) && 'price', !(x.areaBuilt > 0 || x.areaUseful > 0) && 'area'].filter(Boolean).map((k) => t('qkMiss')[k]);
-      const age = x.date ? MCA.util.monthsBetween(x.date, today()) : 0;
+      const age = x.date ? MCA.util.monthsBetween(x.date, AppCore.today()) : 0;
       if (age > 12 || age < 0) miss.push(t('pbOdd'));
       return `<li>${esc([ed.compLine(x, state.meta.country), x.date && ed.valueText(x.date).replace(/ /g, '\u00a0')].filter(Boolean).join(' · '))}${miss.length ? ` <em>${ed.ic('alert')}${esc(miss.join(', '))}</em>` : ''}</li>`;
     };

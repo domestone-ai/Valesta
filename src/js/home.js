@@ -89,11 +89,11 @@
       const st = AppCore.exampleFor(lang);
       st.meta.reportLang = lang;
       const box = document.createElement('template');
-      box.innerHTML = Report.render(st, MCA.compute(st));
+      box.innerHTML = Report.render(st, MCA.compute(st), { letters: ed.letters });
       const all = Array.from(box.content.querySelectorAll('.page'));
       const two = [all[0], all.find((p) => p.dataset.sections === 'result') || all[1]];
       two.forEach((p) => p.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')));
-      sample = { lang, html: two.map((p) => `<div class="hm-pg">${p.outerHTML}</div>`).join(''), style: Report.brandCss(st).replace(/^[^{]*\{|\}\s*$/g, '') };
+      sample = { lang, html: two.map((p) => `<div class="hm-pg">${p.outerHTML}</div>`).join(''), style: Report.brandCss(st, ed.letters).replace(/^[^{]*\{|\}\s*$/g, '') };
       I18N.setCurrency(Taxonomy.currencyOf(ed.state())); // the report has set its own
       if (Charts.setCurrency) Charts.setCurrency(I18N.sym());
     }
@@ -108,7 +108,7 @@
     const open = r.id === ed.state().meta.id;
     const lead = i === 0 && !q.trim();
     const need = r.need || [];
-    const what = [r.municipality, Taxonomy.typeLabel(r.type, ed.ui()), r.ref].filter(Boolean).join(' · ');
+    const what = [r.municipality, Taxonomy.typeLabel(r.type, ed.ui()), r.ref].map((x) => String(x || '').trim()).filter(Boolean).join(' · ');
     return `<li class="hc${lead ? ' hc-first' : ''}" data-id="${esc(r.id)}"><button type="button" class="hc-open" data-action="arch-open" data-id="${esc(r.id)}">
       <span class="hc-pic">${face(r)}</span><span class="hc-tx"><b class="hc-t">${esc(r.title)}</b><span class="hc-m">${r.country ? `<span class="cc">${esc(r.country)}</span>` : ''}${esc(what)}</span>
       ${r.value > 0 && !need.length ? `<span class="hc-v">${esc(ed.money(r.value, r.country))}</span>` : `<span class="hc-n">${esc(needText(need))}</span>`}

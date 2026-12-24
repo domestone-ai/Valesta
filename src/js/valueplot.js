@@ -17,7 +17,8 @@
 /* ValuePlot — the adopted value on a line of prices: a point for each comparable (the value that the property would have from it
  * alone), a band for the range, a line for the value. model() works out the positions in percent of the width, so the drawing
  * follows its container; html() writes it. spread() and spreadHtml() draw in the same way the values of the simulation, and
- * withoutHtml() how much the value changes when a comparable is taken out. No DOM. */
+ * withoutHtml() how much the value changes when a comparable is taken out. o.letters: how much the phone enlarges the letters of
+ * every app (1.3 for 130 %). No DOM. */
 (function (root, factory) {
   const mod = factory();
   if (typeof module === 'object' && module.exports) module.exports = mod;
@@ -75,8 +76,28 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const at = (n) => `${Math.round(n * 100) / 100}%`;
-  const end = (n) => (n < 9 ? ' start' : n > 91 ? ' end' : '');
-  const axis = (ticks, money) => `<div class="vp-axis" aria-hidden="true">${ticks.map((t) => `<span class="vp-tick${end(t.x)}" style="left:${at(t.x)}">${esc(money(t.v))}</span>`).join('')}</div>`;
+  const NARROW = 300; // px: the drawing on the narrowest phone
+  const DIGIT = 6.7;  // px: a character of the prices under the line
+  // A price near an end of the line is written from that end inwards.
+  const end = (n, text, k) => { const half = Math.max(9, ((text.length * DIGIT * k) / 2 / NARROW) * 100 - 1); return n < half ? ' start' : n > 100 - half ? ' end' : ''; };
+  // The prices that have room: when two of them would touch, one in two is written, or one in three. Their lines stay.
+  function axis(ticks, money, k) {
+    const list = ticks.map((t) => {
+      const text = money(t.v);
+      const side = end(t.x, text, k);
+      const from = (t.x / 100) * NARROW + (side === ' start' ? -4 : side ? 4 - text.length * DIGIT * k : (-text.length * DIGIT * k) / 2);
+      return { x: t.x, text, side, from, to: from + text.length * DIGIT * k };
+    });
+    const apart = (some) => some.every((l, i) => !i || l.from - some[i - 1].to >= 5);
+    let shown = list.slice(0, 1);
+    for (let step = 1; step < list.length && shown.length < 2; step++) {
+      for (let first = 0; first < step; first++) {
+        const some = list.filter((l, i) => i % step === first);
+        if (some.length > shown.length && apart(some)) shown = some;
+      }
+    }
+    return `<div class="vp-axis" aria-hidden="true">${shown.map((l) => `<span class="vp-tick${l.side}" style="left:${at(l.x)}">${esc(l.text)}</span>`).join('')}</div>`;
+  }
 
   /* o: money(v); name(point): what a point is, for its label; label: what the drawing says, for who does not see it;
    * action: data-action of the points (they are buttons); on: index of the comparable shown. */
@@ -85,7 +106,7 @@
       + m.ticks.map((t) => `<i class="vp-grid" style="left:${at(t.x)}"></i>`).join('')
       + `<i class="vp-band" style="left:${at(m.low.x)};width:${at(m.high.x - m.low.x)}"></i><i class="vp-line" style="left:${at(m.value.x)}"></i>`
       + m.points.map((p) => `<button type="button" class="vp-dot${o.on === p.i ? ' on' : ''}" data-action="${esc(o.action)}" data-i="${p.i}" style="left:${at(p.x)};--l:${p.lane}" aria-pressed="${o.on === p.i}" aria-label="${esc(o.name(p))}" title="${esc(o.name(p))}">${esc(p.id)}</button>`).join('')
-      + `</div>${axis(m.ticks, o.money)}</div>`;
+      + `</div>${axis(m.ticks, o.money, o.letters || 1)}</div>`;
   }
 
   // The values of the simulation (engine.js robustness): a bar for each group of near values, the band of eight in ten, the value.
@@ -105,11 +126,11 @@
   }
   // o: money(v); label: what the drawing says, for who does not see it.
   function spreadHtml(m, o) {
-    return `<div class="vp vp-bars"><div class="vp-top" aria-hidden="true"><b class="vp-tick${end(m.value.x)}" style="left:${at(m.value.x)}">${esc(o.money(m.value.v))}</b></div>`
+    return `<div class="vp vp-bars"><div class="vp-top" aria-hidden="true"><b class="vp-tick${end(m.value.x, o.money(m.value.v), o.letters || 1)}" style="left:${at(m.value.x)}">${esc(o.money(m.value.v))}</b></div>`
       + `<div class="vp-in" role="img" aria-label="${esc(o.label)}">${m.ticks.map((t) => `<i class="vp-grid" style="left:${at(t.x)}"></i>`).join('')}`
       + `<i class="vp-band" style="left:${at(m.low.x)};width:${at(m.high.x - m.low.x)}"></i>`
       + m.bars.map((b) => `<i class="vp-bar${b.in ? ' in' : ''}" style="left:${at(b.x)};width:${at(b.w)};height:${at(b.h)}" title="${esc(`${o.money(b.a)} – ${o.money(b.b)} · ${b.count}`)}"></i>`).join('')
-      + `<i class="vp-line" style="left:${at(m.value.x)}"></i></div>${axis(m.ticks, o.money)}</div>`;
+      + `<i class="vp-line" style="left:${at(m.value.x)}"></i></div>${axis(m.ticks, o.money, o.letters || 1)}</div>`;
   }
   // loo: [{ id, delta }]; o: percent(delta), name(item). The line in the middle is the value with all the comparables.
   function withoutHtml(loo, o) {

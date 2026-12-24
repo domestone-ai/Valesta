@@ -418,7 +418,7 @@ ol.hyp li::marker { color: var(--brand); font-weight: 700; }
 }
 
 /* ===== Valesta design options: text size (--ts), auto-fit (--fit), density (--sp/--lh), corners (--rf) ===== */
-.page--cover, .pg-head, .pg-foot { --ts: 1; }
+.page--cover, .pg-head, .pg-foot { --ts: var(--unit, 1); }
 .pg-body { font-size: calc(8.8pt * var(--ts, 1) * var(--fit, 1)); }
 .cover-lines { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 20; overflow: hidden; }

@@ -56,7 +56,7 @@ const rows = (text) => count(text, /^\s*\|.*\|\s*$/gm);
 const blocks = (text) => count(text, /^\s*>?\s*```/gm) / 2;
 // Numbers with a decimal sign or a sign of the thousands, and percentages: 1,234.5 in English is 1.234,5 in Italian. An article, a section
 // or a version keeps its point in both.
-const REFERENCE = /(?:\barts?\.|\bartt\.|\bsections?|\bsezion[ei]|\bversions?|\bversion[ei]|\bdraft|\bbozza|\bLibrary|\bAndroid|\bValorem|\bOFL|\bAgreement|\bpolicy|\bmarchio|\bWCAG|\bPython|\bNode\.js)[*]*\s+\d+(?:\.\w+)*/gi;
+const REFERENCE = /(?:\barts?\.|\bartt\.|\bsections?|\bsezion[ei]|\bversions?|\bversion[ei]|\bdraft|\bbozza|\bLibrary|\bAndroid|\bValorem|\bOFL|\bAgreement|\bpolicy|\bmarchio|\bWCAG|\bPython|\bNode\.js|\bSafari)[*]*\s+\d+(?:\.\w+)*/gi;
 function numbers(text, it) {
   const plain = text.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]+`/g, '').replace(/\]\([^)]*\)/g, ']').replace(/<[^>]+>/g, '').replace(REFERENCE, '');
   const [thousand, decimal] = it ? ['\\.', ','] : [',', '\\.'];

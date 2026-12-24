@@ -69,6 +69,13 @@ for (const [name, o] of [['a small phone', { ...PHONE, viewport: { width: 360, h
   });
 }
 
+test('steps: on an upright tablet the type of property in the header is its icon, with no empty place after it', async (t) => {
+  const page = await example(t, 'identity', { viewport: { width: 800, height: 1100 } });
+  const [chip, icon] = [await box(page, '.tchip.c-type'), await box(page, '.tchip.c-type svg')];
+  assert.ok(chip.width <= 40, String(chip.width));
+  assert.ok(Math.abs(chip.x + chip.width / 2 - icon.x - icon.width / 2) <= 1, JSON.stringify([chip, icon]));
+});
+
 // ---------- fields ----------
 test('steps: on a phone the short fields stand two by two, the long ones take the line', async (t) => {
   const page = await example(t, 'identity', PHONE);

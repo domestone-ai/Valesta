@@ -93,7 +93,7 @@
     Inter: "'Inter', 'Noto Sans SC', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
     'Open Sans': "'Open Sans', 'Noto Sans SC', 'Segoe UI', Roboto, Arial, sans-serif",
     Montserrat: "'Montserrat', 'Noto Sans SC', 'Segoe UI', Roboto, Arial, sans-serif",
-    Figtree: "'Figtree', 'Noto Sans SC', 'Segoe UI', Roboto, Arial, sans-serif",
+    Figtree: "'Figtree', 'Inter', 'Noto Sans SC', 'Segoe UI', Roboto, Arial, sans-serif", // Inter: the Cyrillic letters, that Figtree has not
     Helvetica: "'Helvetica Neue', Helvetica, 'Noto Sans SC', Arial, sans-serif",
   };
   const EMBEDDED_FONTS = ['Cormorant Garamond', 'Literata', 'Inter', 'Open Sans', 'Montserrat', 'Figtree'];
@@ -222,26 +222,34 @@
     const ink = useLight ? light : D.ink;
     return { ink, dark: !useLight, bg, ratio: Math.round(contrast(ink, bg) * 10) / 10 };
   }
-  // Fonts an exported report carries: the design's families and, for a report in Chinese, Noto Sans SC (src/css/fonts-cjk.css).
+  // Fonts an exported report carries: the design's families, Inter where Figtree has no letters (Russian) and, for a report in Chinese,
+  // Noto Sans SC (src/css/fonts-cjk.css).
   const usedFonts = (state) => {
-    const d = designOf(state);
-    const out = Array.from(new Set([d.fontHead, d.fontBody])).filter((f) => EMBEDDED_FONTS.includes(f));
-    return (state && state.meta && state.meta.reportLang) === 'zh' ? out.concat('Noto Sans SC') : out;
+    const d = designOf(state), lang = state && state.meta && state.meta.reportLang;
+    const out = new Set([d.fontHead, d.fontBody].filter((f) => EMBEDDED_FONTS.includes(f)));
+    if (lang === 'ru' && out.has('Figtree')) out.add('Inter');
+    if (lang === 'zh') out.add('Noto Sans SC');
+    return Array.from(out);
   };
-  // Keeps only the @font-face blocks of the given families: exports carry just the fonts they use.
-  function filterFontCss(css, families) {
+  // Keeps only the @font-face blocks of the given families that have a letter of the text (each file has some letters of its family,
+  // in its unicode-range): exports carry just the fonts they use.
+  function filterFontCss(css, families, text) {
     const keep = new Set(families || []);
+    const points = text ? Array.from(new Set(text), (c) => c.codePointAt(0)) : null;
+    const reads = (range) => { const [a, z = a] = range.trim().slice(2).split('-').map((h) => parseInt(h, 16)); return points.some((p) => p >= a && p <= z); };
     return String(css || '').replace(/(\/\*[^*]*\*\/\s*)?@font-face\s*\{[^}]*\}\s*/g, (block) => {
-      const m = /font-family:\s*'([^']+)'/.exec(block);
-      return m && keep.has(m[1]) ? block : '';
+      const m = /font-family:\s*'([^']+)'/.exec(block), r = /unicode-range:\s*([^;}]+)/.exec(block);
+      return m && keep.has(m[1]) && (!points || !r || r[1].split(',').some(reads)) ? block : '';
     });
   }
-  function brandCss(state) {
+  // letters: how much the phone enlarges the letters of every app (1.3 for 130 %). The pages are paper: their sizes are divided.
+  function brandCss(state, letters) {
     const P = palette(brandOf(state));
     const D = designOf(state);
     const dn = DENSITY[D.density];
+    const paper = Math.round(10000 / (letters || 1)) / 10000;
     return `.report{--brand:${P.brand};--brand-deep:${P.deep};--brand-mid:${P.mid};--brand-50:${P.b50};--brand-100:${P.b100};--brand-200:${P.b200};--brand-300:${P.b300};--accent:${P.accent};--accent-50:${P.a50};--accent-200:${P.a200};` +
-      `--serif:${FONT_STACKS[D.fontHead]};--sans:${FONT_STACKS[D.fontBody]};--ts:${D.textScale};--sp:${dn.sp};--lh:${dn.lh};--rf:${RADIUS[D.radius]};--ink:${D.ink};` +
+      `--serif:${FONT_STACKS[D.fontHead]};--sans:${FONT_STACKS[D.fontBody]};--ts:${Math.round(D.textScale * paper * 10000) / 10000};${paper === 1 ? '' : `--unit:${paper};`}--sp:${dn.sp};--lh:${dn.lh};--rf:${RADIUS[D.radius]};--ink:${D.ink};` +
       `--hl:${HEADER_LOGO[D.headerLogo]}mm;--hl-k:${Math.round((HEADER_LOGO[D.headerLogo] / 7) * 1000) / 1000}}`;
   }
   const isRaster = (d) => typeof d === 'string' && /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d);
@@ -1602,7 +1610,8 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
       const fit = opts.fit || {};
       // The symbols of the whole report: ¤ is the currency of the valuation, and Russian writes m² in its own letters.
       const symbols = (html) => (ctx.lang === 'ru' ? withCurrency(html).replace(/m²/g, 'м²') : withCurrency(html));
-      return symbols(pages.map((p) => {
+      const divided = (html) => (opts.letters > 0 && opts.letters !== 1 ? html.replace(/ font-size="([\d.]+)"/g, (all, n) => ` font-size="${Math.round((n / opts.letters) * 1000) / 1000}"`) : html);
+      return divided(symbols(pages.map((p) => {
         const body = bodyOf(p);
         const attrs = `class="page ${p.cls || ''}" data-page="${p.n}" data-sections="${p.sections.join(' ')}" lang="${ctx.lang}"`;
         if (p.sections[0] === 'cover') return `<section ${attrs} style="${ctx.look.style}">${body}${wm}</section>`;
@@ -1610,7 +1619,7 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
         const fitAttr = isFinite(f) && f >= 0.5 && f < 1 ? ` style="--fit:${Math.round(f * 1000) / 1000}"` : '';
         return `<section ${attrs}><header class="pg-head">${logoHtml(ctx, false, 'head')}<span class="pg-head-txt">${esc(head)}</span></header>` +
           `<div class="pg-body"${fitAttr}>${body}</div><footer class="pg-foot"><span>${esc(foot)}</span><span>${esc(note)}</span>${D.pageNumbers !== false ? `<span class="pg-num">${p.n} / ${ctx.total}</span>` : '<span></span>'}</footer>${wm}</section>`;
-      }).join('\n'));
+      }).join('\n')));
     } finally {
       if (CH().setLocale) CH().setLocale(prevLocale);
     }

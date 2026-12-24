@@ -381,6 +381,22 @@ test('design variables drive fonts, text size, spacing, corners and ink', () => 
   assert.deepEqual(Report.usedFonts(st), []);
 });
 
+test('an exported report carries only the font files with letters that it uses', () => {
+  const css = "/* Inter normal latin */\n@font-face { font-family: 'Inter'; src: url(data:a); unicode-range: U+0000-00FF, U+20AC; }\n"
+    + "/* Inter normal latin-ext */\n@font-face { font-family: 'Inter'; src: url(data:b); unicode-range: U+0100-0130; }\n/* Inter normal cyrillic */\n@font-face { font-family: 'Inter'; src: url(data:c); unicode-range: U+0400-045F, U+2116; }";
+  const files = (text) => Report.filterFontCss(css, ['Inter'], text).match(/data:\w/g).join(' ');
+  assert.equal(files('Casa, 200.000 €'), 'data:a');
+  assert.equal(files('Dom w Łodzi, ulica Dąbrowskiego'), 'data:a data:b');
+  assert.equal(files('Квартира № 5'), 'data:a data:c');
+  assert.equal(files(), 'data:a data:b data:c', 'without the text every file stays');
+  // Figtree has no Cyrillic letters: a report in Russian goes on in Inter, and carries it.
+  const st = JSON.parse(JSON.stringify(DEFAULT_STATE)); st.design = { fontHead: 'Figtree', fontBody: 'Figtree' };
+  st.meta.reportLang = 'ru';
+  assert.deepEqual(Report.usedFonts(st), ['Figtree', 'Inter']);
+  st.meta.reportLang = 'pl';
+  assert.deepEqual(Report.usedFonts(st), ['Figtree']);
+});
+
 test('filterFontCss keeps only the font families used by the report', () => {
   const css = "/* a */\n@font-face {\n  font-family: 'Inter';\n  src: url(x);\n}\n/* b */\n@font-face {\n  font-family: 'Literata';\n  src: url(y);\n}\n";
   const out = Report.filterFontCss(css, ['Literata']);
@@ -1393,4 +1409,21 @@ test('cover rendering: a map or a photo without shade gets dark texts, no white 
     assert.equal(ink.dark, true);
     assert.ok(ink.ratio < 4.5, `${type}: the image is not measured, so the editor asks for a shade (${ink.ratio}:1)`);
   }
+});
+
+test('the pages are paper: where a phone enlarges the letters of every app, the report divides its own', () => {
+  const st = fresh();
+  const res = MCA.compute(st);
+  const sizes = (html) => Array.from(html.matchAll(/ font-size="([\d.]+)"/g), (m) => +m[1]);
+  const rest = (html) => html.replace(/ font-size="[\d.]+"/g, '').replace(/\b(map|g|c|p)\d+/g, '$1'); // each drawing has names of its own
+  const plain = Report.render(st, res);
+  const divided = Report.render(st, res, { letters: 1.3 });
+  assert.ok(sizes(plain).length > 20, 'the drawings have letters');
+  sizes(divided).forEach((n, i) => assert.ok(Math.abs(n * 1.3 - sizes(plain)[i]) < 0.01, `${n} for ${sizes(plain)[i]}`));
+  assert.ok(rest(divided) === rest(plain), 'nothing else changes');
+  assert.deepEqual(sizes(Report.render(st, res, { letters: 1 })), sizes(plain));
+  assert.match(Report.brandCss(st), /--ts:1;/);
+  assert.doesNotMatch(Report.brandCss(st), /--unit/);
+  assert.match(Report.brandCss(st, 1.25), /--ts:0\.8;--unit:0\.8;/, 'the cover, the head and the foot of a page do not follow the size chosen for the texts');
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'css', 'report.css'), 'utf8'), /\.page--cover, \.pg-head, \.pg-foot \{ --ts: var\(--unit, 1\); \}/);
 });

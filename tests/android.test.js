@@ -19,7 +19,9 @@
 // colours around the page, the Back button and the build script.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
@@ -73,11 +75,47 @@ test('android: the app opens Valesta files and links from other apps', () => {
   assert.ok(has('android.intent.action.SEND', 'android:mimeType="application/json"'), 'receive a shared file');
 });
 
+test('android: what another app asked to open is opened once, also when Android makes the app again', () => {
+  // Capacitor gives the first intent to the plugins every time: with another size of the letters, and back from the recent apps.
+  const [before, after] = java('MainActivity').split('super.onCreate(savedInstanceState);');
+  assert.ok(after, 'the activity is made in one place');
+  assert.match(before, /if \(savedInstanceState != null \|\| \(getIntent\(\)\.getFlags\(\) & Intent\.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY\) != 0\) setIntent\(new Intent\(\)\);/);
+});
+
+test('android: the smallest letters of a page keep their size, so the report has the same pages as on a computer', () => {
+  const main = java('MainActivity');
+  for (const set of ['setMinimumFontSize(1)', 'setMinimumLogicalFontSize(1)']) assert.ok(main.includes(set), `${set}: a web view of Android draws nothing under 8 px`);
+});
+
 test('android: the build script finds a real Python and stops at the first command that fails', () => {
   const ps = read(ROOT, 'native', 'build-android.ps1');
   assert.doesNotMatch(ps, /^\s*(?:Push-Location[^\n]*;\s*)?python -I/m, 'on Windows "python" can be only a link to the Store');
   for (const step of ['build.py', 'prepare-www.js', 'capacitor sync android', 'gradlew.bat']) assert.match(ps, new RegExp(`Invoke-Step[^\\n]*${step.replace(/[.]/g, '\\.')}`), step);
   assert.match(ps, /function Invoke-Step[\s\S]*?\$LASTEXITCODE -ne 0[\s\S]*?throw/);
+});
+
+test('android: the build script asks Gradle for the test app, or for the two files of the release', { skip: process.platform !== 'win32' && 'the script is for Windows' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-apk-'));
+  const put = (name, text = '') => { const f = path.join(dir, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+  try {
+    // A repository with nothing in it: Python and Gradle only say how they were called.
+    for (const f of ['repo/build.py', 'repo/native/prepare-www.js', 'repo/native/node_modules/@capacitor/cli/bin/capacitor', 'repo/native/keystore.properties', 'tools/jdk-21/release']) put(f);
+    put('repo/native/build-android.ps1', read(ROOT, 'native', 'build-android.ps1'));
+    put('repo/native/android/app/build.gradle', 'versionName "9.8.7"');
+    for (const f of ['apk/debug/app-debug.apk', 'apk/release/app-release.apk', 'bundle/release/app-release.aab']) put(`repo/native/android/app/build/outputs/${f}`, f);
+    put('repo/native/android/gradlew.bat', '@echo %*>>"%~dp0called.txt"\r\n');
+    put('python.cmd', '@echo 42\r\n');
+    const build = (...args) => {
+      const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'repo/native/build-android.ps1'), ...args],
+        { encoding: 'utf8', env: { ...process.env, DV_ANDROID_TOOLS: path.join(dir, 'tools'), VALESTA_PYTHON: path.join(dir, 'python.cmd') } });
+      assert.equal(r.status, 0, r.stderr);
+      return fs.readFileSync(path.join(dir, 'repo/native/android/called.txt'), 'utf8').trim().split(/\r?\n/).pop().split(' ').filter((a) => !a.startsWith('--'));
+    };
+    assert.deepEqual(build(), [':app:clean', 'assembleDebug']);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'repo/dist/android')), ['Valesta-9.8.7-debug.apk']);
+    assert.deepEqual(build('-Release'), [':app:clean', 'assembleRelease', 'bundleRelease']);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'repo/dist/android')), ['Valesta-9.8.7-debug.apk', 'Valesta-9.8.7.aab', 'Valesta-9.8.7.apk']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('android: the phone link speaks only with the local network, and the rest of the app has no unencrypted connection', () => {

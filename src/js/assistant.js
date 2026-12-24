@@ -669,7 +669,7 @@
     const pc = Object.assign({}, c, { fetch: fetchFn });
     const web = !!settings.web && Providers.searchMode(c.provider) !== 'none';
     const env = { state: V().state, lang: V().reportLang(), uiLang: V().uiLang(), fetch: fetchFn, redact: settings.redact, geocoder: load('valesta-geocoder'), geodata: !!load('valesta-geodata'), search: (q) => Providers.search(pc, q) };
-    const system = AITools.systemPrompt({ currency: window.I18N && I18N.currency ? I18N.currency() : 'EUR', uiLang: V().uiLang(), reportLang: V().reportLang(), today: new Date().toISOString().slice(0, 10), search: web ? Providers.searchMode(c.provider) : 'none' });
+    const system = AITools.systemPrompt({ currency: window.I18N && I18N.currency ? I18N.currency() : 'EUR', uiLang: V().uiLang(), reportLang: V().reportLang(), today: AppCore.today(), search: web ? Providers.searchMode(c.provider) : 'none' });
     const turn = { snap: null, changes: 0, tools: [], sources: [], foot: null, request: request || '', lastText: '' };
     history.push({ role: 'user', parts });
     try {

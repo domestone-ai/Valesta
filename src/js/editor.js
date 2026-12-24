@@ -71,6 +71,7 @@
   // Native shell (Capacitor, Android / iOS): files go through the share sheet, printing through the native print service.
   const CAP = window.Capacitor;
   const NATIVE = !!(CAP && typeof CAP.isNativePlatform === 'function' && CAP.isNativePlatform());
+  const LETTERS = Number(document.documentElement.style.getPropertyValue('--letters')) || 1; // how much the phone enlarges the letters (layout.js)
   // The link between the phone and the computer: the phone's side (mobile.js) or the computer's (phone.js).
   const LINK = window.ValestaMobile.on ? window.ValestaMobile : window.ValestaPhone;
   // The phone and the computer together, as the label of the button: on a phone the link to the computer, on a computer the link to
@@ -1915,7 +1916,7 @@
     const pc = (v) => PC(v, 1, true);
     const label = `${t('rbT1')}: ${t('rbMid')} ${k(mc.p50)}, ${k(mc.p10)} – ${k(mc.p90)}`;
     return `<section class="card"><h3>${esc(t('robT'))}<span class="rob-badge rob-${level}">${esc(t('robLevel')[level])}</span></h3><div class="rob">
-      <h4>${esc(t('rbT1'))}</h4><p class="hint">${esc(t('rbH1')(mc.n))}</p>${ValuePlot.spreadHtml(ValuePlot.spread(mc, res.total), { money: k, label })}
+      <h4>${esc(t('rbT1'))}</h4><p class="hint">${esc(t('rbH1')(mc.n))}</p>${ValuePlot.spreadHtml(ValuePlot.spread(mc, res.total), { money: k, label, letters: LETTERS })}
       <dl class="figs">${[['rbLow', k(mc.p10)], ['rbMid', k(mc.p50)], ['rbHigh', k(mc.p90)], ['robSpread', `±${PC(half, 1)}`]].map(([n, v]) => `<div class="fig"><dt>${esc(t(n))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       <h4>${esc(t('rbT2'))}</h4><p class="hint">${esc(t('rbH2')(N(rob.looMaxAbs * 100, 1)))}</p>${ValuePlot.withoutHtml(rob.loo, { percent: pc, name: (l) => `${l.id} · ${EUR(l.total)}` })}</div></section>`;
   }
@@ -2532,8 +2533,8 @@
     const sc = $('#pv-scroll');
     const top = sc.scrollTop;
     const place = placeOfPages();
-    $('#css-brand').textContent = Report.brandCss(state);
-    $('#report').innerHTML = Report.render(state, res);
+    $('#css-brand').textContent = Report.brandCss(state, LETTERS);
+    $('#report').innerHTML = Report.render(state, res, { letters: LETTERS });
     $('#report').setAttribute('lang', RL());
     applyZoom();
     sc.scrollTop = top;
@@ -2593,7 +2594,8 @@
   const PAUSE = 260;
   const NUMBER_PAUSE = 1200;
   let drawing = 0;     // the timer of the next drawing
-  let pressed = false; // a button is down: what is replaced in this moment would not get the click
+  let down = false;    // the mouse or a finger is down: what moves in this moment would not get the click
+  let pressed = false; // it is down on a button
   const schedule = (ms) => { clearTimeout(drawing); drawing = setTimeout(follow, ms); };
   function follow() {
     if (pressed) return schedule(50);
@@ -2651,10 +2653,14 @@
   function settleHistory() { clearTimeout(hist.timer); hist.timer = null; hist.field = null; }
   // What comes next is a step of its own.
   function closeStep() { if (hist.timer) hist.last = snap(); settleHistory(); }
-  // The field is left: its step is closed, and the numbers do not wait any longer.
+  // The field is left: its step is closed, and the numbers do not wait any longer. With the keyboard they are on the screen at
+  // once, because the next key would put them off again; the pages of the report, the longest work, wait for the pause.
   function fieldLeft(el) {
     if (hist.field === el) closeStep();
-    if (drawing) schedule(PAUSE);
+    if (!drawing) return;
+    schedule(PAUSE);
+    const due = drawing;
+    if (!down) setTimeout(() => { if (drawing === due) { recompute(); refreshLive(); } });
   }
   function updateUndoButtons() {
     const u = $('#b-undo');
@@ -3360,9 +3366,10 @@
   }
   function buildReportHtml() {
     atFullSize(fitAndCheck);
-    const fonts = Report.filterFontCss(document.getElementById('css-fonts').textContent, Report.usedFonts(state));
+    const pages = Report.render(state, res, { fit: lastFit });
+    const fonts = Report.filterFontCss(document.getElementById('css-fonts').textContent, Report.usedFonts(state), pages);
     const css = fonts + '\n' + document.getElementById('css-report').textContent + '\n' + Report.brandCss(state);
-    return Report.documentHtml(Report.render(state, res, { fit: lastFit }), css, Report.documentTitle(state), RL());
+    return Report.documentHtml(pages, css, Report.documentTitle(state), RL());
   }
   // Digital file: the report (HTML) and the attached documents with an index, in one ZIP archive.
   async function exportDossier() {
@@ -3839,8 +3846,8 @@
     document.addEventListener('mouseup', (e) => { if (come && e.target === come) e.preventDefault(); });
     document.addEventListener('click', (e) => { if (e.target === come && come.selectionStart === come.selectionEnd) come.select(); come = null; });
     document.addEventListener('focusout', (e) => { amount(e, fmtAmount); fieldLeft(e.target); });
-    document.addEventListener('pointerdown', (e) => { pressed = !!e.target.closest('button, a, summary, [data-action]'); }, true);
-    ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { pressed = false; }); }, true));
+    document.addEventListener('pointerdown', (e) => { down = true; pressed = !!e.target.closest('button, a, summary, [data-action]'); }, true);
+    ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { setTimeout(() => { down = pressed = false; }); }, true));
     // Undo inside a field of one line is that of Valesta, a step for each field: the list of the browser holds single keys, and
     // writes them again over an amount that meanwhile has its thousands or has lost them. Also from the menu of the right button.
     const oneLine = (el) => !!el.matches && el.matches('input[data-bind], select[data-bind]') && !el.closest('dialog');
@@ -3921,11 +3928,11 @@
     uiLang = AppCore.uiLangFor(ul, [].concat(navigator.languages || [], navigator.language || []));
     HOME.mount({
       t, ic, state: () => state, result: () => res, untouched: () => bare, record, ui: () => uiLang, langName, money: moneyOf, date: fmtDate, chip: LINK.chip, archive: () => storeOk, phone: () => LINK.label, web: WEB,
-      saveRest, draw: renderTab, outside: servicesOn, toolNote,
+      saveRest, draw: renderTab, outside: servicesOn, toolNote, letters: LETTERS,
     });
     QUICK.mount({
       t, ic, state: () => state, result: () => res, flow: () => flow, category, ui: () => uiLang, label: L3, phone: linkLabel, N, cur: CURS, get, money: EUR, perM2: PM2, pct: PC, soft: I18N.soft, short: shortMoney, loanNote, langName, toolNote,
-      screen: () => screen, drawResult, go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
+      letters: LETTERS, screen: () => screen, drawResult, go: goQuick, take: (n) => takeWay('quick', n), steps: (id) => takeWay('steps', id), detour: goStep, setType: putType, draw: renderTab, changed, toast,
       fields: { card, fText, fNum, fSel, fDate, triRow, fmtIn, fmtAmount, conditionOpts, floorOpts, orientOpts, sourceOpts, energyOpts: ENERGY },
     });
     if (GUEST) { state = AppCore.blankState(DEFAULT_STATE); state.meta.reportLang = uiLang; screen = 'link'; } else {

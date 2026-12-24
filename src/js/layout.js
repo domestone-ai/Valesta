@@ -21,8 +21,12 @@
    left beyond a form of reading width, with a divider that can be dragged or moved with the keyboard) and Document review
    (the document first, the form in a narrow column). When the steps, a form of reading width and a useful preview do not
    fit side by side, and in Document review, the steps become a drawer opened from the strip at the top of the step; on
-   tablets in portrait and on phones on their side they are a drawer in every mode. The mode and the widths chosen with the divider are kept on the
-   device ("valesta-layout"). The editor fits the preview on every window resize, so a resize event is enough here. */
+   tablets in portrait and on phones on their side they are a drawer in every mode. The mode and the widths chosen with the
+   divider are kept on the device ("valesta-layout"). The editor fits the preview on every window resize, so a resize event is
+   enough here.
+   A phone can enlarge the letters of every app (Android: Settings, Display, Font size), and the interface follows it.
+   --letters says how much (1.3 for 130 %): the bars with no room for it have a limit (app.css, "Large letters"), and the
+   pages of the report keep the sizes that they have on paper (report.js). */
 (function () {
   'use strict';
   const KEY = 'valesta-layout';
@@ -41,6 +45,22 @@
   const app = document.getElementById('app');
   const root = document.documentElement;
   if (!app) return;
+
+  const probe = document.createElement('i');
+  probe.className = 'letters-probe'; // a line of 1000 px
+  probe.textContent = 'x';
+  document.body.appendChild(probe);
+  const letters = probe.offsetHeight / 1000;
+  probe.remove();
+  if (letters > 0 && Math.abs(letters - 1) > 0.005) root.style.setProperty('--letters', letters);
+  // What counts is how many letters a line has: those at 130 % on a phone of 320 px are as those at 146 % on one of 360 px.
+  function perLine() {
+    const need = letters * Math.max(1, 360 / window.innerWidth);
+    if (need > 1.2) root.dataset.letters = need < 1.45 ? 'large' : 'largest';
+    else delete root.dataset.letters;
+  }
+  perLine();
+  window.addEventListener('resize', perLine);
 
   function read() {
     try {

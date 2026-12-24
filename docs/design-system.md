@@ -241,6 +241,24 @@ click (default width). The form is never narrower than 520 px. The device keeps 
 **Narrow screens.** From 1240 px down the document is a drawer on the right. From 760 px down the app uses the phone
 layout. Form grids follow the work area (container queries): 4 columns, then 2, and 1 for the long fields on a phone.
 
+### Large letters
+
+An Android phone can enlarge the letters of every app (Settings, Display, Font size): Samsung goes up to 200 %. Valesta follows
+this choice. At the start `layout.js` measures the letters and writes the factor in `--letters`. `data-letters` on the page says
+how much room a line has, because a narrow phone has fewer letters in a line:
+
+| `data-letters` | When | Effect |
+|---|---|---|
+| none | up to 120 % | nothing changes |
+| `large` | 120 to 145 % | words of the bars, circles and tags grow up to 125 %; titles grow up to 150 %; the bar of the short path has two lines |
+| `largest` | more than 145 % | also, fields and boxes that stand side by side go one under the other |
+
+The percentages are for a window of 360 px or more. On 320 px, letters at 130 % count as 146 %.
+
+- Text, fields and buttons always follow the choice of the person. Do not put a limit on them.
+- The pages of the report are paper. They keep their sizes in points at every size of the letters (`report.js`, `brandCss`).
+- The test is `e2e/letters.e2e.test.js`. It uses letters at 130, 170 and 200 %, and a phone of 320 px.
+
 ## 8. Themes
 
 - **Choice**: Light, Dark and Automatic in menu ⋯ → **View**.
@@ -269,7 +287,7 @@ layout. Form grids follow the work area (container queries): 4 columns, then 2, 
 | `src/js/home.js`, `src/js/quick.js`, `src/js/visit.js` | first screen, short path, site visit |
 | `src/js/photos.js`, `src/js/photogrid.js` | window of a photo, grid of the photos |
 | `src/js/valueplot.js` | value on a line of prices, drawings of the solidity |
-| `src/js/layout.js` | modes, divider, steps drawer, reset |
+| `src/js/layout.js` | modes, divider, steps drawer, reset, size of the letters |
 | `src/js/theme.js` | theme |
 | `src/js/motion.js` | indicators that slide under the selected option (segmented controls, panel tabs) |
 | `src/index.template.html` | header zones, controls, divider, theme script in `<head>` |
@@ -277,6 +295,7 @@ layout. Form grids follow the work area (container queries): 4 columns, then 2, 
 | `src/js/ui_i18n.js`, `src/js/lang-ui/*` | labels in 17 languages |
 | `src/install/*` | installation page, with the tokens and the fonts of the app |
 | `e2e/steps.e2e.test.js`, `e2e/languages.e2e.test.js` | sizes on five screens, words in 17 languages |
+| `e2e/letters.e2e.test.js` | large letters of a phone, narrow phone |
 | `tests/theme.test.js`, `e2e/app.e2e.test.js` | contrast, layout, header and states |
 | `tools/drawings/*`, `tests/drawings.test.js` | drawings of the documents |
 | `tools/screens/*`, `tests/screens.test.js` | pictures of the app in the documents and in the stores |

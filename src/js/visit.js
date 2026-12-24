@@ -102,7 +102,7 @@
   }
   // Whoever visits the property stands where it is: the place on the map of the report, from the phone.
   const where = () => `<div class="vs-pos"><p><b>${esc(t('locMapT'))}</b><span data-live="sv-pos">${esc(ed.place())}</span></p><button type="button" class="btn" data-action="vs-here">${ed.ic('target')}${esc(t('geoMine'))}</button></div>`;
-  const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
+  const today = () => AppCore.today();
   // After the screen is written: the small pictures.
   const drawn = (root) => PHOTOS.paint(root);
 
