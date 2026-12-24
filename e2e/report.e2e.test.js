@@ -111,3 +111,66 @@ test('the exported file breaks its lines on a phone as on paper, with no empty r
   assert.deepEqual(phone.fit, paper.fit);
   for (const x of [paper, phone]) { assert.equal(x.wide, 0); assert.ok(x.after >= 0 && x.after < 80, `after the last page: ${x.after}`); }
 });
+
+// A report in the browser, with its pages squeezed as the app and the PDF do.
+async function pagesOf(t, st, lang) {
+  let browser = null;
+  for (const channel of ['chrome', 'msedge']) { try { browser = await chromium.launch({ channel, headless: true }); break; } catch { /* try the next browser */ } }
+  assert.ok(browser, 'Chrome or Edge not found');
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1000, height: 1300 } });
+  await page.setContent(Report.documentHtml(Report.render(st, MCA.compute(st)), css + Report.brandCss(st), 'Report', lang));
+  await page.evaluate(async (fit) => {
+    document.querySelector('.report').getBoundingClientRect();
+    await document.fonts.ready;
+    new Function(`return ${fit}`)()(document, { min: 0.8 });
+  }, Report.fitPages.toString());
+  return page;
+}
+test('long data at the head and at the foot of the pages: room between the groups, the number of the page on one line', { timeout: 60000 * SLOW }, async (t) => {
+  for (const headerLogo of ['S', 'L']) {
+    const st = few('it', Object.assign({}, HOME, { address: 'Strada Statale 12 dell’Abetone e del Brennero 1248/B', floorDoor: 'scala B, piano 3, interno 12', municipality: 'San Giovanni in Persiceto' }), PLACE,
+      { headerLogo, footerNote: 'Documento riservato: vietata la riproduzione anche parziale senza autorizzazione scritta della società' });
+    st.meta.reportNo = 'VAL-2026-0002/REV-03-BIS';
+    const page = await pagesOf(t, st, 'it');
+    const wrong = await page.evaluate(() => {
+      const mm = document.querySelector('.page').getBoundingClientRect().width / 210;
+      const words = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      const lines = (e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size; };
+      return [...document.querySelectorAll('.page:not(.page--cover)')].flatMap((p) => {
+        const out = [], say = (what) => out.push(`page ${p.dataset.page}: ${what}`), box = p.getBoundingClientRect();
+        const [logo, title] = [p.querySelector('.pg-head').firstElementChild.getBoundingClientRect(), words(p.querySelector('.pg-head-txt'))];
+        if (title.left - logo.right < 5 * mm) say(`the title is ${((title.left - logo.right) / mm).toFixed(1)} mm from the logo`);
+        if (Math.abs(box.right - 16 * mm - title.right) > 1.5 * mm) say(`the title ends ${((box.right - title.right) / mm).toFixed(1)} mm from the edge`);
+        const foot = [...p.querySelectorAll('.pg-foot > span')], [ref, note, number] = foot.map(words);
+        if (note.left - ref.right < 3 * mm || number.left - note.right < 3 * mm) say(`at the foot ${((note.left - ref.right) / mm).toFixed(1)} and ${((number.left - note.right) / mm).toFixed(1)} mm between the groups`);
+        if (lines(foot[0]) > 1 || lines(foot[2]) > 1) say('the reference or the number of the page on two lines');
+        const strip = p.querySelector('.pg-foot').getBoundingClientRect();
+        if (note.top < strip.top || note.bottom > box.bottom - 3 * mm) say('the note leaves its strip');
+        return out;
+      });
+    });
+    assert.deepEqual(wrong.slice(0, 5), [], `logo of size ${headerLogo}`);
+  }
+});
+test('the cards of the comparables have the whole description; the words of a whole listing end with an ellipsis', { timeout: 60000 * SLOW }, async (t) => {
+  const FIVE = 'Trilocale al primo piano senza ascensore, in buono stato, con balcone e cantina, in una palazzina di sei unità del 1972. Cucina abitabile, doppia esposizione, infissi in legno con doppio vetro, riscaldamento autonomo. Da rivedere il bagno e gli impianti. Libero da subito, spese condominiali di 60 euro al mese.';
+  const st = few('it', HOME, (i) => ({ address: 'Via Circonvallazione Vittorio Emanuele II 1248/B, angolo via Papa Giovanni XXIII', zone: 'San Faustino', bedrooms: 2, bathrooms: 1, floor: 1, elevator: false, yearBuilt: 1972, condition: 'buen_estado',
+    terraceM2: 5, parking: false, storage: true, pool: false, garden: false, energyCert: 'F',
+    description: { it: i === 5 ? `${FIVE} `.repeat(5) : FIVE } }));
+  const page = await pagesOf(t, st, 'it');
+  const cards = await page.evaluate(() => [...document.querySelectorAll('.comp-card')].map((c) => {
+    const r = document.createRange();
+    r.selectNodeContents(c.querySelector('.cc-desc'));
+    const words = r.getBoundingClientRect(), next = c.querySelector('.cc-desc').nextElementSibling.getBoundingClientRect(), b = c.closest('.pg-body');
+    const cut = [...c.querySelectorAll('.cc-desc, .cc-desc *')].find((e) => e.scrollHeight > e.clientHeight + 1);
+    return { under: Math.round(next.top - words.bottom), cut: !!cut, ellipsis: !!cut && getComputedStyle(cut).webkitLineClamp !== 'none', over: b.scrollHeight - b.clientHeight };
+  }));
+  assert.equal(cards.length, 6);
+  cards.forEach((c, i) => {
+    assert.equal(c.cut, i === 5, `card ${i + 1}: ${c.cut ? 'words are missing' : 'the whole listing'}`);
+    assert.ok(c.over <= 1, `card ${i + 1}: its page is too full (${c.over}px)`);
+    if (!c.cut) assert.ok(c.under >= 0, `card ${i + 1}: the description goes ${-c.under}px under the next line`);
+  });
+  assert.ok(cards[5].ellipsis, 'a longer text ends with an ellipsis');
+});

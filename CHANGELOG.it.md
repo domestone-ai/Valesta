@@ -160,6 +160,9 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - In un PDF fatto con Safari, un colore pieno copriva la mappa o la foto della copertina.
 - Un titolo lungo della copertina finiva sotto il riquadro con i nomi, o sotto il logo. Ora sale.
 - Su una foto chiara le prime parole della copertina si leggevano male. Ora la velatura sta dietro le parole.
+- Con un indirizzo lungo il titolo in alto nelle pagine toccava il logo. Con una nota lunga si toccavano le parole in
+  fondo. Ora tra loro c'è sempre spazio.
+- La scheda di un comparabile tagliava una descrizione lunga senza dirlo. Ora la mostra tutta, fino a otto righe.
 - L'apostrofo del PDF era un altro segno quando copiavi o cercavi una parola.
 - Un testo scritto da te mostrava solo la prima lettera nel report in un'altra lingua.
 - L'etichetta del valore adottato era sopra le barre del grafico, e alcuni numeri erano sopra la sua linea.

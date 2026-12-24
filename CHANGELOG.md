@@ -162,6 +162,9 @@ Read this part before you open a valuation of an earlier version.
 - In a PDF made with Safari, a full colour covered the map or the photo of the cover.
 - A long title of the cover went under the box with the names, or under the logo. Now it goes up.
 - On a light photo, the first words of the cover were difficult to read. Now the shade is behind the words.
+- With a long address, the title at the top of the pages touched the logo. With a long note, the words at the foot
+  touched each other. Now there is always room between them.
+- The card of a comparable cut a long description and did not say it. Now it shows all the words, up to eight lines.
 - The apostrophe of the PDF was another sign when you copied a word or searched for it.
 - A text that you typed showed only its first letter in the report in another language.
 - The label of the adopted value was over the bars of the chart, and some numbers were over its line.
