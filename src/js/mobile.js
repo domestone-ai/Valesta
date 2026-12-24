@@ -536,9 +536,11 @@
     'mt-join': (b) => bring(b.dataset.id),
   };
   // Out of sight, and back from the camera or from another app; the network gone or back.
+  let away = false;
   function look() {
     const g = guest || (live && live.guest);
-    if (document.hidden) { if (camera) { stopCamera(); draw(); } if (g) g.sleep(); return; }
+    away = document.hidden;
+    if (away) { if (camera) { stopCamera(); draw(); } if (g) g.sleep(); return; }
     if (g) g.wake();
     if (mate && ['on', 'lost'].includes(mate.phase)) meet(mate, true);
   }
@@ -559,6 +561,7 @@
       t = ed.t;
       dlg().addEventListener('close', closed);
       document.addEventListener('visibilitychange', look);
+      ['focus', 'pageshow', 'pointerdown'].forEach((name) => window.addEventListener(name, () => { if (away && !document.hidden) look(); }, true)); // a phone that does not say that the page is back
       window.addEventListener('offline', look);
       window.addEventListener('online', look);
       if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', look); // from the mobile network to the Wi-Fi

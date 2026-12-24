@@ -103,7 +103,8 @@ async function phone(t, url, o) {
 const WAIT = process.env.VALESTA_IOS || process.env.VALESTA_ENGINE ? 25000 : 8000; // a simulator and the engine of Safari are slower
 const phase = (page, p) => page.waitForFunction((x) => { const b = document.querySelector('#link-bar'); return b && b.dataset.phase === x; }, p, { timeout: WAIT });
 // The page of a phone goes out of sight, as when the camera is over it, or comes back. (Playwright keeps every page in sight.)
-const sight = (page, seen) => page.evaluate((x) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => !x }); document.dispatchEvent(new Event('visibilitychange')); }, seen);
+// touch: the phone does not say that the page is back; the first thing that the page hears is a finger.
+const sight = (page, seen, touch) => page.evaluate(([x, finger]) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => !x }); if (finger) document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); else document.dispatchEvent(new Event('visibilitychange')); }, [seen, !!touch]);
 // What the bar of the link says from now on: bar(page) → a function that gives it all.
 const bar = async (page) => {
   await page.evaluate(() => { const el = document.querySelector('#link-bar'); const said = window.__said = [el.innerText.trim()]; new MutationObserver(() => { const x = el.innerText.trim(); if (x !== said[said.length - 1]) said.push(x); }).observe(el, { childList: true, subtree: true, characterData: true, attributes: true }); });

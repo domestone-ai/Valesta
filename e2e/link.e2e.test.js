@@ -110,6 +110,17 @@ test('link: a photo made with the camera over the page arrives, and nobody speak
     await until(c, (s, x) => s.photos.length === x, n, 'the photo');
     await phase(p.page, 'on');
   }
+  // A phone that does not say that the page is back: a finger on it says it, and the page hears the computer again.
+  await sight(p.page, false);
+  await p.context.setOffline(true);
+  await p.page.waitForTimeout(1500);
+  await p.context.setOffline(false);
+  await p.page.waitForTimeout(400);
+  await sight(p.page, true, true);
+  await c.page.click('#dlg [data-action="dlg-close"]');
+  await c.page.evaluate(() => { window.__valesta.goStep('identity'); });
+  await c.page.fill('[data-bind="meta.reportNo"]', 'VAL-78');
+  await until(p, (s) => s.meta.reportNo === 'VAL-78', null, 'the number of the computer');
   const words = await said();
   assert.ok(words.every((x) => /STUDIO|foto|computer/.test(x) && !/persa/.test(x)), words.join(' | '));
 });
