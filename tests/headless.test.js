@@ -100,7 +100,8 @@ test('PDF export: a browser that ends without printing is an error, and the brow
 test('PDF export: a browser that does not end in time is ended with its child process, and the files it kept in its temporary folder go', LIMIT, async () => {
   const run = fake('hang');
   const t0 = Date.now();
-  await assert.rejects(printToPdf(run.browser, HTML, run.pdf, { timeout: 2000 }), /2 s/);
+  // In that time the browser and its child must have started: on a computer that is busy it takes some seconds.
+  await assert.rejects(printToPdf(run.browser, HTML, run.pdf, { timeout: 6000 }), /6 s/);
   assert.ok(Date.now() - t0 < 20000, `failed after ${Date.now() - t0} ms`);
   assert.equal(run.processes().length, 2, 'the browser and its child');
   assert.deepEqual(await alive(run), []);
