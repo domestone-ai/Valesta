@@ -1491,15 +1491,19 @@ body.resizing .pv-scroll, body.resizing .main { pointer-events: none; }
 @media (max-width: 420px) {
   .checks, .sec-list { grid-template-columns: 1fr; }
 }
-/* touch: bigger targets and 16px inputs (no iOS zoom on focus) */
+/* touch: bigger targets */
 @media (pointer: coarse) {
   .btn { min-height: 42px; }
   .btn-sm { min-height: 38px; }
   .btn-icon { min-width: 42px; }
-  .fld input, .fld select, .fld textarea, table.edt td input, table.edt td select, .rnote, .txt-block textarea, .ai-compose textarea, .home-search, .q-finder input, .pal-in input { font-size: 16px; }
   .chk { padding: 7px 0; }
   .chk input { width: 20px; height: 20px; }
-  .step { padding: 10px 10px 10px 14px; }
+  .step { padding-block: 10px; }
+}
+/* A phone, not a tablet: on a field with smaller letters an iPhone enlarges the page, an iPad does not. */
+@media (pointer: coarse) and (max-device-width: 599px), (pointer: coarse) and (max-device-height: 599px) {
+  .fld input, .fld select, .fld textarea, table.edt td input, table.edt td select, .rnote, .txt-block textarea, .ai-compose textarea, .home-search, .q-finder input, .pal-in input { font-size: 16px; }
+  .sys-t td.w { min-width: 228px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; } .ctx, .toast, .mv-back, .app[data-nav="drawer"] .vside { transition: opacity var(--ui-dur-2) linear !important; } .tgl i, .m-ind, .report.zoomed .page, .guide > summary::before { transition: none !important; } }
 @media (prefers-reduced-motion: reduce) { @supports selector(::details-content) { details::details-content { transition: none !important; } } }

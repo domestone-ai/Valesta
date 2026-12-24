@@ -153,6 +153,11 @@ Read this part before you open a valuation of an earlier version.
   letters such as "ś", "ž" and "ț", and all the Russian text, came from another font of the device, and the cover
   showed it.
 
+#### Interface
+
+- Some phones report a mouse that is not there. On them the buttons were small, and the words of a tool stayed on the
+  screen after a touch.
+
 #### Android
 
 - The camera opens when you take a photo. Before, the gallery opened.

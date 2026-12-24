@@ -80,6 +80,7 @@ All modules are in `src/js/`. The pure modules use the UMD pattern: in the brows
 | | `history.js` | The Back button: an entry in the browser history for each screen |
 | | `layout.js`, `theme.js`, `motion.js` | Workspace modes and size of the letters of the phone, light and dark theme, sliding indicators |
 | | `oldbrowser.js` | The notice for a browser that is too old. It is the first program of the page, in JavaScript of 2009 |
+| | `pointer.js` | A finger or a mouse. The device decides, because some phones report a mouse that is not there |
 | | `webapp.js` | The web app: installation, permanent storage, message for a new version |
 | | `support.js` | Support invitation and feedback form |
 | AI | `aipaste.js`, `pastebox.js` | Copy and paste: the instruction for a chat, and the data in its answer |

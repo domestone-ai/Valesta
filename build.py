@@ -46,6 +46,7 @@ PARTS = {
     "SUPPORT_JS": "src/js/support.js",
 }
 PARTS["OLDBROWSER_JS"] = "src/js/oldbrowser.js"  # the notice for a browser that is too old; the first program of the page
+PARTS["POINTER_JS"] = "src/js/pointer.js"  # a finger or a mouse, also where the browser answers wrong
 PARTS["THEME_JS"] = "src/js/theme.js"  # light, dark or automatic theme of the interface (menu "View")
 PARTS["LAYOUT_JS"] = "src/js/layout.js"  # workspace modes (Form, Form + document, Document review) and the preview divider
 PARTS["MOTION_JS"] = "src/js/motion.js"  # sliding indicators of segmented controls and tabs

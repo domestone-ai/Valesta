@@ -31,7 +31,7 @@
   const shown = () => dlg().open && dlg().dataset.paste === '1';
   const btn = (action, label, cls, icon) => `<button type="button" class="btn${cls ? ` ${cls}` : ''}" data-action="${action}">${icon ? ed.ic(icon) : ''}${esc(label)}</button>`;
   const instruction = () => AIPaste.prompt({ state: ed.state(), t, lang: ed.ui(), today: AppCore.today() });
-  const touch = () => window.matchMedia('(pointer: coarse)').matches;
+  const touch = () => window.Pointer.finger();
   // Only where the browser can give the clipboard: in the Android app and in the Windows app the person pastes by hand.
   const canPaste = () => touch() && !ed.native && !!(navigator.clipboard && navigator.clipboard.readText);
 

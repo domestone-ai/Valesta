@@ -1145,7 +1145,7 @@
     loadState(emptyValuation(v && v.id), { fresh: true });
     $('#main').scrollTop = 0;
     enter('in');
-    if (window.matchMedia('(pointer: fine)').matches) focusAt('[data-bind="subject.address"]');
+    if (!window.Pointer.finger()) focusAt('[data-bind="subject.address"]');
   });
   function rulesFold(code) {
     const c = Taxonomy.country(code);
@@ -3933,7 +3933,7 @@
       t, ic, state: () => sheet || state, ui: () => uiLang, native: NATIVE, closeDialog, pathName: (path) => pathLabel({ path }), changeLine, compLine, valueText, tryAnswer, useAnswer,
       settings: () => window.ValestaAI.settings(),
       // The list of the apps of the phone: the chat is one of them.
-      canShare: () => (NATIVE ? !!nativePlugin('Share') : !!navigator.share && window.matchMedia('(pointer: coarse)').matches),
+      canShare: () => (NATIVE ? !!nativePlugin('Share') : !!navigator.share && window.Pointer.finger()),
       shareText: (text) => (NATIVE ? nativePlugin('Share').share({ text, dialogTitle: t('pbShare') }) : navigator.share({ text })).then(() => true, (e) => /abort|cancel/i.test(`${e && e.name} ${e && e.message}`)),
     });
     PHOTOS.mount({

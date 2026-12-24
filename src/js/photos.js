@@ -31,7 +31,7 @@
   const placed = (p) => Rooms.PLACES.includes(p.room) || rooms().some((r) => r.id === p.room);
   const loose = () => photos().filter((p) => !placed(p));
   const of = (place) => photos().filter((p) => p.room === place);
-  const camera = () => window.matchMedia('(pointer: coarse)').matches; // a phone or a tablet: it takes the photo itself
+  const camera = () => window.Pointer.finger(); // a phone or a tablet: it takes the photo itself
 
   // ---------- small pictures ----------
   // A photo is about half a megabyte: a list shows a small copy, made when it comes on the screen the first time. The HTML names
