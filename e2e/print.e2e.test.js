@@ -260,6 +260,23 @@ test('a map that never comes does not stop the print: a message says that the wo
   assert.ok(await page.locator('#report image').count() > 8, 'on the screen the maps have their places again');
 });
 
+// A brand that is only a name, no photos, no maps: there is no picture to wait for.
+test('a report without a picture is printed at once', async (t) => {
+  const page = await example(t);
+  const file = await page.evaluate(() => {
+    const v = JSON.parse(JSON.stringify(window.__valesta.state));
+    v.meta.id = 'vnopictures1';
+    Object.assign(v.brand, { name: 'Studio di prova', logoMode: 'text', logoLight: null, logoDark: null, profileId: 'prova' });
+    return JSON.stringify(v);
+  });
+  await page.setInputFiles('#file-open', { name: 'words.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await page.waitForFunction(() => window.__valesta.state.meta.id === 'vnopictures1');
+  await page.evaluate(() => { window.print = () => { window.__pictures = document.querySelectorAll('#report img, #report image').length; window.dispatchEvent(new Event('afterprint')); }; });
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+p' : 'Control+p');
+  await page.waitForFunction(() => window.__pictures !== undefined, null, { timeout: 6000 });
+  assert.equal(await page.evaluate(() => window.__pictures), 0);
+});
+
 // The menu of a browser waits for nobody.
 const fromMenu = (page) => page.evaluate(() => {
   window.dispatchEvent(new Event('beforeprint'));

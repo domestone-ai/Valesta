@@ -166,7 +166,8 @@ Read this part before you open a valuation of an earlier version.
 - The report writes only facts that somebody gave, and its text on the AI tells what you reviewed.
 - An exported or printed report is the same from every screen, also with **Ctrl+P** and from the menu of the browser.
   Before, some long pages did not fit when the preview was closed.
-- **Create the PDF** waits for the pictures of the maps. Before, a map could stay without its background.
+- **Create the PDF** waits for the pictures of the maps. Before, with a slow map service, a map could stay without its
+  background.
 - Safari printed two sheets for each page, and half of the sheets were empty: on an iPhone, on an iPad, and on a Mac
   before Safari 18.2. Now each page is on its sheet, in the exported HTML file also.
 - In a PDF made with Safari, a full colour covered the map or the photo of the cover.

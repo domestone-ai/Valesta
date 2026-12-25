@@ -2608,8 +2608,10 @@
     const say = setTimeout(() => { if (silent) toast(t('pdfMaking'), null, 180000); }, 300);
     await new Promise((ok) => {
       const missing = new Set(picturesOf());
-      let end = setTimeout(ok, PATIENCE);
-      const come = (src) => { missing.delete(src); clearTimeout(end); if (missing.size) end = setTimeout(ok, PATIENCE); else ok(); };
+      let end = 0;
+      const wait = () => { clearTimeout(end); if (missing.size) end = setTimeout(ok, PATIENCE); else ok(); };
+      const come = (src) => { missing.delete(src); wait(); };
+      wait();
       [...missing].forEach((src) => { const x = picture(src); if (x.complete) come(src); else x.onload = x.onerror = () => come(src); });
     });
     clearTimeout(say);
