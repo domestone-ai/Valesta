@@ -381,7 +381,7 @@
     const labels = { new: ['bNew', 'tNew'], open: ['bOpen', 'tOpen'], save: ['bSave', 'tSave'], 'export-html': ['bHtml', 'tHtml'], print: ['bPdf', 'tPdf'],
       undo: ['bUndo', 'tUndo'], redo: ['bRedo', 'tRedo'], archive: ['bArchive', 'tArchive'], share: ['bShare', 'tShare'],
       privacy: ['bPrivacy', 'tPrivacy'], 'profile-export': ['profileExport', 'profileHint'], 'profile-import': ['profileImport', 'profileHint'], 'zoom-in': ['zoomIn', 'zoomIn'], 'zoom-out': ['zoomOut', 'zoomOut'],
-      'layout-reset': ['layoutReset', 'layoutReset'], install: ['wbGet', 'wbText'], versions: ['verNew', 'verNew'], phone: LINK.label === 'mtLink' ? ['mtLink', 'mtLead'] : ['phLink', 'phLead'] };
+      'layout-reset': ['layoutReset', 'layoutReset'], install: ['wbGet', 'wbText'], versions: ['verNew', 'verNew'], phone: LINK.label === 'mtLink' ? ['mtLink', LINK === window.ValestaPhone ? 'phHere' : 'mtLead'] : ['phLink', 'phLead'] };
     $$('#menu [data-action], .top [data-action], .pv-toolbar [data-action]').forEach((b) => {
       const l = labels[b.dataset.action];
       if (!l) return;

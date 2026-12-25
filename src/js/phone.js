@@ -32,6 +32,8 @@
   const FAREWELL = 900; // the phones read that the link is closed before the server goes
   const web = window.ValestaWebApp;
   const label = !bridge && web.phone ? 'mtLink' : 'phLink'; // the browser of a phone: the code is on the computer
+  // On an iPhone and an iPad only the app of the App Store joins the valuations, when it is there (build.py): the web app does not.
+  const inStore = () => !!(window.VALESTA_BUILD || {}).store;
   let ed = null; // the functions of the editor (mount)
   let t = (k) => k;
   const stored = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
@@ -217,7 +219,7 @@
       <div class="ph-main"><div class="ph-qr">${code ? QR.svg(code, { title: t('phQr') }) : '<span class="ph-qr-wait"></span>'}</div>
       <div class="ph-side"><ol class="ph-steps">${ed.lines(t('phSteps'))}</ol>
       <p class="ph-state" id="ph-state" role="status"><i class="lk-dot wait"></i>${esc(!host ? t('phStarting') : code ? t('phWait') : t('phNoNet'))}</p></div></div>
-      <p class="ph-app">${ed.ic('phone')}<span>${esc(t('phApp'))}</span></p>
+      <p class="ph-app">${ed.ic('phone')}<span>${inStore() ? '' : '<b>Android</b> · '}${esc(t('phApp'))}</span></p>
       ${nets.length > 1 ? `<label class="fld ph-net"><span>${esc(t('phNet'))}</span><select id="ph-net">${nets.map((a) => `<option value="${esc(a.address)}"${a.address === address ? ' selected' : ''}>${esc(`${a.name} · ${a.address}${kind(a)}`)}</option>`).join('')}</select></label>` : ''}
       <details class="ph-help" id="ph-help"${help ? ' open' : ''}><summary>${esc(t('phHelpT'))}</summary><ul>${ed.lines(t('phHelp'))}</ul>
       ${host && host.firewall ? `<div class="row-actions">${btn('ph-firewall', t('phFw'), 'btn-sm')}<span id="ph-fw" role="status">${esc(fire)}</span></div>` : ''}</details>
@@ -237,7 +239,8 @@
     const file = part('phFileT', web.windows || web.phone ? t('phFile') : `${t('phFile')} ${t('phFileOnly')}`);
     if (web.phone) {
       const steps = t('mtSteps').slice(0, 2).concat(t('phSteps').slice(1));
-      return `<div class="dlg-body ph"><p class="ph-lead">${esc(t('phHere'))}</p><ol class="ph-steps">${ed.lines(steps)}</ol>${part('mtAppT', t('mtAppLead'), web.page(), 'mtAppGet', '')}${file}</div>`;
+      const app = !window.ValestaMobile.apple() || inStore() ? part('mtAppT', t('mtAppLead'), web.page(), 'mtAppGet', '') : '';
+      return `<div class="dlg-body ph"><p class="ph-lead">${esc(t('phHere'))}</p><ol class="ph-steps">${ed.lines(steps)}</ol>${app}${file}</div>`;
     }
     return `<div class="dlg-body ph">${web.windows ? part('phNoneT', t('phNone'), web.page('windows'), 'phNoneGet', ' btn-primary') : ''}
       <section class="ph-none ph-web"><div class="ph-qr">${QR.svg(web.code, { title: t('phWebT') })}</div><div><h3>${esc(t('phWebT'))}</h3><p>${esc(t('phWeb'))}</p></div></section>${file}</div>`;

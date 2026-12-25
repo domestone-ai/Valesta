@@ -62,6 +62,15 @@ test('the texts are plain and have the marks of typography', () => {
   }
 });
 
+// In a browser, on Android and on an iPhone, Valesta does not join the valuations of the computer: a file takes them there.
+test('the web app of an iPhone says how its valuations reach the computer, with the words of the one of Android', () => {
+  for (const lang of I18N.LANGS) {
+    const how = /\s?[;；].+$/.exec(TEXTS[lang].webA);
+    assert.ok(how, lang);
+    assert.ok(TEXTS[lang].iosL.endsWith(how[0]), `${lang}: ${TEXTS[lang].iosL}`);
+  }
+});
+
 test('the buttons of Valesta have the names that they have in it, and the notice is the one of the report', () => {
   const UI = require('../src/js/ui_i18n.js');
   for (const f of fs.readdirSync(path.join(ROOT, 'src', 'js', 'lang-ui'))) require(`../src/js/lang-ui/${f}`)(UI);

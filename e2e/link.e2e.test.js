@@ -28,6 +28,8 @@ test('link: the phone opens the valuation of the computer with the code, and eac
   const url = await c.url();
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/#v1\.[\w-]{43}$/);
   assert.match(await c.page.innerText('#ph-state'), /attesa/i);
+  // Who has an iPhone can have the web app on it, that does not do this: until the App Store has the app, it is the one of Android.
+  assert.match(await c.page.innerText('#dlg .ph-app'), /^Android · Hai l’app Valesta sul telefono\?/);
   const p = await phone(t, url);
   assert.equal(await p.state((s) => s.subject.address), 'Via Prova 7');
   assert.match(await p.page.innerText('#link-bar'), /STUDIO/);

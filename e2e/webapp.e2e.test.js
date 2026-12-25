@@ -238,6 +238,7 @@ test('phone and computer together, from a browser: what this device can do', asy
   const phone = await first(t, on(UA.android));
   await phone.click('#menu-btn');
   assert.equal(await text(phone, '#menu [data-action="phone"]'), 'Collega al computer');
+  assert.match(await phone.getAttribute('#menu [data-action="phone"]', 'title'), /^Apri qui la valutazione che hai sul computer/, 'what a browser does: only the app joins the valuations later');
   await phone.click('#menu [data-action="phone"]');
   assert.equal(await text(phone, '#dlg-title'), 'Collega al computer');
   assert.equal(await phone.$('#dlg svg.qr'), null, 'no code to scan with the phone that shows it');
@@ -245,7 +246,18 @@ test('phone and computer together, from a browser: what this device can do', asy
   assert.equal(steps.length, 4);
   assert.match(steps[0], /Valesta per Windows.*pulsante con il telefono/);
   assert.match(steps[2], /fotocamera/);
+  const parts = (page) => page.$$eval('#dlg h3', (l) => l.map((x) => x.textContent));
+  assert.deepEqual(await parts(phone), ['Vai dove non c’è rete?', 'Con un file']);
   const how = await beside(phone, () => phone.click('#dlg a.btn'));
   assert.match(how.url(), /\/install\/\?lang=it/);
   assert.ok(await overflow(phone) <= 0);
+  // On an iPhone what one installs is this web app, and it does not join the valuations when the network is back.
+  const iphone = await first(t, on(UA.iphone));
+  const again = (store) => iphone.evaluate((x) => { window.VALESTA_BUILD.store = x; document.querySelector('#menu [data-action="phone"]').click(); }, store);
+  await again('');
+  assert.equal(await iphone.$$eval('#dlg .ph-steps li', (l) => l.length), 4);
+  assert.deepEqual(await parts(iphone), ['Con un file'], 'not in the App Store yet: nobody has an app that does it');
+  await iphone.click('#dlg [data-action="dlg-close"]');
+  await again('https://apps.apple.com/app/id1');
+  assert.deepEqual(await parts(iphone), ['Vai dove non c’è rete?', 'Con un file']);
 });
