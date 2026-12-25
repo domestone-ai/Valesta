@@ -125,7 +125,7 @@ const late = (page) => page.evaluate(async () => {
   if (away.length) found.push(`${away.length} pictures that are not there yet`);
   const eye = new MutationObserver((list) => list.forEach((m) => found.push(`${m.type} ${m.attributeName || ''} of ${m.target.className || m.target.nodeName}`)));
   eye.observe(document.querySelector('#report'), { subtree: true, childList: true, attributes: true, characterData: true });
-  document.fonts.addEventListener('loading', () => found.push('letters that come later'));
+  document.fonts.addEventListener('loading', () => { if (document.fonts.status === 'loading') found.push('letters that come later'); }); // Safari also says so of those that it has just read again
   await new Promise((r) => setTimeout(r, 1500));
   eye.disconnect();
   window.dispatchEvent(new Event('afterprint'));
@@ -195,6 +195,17 @@ test('the same for a valuation with its photos, a logo, a signature, an annex an
   assert.deepEqual(await late(page), []);
   const n = await page.evaluate(() => ['.photo-grid img', '.cover-photo', '.brand-logo img', '.sign-img', '.annex-img img', 'image'].map((x) => document.querySelectorAll(`#report ${x}`).length));
   assert.ok(n.every((x) => x > 0), `photos, cover, logos, signature, annex, maps: ${n}`);
+});
+
+// The pages follow what is typed after a pause, that is longer for a number. A print that begins in the meantime has it, and nothing comes in the middle of it.
+test('a print from the menu a moment after a number has been typed: the number is in the pages, that do not change after the print has begun', { skip: asItIs }, async (t) => {
+  const page = await example(t);
+  await page.evaluate(() => { document.querySelector('[data-layout-mode="split"]').click(); window.__valesta.goStep('features'); });
+  await page.waitForSelector('#report .page');
+  await calm(page);
+  await page.fill('#tab-body [data-bind="subject.yearBuilt"]', '1987');
+  assert.deepEqual(await late(page), []);
+  assert.match(await page.textContent('#report'), /1987/);
 });
 
 // The pictures of the maps come from outside, when a map shows: with the report closed, that is when the PDF is made. In a browser, and with Ctrl+P.

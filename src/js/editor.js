@@ -2641,8 +2641,9 @@
     return pressed;
   }
   const schedule = (ms) => { clearTimeout(drawing); drawing = setTimeout(follow, ms); };
-  function follow() {
-    if (pressed) return schedule(50);
+  function follow() { if (pressed) schedule(50); else drawNow(); }
+  function drawNow() {
+    clearTimeout(drawing);
     drawing = 0;
     recompute(); renderPreview(); refreshLive();
   }
@@ -3529,6 +3530,7 @@
     });
   }
   function beforePrint() {
+    if (drawing) drawNow(); // what has just been typed: not in the middle of the print
     if (ctxTab !== 'preview') setCtx('preview');
     if (printTitle == null) { printTitle = document.title; document.title = reportName('pdf').replace(/\.pdf$/, ''); }
     document.body.classList.add('printing');
