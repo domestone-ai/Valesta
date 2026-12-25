@@ -288,9 +288,9 @@ node .github/scripts/compliance-check.mjs             # licences, headers, secre
 The release key of the Android app stays outside the repository. The build asks for its password and does not write it
 to disk.
 
-The iPhone and iPad app (`native/ios`, iOS 18 or later) needs a Mac with Xcode 26: `npm --prefix native ci`,
-`npm --prefix native run ios`, then open `native/ios/App/App.xcodeproj`. The workflow `.github/workflows/ios.yml` builds it on a
-Mac of GitHub and tries it in the simulators.
+The iPhone and iPad app (`native/ios`, iOS 18 or later) is not published yet. To build it, you need a Mac with Xcode 26:
+`npm --prefix native ci`, `npm --prefix native run ios`, then open `native/ios/App/App.xcodeproj`. The workflow
+`.github/workflows/ios.yml` builds it on a Mac of GitHub and tries it in the simulators.
 
 ### Architecture
 

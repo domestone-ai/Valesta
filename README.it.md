@@ -291,9 +291,9 @@ node .github/scripts/compliance-check.mjs             # licenze, intestazioni, s
 
 La chiave di firma dell'app Android resta fuori dal repository. La compilazione chiede la sua password e non la scrive sul disco.
 
-L'app per iPhone e iPad (`native/ios`, iOS 18 o successivo) richiede un Mac con Xcode 26: `npm --prefix native ci`,
-`npm --prefix native run ios`, poi apri `native/ios/App/App.xcodeproj`. Il workflow `.github/workflows/ios.yml` la compila su un
-Mac di GitHub e la prova nei simulatori.
+L'app per iPhone e iPad (`native/ios`, iOS 18 o successivo) non è ancora pubblicata. Per compilarla serve un Mac con Xcode 26:
+`npm --prefix native ci`, `npm --prefix native run ios`, poi apri `native/ios/App/App.xcodeproj`. Il workflow
+`.github/workflows/ios.yml` la compila su un Mac di GitHub e la prova nei simulatori.
 
 ### Architettura
 
