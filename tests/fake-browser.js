@@ -41,6 +41,9 @@ const pids = value('fake-pids');
 const relaunched = args.includes('--fake-relaunched');
 
 const print = () => fs.writeFileSync(pdf, '%PDF-1.7 fake\n');
+// The process that lingers says here that it has the profile, and the browser ends only then: on a computer that is busy
+// a process that starts late would find its folder removed and make it again, as no real browser does.
+const inUse = path.join(profile, 'in use');
 // A process of the same browser with the same switches; it keeps the profile in use, as its working folder (on Windows
 // a folder cannot be removed while a process works in it).
 function start(extra, detached) {
@@ -57,9 +60,14 @@ else if (mode === 'edge-compat' && !relaunched && !args.includes('--edge-skip-co
 else if (mode === 'edge-compat') setTimeout(print, relaunched ? 1000 : 0);
 else if (mode === 'relaunch' && !relaunched) { start('--fake-relaunched', true).unref(); process.exit(0); }
 else if (mode === 'relaunch') { setTimeout(print, 1000); setTimeout(() => {}, 60000); }
-else if (mode === 'linger' && !args.includes('--fake-lingering')) { print(); start('--fake-lingering', true).unref(); process.exit(0); }
-else if (mode === 'linger') setTimeout(() => {}, 1500);
-else if (mode === 'hang') {
+else if (mode === 'linger' && !args.includes('--fake-lingering')) {
+  print();
+  start('--fake-lingering', true).unref();
+  setInterval(() => { if (fs.existsSync(inUse)) process.exit(0); }, 20);
+} else if (mode === 'linger') {
+  fs.writeFileSync(inUse, '');
+  setTimeout(() => {}, 1500);
+} else if (mode === 'hang') {
   if (!args.includes('--fake-child')) {
     fs.writeFileSync(path.join(os.tmpdir(), '.ses'), String(process.pid));
     start('--fake-child', false);
