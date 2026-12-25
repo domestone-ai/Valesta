@@ -16,19 +16,22 @@
  */
 // The example of Valesta printed by the WebKit of a Mac, as Safari does with "Save as PDF" on an A4 sheet with the margins of the system:
 //   swift native/ios/print-mac.swift dist/Valesta.html report.pdf
-// It writes how many pages the report has. Or a valuation, opened in a new page and printed with the command of the browser, more than once:
-//   swift native/ios/print-mac.swift dist/Valesta.html report.pdf valuation.json 4
-// makes report-1.pdf, report-2.pdf… and writes the pages of each. For e2e/print.e2e.test.js.
+// It writes how many pages the report has. Or a valuation, opened in a new page and printed with the command of the browser some seconds later,
+// more than once:
+//   swift native/ios/print-mac.swift dist/Valesta.html report.pdf valuation.json 8 4
+// makes report-1.pdf, report-2.pdf… (eight, each one four seconds after the valuation is open) and writes the pages of each.
+// For e2e/print.e2e.test.js.
 import Cocoa
 import WebKit
 
 let given = Array(CommandLine.arguments.dropFirst())
-guard given.count == 2 || given.count == 4 else { fatalError("print-mac.swift page.html report.pdf [valuation.json times]") }
+guard given.count == 2 || given.count == 5 else { fatalError("print-mac.swift page.html report.pdf [valuation.json prints seconds]") }
 let page = URL(fileURLWithPath: given[0])
 let report = URL(fileURLWithPath: given[1])
 func text(_ file: String) -> String { String(decoding: FileManager.default.contents(atPath: file)!, as: UTF8.self) }
-let valuation = given.count == 4 ? text(given[2]) : nil
-let times = given.count == 4 ? Int(given[3])! : 1
+let valuation = given.count == 5 ? text(given[2]) : nil
+let prints = given.count == 5 ? Int(given[3])! : 1
+let seconds = given.count == 5 ? Double(given[4])! : 0
 
 final class Printer: NSObject, WKNavigationDelegate {
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 900), styleMask: [.titled], backing: .buffered, defer: false)
@@ -38,6 +41,8 @@ final class Printer: NSObject, WKNavigationDelegate {
     // A page that nobody has used: it has no valuations, and has drawn no report.
     func start() {
         count += 1
+        let turn = count
+        after(120) { if self.count == turn { fatalError("print \(turn) did not end") } }
         let settings = WKWebViewConfiguration()
         settings.websiteDataStore = .nonPersistent()
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 900), configuration: settings)
@@ -76,7 +81,7 @@ final class Printer: NSObject, WKNavigationDelegate {
             return 1;
             """, arguments: ["file": file], in: nil, in: .page) { opened in
             if case .failure(let error) = opened { fatalError(String(describing: error)) }
-            self.after(4) { self.toFile(URL(fileURLWithPath: report.deletingPathExtension().path + "-\(self.count).pdf")) }
+            self.after(seconds) { self.toFile(URL(fileURLWithPath: report.deletingPathExtension().path + "-\(self.count).pdf")) }
         }
     }
 
@@ -106,7 +111,7 @@ final class Printer: NSObject, WKNavigationDelegate {
         guard isDone, valuation != nil else { exit(isDone ? 0 : 1) }
         web.evaluateJavaScript("document.querySelectorAll('#report .page').length") { pages, _ in
             print(pages ?? "")
-            if self.count == times { exit(0) }
+            if self.count == prints { exit(0) }
             self.start()
         }
     }
@@ -116,5 +121,4 @@ let application = NSApplication.shared
 application.setActivationPolicy(.accessory)
 let printer = Printer()
 printer.start()
-DispatchQueue.main.asyncAfter(deadline: .now() + 60 * Double(times)) { fatalError("the print did not end") }
 application.run()

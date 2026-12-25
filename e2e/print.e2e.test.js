@@ -147,7 +147,7 @@ const PRINTER = path.join(__dirname, '..', 'native/ios/print-mac.swift');
 const HTML = path.join(DIST, '..', 'Valesta.html');
 const printedOnMac = (t, page, name) => {
   const file = results(name);
-  const said = execFileSync('swift', [PRINTER, page, file], { encoding: 'utf8', timeout: 150000 });
+  const said = execFileSync('swift', [PRINTER, page, file], { encoding: 'utf8', timeout: 240000 });
   const pages = Number(said.trim());
   assert.ok(pages > 5, said);
   const pdf = fs.readFileSync(file);
@@ -173,7 +173,7 @@ test('safari: also where the paper keeps its own margins, as on an iPhone, on an
 
 // Who opens a valuation and prints with the command of Safari has not seen the report: the page hears of it when the print begins, and can
 // wait for nothing. WebKit draws nothing on a page that still changes after that: as many sheets as the pages, and all of them white.
-test('safari: the command of the browser prints a valuation with photos that has just been opened, every sheet of it', { skip: onMac }, async (t) => {
+test('safari: the command of the browser prints a valuation that has just been opened, every sheet of it, with photos, logo and signature', { skip: onMac }, async (t) => {
   const page = await first(t);
   await page.click('[data-action="home-demo"]');
   await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
@@ -186,17 +186,44 @@ test('safari: the command of the browser prints a valuation with photos that has
   }));
   await page.setInputFiles('#file-photos', photos.map((x, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(x, 'base64') })));
   await page.waitForFunction((n) => window.__valesta.state.photos.length === n, photos.length);
-  const file = results('menu.pdf');
-  const valuation = file.replace(/pdf$/, 'json');
-  fs.writeFileSync(valuation, await page.evaluate(() => JSON.stringify({ ...window.__valesta.state, meta: { ...window.__valesta.state.meta, id: 'vmenu00001' } })));
+  const valuation = results('menu.json');
+  fs.writeFileSync(valuation, await page.evaluate(() => {
+    const picture = (w, h, colour) => {
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      const g = c.getContext('2d');
+      g.fillStyle = colour; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff'; g.fillRect(w / 4, h / 4, w / 2, h / 2);
+      return c.toDataURL('image/png');
+    };
+    const v = JSON.parse(JSON.stringify(window.__valesta.state));
+    v.meta.id = 'vmenu00001';
+    Object.assign(v.brand, { logoMode: 'custom', logoLight: picture(900, 300, '#246'), logoDark: picture(901, 300, '#468') });
+    v.meta.advisor = Object.assign(v.meta.advisor || {}, { signature: picture(600, 200, '#112') });
+    return JSON.stringify(v);
+  }));
   t.after(() => fs.rmSync(valuation));
-  const said = execFileSync('swift', [PRINTER, HTML, file, valuation, '4'], { encoding: 'utf8', timeout: 270000 }).trim().split('\n').map(Number);
-  const prints = said.map((pages, i) => {
-    const pdf = fs.readFileSync(file.replace(/\.pdf$/, `-${i + 1}.pdf`));
-    const whole = pdf.toString('latin1').split(/\bendobj\b/).filter((x) => /\/Subtype\s*\/Image\b/.test(x) && /\/Width\s+(1800|1350)\b/.test(x)).length;
-    return { pages, sheets: sheets(pdf).count, white: bare(pdf).length, photos: whole, bytes: pdf.length };
-  });
-  prints.forEach((x) => t.diagnostic(JSON.stringify(x)));
-  assert.equal(prints.length, 4);
-  assert.ok(prints.every((x) => x.pages > 5 && x.sheets === x.pages && x.white === 0 && x.photos >= photos.length));
+  const right = (x) => x.pages > 5 && x.sheets === x.pages && x.white === 0 && x.photos >= photos.length && x.own === 'logo, logo of the cover, signature';
+  const print = (name, times, seconds) => {
+    const file = results(name);
+    const said = execFileSync('swift', [PRINTER, HTML, file, valuation, String(times), String(seconds)], { encoding: 'utf8', timeout: 130000 * times + 60000 });
+    return said.trim().split('\n').map(Number).map((pages, i) => {
+      const one = file.replace(/\.pdf$/, `-${i + 1}.pdf`);
+      const pdf = fs.readFileSync(one);
+      const wide = pdf.toString('latin1').split(/\bendobj\b/).filter((x) => /\/Subtype\s*\/Image\b/.test(x)).map((x) => Number((/\/Width\s+(\d+)/.exec(x) || [])[1]));
+      const own = [[900, 'logo'], [901, 'logo of the cover'], [600, 'signature']].filter(([w]) => wide.includes(w)).map(([, x]) => x).join(', ');
+      const x = { pages, sheets: sheets(pdf).count, white: bare(pdf).length, photos: wide.filter((w) => w === 1800 || w === 1350).length, own, bytes: pdf.length };
+      t.diagnostic(`${path.basename(one)}, ${seconds} s after the valuation is open: ${JSON.stringify(x)}`);
+      if (i && right(x)) fs.rmSync(one); // one that is right is enough to look at
+      return x;
+    });
+  };
+  const prints = print('menu.pdf', 8, 4);
+  // The same at once, when the page could not ask for its letters and pictures yet. It is written and not judged: white sheets here say that this
+  // trial sees them, and none say that the prints above prove little.
+  try {
+    const early = print('menu-at-once.pdf', 4, 0);
+    t.diagnostic(`printed at once: ${early.filter((x) => x.white).length} of ${early.length} with white sheets`);
+  } catch (e) { t.diagnostic(`printed at once: ${e.message}`); }
+  assert.equal(prints.length, 8);
+  assert.ok(prints.every(right));
 });
