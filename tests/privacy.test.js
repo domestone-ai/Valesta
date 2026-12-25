@@ -37,6 +37,16 @@ test('the two languages have the same parts, in the same order, with the same li
   assert.deepEqual(all(part.it, /<code>([^<]+)</g), all(part.en, /<code>([^<]+)</g));
 });
 
+test('the two languages give the same day', () => {
+  const day = (lang, re) => {
+    const [, d, month, year] = re.exec(text(part[lang]));
+    const months = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(lang, { month: 'long' }).format(new Date(2026, m, 1)));
+    assert.ok(months.includes(month), month);
+    return [year, months.indexOf(month) + 1, d].join('-');
+  };
+  assert.equal(day('it', /Informativa del (\d+) (\S+) (\d{4})/), day('en', /Policy of (\d+) (\S+) (\d{4})/));
+});
+
 test('the names of the buttons are the ones of the app', () => {
   for (const lang of ['en', 'it']) {
     const said = all(text(part[lang]), /[“«]([^”»]+)[”»]/g);
