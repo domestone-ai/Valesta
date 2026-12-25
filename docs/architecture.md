@@ -162,7 +162,8 @@ which it was written. The words of the examples exist in all the languages (`I18
 
 `native/build-android.ps1` builds the app with a local JDK 21 and Android SDK. The release build reads the key from
 the environment variables `VALESTA_KEYSTORE`, `VALESTA_KEY_ALIAS`, `VALESTA_KEYSTORE_PASSWORD` and
-`VALESTA_KEY_PASSWORD`. The script asks for the passwords and removes them from the environment at the end.
+`VALESTA_KEY_PASSWORD`. The script asks for the passwords and removes them from the environment at the end. The key is new from
+version 1.2.0, and Android does not let an app with this key replace versions 1.0.0 and 1.1.0.
 
 The app has three plugins of its own:
 

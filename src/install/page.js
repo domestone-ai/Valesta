@@ -129,7 +129,7 @@
   const web = (text, menu, note) => `<section class="card web"><div><h2>${esc(T.webT)}</h2><p>${esc(text)}</p>${note ? `<p class="soft">${esc(note)}</p>` : ''}</div>
     <div><div class="acts">${offer ? webGo() : ''}${browser()}</div>${offer ? '' : `<p class="menu">${say(menu)}</p>`}</div></section>`;
   const nothing = () => `<details id="nothing"${samsung ? ' open' : ''}><summary>${esc(T.noT)}</summary><div class="no"><div class="no-a"><p>${say(T.no0)}</p><p>${say(T.noL)}</p></div><div class="pic" aria-hidden="true">${DRAW.blocker()}</div>
-    <div class="no-b"><ol>${[T.no1, T.no2, T.no3].map((x) => `<li>${say(x)}</li>`).join('')}</ol><p class="soft">${esc(T.noW)}</p></div></div></details>`;
+    <div class="no-b"><ol>${[T.no1, T.no2, T.no3].map((x) => `<li>${say(x)}</li>`).join('')}</ol><p class="soft">${esc(T.noW)}</p><p class="soft">${say(T.noOld)}</p></div></div></details>`;
   const card = (title, text, acts, rest, side) => `<section class="card"><div class="head"><div><h2>${esc(title)}</h2><p>${esc(text)}</p>${acts}</div>${side || ''}</div>${rest}</section>`;
 
   const PANEL = {

@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [1.2.0] - 2026-12-25
 
+**On Android, this version cannot replace version 1.0.0 or 1.1.0**, because its signing key is new. In the old app, press **Save** in
+each valuation and send the file to your e-mail. Then uninstall the old app, install this one and open the files. Valesta for Windows
+and the web app update as usual.
+
 ### Added
 
 #### The first minutes

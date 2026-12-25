@@ -44,6 +44,15 @@ test('the page speaks the 17 languages of the app, in the same order, and every 
   }
 });
 
+test('Android: the new key of 1.2.0 cannot replace versions 1.0 and 1.1, and every language says how to take the valuations along', () => {
+  for (const lang of I18N.LANGS) {
+    const s = TEXTS[lang].noOld || '';
+    assert.ok(s.includes('1.0') && s.includes('1.1'), `${lang}: which versions`);
+    assert.ok(s.includes('{save}'), `${lang}: the button that makes the file`);
+    assert.ok(s.indexOf('{save}') > s.indexOf('1.1'), `${lang}: first why, then what to do`);
+  }
+});
+
 test('every button that a text names has its name in that language', () => {
   const drawn = ['dots', 'bar', 'v', 'have']; // signs and the numbers of the versions, the same everywhere
   const named = new Set(Object.values(TEXTS.en).flatMap((s) => s.match(/\{(\w+)\}/g) || []).map((x) => x.slice(1, -1)).filter((x) => !drawn.includes(x)));

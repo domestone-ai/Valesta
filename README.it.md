@@ -72,6 +72,9 @@ l'impronta di ogni file. `Valesta-MCP-1.2.0.zip` serve solo per il collegamento 
   installa l'app web, e tieni una copia di ogni valutazione con **Salva**.
 - **Una versione nuova.** Nell'app per Windows o Android apri il menu **⋯** e scegli **Nuove versioni**: la pagina dice se ce n'è
   una. Installala sopra la vecchia, e le valutazioni restano. L'app web la riceve da sola.
+- **La versione 1.0.0 o 1.1.0 su Android.** La 1.2.0 ha una chiave di firma nuova, quindi non può sostituirle: il telefono dice che
+  l'app non è installata. Nella vecchia app premi **Salva** in ogni valutazione e manda il file alla tua e-mail. Poi disinstalla la
+  vecchia app, installa la nuova e apri i file.
 
 ## La prima valutazione
 

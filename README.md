@@ -71,6 +71,9 @@ gives the checksum of each file. `Valesta-MCP-1.2.0.zip` is only for the connect
   Thus install the web app, and keep a copy of each valuation with **Save**.
 - **A new version.** In the app for Windows or Android, open the menu **⋯** and select **New versions**: the page tells you if
   there is one. Install it over the old one, and the valuations stay. The web app gets it by itself.
+- **Version 1.0.0 or 1.1.0 on Android.** Version 1.2.0 has a new signing key, and thus it cannot replace them: the phone says that
+  the app is not installed. In the old app, press **Save** in each valuation and send the file to your e-mail. Then uninstall the
+  old app, install the new one and open the files.
 
 ## First valuation
 

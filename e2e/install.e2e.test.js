@@ -177,6 +177,7 @@ test('Android: the names of the buttons as the phone writes them, and what to do
   assert.equal(await page.getAttribute('#nothing', 'open'), null, 'closed on another phone');
   await page.click('#nothing summary');
   assert.ok((await text(page, '#nothing')).includes(said(IT.no1)));
+  assert.ok((await text(page, '#nothing')).includes(said(IT.noOld)), 'and what to do with version 1.0 or 1.1, that this one cannot replace');
   const samsung = await open(t, phone(UA.samsung));
   await soon(samsung, () => document.getElementById('nothing').open);
   assert.ok(await samsung.isVisible('#nothing ol'), 'open on a Samsung, where it happens');
