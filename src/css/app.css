@@ -234,18 +234,19 @@ kbd { font: 600 12px/1 var(--ui-font); border: 1px solid var(--ui-line-soft); bo
 .phd { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 11px; line-height: 16px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 14px 8px 6px; }
 .phd-n { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--ui-line-soft); display: grid; place-items: center; font-size: 11px; letter-spacing: 0; color: var(--ui-ink-2); }
 .phd-c { margin-left: auto; font-size: 12px; color: var(--ui-muted); font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.step { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; text-align: left; border: 0; background: none; padding: 7px 8px 7px 10px; border-radius: 8px; color: var(--ui-ink-2); font-size: 13px; line-height: 18px; font-weight: 500; }
+.step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; width: 100%; min-height: 34px; text-align: left; border: 0; background: none; padding: 7px 8px 7px 10px; border-radius: 8px; color: var(--ui-ink-2); font-size: 13px; line-height: 18px; font-weight: 500; }
 .step:hover { background: var(--ui-surface-2); color: var(--ui-text); }
 .step.on { background: var(--color-selection); color: var(--ui-text); font-weight: 600; box-shadow: inset 3px 0 0 var(--ui-accent); }
-.step-l { min-width: 0; overflow-wrap: anywhere; }
+/* The longest word of the name keeps its room beside the icon: where the marks leave too little of it, they go under the name. */
+.step-l { flex: 1 1 auto; width: min-content; max-width: calc(100% - 26px); overflow-wrap: break-word; }
+.step-m { display: flex; gap: 4px; margin-left: auto; }
 /* Step states: shape and colour, never colour alone (✓ complete, ◐ in progress, ▲ open checks, ○ to do, dashed ○ optional). */
 svg.st { width: 16px; height: 16px; flex: none; }
 svg.st .f { fill: currentColor; } svg.st .o { fill: none; stroke: currentColor; stroke-width: 1.5; } svg.st .d { stroke-dasharray: 2.4 2.1; }
 svg.st .k { fill: none; stroke: var(--ui-panel); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .st-ok { color: var(--ui-green); } .st-part { color: var(--ui-ink-2); } .st-warn { color: var(--ui-warn); } .st-todo, .st-opt { color: var(--ui-faint); }
-.sbadge { margin-left: auto; font-size: 12px; line-height: 18px; font-weight: 600; border-radius: 999px; padding: 0 5px; background: var(--ui-surface-3); color: var(--ui-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sbadge { font-size: 12px; line-height: 18px; font-weight: 600; border-radius: 999px; padding: 0 5px; background: var(--ui-surface-3); color: var(--ui-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sbadge.warn { background: var(--ui-warn-50); color: var(--ui-warn); }
-.sbadge + .sbadge { margin-left: 4px; }
 .side-foot { margin-top: auto; padding: 12px 8px 2px; border-top: 1px solid var(--ui-border); }
 .prog-h { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ui-ink-2); margin-bottom: 6px; }
 .prog-h b { color: var(--ui-text); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -2125,7 +2126,7 @@ body.guest #menu-title-profile, body.guest #menu-title-help { display: none; }
 [data-letters] .phd { font-size: calc(11px * var(--nav)); line-height: calc(16px * var(--nav)); }
 [data-letters] :is(.phd-c, .sbadge) { font-size: calc(12px * var(--nav)); line-height: calc(18px * var(--nav)); }
 [data-letters] .newval { font-size: calc(14px * var(--nav)); line-height: calc(18px * var(--nav)); padding-block: 6px; white-space: normal; flex: none; }
-[data-letters] .step { gap: 6px; padding-inline: 9px 6px; } [data-letters] .step-l { hyphens: auto; }
+[data-letters] .step { column-gap: 6px; padding-inline: 9px 6px; } [data-letters] .step-l { hyphens: auto; }
 [data-letters] .bottomnav button { font-size: calc(10.5px * var(--most)); }
 [data-letters] :is(.q-nav i, .c-t .n) { font-size: calc(13px * var(--most)); line-height: 1; }
 [data-letters] .q-nav button { font-size: calc(14px * var(--half)); white-space: normal; text-align: left; line-height: 1.2; }

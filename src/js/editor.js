@@ -687,7 +687,7 @@
           const badge = !x.badge ? '' : id === 'comps' && comps.length
             ? `<span class="sbadge" title="${esc(t('compsCount')(comps.length, used))}">${esc(x.badge)}</span>`
             : `<span class="sbadge warn" title="${esc(t('vsOpen')(x.issues))}"><span aria-hidden="true">${esc(x.badge)}</span><span class="sr-only">${esc(t('vsOpen')(x.issues))}</span></span>`;
-          return `<button type="button" class="step${on ? ' on' : ''}" data-step="${id}"${on ? ' aria-current="step"' : ''}>${stepIcon(id)}<span class="step-l">${esc(I18N.soft(Workflow.stepLabel(id, uiLang)))}</span><span class="sr-only"> (${esc(t('stLabel')[s] || '')})</span>${aiSteps.has(id) ? `<span class="sbadge ai" title="${esc(t('aiqToReview'))}">✦</span>` : ''}${badge}</button>`;
+          return `<button type="button" class="step${on ? ' on' : ''}" data-step="${id}"${on ? ' aria-current="step"' : ''}>${stepIcon(id)}<span class="step-l">${esc(I18N.soft(Workflow.stepLabel(id, uiLang)))}</span><span class="sr-only"> (${esc(t('stLabel')[s] || '')})</span>${aiSteps.has(id) || badge ? `<span class="step-m">${aiSteps.has(id) ? `<span class="sbadge ai" title="${esc(t('aiqToReview'))}"><span aria-hidden="true">✦</span><span class="sr-only">${esc(t('aiqToReview'))}</span></span>` : ''}${badge}</span>` : ''}</button>`;
         }).join('') + '</div>';
       }).join('') +
       // Completeness counts the essentials filled in; the checks count the problems found: two measures, both always visible.

@@ -19,7 +19,7 @@
 // another one, on a phone and on a computer. Run: node --test e2e/   (after a build: python -I build.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { PHONE, COMPUTER, address, visitor, first, ready, is, soon } = require('./page-kit.js');
+const { PHONE, COMPUTER, address, serve, visitor, first, ready, is, soon, larger } = require('./page-kit.js');
 const I18N = require('../src/js/i18n.js');
 
 const STEPS = ['identity', 'features', 'areas', 'photos', 'comps', 'marketdata', 'sources', 'adjust', 'methods', 'result', 'checks', 'content', 'style', 'deliver'];
@@ -226,4 +226,66 @@ for (const lang of LANGS) {
       assert.deepEqual([...new Set(found)], []);
     });
   }
+}
+
+// ---------- the column of the steps ----------
+// Beside the name of a step stand the sign of what an AI proposes and a number: where they leave no room for a whole word, they
+// go under the name. On a tablet the column comes in from the side; there with letters twice as large.
+const propose = (n) => {
+  const s = window.__valesta.state;
+  const before = JSON.parse(JSON.stringify({ ...s, photos: [] }));
+  if (!n) { // something in each step, and an address and an area that are not there any more
+    s.subject.propertyType.code = 'RES.VILLA';
+    s.subject.address = '';
+    s.subject.areaBuilt = null;
+    s.market.cityAvg += 100;
+    s.market.references = [];
+    s.factors[0].delta += 0.01;
+    s.settings.negotiationDefault = 0.9;
+    s.checks[0].note = 'x';
+  }
+  s.comparables[0].price += 1000;
+  for (let i = 0; i < n; i++) s.comparables.push({ ...structuredClone(s.comparables[i]), id: `T${i}` });
+  window.Valesta.aiProposal({ before, request: 'Test' });
+};
+const rows = (l) => l.map((b) => {
+  b.classList.add('on'); // each one as the step on the screen: its name is bold
+  const box = b.getBoundingClientRect();
+  const [icon, words, ...marks] = [b.querySelector('svg'), b.querySelector('.step-l'), ...b.querySelectorAll('.sbadge')].map((e) => e.getBoundingClientRect());
+  const middle = (r) => (r.top + r.bottom) / 2;
+  const bad = [];
+  if (words.left < icon.right || Math.abs(middle(icon) - middle(words)) > 1) bad.push('the icon is not beside the name');
+  if (marks.some((m) => m.left < box.left || m.bottom > box.bottom || Math.abs(middle(m) - middle(marks[0])) > 1)) bad.push('the marks are not on one line of the button');
+  if (marks.length && Math.abs(box.right - parseFloat(getComputedStyle(b).paddingRight) - marks[marks.length - 1].right) > 1) bad.push('the last mark is not under the others');
+  if (marks.some((m) => m.left < words.right - 1 && m.top < words.bottom - 1)) bad.push('a mark is over the name');
+  const heard = b.cloneNode(true); // what a screen reader says
+  heard.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove());
+  if (b.querySelector('.ai') && !heard.textContent.includes(window.Valesta.t('aiqToReview'))) bad.push('the sign of the AI has no words');
+  return [b.dataset.step, [...b.querySelectorAll('.sbadge')].map((e) => e.firstChild.textContent).join(' '), bad.join(', ')];
+});
+for (const [name, o, k] of [['a computer', size(1440, 900), 1], ['a tablet with letters at 200 %', touch(820, 1180), 2]]) {
+  test(`languages: on ${name} the name of a step stays whole beside the sign of the AI and its number`, async (t) => {
+    if (k > 1) serve(t, 'index.html', larger(k));
+    const page = await example(t, o);
+    await show(page, 'step comps');
+    const found = [];
+    for (const [more, count] of [[0, '✦ 7/8'], [4, '✦ 11/12']]) {
+      await page.evaluate(propose, more);
+      if (k > 1) await page.click('.strip-nav');
+      for (const lang of I18N.LANGS) {
+        await page.evaluate((l) => window.__valesta.setUiLang(l), lang);
+        assert.ok(await page.isVisible('#side .step[data-step="comps"]'), 'the column is on the screen');
+        const all = await page.$$eval('#side .step[data-step]', rows);
+        assert.equal(all.find(([step]) => step === 'comps')[1], count, lang);
+        assert.ok(all.filter(([, marks]) => /^✦ \d/.test(marks)).length > 2, `${lang}: ${all.map((x) => x.join(' ')).join(', ')}`);
+        for (const [step, , bad] of all) if (bad) found.push(`${lang} ${step} ${count}: ${bad}`);
+        for (const x of await page.evaluate(wrong, OWN)) {
+          const long = k > 1 && (/^left/.test(x) || /«[^»]{13,}»/.test(x)); // with large letters a browser may divide a word of twelve letters, with a hyphen
+          if (/button\.step\b/.test(x) && !long) found.push(`${lang} ${count}: ${x}`);
+        }
+      }
+      if (k > 1) await page.keyboard.press('Escape');
+    }
+    assert.deepEqual(found, []);
+  });
 }
