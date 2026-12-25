@@ -162,8 +162,9 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Una valutazione nuova non tiene i dati dell'esempio o di un altro comune. Gli altri paesi non ricevono parole, documenti o
   regole della Spagna.
 - Il report scrive solo fatti che qualcuno ha dato, e il suo testo sull'IA dice che cosa hai rivisto.
-- Un report esportato o stampato è lo stesso da ogni schermata. Prima, con l'anteprima chiusa, alcune pagine lunghe non ci
-  stavano.
+- Un report esportato o stampato è lo stesso da ogni schermata, anche con **Ctrl+P** e dal menu del browser. Prima, con
+  l'anteprima chiusa, alcune pagine lunghe non ci stavano.
+- **Crea il PDF** aspetta le immagini delle mappe. Prima una mappa poteva restare senza sfondo.
 - Safari stampava due fogli per ogni pagina, e metà dei fogli erano vuoti: su iPhone, su iPad, e su Mac prima di Safari 18.2.
   Ora ogni pagina sta sul suo foglio, anche nel file HTML esportato.
 - In un PDF fatto con Safari, un colore pieno copriva la mappa o la foto della copertina.

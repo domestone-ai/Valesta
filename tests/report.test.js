@@ -1525,3 +1525,22 @@ test('the card of a comparable that is not in the calculation calls it as the ma
   });
   assert.deepEqual(wrong, []);
 });
+
+// The app takes them before a print: when a picture arrives in the middle of it, Safari leaves the sheets white.
+test('ownPictures has every picture of the pages that comes from no network', () => {
+  const dot = (n) => `data:image/png;base64,${Buffer.from(`picture ${n}`).toString('base64')}`;
+  const s = fresh();
+  s.meta.advisor.signature = dot(1);
+  Object.assign(s.brand, { logoMode: 'custom', logoLight: dot(2), logoDark: dot(3) });
+  s.design = Object.assign({}, s.design, { coverStyle: 'photo' });
+  s.photos = [4, 5, 6].map((n) => ({ id: `p${n}`, dataUrl: dot(n), caption: '', cover: n === 5 }));
+  s.attachments = [{ id: 'a1', kind: 'other', title: 'Plano', name: 'plano.png', mime: 'image/png', include: true, dataUrl: dot(7) }];
+  const used = new Set([...Report.render(s, MCA.compute(s)).matchAll(/<(?:img|image)\b[^>]*?\s(?:src|href)="([^"]+)"/g)].map((m) => m[1]));
+  const own = Report.ownPictures(s);
+  assert.deepEqual([...used].filter((x) => !own.includes(x)), []);
+  [1, 2, 4, 5, 6, 7].forEach((n) => assert.ok(used.has(dot(n)), `the pages show the picture ${n}`));
+  const tiles = ASSETS.maps.micro.tiles.map((x) => x.d);
+  assert.ok(tiles.every((x) => own.includes(x)), 'the example has the maps of the program');
+  Object.assign(s.subject, { lat: 45.4642, lon: 9.19 });
+  assert.ok(!Report.ownPictures(s).some((x) => tiles.includes(x)), 'another place has not');
+});

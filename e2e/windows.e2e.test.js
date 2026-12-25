@@ -115,6 +115,7 @@ windows('windows: when the file cannot be written, the app says why and what to 
 windows('windows: Ctrl+P is for paper', async (t) => {
   const page = await windowsApp(t);
   await page.keyboard.press('Control+p');
+  await soon(page, () => window.__did.length > 0);
   assert.deepEqual(await did(page), [['print']]);
 });
 

@@ -29,6 +29,7 @@ const { sheets, bare, letters, written, missing, bookmarks } = require('./pdf-ki
 
 const installed = process.env.VALESTA_PRINTERS === 'real'; // e2e/firefox-installed.js: a computer with its printers
 const inFirefox = process.env.VALESTA_ENGINE === 'Firefox' && !installed ? false : 'only in Firefox (e2e/firefox.js)';
+const inWebKit = process.env.VALESTA_ENGINE === 'Safari' ? false : 'only in the engine of Safari (e2e/webkit.js)';
 const inChrome = process.env.VALESTA_ENGINE ? 'only Chrome makes a PDF for a test' : false;
 const onMac = process.platform === 'darwin' ? false : 'only on a Mac';
 const asItIs = process.env.VALESTA_ENGINE === 'Firefox' ? 'Firefox prints a copy of the page, made at once' : false;
@@ -107,8 +108,8 @@ test('while the PDF is made a photo that its frame cuts is drawn whole behind th
 
 // With Ctrl+P, or from the menu of the browser, a print can begin while nobody looks at the report. The browser says "beforeprint", and then it takes
 // the pages as they are.
-const example = async (t) => {
-  const page = await first(t);
+const example = async (t, o) => {
+  const page = await first(t, o);
   await page.click('[data-action="home-demo"]');
   await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
   return page;
@@ -119,6 +120,9 @@ const late = (page) => page.evaluate(async () => {
   window.dispatchEvent(new Event('beforeprint'));
   for (let i = 0; i < 5; i += 1) await null; // what the page does at once
   if (document.fonts.status !== 'loaded') found.push('letters that are not there yet');
+  const there = (src) => { const i = new Image(); i.src = src; return i.complete && i.naturalWidth > 0; }; // a drawing of a map does not say it
+  const away = [...document.querySelectorAll('#report img, #report image')].filter((x) => !(x.localName === 'img' ? x.complete && x.naturalWidth : there(x.getAttribute('href'))));
+  if (away.length) found.push(`${away.length} pictures that are not there yet`);
   const eye = new MutationObserver((list) => list.forEach((m) => found.push(`${m.type} ${m.attributeName || ''} of ${m.target.className || m.target.nodeName}`)));
   eye.observe(document.querySelector('#report'), { subtree: true, childList: true, attributes: true, characterData: true });
   document.fonts.addEventListener('loading', () => found.push('letters that come later'));
@@ -164,6 +168,98 @@ test('the same for a valuation that comes from a file with letters of its own', 
   await calm(page);
   assert.equal(await page.locator('#report .page').count(), 0, 'nobody has seen it');
   assert.deepEqual(await late(page), []);
+});
+
+test('the same for a valuation with its photos, a logo, a signature, an annex and the maps of the program', { skip: asItIs }, async (t) => {
+  const page = await example(t, { locale: 'es-ES' }); // the example with two maps in the program
+  const file = await page.evaluate(() => {
+    const paint = (n, type, w, h) => {
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      const g = c.getContext('2d');
+      for (let i = 0; i < 2000; i += 1) { g.fillStyle = `hsl(${(n * 40 + i) % 360} 60% ${30 + (i % 50)}%)`; g.fillRect((i * 97) % w, (i * 61) % h, 40, 30); }
+      return c.toDataURL(type, 0.8);
+    };
+    const v = JSON.parse(JSON.stringify(window.__valesta.state));
+    v.meta.id = 'vpictures1';
+    v.design.coverStyle = 'photo';
+    v.meta.advisor.signature = paint(20, 'image/png', 300, 100);
+    Object.assign(v.brand, { name: 'Casa de prueba', logoMode: 'custom', logoLight: paint(21, 'image/png', 320, 90), logoDark: paint(22, 'image/png', 320, 90) });
+    v.photos = [1, 2, 3, 4, 5, 6].map((n) => ({ id: `p${n}`, dataUrl: paint(n, 'image/jpeg', 1600, 1200), caption: '', cover: n === 2 }));
+    v.attachments = [{ id: 'a1', kind: 'other', title: 'Plano', name: 'plano.jpg', mime: 'image/jpeg', include: true, dataUrl: paint(23, 'image/jpeg', 1200, 1600) }];
+    return JSON.stringify(v);
+  });
+  await page.setInputFiles('#file-open', { name: 'pictures.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await page.waitForFunction(() => window.__valesta.state.meta.id === 'vpictures1');
+  await calm(page);
+  assert.equal(await page.locator('#report .page').count(), 0, 'nobody has seen it');
+  assert.deepEqual(await late(page), []);
+  const n = await page.evaluate(() => ['.photo-grid img', '.cover-photo', '.brand-logo img', '.sign-img', '.annex-img img', 'image'].map((x) => document.querySelectorAll(`#report ${x}`).length));
+  assert.ok(n.every((x) => x > 0), `photos, cover, logos, signature, annex, maps: ${n}`);
+});
+
+// The pictures of the maps come from outside, when a map shows: with the report closed, that is when the PDF is made. In a browser, and with Ctrl+P.
+const SQUARE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4ceIEAATMAmWM4CkXAAAAAElFTkSuQmCC', 'base64');
+async function withMaps(t, answer) {
+  const page = await first(t, { serviceWorkers: 'block' });
+  const come = new Set();
+  await page.context().route((u) => u.protocol === 'https:', async (r) => {
+    if (await answer() === false) return;
+    come.add(r.request().url());
+    await r.fulfill({ status: 200, contentType: 'image/png', headers: { 'cache-control': 'max-age=600' }, body: SQUARE }).catch(() => {});
+  });
+  await page.evaluate(() => localStorage.setItem('valesta-maps-consent', '{"accepted":"2026-12-01T00:00:00.000Z"}'));
+  await page.reload();
+  await ready(page);
+  await page.click('[data-action="home-demo"]');
+  await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
+  await page.evaluate(() => { window.print = () => { window.__maps = [...document.querySelectorAll('#report image')].map((x) => x.getAttribute('href')); window.dispatchEvent(new Event('afterprint')); }; });
+  return { page, come };
+}
+const later = (ms) => () => new Promise((ok) => setTimeout(ok, ms));
+const printed = async (page) => { await page.waitForFunction(() => !!window.__maps); return page.evaluate(() => window.__maps); };
+
+for (const [how, start] of [
+  ['Create the PDF', (page) => page.click('.q-bar [data-action="print"], #tab-body [data-action="print"]')],
+  ['Ctrl+P', (page) => page.keyboard.press(process.platform === 'darwin' ? 'Meta+p' : 'Control+p')],
+]) {
+  test(`the print waits for the pictures of the maps: ${how}`, async (t) => {
+    const { page, come } = await withMaps(t, later(700));
+    await start(page);
+    const maps = await printed(page);
+    assert.ok(maps.length > 8, `${maps.length} pictures`);
+    assert.deepEqual(maps.filter((x) => !come.has(x)), [], 'a map with a hole');
+  });
+}
+
+test('a map that never comes does not stop the print: a message says that the work goes on, and there is one print', async (t) => {
+  const { page } = await withMaps(t, () => false);
+  await page.evaluate(() => { const print = window.print; window.__prints = 0; window.print = () => { window.__prints += 1; print(); }; });
+  const key = process.platform === 'darwin' ? 'Meta+p' : 'Control+p';
+  await page.keyboard.press(key);
+  await page.waitForFunction(() => document.querySelector('#toast.show'));
+  assert.equal(await page.textContent('#toast'), 'Preparo il PDF…');
+  await page.keyboard.press(key);
+  assert.ok((await printed(page)).length > 8);
+  assert.equal(await page.locator('#toast.show').count(), 0);
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.__prints), 1);
+});
+
+// The menu of a browser waits for nobody.
+test('safari: a map that comes in the middle of a print from the menu stays out of it, and is in the next one', { skip: inWebKit }, async (t) => {
+  const { page, come } = await withMaps(t, later(1500));
+  const print = () => page.evaluate(() => {
+    window.dispatchEvent(new Event('beforeprint'));
+    const maps = [...document.querySelectorAll('#report image')].map((x) => x.getAttribute('href'));
+    window.dispatchEvent(new Event('afterprint'));
+    return maps;
+  });
+  const one = await print();
+  assert.deepEqual(one.filter((x) => !come.has(x)), [], 'it would leave the sheets white');
+  await page.waitForTimeout(3000);
+  const two = await print();
+  assert.ok(two.length > one.length && two.length > 8, `${one.length}, then ${two.length}`);
+  assert.deepEqual(two.filter((x) => !come.has(x)), []);
 });
 
 test('firefox: the report is printed on as many sheets as its pages', { skip: inFirefox }, async (t) => {

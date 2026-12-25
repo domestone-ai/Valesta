@@ -888,7 +888,7 @@
     if (screen === 'step') { stripToCurrent(body); tabToCurrent(body); mountLocationMap(); if (step === 'photos') PHOTOGRID.drawn(body); }
     if (inCase()) { refreshLive(); markAi(); } else refreshTop();
     restoreFocus(keep, body);
-    if (pvSeen()) freshPages(); else lettersSoon();
+    if (pvSeen()) freshPages(); else needsSoon();
   }
   // The strip of the steps (phones, steps in a drawer) scrolls sideways at once, so that the current step shows whole,
   // also beside the "Steps" button, which stays at the start of the strip (app.css).
@@ -2509,17 +2509,19 @@
   // them, or when they are measured (atFullSize).
   let pvStale = true;
   const pvSeen = () => document.body.classList.contains('pv-full') || (ctxTab === 'preview' && (drawerMode() ? $('#ctx').classList.contains('open') : $('#app').dataset.layout !== 'compile'));
-  function renderPreview() { pvStale = true; if (pvSeen()) freshPages(); else lettersSoon(); }
+  function renderPreview() { pvStale = true; if (pvSeen()) freshPages(); else needsSoon(); }
   function redraw() { pvStale = true; renderTab(); }
-  // The letters of the pages come in all the same, a moment after a valuation is open. A print from the menu of the browser draws the pages that nobody has
-  // seen all at once: Safari counts the sheets, and when letters arrive after that, and the pages are measured again, the sheets stay white.
-  let lettersAt = 0;
-  function lettersSoon() {
-    clearTimeout(lettersAt);
-    if (GUEST || !inCase()) return;
-    lettersAt = setTimeout(() => {
+  // What the pages need comes in all the same, a moment after a valuation is open: their letters, their photos and logos. A print from the menu of the
+  // browser draws the pages that nobody has seen all at once: Safari counts the sheets, and when something arrives after that, the sheets stay white.
+  let needsAt = 0;
+  const picture = (src) => Object.assign(new Image(), { src });
+  function needsSoon() {
+    clearTimeout(needsAt);
+    if (NATIVE || GUEST || !inCase()) return;
+    needsAt = setTimeout(() => {
       const used = Report.usedFonts(state);
       if (document.fonts) document.fonts.forEach((f) => { if (f.status === 'unloaded' && used.includes(f.family.replace(/["']/g, ''))) f.load().catch(() => {}); });
+      needsSoon.pictures = Report.ownPictures(state).map(picture); // as long as they are here, the pages find them at once
     }, 400);
   }
   // The panel with the pages has come on the screen, or its width has changed.
@@ -2596,6 +2598,22 @@
   async function pagesReady() {
     atFullSize(() => $('#report').offsetHeight);
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  }
+  const picturesOf = () => [...new Set($$('#report img, #report image').map((x) => x.getAttribute('src') || x.getAttribute('href')))];
+  // And with their pictures. Those of the maps come from outside when a map shows: if nobody has seen the report, now. A slow service has its time; when no
+  // picture has come for PATIENCE, those that miss stay away.
+  const PATIENCE = 8000;
+  async function picturesReady() {
+    const silent = !toastBox().classList.contains('show');
+    const say = setTimeout(() => { if (silent) toast(t('pdfMaking'), null, 180000); }, 300);
+    await new Promise((ok) => {
+      const missing = new Set(picturesOf());
+      let end = setTimeout(ok, PATIENCE);
+      const come = (src) => { missing.delete(src); clearTimeout(end); if (missing.size) end = setTimeout(ok, PATIENCE); else ok(); };
+      [...missing].forEach((src) => { const x = picture(src); if (x.complete) come(src); else x.onload = x.onerror = () => come(src); });
+    });
+    clearTimeout(say);
+    if (silent) toastBox().classList.remove('show');
   }
   function checkOverflow() {
     const over = [];
@@ -3499,11 +3517,20 @@
       img.style.cssText = `position:relative;object-fit:fill;max-width:none;width:${w}%;height:${h}%;left:${(100 - w) * x / 100}%;top:${(100 - h) * y / 100}%`;
     }
   }
+  // The menu of a browser waits for nobody. When nobody has seen the pages, a map would come in the middle of the print, and Safari would leave the sheets
+  // white: it stays out of this print, and in the meantime it comes for the next one.
+  let awaited = [];
+  function leaveOut() {
+    awaited = $$('#report image[href^="https:"]').map((x) => [x, picture(x.getAttribute('href'))]).filter((x) => !x[1].complete);
+    awaited.forEach((x) => x[0].remove());
+  }
   function beforePrint() {
+    const unseen = pvStale || late;
     if (ctxTab !== 'preview') setCtx('preview');
     if (printTitle == null) { printTitle = document.title; document.title = reportName('pdf').replace(/\.pdf$/, ''); }
     document.body.classList.add('printing');
     atFullSize(fitAndCheck);
+    if (unseen && /^Apple/.test(navigator.vendor)) leaveOut();
     const rep = $('#report');
     rep.classList.remove('spread');
     rep.style.setProperty('--zoom', 1);
@@ -3514,6 +3541,7 @@
     document.body.classList.remove('printing');
     wholePhotos(false);
     applyZoom();
+    if (awaited.length) renderPreview();
   }
   // In the Windows app the window writes the PDF by itself: the person says only where.
   async function writePdf() {
@@ -3573,8 +3601,11 @@
     printer.print({ name: reportName('pdf').replace(/\.pdf$/, '') }).catch(() => shareReport()).finally(() => setTimeout(afterPrint, 600));
   }
   // The pages are complete, and the person knows of a text that does not fit in its page.
+  let readying = false;
   async function sheetsReady() {
-    await pagesReady();
+    if (readying) return false; // the first one goes on
+    readying = true;
+    try { await pagesReady(); await picturesReady(); } finally { readying = false; }
     const over = atFullSize(fitAndCheck);
     if (!over.length) return true;
     const what = await askChoice(t('ovT'), t('confirmOverflow')(over.join(', ')), [['go', t('ovGo')], ['see', t('ovSee'), true]]);
@@ -3591,6 +3622,9 @@
     if (FILES) return writePdf();
     if (NATIVE) return printWindow(printer);
     if (how && !await sayHow(how)) return;
+    onPaper();
+  }
+  function onPaper() {
     beforePrint();
     setTimeout(() => window.print(), 80);
   }
@@ -4004,7 +4038,7 @@
       const mod = e.ctrlKey || e.metaKey;
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); }
-      if (mod && e.key.toLowerCase() === 'p' && FILES && screen !== 'home') { e.preventDefault(); window.print(); } // on paper, as in a browser
+      if (mod && e.key.toLowerCase() === 'p' && !e.shiftKey && !e.altKey && !NATIVE && !GUEST && inCase()) { e.preventDefault(); sheetsReady().then((ok) => { if (ok) onPaper(); }); }
       const ours = mod && (!typing || oneLine(typing));
       if (ours && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       if (ours && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }

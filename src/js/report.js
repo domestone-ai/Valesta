@@ -630,6 +630,13 @@
     if (sampleTiles(ctx) || p.id === 'es-ign') return ctx.T.mapCredit;
     return p.tile ? (p.creditAt ? p.creditAt(mapZoom(ctx, 'micro', 16)) : p.attribution) : '';
   }
+  // The pictures of the pages that come from no network: those that are in the valuation, the logo of Valesta, the maps of the program.
+  function ownPictures(state) {
+    const all = new Set(Object.values(G.VALESTA_LOGO || {}));
+    JSON.stringify(state, (k, v) => { if (typeof v !== 'string') return v; if (/^data:image\//.test(v)) all.add(v); return undefined; });
+    Object.values(AS().maps || {}).forEach((m) => { if (embedded(m, state.subject)) m.tiles.forEach((x) => all.add(x.d)); });
+    return [...all];
+  }
   function embedded(mp, s) {
     return !!(mp && mp.tiles && hasLL(s) && Math.abs(CH().project(mp.z, s.lat, s.lon)[0] - mp.x0 - mp.w / 2) < mp.w &&
       Math.abs(CH().project(mp.z, s.lat, s.lon)[1] - mp.y0 - mp.h / 2) < mp.h);
@@ -1792,6 +1799,6 @@ ${h3(T.uncLooTitle, T.uncLooSub)}
   const dateEs = (iso) => I().dateLong(iso, 'es');
 
   return { render, supportNote, sensitivityRows, uncertaintyKpis, inlineImages, fileTitle, autoTexts: autoTextsFor, documentHtml, documentTitle, brandCss, palette, numberToWords, dateEs, SECTION_IDS, roomGroup,
-    designOf, usedFonts, filterFontCss, fitPages, FONT_STACKS, EMBEDDED_FONTS, LEGACY_FONTS, SECTION_KEYS, PRESETS, DEFAULT_DESIGN, COVER_STYLES, coverTexts, chapter,
+    designOf, usedFonts, ownPictures, filterFontCss, fitPages, FONT_STACKS, EMBEDDED_FONTS, LEGACY_FONTS, SECTION_KEYS, PRESETS, DEFAULT_DESIGN, COVER_STYLES, coverTexts, chapter,
     coverModel, colorOf, contrast, coverInk, COVER_OPTIONS };
 });
