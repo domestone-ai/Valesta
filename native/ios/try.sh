@@ -19,6 +19,7 @@
 # npm ci --ignore-scripts and npm run ios.
 #   native/ios/try.sh "iPhone 17 Pro Max @ 26.2" ios.e2e.test.js app-link.e2e.test.js ios-web.e2e.test.js
 # The pictures and the PDF are in native/ios/App/output. VALESTA_IOS_APP=…/App.app tries an app that is already built.
+# VALESTA_IOS_APP=none builds no app, and tries only the web version in Safari.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 device="${1%% @ *}"
@@ -56,7 +57,9 @@ prefer com.apple.keyboard.preferences DidShowGestureKeyboardIntroduction -bool Y
 /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->valesta string com.domestone.valesta" "$preferences/com.apple.launchservices.schemeapproval.plist" > /dev/null
 xcrun simctl boot "$VALESTA_IOS"
 
-if [ -z "${VALESTA_IOS_APP:-}" ]; then
+if [ "${VALESTA_IOS_APP:-}" = none ]; then # the trials that need only Safari
+  ONLY="${ONLY:-^web:|^safari:|^touch: (Safari|on the page of the computer)}"
+elif [ -z "${VALESTA_IOS_APP:-}" ]; then
   xcodebuild build -project native/ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$out/build" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet
   VALESTA_IOS_APP="$out/build/Build/Products/Debug-iphonesimulator/App.app"
@@ -72,4 +75,4 @@ case " $* " in *" ios-touch."*) # a finger for the tests that ask for it
 esac
 xcrun simctl bootstatus "$VALESTA_IOS" > /dev/null
 echo "device ready after $SECONDS s"
-node --test --test-concurrency=1 --test-reporter=spec ${ONLY:+--test-name-pattern="$ONLY"} "${@/#/e2e/}"
+node --test --test-force-exit --test-concurrency=1 --test-reporter=spec ${ONLY:+--test-name-pattern="$ONLY"} "${@/#/e2e/}"

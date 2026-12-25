@@ -21,6 +21,7 @@
 // This Firefox answers the tests with a protocol (WebDriver BiDi) that cannot do all that they ask: here they get it in another way.
 // Two things are not possible in a page that is open already: to ask for less movement, and to see it as on paper. Two tests fail: "motion"
 // (app.e2e.test.js) and "the closed panel" (phone.e2e.test.js).
+const { setTimeout: pause } = require('node:timers/promises');
 const { chromium, firefox } = require('playwright-core');
 const { KNOWN, SETTINGS } = require('./firefox.js');
 const onlyChrome = require('./only-chrome.js');
@@ -115,7 +116,13 @@ chromium.launch = async () => {
     context.grantPermissions = (list, x) => grant(list.filter((p) => KNOWN.includes(p)), x);
     context.newCDPSession = onlyChrome;
     context.addInitScript = inPages(context.addInitScript.bind(context));
-    context.newPage = async () => prepare(await page());
+    // Firefox opens a page next to the window in front: one that another test is closing in that moment is there no more.
+    const next = (again) => page().catch(async (e) => {
+      if (!again || !/getTabBrowser/.test(e.message)) throw e;
+      await pause(200);
+      return next(again - 1);
+    });
+    context.newPage = async () => prepare(await next(10));
     context.waitForEvent = async (name, x) => {
       const got = await wait(name, x);
       if (name === 'page') await got.waitForURL((url) => url.protocol !== 'about:', { waitUntil: 'commit' }).catch(() => null); // it is told before it has its address

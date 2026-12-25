@@ -50,7 +50,7 @@ jobs:
           mkdir -p shots
           read -ra tests <<< "${TESTS:-$(cd e2e && echo *.e2e.test.js)}"
           docker run --rm --init --ipc=host --volume "$PWD:$PWD" --workdir "$PWD" --env HOME=/root --env VALESTA_SHOTS "$IMAGE" \
-            node --require "./e2e/$ENGINE.js" --test --test-concurrency=3 ${ONLY:+--test-name-pattern="$ONLY"} "${tests[@]/#/e2e/}"
+            node --require "./e2e/$ENGINE.js" --test --test-force-exit --test-concurrency=3 ${ONLY:+--test-name-pattern="$ONLY"} "${tests[@]/#/e2e/}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

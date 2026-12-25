@@ -233,6 +233,53 @@ test('ios: the report becomes a PDF of A4 pages, and iOS asks what to do with it
   await p.page.screenshot('46-after');
 });
 
+// A report with photos is the heaviest. While the PDF is made, a photo that its frame cuts is drawn whole behind the frame (editor.js,
+// wholePhotos): a browser of 2025 wrote it without its compression otherwise. How it looks is to see in report-photos.pdf: the white ring
+// in the middle of every photo is round and whole.
+test('ios: the photos of the report are in its PDF, and it is light enough for an e-mail', { skip }, async (t) => {
+  const p = await app(t);
+  await show(p, () => { window.__valesta.state.design.coverStyle = 'photo'; window.__valesta.goStep('photos'); });
+  await show(p, async () => { // as large as those of a phone: wide, high and very wide
+    const all = new DataTransfer();
+    for (let i = 0; i < 12; i += 1) {
+      const [w, h] = [[2400, 1800], [1800, 2400], [2400, 900]][i % 3];
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      const g = c.getContext('2d');
+      for (let n = 0; n < 20000; n += 1) { g.fillStyle = `hsl(${30 * i + 40 * Math.random()} 45% ${35 + 35 * Math.random()}%)`; g.fillRect(w * Math.random() - 20, h * Math.random() - 20, 40, 40); }
+      Object.assign(g, { lineWidth: 40, strokeStyle: '#fff' });
+      g.beginPath(); g.arc(w / 2, h / 2, h / 4, 0, 7); g.stroke();
+      all.items.add(new File([await new Promise((done) => { c.toBlob(done, 'image/jpeg', 0.9); })], `${i + 1}.jpg`, { type: 'image/jpeg' }));
+    }
+    const el = document.querySelector('#file-photos');
+    el.files = all.files;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await until(p, (s) => s.photos.length === 12, null, 'twelve photos', 60000);
+  await act(p, 'ft-cover'); // the first one, that is wide, on the cover
+  await until(p, (s) => s.photos.filter((x) => x.cover).length === 1, null, 'the photo of the cover');
+  const weight = await p.state((s) => Math.round(s.photos.reduce((sum, x) => sum + x.dataUrl.length * 0.75, 0)));
+  await show(p, () => window.__valesta.goStep('deliver'));
+  await pause(500);
+  const from = Date.now();
+  await act(p, 'print');
+  await soon(async () => (await p.look()).window === 'UIActivityViewController', 'iOS asks what to do with the PDF', 90000);
+  const time = Date.now() - from;
+  const pages = await show(p, () => document.querySelectorAll('#report .page').length);
+  const folder = path.join((await p.look()).home, 'Library', 'Caches', 'report');
+  const pdf = fs.readFileSync(path.join(folder, fs.readdirSync(folder)[0]));
+  fs.writeFileSync(results('report-photos.pdf'), pdf);
+  const all = pdf.toString('latin1');
+  const images = all.split(/\bendobj\b/).filter((x) => /\/Subtype\s*\/Image\b/.test(x)).map((x) => ['Width', 'Height', 'Filter'].map((k) => (new RegExp(`/${k}\\s*\\[?\\s*/?(\\w+)`).exec(x) || [])[1]));
+  t.diagnostic(`${pages} pages in ${time} ms, ${pdf.length} bytes for ${weight} bytes of photos; pictures: ${images.map((x) => x.join(' ')).join(', ')}`);
+  assert.equal((all.match(/\/Type\s*\/Page\b/g) || []).length, pages, 'a page for every page of the report');
+  const whole = images.filter(([w, h]) => ['1800 1350', '1350 1800', '1800 675'].includes(`${w} ${h}`)); // the sizes that a photo has in a valuation
+  assert.ok(whole.length >= 12, `every photo is there, and whole: ${whole.length}`);
+  assert.ok(pdf.length < 25e6, `${pdf.length} bytes: too heavy for an e-mail`);
+  await p.step('close');
+  await over(p, '');
+  await soon(() => show(p, () => !document.body.classList.contains('printing') && !document.querySelector('#report img[style]')), 'the page and its photos are again as before');
+});
+
 test('ios: the PDF has every letter of the report, also in Chinese, in Russian and in Romanian', { skip }, async (t) => {
   const p = await app(t);
   const folder = path.join((await p.look()).home, 'Library', 'Caches', 'report');

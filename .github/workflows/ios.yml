@@ -9,6 +9,10 @@ on:
         description: Build the app and try it in the simulators
         type: boolean
         default: true
+      safari:
+        description: Only the web app in Safari (the app is not built)
+        type: boolean
+        default: false
       devices:
         description: Simulators, with commas (name @ system, or name @ system = the files for this one only)
         default: iPhone 17 Pro Max @ 26.2
@@ -97,8 +101,10 @@ jobs:
           DEVICES: ${{ inputs.devices }}
           TESTS: ${{ inputs.tests }}
           ONLY: ${{ inputs.only }}
+          SAFARI: ${{ inputs.safari }}
         run: |
           status=0
+          if [ "$SAFARI" = true ]; then export VALESTA_IOS_APP=none; fi
           IFS=',' read -ra all <<< "$DEVICES"
           read -ra tests <<< "$TESTS"
           for device in "${all[@]}"; do
@@ -113,7 +119,7 @@ jobs:
           done
           exit $status
       - uses: actions/upload-artifact@v7
-        if: always() && inputs.built == ''
+        if: always() && inputs.built == '' && !inputs.safari
         with:
           name: app
           path: app.tgz

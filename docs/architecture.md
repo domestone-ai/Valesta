@@ -304,6 +304,6 @@ The workflows in `.github/workflows/` run on each push and pull request:
 
 Three workflows run only when a person starts them:
 
-- `ios.yml`: builds the iPhone and iPad app on a Mac and tries it in the simulators;
+- `ios.yml`: builds the iPhone and iPad app on a Mac and tries it in the simulators, or tries only the web app in Safari;
 - `webkit.yml`: the end-to-end tests in the engines of Safari and of Firefox;
 - `pages.yml`: the publication of the web app.
