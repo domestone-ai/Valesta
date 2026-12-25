@@ -174,12 +174,12 @@ The app has three plugins of its own:
 
 ### iPhone and iPad app
 
+The app is not in the App Store yet, and `APP_STORE` in `build.py` is empty. Until then, on an iPhone or an iPad people use the web
+app, and no window speaks of the app.
+
 `native/ios` holds the same page, for iOS and iPadOS 18 or later. `npm --prefix native run ios` puts the page in it, and Xcode 26
 builds it. The three plugins have the same names and the same messages as on Android, except `pdf`, that iOS does not need:
 `tests/ios.test.js` compares them.
-
-The app is not in the App Store yet, and `APP_STORE` in `build.py` is empty. Until then, on an iPhone or an iPad people use the web
-app, and no window speaks of the app.
 
 - `ValestaPrint` makes a PDF of the A4 pages, to save or to share;
 - `ValestaLink` carries the sealed messages of the link, only to addresses of the local network, never through the mobile network;
