@@ -27,9 +27,9 @@ gratuita, non chiede un account e funziona senza rete.
   </picture>
 </p>
 
-## Un aiuto, non un sostituto
+## Uno strumento di supporto, non un sostituto
 
-> **Valesta aiuta chi valuta l'immobile. Non lo sostituisce.**
+> **Valesta è uno strumento di supporto e non sostituisce il valutatore immobiliare.**
 >
 > Il valutatore deve verificare i dati che la valutazione usa e che il report pubblica, e correggerli quando serve. Vale anche
 > per i dati proposti dall'IA, i comparabili, i coefficienti predefiniti e le regole di ogni paese. Un risultato è una bozza
