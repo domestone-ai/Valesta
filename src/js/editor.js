@@ -888,7 +888,7 @@
     if (screen === 'step') { stripToCurrent(body); tabToCurrent(body); mountLocationMap(); if (step === 'photos') PHOTOGRID.drawn(body); }
     if (inCase()) { refreshLive(); markAi(); } else refreshTop();
     restoreFocus(keep, body);
-    if (pvSeen()) freshPages();
+    if (pvSeen()) freshPages(); else lettersSoon();
   }
   // The strip of the steps (phones, steps in a drawer) scrolls sideways at once, so that the current step shows whole,
   // also beside the "Steps" button, which stays at the start of the strip (app.css).
@@ -2509,8 +2509,19 @@
   // them, or when they are measured (atFullSize).
   let pvStale = true;
   const pvSeen = () => document.body.classList.contains('pv-full') || (ctxTab === 'preview' && (drawerMode() ? $('#ctx').classList.contains('open') : $('#app').dataset.layout !== 'compile'));
-  function renderPreview() { pvStale = true; if (pvSeen()) freshPages(); }
+  function renderPreview() { pvStale = true; if (pvSeen()) freshPages(); else lettersSoon(); }
   function redraw() { pvStale = true; renderTab(); }
+  // The letters of the pages come in all the same, a moment after a valuation is open. A print from the menu of the browser draws the pages that nobody has
+  // seen all at once: Safari counts the sheets, and when letters arrive after that, and the pages are measured again, the sheets stay white.
+  let lettersAt = 0;
+  function lettersSoon() {
+    clearTimeout(lettersAt);
+    if (GUEST || !inCase()) return;
+    lettersAt = setTimeout(() => {
+      const used = Report.usedFonts(state);
+      if (document.fonts) document.fonts.forEach((f) => { if (f.status === 'unloaded' && used.includes(f.family.replace(/["']/g, ''))) f.load().catch(() => {}); });
+    }, 400);
+  }
   // The panel with the pages has come on the screen, or its width has changed.
   function showPages() {
     if (!pvSeen()) return;
@@ -2550,7 +2561,7 @@
     backTo(place);
     const pages = $$('#report .page').length;
     $('#pv-info').innerHTML = `<b>${esc(t('pages')(pages))}</b> <span>· ${esc(state.photos.length ? t('photosN')(state.photos.length) : t('noPhotos'))}</span>`;
-    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fitAndCheck);
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => (pvSeen() ? fitAndCheck() : atFullSize(fitAndCheck)));
     // First drawing: the page of the step, or, with "follow the step" off, the place where the preview was left last time.
     if (!freshPages.done) {
       freshPages.done = true;

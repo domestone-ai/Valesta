@@ -31,6 +31,7 @@ const installed = process.env.VALESTA_PRINTERS === 'real'; // e2e/firefox-instal
 const inFirefox = process.env.VALESTA_ENGINE === 'Firefox' && !installed ? false : 'only in Firefox (e2e/firefox.js)';
 const inChrome = process.env.VALESTA_ENGINE ? 'only Chrome makes a PDF for a test' : false;
 const onMac = process.platform === 'darwin' ? false : 'only on a Mac';
+const asItIs = process.env.VALESTA_ENGINE === 'Firefox' ? 'Firefox prints a copy of the page, made at once' : false;
 const results = (name) => path.join(process.env.VALESTA_RESULTS || process.env.VALESTA_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'valesta-')), name);
 
 // Two signs with one drawing in a font (’ and ʼ in Inter) are one sign in a PDF: a client who looks for a word, or copies it, gets the other.
@@ -102,6 +103,67 @@ test('while the PDF is made a photo that its frame cuts is drawn whole behind th
   assert.deepEqual((await look()).map((p) => p.is), now.map((p) => p.want), 'also when the browser says it a second time');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   assert.deepEqual((await look()).map((p) => [p.is.join(), p.style]), before.map(() => ['0,0,100,100', null]), 'and then as it was');
+});
+
+// With Ctrl+P, or from the menu of the browser, a print can begin while nobody looks at the report. The browser says "beforeprint", and then it takes
+// the pages as they are.
+const example = async (t) => {
+  const page = await first(t);
+  await page.click('[data-action="home-demo"]');
+  await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
+  return page;
+};
+// What changes in the pages after that: Safari has counted the sheets, and draws them white.
+const late = (page) => page.evaluate(async () => {
+  const found = [];
+  window.dispatchEvent(new Event('beforeprint'));
+  for (let i = 0; i < 5; i += 1) await null; // what the page does at once
+  if (document.fonts.status !== 'loaded') found.push('letters that are not there yet');
+  const eye = new MutationObserver((list) => list.forEach((m) => found.push(`${m.type} ${m.attributeName || ''} of ${m.target.className || m.target.nodeName}`)));
+  eye.observe(document.querySelector('#report'), { subtree: true, childList: true, attributes: true, characterData: true });
+  document.fonts.addEventListener('loading', () => found.push('letters that come later'));
+  await new Promise((r) => setTimeout(r, 1500));
+  eye.disconnect();
+  window.dispatchEvent(new Event('afterprint'));
+  return found;
+});
+const calm = async (page) => { await page.waitForTimeout(1500); await page.waitForFunction(() => document.fonts.status === 'loaded'); }; // the person reads
+
+test('a print from the menu of the browser with the panel of the report closed: no page is longer than its sheet', async (t) => {
+  const page = await example(t);
+  const layout = (mode) => page.evaluate((m) => document.querySelector(`[data-layout-mode="${m}"]`).click(), mode);
+  await layout('compile');
+  await page.evaluate(() => window.__valesta.goStep('identity'));
+  await calm(page);
+  assert.equal(await page.locator('#ctx').isVisible(), false);
+  await late(page);
+  await layout('split');
+  await page.waitForSelector('#report .page');
+  assert.deepEqual(await page.evaluate(() => window.__valesta.checkOverflow()), [], 'the pages that are longer than their sheet');
+  assert.ok(await page.evaluate(() => Object.keys(window.__valesta.fit).length), 'the example has a page with smaller letters');
+});
+
+test('a print from the menu of the browser before anybody has seen the report: nothing changes in its pages after the print has begun', { skip: asItIs }, async (t) => {
+  const page = await example(t);
+  await calm(page);
+  assert.equal(await page.locator('#report .page').count(), 0, 'nobody has seen it');
+  assert.deepEqual(await late(page), []);
+  assert.ok(await page.locator('#report .page').count() > 5);
+});
+
+test('the same for a valuation that comes from a file with letters of its own', { skip: asItIs }, async (t) => {
+  const page = await example(t);
+  const file = await page.evaluate(() => {
+    const v = JSON.parse(JSON.stringify(window.__valesta.state));
+    v.meta.id = 'vletters1';
+    Object.assign(v.design, { fontHead: 'Literata', fontBody: 'Montserrat' });
+    return JSON.stringify(v);
+  });
+  await page.setInputFiles('#file-open', { name: 'letters.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await page.waitForFunction(() => window.__valesta.state.meta.id === 'vletters1');
+  await calm(page);
+  assert.equal(await page.locator('#report .page').count(), 0, 'nobody has seen it');
+  assert.deepEqual(await late(page), []);
 });
 
 test('firefox: the report is printed on as many sheets as its pages', { skip: inFirefox }, async (t) => {
