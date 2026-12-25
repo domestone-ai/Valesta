@@ -73,7 +73,7 @@ MCP_LIB = ["i18n.js", "engine.js", "data.js", "assets.js", "charts.js", "report_
 BRAND = os.path.join(ROOT, "brand")
 # The files of a release, as the installation page names them, with their size in MB: to correct when the files of a version are made.
 RELEASES = "https://github.com/domestone-ai/Valesta/releases"
-FILES = {"apk": (f"Valesta-{VERSION}.0.apk", 12), "exe": (f"Valesta-Setup-{VERSION}.0.exe", 124)}
+FILES = {"apk": (f"Valesta-{VERSION}.0.apk", 13), "exe": (f"Valesta-Setup-{VERSION}.0.exe", 124)}
 # The address of Valesta in the App Store. Empty until Apple publishes it: with it, the installation page sends an iPhone and an iPad to the
 # store first, and the page of the computer in Safari offers to open the valuation in the app.
 APP_STORE = ""
