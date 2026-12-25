@@ -195,6 +195,8 @@ footer nav > * { display: inline-flex; align-items: center; min-height: 32px; }
   .head .get { width: 100%; }
   .no .pic { max-width: 420px; } .web .acts { margin-top: 6px; }
 }
+/* the narrowest phones: a word in a drawing stays whole */
+@media (max-width: 340px) { .pic { padding-left: 8px; padding-right: 8px; font-size: 12px; } .ph { padding-left: 6px; padding-right: 6px; } }
 @media (min-width: 560px) and (max-width: 860px) {
   .st > li { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 22px; align-items: center; }
   .st > li > p { margin-top: 0; }

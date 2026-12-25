@@ -321,7 +321,7 @@ test('without JavaScript the page still gives the files and the web app', async 
   assert.equal(await page.isVisible('a[href="../"]'), true);
 });
 
-test('no text is cut and nothing goes past the edge, in 17 languages, four ways and four sizes; controls are big enough for a finger', async (t) => {
+test('no text is cut, no word of a drawing is in two pieces and nothing goes past the edge, in 17 languages, four ways and four sizes; controls are big enough for a finger', async (t) => {
   const wrong = [];
   await Promise.all([[320, 568], [384, 752], [820, 1180], [1280, 800]].map(async ([width, height], n) => {
     const small = width < 760;
@@ -344,6 +344,17 @@ test('no text is cut and nothing goes past the edge, in 17 languages, four ways 
             for (const el of pic.querySelectorAll('.say, .hit')) {
               const r = el.getBoundingClientRect();
               if (r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5) bad.push(`outside its drawing: «${el.textContent.trim().slice(0, 40)}»`);
+            }
+          }
+          // In a drawing a word stays whole; Chinese has no spaces, and can go to a new line after any sign.
+          for (const say of document.querySelectorAll('.pic .say, .pic .hit')) {
+            const texts = document.createTreeWalker(say, NodeFilter.SHOW_TEXT);
+            for (let n = texts.nextNode(); n; n = texts.nextNode()) for (const m of n.data.matchAll(/[\p{L}\p{N}’]{2,}/gu)) {
+              if (/\p{Script=Han}/u.test(m[0])) continue;
+              const r = document.createRange();
+              r.setStart(n, m.index);
+              r.setEnd(n, m.index + m[0].length);
+              if (new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size > 1) bad.push(`a word in two pieces in a drawing: ${m[0]}`);
             }
           }
           if (finger) for (const el of document.querySelectorAll('.btn, [role="tab"], select, summary')) if (shown(el) && el.getBoundingClientRect().height < 44) bad.push(`small: «${el.textContent.trim().slice(0, 30)}» ${el.getBoundingClientRect().height}`);
