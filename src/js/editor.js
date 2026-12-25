@@ -2604,8 +2604,8 @@
   // picture has come for PATIENCE, those that miss stay away.
   const PATIENCE = 8000;
   async function picturesReady() {
-    const silent = !toastBox().classList.contains('show');
-    const say = setTimeout(() => { if (silent) toast(t('pdfMaking'), null, 180000); }, 300);
+    let said = false;
+    const say = setTimeout(() => { said = true; toast(t('pdfMaking'), null, 180000); }, 300);
     await new Promise((ok) => {
       const missing = new Set(picturesOf());
       let end = 0;
@@ -2615,7 +2615,7 @@
       [...missing].forEach((src) => { const x = picture(src); if (x.complete) come(src); else x.onload = x.onerror = () => come(src); });
     });
     clearTimeout(say);
-    if (silent) toastBox().classList.remove('show');
+    if (said) toastBox().classList.remove('show');
   }
   function checkOverflow() {
     const over = [];
@@ -3624,11 +3624,13 @@
     const printer = NATIVE && nativePlugin('ValestaPrint');
     if (printer && printer.pdf) return phonePdf(printer);
     const how = window.ValestaMobile.apple() ? 'mtPdfIos' : window.ValestaMobile.android() ? 'pdfPrinter' : '';
-    if (!NATIVE && !FILES && !how) toast(t('toastPrint'), null, 7000);
+    const hint = () => { if (!NATIVE && !FILES && !how) toast(t('toastPrint'), null, 7000); };
+    hint();
     if (!await sheetsReady()) return;
     if (FILES) return writePdf();
     if (NATIVE) return printWindow(printer);
     if (how && !await sayHow(how)) return;
+    if (!toastBox().classList.contains('show')) hint(); // the message of a wait has taken its place
     onPaper();
   }
   function onPaper() {

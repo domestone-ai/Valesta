@@ -131,7 +131,10 @@ const late = (page) => page.evaluate(async () => {
   window.dispatchEvent(new Event('afterprint'));
   return found;
 });
-const calm = async (page) => { await page.waitForTimeout(1500); await page.waitForFunction(() => document.fonts.status === 'loaded'); }; // the person reads
+const calm = async (page) => { // the person reads, until nothing comes any more
+  const here = () => page.evaluate(() => (document.fonts.status === 'loaded' ? [...document.fonts].filter((f) => f.status === 'loaded').length : -1));
+  for (let one = -2, two = await here(); one !== two || two < 0;) { one = two; await page.waitForTimeout(1500); two = await here(); }
+};
 
 test('a print from the menu of the browser with the panel of the report closed: no page is longer than its sheet', async (t) => {
   const page = await example(t);
@@ -212,10 +215,8 @@ test('a print from the menu a moment after a number has been typed: the number i
 const SQUARE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4ceIEAATMAmWM4CkXAAAAAElFTkSuQmCC', 'base64');
 async function withMaps(t, answer, keep = 'max-age=600') {
   const page = await first(t, { serviceWorkers: 'block' });
-  const come = new Set();
   await page.context().route((u) => u.protocol === 'https:', async (r) => {
     if (await answer() === false) return;
-    come.add(r.request().url());
     await r.fulfill({ status: 200, contentType: 'image/png', headers: { 'cache-control': keep }, body: SQUARE }).catch(() => {});
   });
   await page.evaluate(() => localStorage.setItem('valesta-maps-consent', '{"accepted":"2026-12-01T00:00:00.000Z"}'));
@@ -223,34 +224,65 @@ async function withMaps(t, answer, keep = 'max-age=600') {
   await ready(page);
   await page.click('[data-action="home-demo"]');
   await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
-  await page.evaluate(() => { window.print = () => { window.__maps = [...document.querySelectorAll('#report image')].map((x) => x.getAttribute('href')); window.dispatchEvent(new Event('afterprint')); }; });
-  return { page, come };
+  await page.evaluate(() => {
+    window.print = () => {
+      const here = new Set(performance.getEntriesByType('resource').map((x) => x.name)); // a picture is in this list when it has come
+      window.__maps = [...document.querySelectorAll('#report image')].map((x) => x.getAttribute('href'));
+      window.__holes = window.__maps.filter((x) => !here.has(x));
+      window.__said = [...document.querySelectorAll('#toast.show')].map((x) => x.textContent).join();
+      window.dispatchEvent(new Event('afterprint'));
+    };
+  });
+  return { page };
 }
-const later = (ms) => () => new Promise((ok) => setTimeout(ok, ms));
 const looksAtPages = async (page) => { await page.evaluate(() => window.__valesta.goStep('deliver')); await page.waitForSelector('#report .page'); };
 const printed = async (page) => { await page.waitForFunction(() => !!window.__maps); return page.evaluate(() => window.__maps); };
 
-for (const [how, start] of [
-  ['Create the PDF', (page) => page.click('.q-bar [data-action="print"], #tab-body [data-action="print"]')],
-  ['Ctrl+P', (page) => page.keyboard.press(process.platform === 'darwin' ? 'Meta+p' : 'Control+p')],
+const PRINT_KEY = process.platform === 'darwin' ? 'Meta+p' : 'Control+p';
+const atService = () => { let come; const wait = new Promise((ok) => { come = ok; }); return { come, wait }; };
+// The pictures stay at their service until the program says that it waits for them: then the print has not begun. When they come, it has all of them.
+async function waits(page, service, start) {
+  await start(page);
+  await page.waitForFunction(() => [...document.querySelectorAll('#toast.show')].some((x) => x.textContent === 'Preparo il PDF…'));
+  const asked = await page.evaluate(() => (window.__maps ? 'the print has begun' : [...document.querySelectorAll('#report image')].map((x) => x.getAttribute('href'))));
+  assert.ok(Array.isArray(asked) && asked.length > 8, String(asked).slice(0, 200));
+  service.come();
+  assert.deepEqual(await printed(page), asked);
+  assert.deepEqual(await page.evaluate(() => window.__holes), [], 'a map with a hole');
+  return asked;
+}
+
+for (const [how, said, start] of [
+  ['Create the PDF', 'Nella finestra di stampa scegli «Salva come PDF» (A4, margini: nessuno).', (page) => page.click('.q-bar [data-action="print"], #tab-body [data-action="print"]')],
+  ['Ctrl+P', '', (page) => page.keyboard.press(PRINT_KEY)],
 ]) {
   test(`the print waits for the pictures of the maps: ${how}`, async (t) => {
-    const { page, come } = await withMaps(t, later(700));
-    await start(page);
-    const maps = await printed(page);
-    assert.ok(maps.length > 8, `${maps.length} pictures`);
-    assert.deepEqual(maps.filter((x) => !come.has(x)), [], 'a map with a hole');
+    const service = atService();
+    const { page } = await withMaps(t, () => service.wait);
+    await waits(page, service, start);
+    assert.equal(await page.evaluate(() => window.__said), said, 'what to do in the window of the print is said when that window comes');
   });
 }
+
+test('the print waits for the maps of the place that has just been typed, not for those of the place before', async (t) => {
+  const service = atService();
+  const { page } = await withMaps(t, () => service.wait);
+  await looksAtPages(page);
+  const before = await page.evaluate(() => [...document.querySelectorAll('#report image')].map((x) => x.getAttribute('href')));
+  await page.evaluate(() => { window.__valesta.goStep('features'); document.querySelector('#tab-body [data-bind="subject.lat"]').closest('details').open = true; });
+  const lat = page.locator('#tab-body [data-bind="subject.lat"]');
+  const old = Number((await lat.inputValue()).replace(',', '.'));
+  const asked = await waits(page, service, async () => { await lat.fill(String(old + 0.2)); await page.keyboard.press(PRINT_KEY); });
+  assert.ok(asked.some((x) => !before.includes(x)), 'the maps are of the new place');
+});
 
 test('a map that never comes does not stop the print: a message says that the work goes on, and there is one print', async (t) => {
   const { page } = await withMaps(t, () => false);
   await page.evaluate(() => { const print = window.print; window.__prints = 0; window.print = () => { window.__prints += 1; print(); }; });
-  const key = process.platform === 'darwin' ? 'Meta+p' : 'Control+p';
-  await page.keyboard.press(key);
+  await page.keyboard.press(PRINT_KEY);
   await page.waitForFunction(() => document.querySelector('#toast.show'));
   assert.equal(await page.textContent('#toast'), 'Preparo il PDF…');
-  await page.keyboard.press(key);
+  await page.keyboard.press(PRINT_KEY);
   const maps = await printed(page);
   if (inWebKit) assert.ok(maps.length > 8); else assert.deepEqual(maps, [], 'one that comes in the middle of the print would leave the sheets white');
   assert.equal(await page.locator('#toast.show').count(), 0);
@@ -271,41 +303,63 @@ test('a report without a picture is printed at once', async (t) => {
   });
   await page.setInputFiles('#file-open', { name: 'words.json', mimeType: 'application/json', buffer: Buffer.from(file) });
   await page.waitForFunction(() => window.__valesta.state.meta.id === 'vnopictures1');
-  await page.evaluate(() => { window.print = () => { window.__pictures = document.querySelectorAll('#report img, #report image').length; window.dispatchEvent(new Event('afterprint')); }; });
-  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+p' : 'Control+p');
-  await page.waitForFunction(() => window.__pictures !== undefined, null, { timeout: 6000 });
+  await page.evaluate(() => {
+    window.__said = [];
+    const box = document.querySelector('#toast');
+    box.classList.remove('show');
+    new MutationObserver(() => { if (box.classList.contains('show')) window.__said.push(box.textContent); }).observe(box, { attributes: true, attributeFilter: ['class'] });
+    window.print = () => { window.__pictures = document.querySelectorAll('#report img, #report image').length; window.dispatchEvent(new Event('afterprint')); };
+  });
+  await page.keyboard.press(PRINT_KEY);
+  await page.waitForFunction(() => window.__pictures !== undefined);
   assert.equal(await page.evaluate(() => window.__pictures), 0);
+  assert.deepEqual(await page.evaluate(() => window.__said), [], 'the message of a wait');
 });
 
 // The menu of a browser waits for nobody.
 const fromMenu = (page) => page.evaluate(() => {
   window.dispatchEvent(new Event('beforeprint'));
+  const here = new Set(performance.getEntriesByType('resource').map((x) => x.name));
   const maps = [...document.querySelectorAll('#report image')].map((x) => x.getAttribute('href'));
   window.dispatchEvent(new Event('afterprint'));
-  return maps;
+  return { maps, holes: maps.filter((x) => !here.has(x)) };
 });
-for (const [what, before] of [['nobody has seen the pages', () => {}], ['the pages are on the screen', looksAtPages]]) {
+const come = (page, part) => page.waitForFunction((k) => {
+  const here = new Set(performance.getEntriesByType('resource').map((x) => x.name));
+  const all = [...document.querySelectorAll('#report image')].map((x) => x.getAttribute('href'));
+  return all.length > 8 && all.filter((x) => here.has(x)).length >= all.length * k;
+}, part);
+for (const [what, before, least] of [
+  ['nobody has seen the pages', () => {}, 0], // the first screen can have some of them, in its picture of a report
+  ['the pages are on the screen', async (page) => { await looksAtPages(page); await come(page, 0.3); }, 3],
+]) {
   test(`safari: a map that comes in the middle of a print from the menu stays out of it, and is in the next one: ${what}`, { skip: inWebKit }, async (t) => {
-    const { page, come } = await withMaps(t, later(1500));
+    const service = atService();
+    let n = 0;
+    const { page } = await withMaps(t, () => (n++ % 2 ? service.wait : null)); // one of two is slow
     await before(page);
     const one = await fromMenu(page);
-    assert.deepEqual(one.filter((x) => !come.has(x)), [], 'it would leave the sheets white');
-    await page.waitForTimeout(3000);
+    assert.deepEqual(one.holes, [], 'it would leave the sheets white');
+    assert.ok(one.maps.length >= least, 'those that are there are in the print');
+    service.come();
+    await come(page, 1);
     const two = await fromMenu(page);
-    assert.ok(two.length > one.length && two.length > 8, `${one.length}, then ${two.length}`);
-    assert.deepEqual(two.filter((x) => !come.has(x)), []);
+    assert.ok(two.maps.length > one.maps.length, `${one.maps.length}, then ${two.maps.length}`);
+    assert.deepEqual(two.holes, []);
     await page.evaluate(() => { document.querySelector('#report .page').dataset.same = ''; });
-    assert.equal((await fromMenu(page)).length, two.length);
+    assert.equal((await fromMenu(page)).maps.length, two.maps.length);
     assert.equal(await page.locator('#report .page[data-same]').count(), 1, 'nothing was left out: the pages are not drawn again');
   });
 }
 
 test('safari: the maps on the screen are in the print, also when their service lets nobody keep them', { skip: inWebKit }, async (t) => {
-  const { page, come } = await withMaps(t, later(0), 'no-store');
+  const { page } = await withMaps(t, () => null, 'no-store');
   await looksAtPages(page);
-  await page.waitForTimeout(2000);
-  const maps = await fromMenu(page);
-  assert.ok(maps.length > 8 && maps.every((x) => come.has(x)), `${maps.length} pictures`);
+  await come(page, 1);
+  const all = await page.locator('#report image').count();
+  const { maps, holes } = await fromMenu(page);
+  assert.equal(maps.length, all);
+  assert.deepEqual(holes, []);
 });
 
 test('firefox: the report is printed on as many sheets as its pages', { skip: inFirefox }, async (t) => {
