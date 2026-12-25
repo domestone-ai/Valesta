@@ -235,6 +235,20 @@ test('phone and computer together, from a browser: what this device can do', asy
   await mac.click('#tb-phone');
   assert.deepEqual(await mac.$$eval('#dlg h3', (l) => l.map((x) => x.textContent)), ['Valesta sul telefono', 'Con un file'], 'nothing for Windows to install on a Mac');
   assert.match(await text(mac, '#dlg'), /solo in Valesta per Windows/);
+  // The menu and the first screen do not promise on a Mac what only Valesta for Windows does.
+  const said = (page) => page.getAttribute('#menu [data-action="phone"]', 'title');
+  const FILE = 'Premi «Salva» nel menu ⋯ e apri il file sull’altro dispositivo.';
+  assert.match(await said(windows), /^Il collegamento con il codice QR passa da Valesta per Windows/);
+  assert.equal(await said(mac), FILE);
+  await mac.click('#dlg [data-action="dlg-close"]');
+  const guide = async (page) => {
+    await page.evaluate(() => window.__valesta.goStep('identity'));
+    return page.$$eval('.guide-l li', (l) => l.map((x) => x.textContent).filter((x) => /QR|telefono/i.test(x)));
+  };
+  await written(mac);
+  assert.equal(await text(mac, '.hm-also:has([data-action="phone"]) p'), FILE);
+  await mac.click('#home-list .hc-open');
+  assert.deepEqual(await guide(mac), []);
   const phone = await first(t, on(UA.android));
   await phone.click('#menu-btn');
   assert.equal(await text(phone, '#menu [data-action="phone"]'), 'Collega al computer');

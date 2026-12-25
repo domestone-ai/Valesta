@@ -80,6 +80,7 @@
   // The phone and the computer together, as the label of the button: on a phone the link to the computer, on a computer the link to
   // the phone. The browser of a phone only says how it is done: the short path does not offer it there.
   const linkLabel = () => (LINK === window.ValestaPhone && LINK.label === 'mtLink' ? '' : LINK.label);
+  const GUIDE_PHONE = 5; // the line of the short guide on the phone and the QR code: not where only a file can go (phone.js)
   // The page that the computer gives to a phone: one valuation, nothing kept on the phone.
   const GUEST = LINK.guest();
   // The photos, the site visit, the first screen and the short path: modules of their own.
@@ -381,7 +382,7 @@
     const labels = { new: ['bNew', 'tNew'], open: ['bOpen', 'tOpen'], save: ['bSave', 'tSave'], 'export-html': ['bHtml', 'tHtml'], print: ['bPdf', 'tPdf'],
       undo: ['bUndo', 'tUndo'], redo: ['bRedo', 'tRedo'], archive: ['bArchive', 'tArchive'], share: ['bShare', 'tShare'],
       privacy: ['bPrivacy', 'tPrivacy'], 'profile-export': ['profileExport', 'profileHint'], 'profile-import': ['profileImport', 'profileHint'], 'zoom-in': ['zoomIn', 'zoomIn'], 'zoom-out': ['zoomOut', 'zoomOut'],
-      'layout-reset': ['layoutReset', 'layoutReset'], install: ['wbGet', 'wbText'], versions: ['verNew', 'verNew'], phone: LINK.label === 'mtLink' ? ['mtLink', LINK === window.ValestaPhone ? 'phHere' : 'mtLead'] : ['phLink', 'phLead'] };
+      'layout-reset': ['layoutReset', 'layoutReset'], install: ['wbGet', 'wbText'], versions: ['verNew', 'verNew'], phone: [LINK.label, LINK.how] };
     $$('#menu [data-action], .top [data-action], .pv-toolbar [data-action]').forEach((b) => {
       const l = labels[b.dataset.action];
       if (!l) return;
@@ -1361,7 +1362,7 @@
       ${fLText('meta.purpose', t('purpose'), { cls: 'span-all', area: true, rows: 3, ph: Report.autoTexts(state, res).purpose })}</div>`) +
       card(t('cClient'), `<div class="grid">${fText('meta.client.name', t('clientName'), { ph: t('clientNamePh') })}${fLText('meta.client.role', t('role'), { ph: t('rolePh') })}</div>`) +
       card(t('cAdvisor'), `<div class="grid">${fText('meta.advisor.name', t('advisorName'))}${fLText('meta.advisor.role', t('role'))}</div>`, t('advisorNote')) +
-      rulesFold(state.meta.country || 'ES') + fold('guide', t('guideT'), t('guideS'), `<ol class="guide-l">${t('guide').map((g) => `<li>${g}</li>`).join('')}</ol>`);
+      rulesFold(state.meta.country || 'ES') + fold('guide', t('guideT'), t('guideS'), `<ol class="guide-l">${t('guide').filter((g, i) => i !== GUIDE_PHONE || LINK.how !== 'phFile').map((g) => `<li>${g}</li>`).join('')}</ol>`);
   }
 
   // ---------- location: map, address search, coordinates ----------
@@ -4059,7 +4060,7 @@
     try { ul = localStorage.getItem(UILANG_KEY); } catch (e) { ul = null; }
     uiLang = AppCore.uiLangFor(ul, [].concat(navigator.languages || [], navigator.language || []));
     HOME.mount({
-      t, ic, state: () => state, result: () => res, untouched: () => bare, record, ui: () => uiLang, langName, money: moneyOf, date: fmtDate, chip: LINK.chip, archive: () => storeOk, phone: () => LINK.label, web: WEB,
+      t, ic, state: () => state, result: () => res, untouched: () => bare, record, ui: () => uiLang, langName, money: moneyOf, date: fmtDate, chip: LINK.chip, archive: () => storeOk, phone: () => LINK.label, phoneHow: () => LINK.how, web: WEB,
       saveRest, draw: renderTab, pressing, outside: servicesOn, toolNote, paper: () => LETTERS.paper,
     });
     QUICK.mount({

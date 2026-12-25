@@ -143,6 +143,10 @@ test('in Italian a valuation has one name: the list of them, the search and the 
   assert.deepEqual([UI.it.crumbHome, UI.it.homeT, UI.text(home.label, 'it')], ['Valutazioni', 'Valutazioni', 'Valutazioni']);
 });
 
+test('the short guide speaks of the QR code in its sixth line, in every language: a Mac does not show it (editor.js, GUIDE_PHONE)', () => {
+  for (const lang of I18N.LANGS) assert.deepEqual(UI[lang].guide.map((x, i) => (/QR|二维码/.test(x) ? i : -1)).filter((i) => i >= 0), [5], lang);
+});
+
 test('one is said as one', () => {
   const say = (l) => ['toastSuggestAll', 'showOk', 'aiqMore', 'aiqItems', 'aiChangesReview', 'geoResults'].map((k) => UI[l][k](1));
   assert.deepEqual(say('it'), ['Aggiornato 1 livello.', 'Mostra 1 controllo superato', 'e un’altra modifica', '1 elemento', '1 modifica da rivedere nelle proposte qui sopra', '1 risultato: controlla che sia quello giusto']);

@@ -132,7 +132,7 @@
       <div class="home-acts">${button('new', 'plus', t('newValuation'), ' btn-primary btn-lg')}${button('open', 'upload', t('homeOpenFile'), ' btn-lg')}</div></div>
       ${n > 1 ? `<input type="search" class="home-search" id="home-q" value="${esc(q)}" placeholder="${esc(t('archSearch'))}" aria-label="${esc(t('archSearch'))}">` : ''}
       <ul class="hlist" id="home-list">${painted}</ul>
-      <div class="hm-more">${ed.web.offered() ? also('install', 'download', t('wbGet'), t(ed.web.clears ? 'wbClears' : 'wbText'), t('wbGo')) : ''}${also('phone', 'phone', t('hmPhoneT'), t('hmPhone'), t(ed.phone()))}${also('home-demo', 'file', t('hmEx'), t('hmExLead'), t('hmDemo'))}</div>${foot()}`;
+      <div class="hm-more">${ed.web.offered() ? also('install', 'download', t('wbGet'), t(ed.web.clears ? 'wbClears' : 'wbText'), t('wbGo')) : ''}${also('phone', 'phone', t('hmPhoneT'), t(ed.phoneHow() === 'phFile' ? 'phFile' : 'hmPhone'), t(ed.phone()))}${also('home-demo', 'file', t('hmEx'), t('hmExLead'), t('hmDemo'))}</div>${foot()}`;
   }
 
   // ---------- for the editor ----------

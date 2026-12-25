@@ -560,6 +560,7 @@
   window.ValestaMobile = {
     on: app || !!page || bare, // this page is on a phone that has a side in the link
     label: 'mtLink',
+    how: 'mtLead',
     guest: () => !!page || bare,
     apple: () => !app && /^iP/.test(deviceName()), // Safari on an iPhone or iPad
     android: () => !app && android(), // a browser on an Android phone or tablet

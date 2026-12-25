@@ -32,6 +32,8 @@
   const FAREWELL = 900; // the phones read that the link is closed before the server goes
   const web = window.ValestaWebApp;
   const label = !bridge && web.phone ? 'mtLink' : 'phLink'; // the browser of a phone: the code is on the computer
+  // What this device can do with the other one: only Valesta for Windows has the server, and on a Mac there is no app for it.
+  const how = bridge ? 'phLead' : web.phone ? 'phHere' : web.windows ? 'phNone' : 'phFile';
   // On an iPhone and an iPad only the app of the App Store joins the valuations, when it is there (build.py): the web app does not.
   const inStore = () => !!(window.VALESTA_BUILD || {}).store;
   let ed = null; // the functions of the editor (mount)
@@ -311,6 +313,7 @@
   let soon = null;
   window.ValestaPhone = {
     label,
+    how,
     guest: () => false,
     mount(functions) {
       ed = functions;
