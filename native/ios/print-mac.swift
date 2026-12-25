@@ -16,34 +16,67 @@
  */
 // The example of Valesta printed by the WebKit of a Mac, as Safari does with "Save as PDF" on an A4 sheet with the margins of the system:
 //   swift native/ios/print-mac.swift dist/Valesta.html report.pdf
-// It writes how many pages the report has. For e2e/print.e2e.test.js.
+// It writes how many pages the report has. Or a valuation, opened in a new page and printed with the command of the browser, more than once:
+//   swift native/ios/print-mac.swift dist/Valesta.html report.pdf valuation.json 4
+// makes report-1.pdf, report-2.pdf… and writes the pages of each. For e2e/print.e2e.test.js.
 import Cocoa
 import WebKit
 
-let paths = Array(CommandLine.arguments.dropFirst()).map { URL(fileURLWithPath: $0) }
-guard paths.count == 2 else { fatalError("print-mac.swift page.html report.pdf") }
+let given = Array(CommandLine.arguments.dropFirst())
+guard given.count == 2 || given.count == 4 else { fatalError("print-mac.swift page.html report.pdf [valuation.json times]") }
+let page = URL(fileURLWithPath: given[0])
+let report = URL(fileURLWithPath: given[1])
+func text(_ file: String) -> String { String(decoding: FileManager.default.contents(atPath: file)!, as: UTF8.self) }
+let valuation = given.count == 4 ? text(given[2]) : nil
+let times = given.count == 4 ? Int(given[3])! : 1
 
 final class Printer: NSObject, WKNavigationDelegate {
-    let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 900))
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 900), styleMask: [.titled], backing: .buffered, defer: false)
+    var web = WKWebView()
+    var count = 0
 
+    // A page that nobody has used: it has no valuations, and has drawn no report.
     func start() {
+        count += 1
+        let settings = WKWebViewConfiguration()
+        settings.websiteDataStore = .nonPersistent()
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 900), configuration: settings)
         window.contentView = web
+        window.orderFront(nil) // the work of a page that nobody sees is put off
         web.navigationDelegate = self
-        web.loadFileURL(paths[0], allowingReadAccessTo: paths[0].deletingLastPathComponent())
+        web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
     }
 
     func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
-        after(2) {
-            self.web.evaluateJavaScript("document.querySelector('[data-action=\"home-demo\"]').click(); 1") { _, _ in
-                // The report is drawn when a print begins: Safari tells it to the page.
-                self.after(2) {
-                    self.web.evaluateJavaScript("dispatchEvent(new Event('beforeprint')); document.querySelectorAll('#report .page').length") { pages, error in
-                        print(pages ?? error.map(String.init(describing:)) ?? "")
-                        self.withLetters { self.toFile() }
-                    }
+        after(2) { if let file = valuation { self.open(file) } else { self.example() } }
+    }
+
+    private func example() {
+        web.evaluateJavaScript("document.querySelector('[data-action=\"home-demo\"]').click(); 1") { _, _ in
+            // The report is drawn when a print begins: Safari tells it to the page.
+            self.after(2) {
+                self.web.evaluateJavaScript("dispatchEvent(new Event('beforeprint')); document.querySelectorAll('#report .page').length") { pages, error in
+                    print(pages ?? error.map(String.init(describing:)) ?? "")
+                    self.withLetters { self.toFile(report) }
                 }
             }
+        }
+    }
+
+    // As a person does: opens the file, and a moment later prints. Only WebKit tells the page that a print begins.
+    private func open(_ file: String) {
+        web.callAsyncJavaScript("""
+            const files = new DataTransfer();
+            files.items.add(new File([file], 'valuation.json', { type: 'application/json' }));
+            const input = document.querySelector('#file-open');
+            input.files = files.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            const { id } = JSON.parse(file).meta;
+            while (window.__valesta.state.meta.id !== id) await new Promise((go) => setTimeout(go, 50));
+            return 1;
+            """, arguments: ["file": file], in: nil, in: .page) { opened in
+            if case .failure(let error) = opened { fatalError(String(describing: error)) }
+            self.after(4) { self.toFile(URL(fileURLWithPath: report.deletingPathExtension().path + "-\(self.count).pdf")) }
         }
     }
 
@@ -57,11 +90,11 @@ final class Printer: NSObject, WKNavigationDelegate {
         }
     }
 
-    private func toFile() {
+    private func toFile(_ file: URL) {
         let info = NSPrintInfo()
         info.paperSize = NSSize(width: 210 / 25.4 * 72, height: 297 / 25.4 * 72)
         info.jobDisposition = .save
-        info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = paths[1]
+        info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = file
         let job = web.printOperation(with: info)
         job.showsPrintPanel = false
         job.showsProgressPanel = false
@@ -70,7 +103,12 @@ final class Printer: NSObject, WKNavigationDelegate {
     }
 
     @objc func ended(_ job: NSPrintOperation, isDone: Bool, context: UnsafeMutableRawPointer?) {
-        exit(isDone ? 0 : 1)
+        guard isDone, valuation != nil else { exit(isDone ? 0 : 1) }
+        web.evaluateJavaScript("document.querySelectorAll('#report .page').length") { pages, _ in
+            print(pages ?? "")
+            if self.count == times { exit(0) }
+            self.start()
+        }
     }
 }
 
@@ -78,5 +116,5 @@ let application = NSApplication.shared
 application.setActivationPolicy(.accessory)
 let printer = Printer()
 printer.start()
-DispatchQueue.main.asyncAfter(deadline: .now() + 60) { fatalError("the print did not end") }
+DispatchQueue.main.asyncAfter(deadline: .now() + 60 * Double(times)) { fatalError("the print did not end") }
 application.run()

@@ -143,9 +143,11 @@ test('firefox: the PDF of the installed one has a sheet for each page of the rep
   assert.ok(paper.a4, `A4, not ${paper.size}`);
 });
 
+const PRINTER = path.join(__dirname, '..', 'native/ios/print-mac.swift');
+const HTML = path.join(DIST, '..', 'Valesta.html');
 const printedOnMac = (t, page, name) => {
   const file = results(name);
-  const said = execFileSync('swift', [path.join(__dirname, '..', 'native/ios/print-mac.swift'), page, file], { encoding: 'utf8', timeout: 150000 });
+  const said = execFileSync('swift', [PRINTER, page, file], { encoding: 'utf8', timeout: 150000 });
   const pages = Number(said.trim());
   assert.ok(pages > 5, said);
   const pdf = fs.readFileSync(file);
@@ -156,15 +158,45 @@ const printedOnMac = (t, page, name) => {
   assert.deepEqual(bare(pdf), [], 'nothing is drawn on these sheets');
 };
 
-test('safari: the report is printed on as many sheets as its pages', { skip: onMac }, (t) => printedOnMac(t, path.join(DIST, '..', 'Valesta.html'), 'mac.pdf'));
+test('safari: the report is printed on as many sheets as its pages', { skip: onMac }, (t) => printedOnMac(t, HTML, 'mac.pdf'));
 
 test('safari: also where the paper keeps its own margins, as on an iPhone, on an iPad and on a Mac before Safari 18.2', { skip: onMac }, (t) => {
   const change = (html, from, to) => { assert.ok(html.includes(from), from); return html.replace(from, to); };
-  let html = fs.readFileSync(path.join(DIST, '..', 'Valesta.html'), 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
+  let html = fs.readFileSync(HTML, 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
   html = change(html, '@page { size: A4; margin: 0; }', '@page { size: A4; }');
   html = change(html, '@supports (-webkit-touch-callout: none) or ((font: -apple-system-body) and (not (scrollbar-width: auto))) {', '@supports (color: red) {');
   const page = results('margins.html');
   fs.writeFileSync(page, html);
   t.after(() => fs.rmSync(page));
   printedOnMac(t, page, 'mac-margins.pdf');
+});
+
+// Who opens a valuation and prints with the command of Safari has not seen the report: the page hears of it when the print begins, and can
+// wait for nothing. WebKit draws nothing on a page that still changes after that: as many sheets as the pages, and all of them white.
+test('safari: the command of the browser prints a valuation with photos that has just been opened, every sheet of it', { skip: onMac }, async (t) => {
+  const page = await first(t);
+  await page.click('[data-action="home-demo"]');
+  await page.waitForFunction(() => window.__valesta.screen === 'quick' && window.__valesta.part === 3);
+  const photos = await page.evaluate(() => Array.from({ length: 6 }, (_, i) => {
+    const [w, h] = [[1800, 1350], [1350, 1800]][i % 2];
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const g = c.getContext('2d');
+    for (let n = 0; n < 9000; n += 1) { g.fillStyle = `hsl(${60 * i + 40 * Math.random()} 45% ${35 + 35 * Math.random()}%)`; g.fillRect(w * Math.random() - 20, h * Math.random() - 20, 40, 40); }
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+  }));
+  await page.setInputFiles('#file-photos', photos.map((x, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(x, 'base64') })));
+  await page.waitForFunction((n) => window.__valesta.state.photos.length === n, photos.length);
+  const file = results('menu.pdf');
+  const valuation = file.replace(/pdf$/, 'json');
+  fs.writeFileSync(valuation, await page.evaluate(() => JSON.stringify({ ...window.__valesta.state, meta: { ...window.__valesta.state.meta, id: 'vmenu00001' } })));
+  t.after(() => fs.rmSync(valuation));
+  const said = execFileSync('swift', [PRINTER, HTML, file, valuation, '4'], { encoding: 'utf8', timeout: 270000 }).trim().split('\n').map(Number);
+  const prints = said.map((pages, i) => {
+    const pdf = fs.readFileSync(file.replace(/\.pdf$/, `-${i + 1}.pdf`));
+    const whole = pdf.toString('latin1').split(/\bendobj\b/).filter((x) => /\/Subtype\s*\/Image\b/.test(x) && /\/Width\s+(1800|1350)\b/.test(x)).length;
+    return { pages, sheets: sheets(pdf).count, white: bare(pdf).length, photos: whole, bytes: pdf.length };
+  });
+  prints.forEach((x) => t.diagnostic(JSON.stringify(x)));
+  assert.equal(prints.length, 4);
+  assert.ok(prints.every((x) => x.pages > 5 && x.sheets === x.pages && x.white === 0 && x.photos >= photos.length));
 });

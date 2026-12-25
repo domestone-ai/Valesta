@@ -75,7 +75,7 @@ async function driver() {
       steps.push(Object.assign({ id, kind }, x));
       give();
     }),
-    here: () => new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error('the app does not start')), 60000); met = () => { clearTimeout(timer); resolve(); }; }),
+    here: (time = 60000) => new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error('the app does not start')), time); met = () => { clearTimeout(timer); resolve(); }; }),
     lost,
     stop: () => { lost('the test is over'); server.close(); server.closeAllConnections(); },
   };
@@ -309,7 +309,7 @@ async function finger() {
   const tool = spawn('xcodebuild', ['test-without-building', '-xctestrun', process.env.VALESTA_TOUCH, '-destination', `platform=iOS Simulator,id=${DEVICE}`, '-parallel-testing-enabled', 'NO'],
     { env: Object.assign({}, process.env, { TEST_RUNNER_VALESTA_TOUCH: `127.0.0.1:${d.port}` }), stdio: ['ignore', log, log] });
   const over = new Promise((resolve) => { tool.on('exit', resolve); });
-  await Promise.race([d.here(), over.then((code) => { throw new Error(`the finger does not start (${code}): see touch.log`); })]);
+  await Promise.race([d.here(220000), over.then((code) => { throw new Error(`the finger does not start (${code}): see touch.log`); })]);
   const names = (x) => ({ names: [].concat(x) });
   return {
     // An element of a page that fills the screen, once it has stopped moving.
