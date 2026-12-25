@@ -25,7 +25,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { firefox } = require('playwright-core');
 const { DIST, address, first, ready } = require('./page-kit.js');
-const { sheets, letters, written, missing, bookmarks } = require('./pdf-kit.js');
+const { sheets, bare, letters, written, missing, bookmarks } = require('./pdf-kit.js');
 
 const installed = process.env.VALESTA_PRINTERS === 'real'; // e2e/firefox-installed.js: a computer with its printers
 const inFirefox = process.env.VALESTA_ENGINE === 'Firefox' && !installed ? false : 'only in Firefox (e2e/firefox.js)';
@@ -148,10 +148,12 @@ const printedOnMac = (t, page, name) => {
   const said = execFileSync('swift', [path.join(__dirname, '..', 'native/ios/print-mac.swift'), page, file], { encoding: 'utf8', timeout: 150000 });
   const pages = Number(said.trim());
   assert.ok(pages > 5, said);
-  const paper = sheets(fs.readFileSync(file));
-  t.diagnostic(`${pages} pages; ${paper.count} sheets of ${paper.size}`);
+  const pdf = fs.readFileSync(file);
+  const paper = sheets(pdf);
+  t.diagnostic(`${pages} pages; ${paper.count} sheets of ${paper.size}; ${pdf.length} bytes`);
   assert.equal(paper.count, pages);
   assert.ok(paper.a4, `A4, not ${paper.size}`);
+  assert.deepEqual(bare(pdf), [], 'nothing is drawn on these sheets');
 };
 
 test('safari: the report is printed on as many sheets as its pages', { skip: onMac }, (t) => printedOnMac(t, path.join(DIST, '..', 'Valesta.html'), 'mac.pdf'));

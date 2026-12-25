@@ -40,7 +40,7 @@ final class Printer: NSObject, WKNavigationDelegate {
                 self.after(2) {
                     self.web.evaluateJavaScript("dispatchEvent(new Event('beforeprint')); document.querySelectorAll('#report .page').length") { pages, error in
                         print(pages ?? error.map(String.init(describing:)) ?? "")
-                        self.toFile()
+                        self.withLetters { self.toFile() }
                     }
                 }
             }
@@ -48,6 +48,14 @@ final class Printer: NSObject, WKNavigationDelegate {
     }
 
     private func after(_ seconds: Double, _ what: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: what) }
+
+    // The first time the letters of the report come a moment later, and then the pages are measured again. The button of Valesta waits for them
+    // (pagesReady in editor.js). A print that begins before them can give white sheets.
+    private func withLetters(_ then: @escaping () -> Void) {
+        web.evaluateJavaScript("document.fonts.status === 'loaded'") { ready, _ in
+            self.after(0.5) { if ready as? Bool == true { then() } else { self.withLetters(then) } }
+        }
+    }
 
     private func toFile() {
         let info = NSPrintInfo()

@@ -36,6 +36,18 @@ function sheets(pdf) {
   return { count: (all.match(/\/Type\s*\/Page\b(?!s)/g) || []).length, a4: sizes.length > 0 && sizes.every(([w, h]) => Math.abs(w - 595.28) < 1 && Math.abs(h - 841.89) < 1), size: String(sizes[0]) };
 }
 
+// The numbers of the sheets on which nothing is drawn, in a file made by a Mac, an iPhone or an iPad. Safari counts the pages before it draws
+// them: the number of the sheets is right also when they are all white.
+function bare(pdf) {
+  const all = pdf.toString('latin1');
+  const inside = '(?:[^<>]|<<[^<>]*>>)*?'; // the inside of an object, with the small ones that it holds
+  return Array.from(all.matchAll(new RegExp(`<<${inside}/Type\\s*/Page\\b(?!s)${inside}>>`, 'g')), ([page]) => {
+    const [, at] = /\/Contents\s+(\d+) 0 R/.exec(page) || [];
+    const [, bytes] = (at && new RegExp(`[\\r\\n]${at} 0 obj\\s*<<${inside}/Length\\s+(\\d+)`).exec(all)) || [];
+    return Number(bytes || 0);
+  }).flatMap((bytes, i) => (bytes > 100 ? [] : [i + 1]));
+}
+
 // The letters that come out of a PDF when somebody copies its words or looks for them: each font says which ones it draws (ToUnicode).
 function letters(pdf) {
   const has = new Set();
@@ -73,4 +85,4 @@ function bookmarks(pdf) {
   return list;
 }
 
-module.exports = { sheets, letters, written, missing, bookmarks };
+module.exports = { sheets, bare, letters, written, missing, bookmarks };

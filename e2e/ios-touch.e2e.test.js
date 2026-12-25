@@ -25,6 +25,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { app, safari, finger, simctl, results, pause, DEVICE, ID, SAFARI } = require('./ios-kit.js');
 const { computer, make, phase, soon, until } = require('./link-kit.js');
+const { bare } = require('./pdf-kit.js');
 
 const skip = process.env.VALESTA_IOS ? false : 'only in a simulator, on a Mac (native/ios/try.sh)';
 const TALL = { width: 440, height: 956 }; // the iPhone where every window of iOS is tried to the end
@@ -283,8 +284,16 @@ test('touch: on the page of the computer, where Safari gives no clipboard, the i
   assert.equal(await show(p, () => !!navigator.clipboard), false);
   execFileSync('xcrun', ['simctl', 'pbcopy', DEVICE], { input: 'empty' });
   await show(p, () => { window.__valesta.goQuick(1); document.querySelector('#tab-body [data-action="paste"]').click(); });
-  await touch.press(await show(p, () => document.querySelector('[data-action="pb-copy"]').innerText.trim()), { app: SAFARI, type: 'button' });
-  await pause(1500);
+  // What the page hears of the finger. A tap of which it hears nothing was lost before it, by a simulator just started: the finger comes again, once.
+  await show(p, () => { window.__heard = []; ['pointerdown', 'pointerup', 'pointercancel', 'click'].forEach((k) => document.addEventListener(k, (e) => { const b = e.target.closest('[data-action]'); window.__heard.push(`${k} on ${b ? b.dataset.action : e.target.tagName}`); }, true)); });
+  const button = await show(p, () => document.querySelector('[data-action="pb-copy"]').innerText.trim());
+  for (let i = 0; i < 2; i++) {
+    await touch.press(button, { app: SAFARI, type: 'button' });
+    await pause(1500);
+    const heard = await show(p, () => window.__heard.join(', '));
+    t.diagnostic(`the page heard: ${heard || 'nothing'}`);
+    if (heard) break;
+  }
   await p.page.screenshot('76-safari-copied');
   t.diagnostic(await show(p, () => document.querySelector('#pb-done').textContent));
   await soon(async () => /Valesta/.test(await simctl('pbpaste', DEVICE)), 'the clipboard has the instruction');
@@ -321,6 +330,7 @@ test('touch: Safari prints the report', { skip }, async (t) => {
   fs.copyFileSync(pdf, results('safari.pdf'));
   const sheets = (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
   assert.equal(sheets, await show(p, () => document.querySelectorAll('#report .page').length), 'every page on its sheet');
+  assert.deepEqual(bare(fs.readFileSync(pdf)), [], 'nothing is drawn on these sheets');
 });
 
 test('touch: the key that hides the keyboard of an iPad gives the page its room back', { skip }, async (t) => {
