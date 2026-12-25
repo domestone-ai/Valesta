@@ -3517,20 +3517,23 @@
       img.style.cssText = `position:relative;object-fit:fill;max-width:none;width:${w}%;height:${h}%;left:${(100 - w) * x / 100}%;top:${(100 - h) * y / 100}%`;
     }
   }
-  // The menu of a browser waits for nobody. When nobody has seen the pages, a map would come in the middle of the print, and Safari would leave the sheets
-  // white: it stays out of this print, and in the meantime it comes for the next one.
-  let awaited = [];
+  // The menu of a browser waits for nobody. A picture of a map that comes in the middle of a print leaves the sheets of Safari white: one that is still on
+  // its way is not in this print, and then it is in its place again. (A drawing does not say if its picture is there: another picture with its address does.)
+  const away = [];
   function leaveOut() {
-    awaited = $$('#report image[href^="https:"]').map((x) => [x, picture(x.getAttribute('href'))]).filter((x) => !x[1].complete);
-    awaited.forEach((x) => x[0].remove());
+    $$('#report image[href^="https:"]').forEach((x) => {
+      if (picture(x.getAttribute('href')).complete) return;
+      const place = document.createComment('');
+      x.replaceWith(place);
+      away.push(() => place.replaceWith(x));
+    });
   }
   function beforePrint() {
-    const unseen = pvStale || late;
     if (ctxTab !== 'preview') setCtx('preview');
     if (printTitle == null) { printTitle = document.title; document.title = reportName('pdf').replace(/\.pdf$/, ''); }
     document.body.classList.add('printing');
     atFullSize(fitAndCheck);
-    if (unseen && /^Apple/.test(navigator.vendor)) leaveOut();
+    if (/^Apple/.test(navigator.vendor)) leaveOut();
     const rep = $('#report');
     rep.classList.remove('spread');
     rep.style.setProperty('--zoom', 1);
@@ -3541,7 +3544,7 @@
     document.body.classList.remove('printing');
     wholePhotos(false);
     applyZoom();
-    if (awaited.length) renderPreview();
+    away.splice(0).forEach((back) => back());
   }
   // In the Windows app the window writes the PDF by itself: the person says only where.
   async function writePdf() {

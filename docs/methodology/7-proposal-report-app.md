@@ -9,10 +9,10 @@ was carried out. Code references point to this version of the repository.
 ### The report
 
 - **«Methodology» chapter.** It already describes the steps, the factors and the controls:
-  `src/js/report.js:1031` (`function pMethod`). Its texts are partly wrong (findings F-04 to F-06 and F-11), and it does
+  `src/js/report.js:1038` (`function pMethod`). Its texts are partly wrong (findings F-04 to F-06 and F-11), and it does
   not say where the δ values come from.
 - **«Sources and references consulted» list.** It names the market data and the comparables:
-  `src/js/report.js:1451` (`const sources`). It does not name the standards, the national rules or the literature
+  `src/js/report.js:1458` (`const sources`). It does not name the standards, the national rules or the literature
   behind the method.
 - **Client preset.** It hides the method chapter, the uncertainty analysis and the sources: `src/js/report.js:121`
   (`client:`). A client receives only the short description of the approach in the letter.
@@ -151,11 +151,11 @@ change.
 | Step | Where |
 |---|---|
 | 1 | `src/js/engine.js:245` (`function negotiationDefault`), `src/js/appcore.js:498` (`marketConfirmed: false`), `src/js/aitools.js:350` (`(kOverride`), `src/js/engine.js:428` (`ESTIMATORS.includes`) |
-| 2 | `src/js/report.js:1311` (`function sensitivityRows`), `src/js/engine.js:257` (`const listingStep`), `src/js/engine.js:486` (`marketInValue =`); the interval is called «confidence interval of the estimate» |
+| 2 | `src/js/report.js:1318` (`function sensitivityRows`), `src/js/engine.js:257` (`const listingStep`), `src/js/engine.js:486` (`marketInValue =`); the interval is called «confidence interval of the estimate» |
 | 3 | report texts in English, Spanish and Italian ([6-code-findings.md](6-code-findings.md) gives each anchor) |
 | 4 | the standards are cited by title; the citations that could not be verified were removed (F-16) |
-| 5 | `src/js/references.js:28` (`const REFERENCES`), generated from [5-bibliography.md](5-bibliography.md); the report page `src/js/report.js:1477` (`function pRefs`) |
-| 6 | `src/js/method.js:38` (`function facts`); the technical page `src/js/report.js:1111` (`function pMethodApplied`) and the client page `src/js/report.js:1122` (`function pMethodShort`); the reasoning of the weights `src/js/review.js:206` (`'method-reconciliation'`) |
+| 5 | `src/js/references.js:28` (`const REFERENCES`), generated from [5-bibliography.md](5-bibliography.md); the report page `src/js/report.js:1484` (`function pRefs`) |
+| 6 | `src/js/method.js:38` (`function facts`); the technical page `src/js/report.js:1118` (`function pMethodApplied`) and the client page `src/js/report.js:1129` (`function pMethodShort`); the reasoning of the weights `src/js/review.js:206` (`'method-reconciliation'`) |
 | 7 | `src/js/editor.js:1953` (`function methodPanel`), `src/js/editor.js:1960` (`function sourcesPanel`), `src/js/review.js:179` (`'method-market'`), `src/js/engine.js:259` (`function factorOrigin`) |
 | 8 | `tests/methodology-docs.test.js` |
 | 9 | F-18, F-17 and F-24 fixed; F-13 and F-07 stated in the method chapter (partly fixed) |

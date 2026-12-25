@@ -357,7 +357,7 @@ one cannot be computed, the weighted mean is used: `src/js/engine.js:429` (`unit
   statistics, known as definition 7 in [HYNDMAN-FAN-1996] (content to be verified). See `src/js/engine.js:142`
   (`quantileInc`).
 - **The report's sensitivity table** shows the value under each estimator, computed by the engine with deductions and
-  reconciliation: `src/js/report.js:1311` (`function sensitivityRows`) (finding F-03, fixed).
+  reconciliation: `src/js/report.js:1318` (`function sensitivityRows`) (finding F-03, fixed).
 
 ## 1.11 Dispersion, reliability and confidence interval
 
