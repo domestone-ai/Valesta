@@ -203,15 +203,15 @@ test('safari: the command of the browser prints a valuation that has just been o
   }));
   t.after(() => fs.rmSync(valuation));
   const right = (x) => x.pages > 5 && x.sheets === x.pages && x.white === 0 && x.photos >= photos.length && x.own === 'logo, logo of the cover, signature';
-  const print = (name, times, seconds) => {
+  const print = (name, times, seconds, html = HTML) => {
     const file = results(name);
-    const said = execFileSync('swift', [PRINTER, HTML, file, valuation, String(times), String(seconds)], { encoding: 'utf8', timeout: 130000 * times + 60000 });
-    return said.trim().split('\n').map(Number).map((pages, i) => {
+    const said = execFileSync('swift', [PRINTER, html, file, valuation, String(times), String(seconds)], { encoding: 'utf8', timeout: 130000 * times + 60000 });
+    return said.trim().split('\n').map((line) => line.split(' ').map(Number)).map(([pages, asked], i) => {
       const one = file.replace(/\.pdf$/, `-${i + 1}.pdf`);
       const pdf = fs.readFileSync(one);
       const wide = pdf.toString('latin1').split(/\bendobj\b/).filter((x) => /\/Subtype\s*\/Image\b/.test(x)).map((x) => Number((/\/Width\s+(\d+)/.exec(x) || [])[1]));
       const own = [[900, 'logo'], [901, 'logo of the cover'], [600, 'signature']].filter(([w]) => wide.includes(w)).map(([, x]) => x).join(', ');
-      const x = { pages, sheets: sheets(pdf).count, white: bare(pdf).length, photos: wide.filter((w) => w === 1800 || w === 1350).length, own, bytes: pdf.length };
+      const x = { pages, sheets: sheets(pdf).count, white: bare(pdf).length, photos: wide.filter((w) => w === 1800 || w === 1350).length, own, asked, maps: wide.filter((w) => w === 256).length, bytes: pdf.length };
       t.diagnostic(`${path.basename(one)}, ${seconds} s after the valuation is open: ${JSON.stringify(x)}`);
       if (i && right(x)) fs.rmSync(one); // one that is right is enough to look at
       return x;
@@ -224,6 +224,26 @@ test('safari: the command of the browser prints a valuation that has just been o
     const early = print('menu-at-once.pdf', 4, 0);
     t.diagnostic(`printed at once: ${early.filter((x) => x.white).length} of ${early.length} with white sheets`);
   } catch (e) { t.diagnostic(`printed at once: ${e.message}`); }
+  // With the maps on and the report on the screen, a moment after it is there: the pictures of the maps are on their way, and one that comes in the
+  // middle of the print would leave the sheets white. They come from the service that the program uses: few prints. `asked` says how many the pages
+  // have, `maps` how many are in the PDF.
+  const maps = results('menu-maps.html');
+  const show = (id) => {
+    localStorage.setItem('valesta-maps-consent', '{"accepted":"2026-12-01T00:00:00.000Z"}');
+    const wait = setInterval(() => {
+      if (!window.__valesta || !window.__valesta.state || window.__valesta.state.meta.id !== id) return;
+      clearInterval(wait);
+      window.__valesta.goStep('deliver');
+    }, 10);
+  };
+  const plain = fs.readFileSync(HTML, 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
+  assert.ok(plain.includes('<head>'));
+  fs.writeFileSync(maps, plain.replace('<head>', () => `<head><script>(${show})('vmenu00001');</script>`));
+  t.after(() => fs.rmSync(maps));
+  const onScreen = print('menu-maps.pdf', 4, 0.3, maps);
   assert.equal(prints.length, 8);
   assert.ok(prints.every(right));
+  assert.equal(onScreen.length, 4);
+  assert.ok(onScreen.every((x) => x.asked > 8), 'the maps were on');
+  assert.ok(onScreen.every(right), 'with the maps on');
 });

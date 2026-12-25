@@ -19,7 +19,8 @@
 // It writes how many pages the report has. Or a valuation, opened in a new page and printed with the command of the browser some seconds later,
 // more than once:
 //   swift native/ios/print-mac.swift dist/Valesta.html report.pdf valuation.json 8 4
-// makes report-1.pdf, report-2.pdf… (eight, each one four seconds after the valuation is open) and writes the pages of each.
+// makes report-1.pdf, report-2.pdf… (eight, each one four seconds after the valuation is open) and writes, for each, the pages and the pictures of the
+// maps that they have asked for.
 // For e2e/print.e2e.test.js.
 import Cocoa
 import WebKit
@@ -109,10 +110,13 @@ final class Printer: NSObject, WKNavigationDelegate {
 
     @objc func ended(_ job: NSPrintOperation, isDone: Bool, context: UnsafeMutableRawPointer?) {
         guard isDone, valuation != nil else { exit(isDone ? 0 : 1) }
-        web.evaluateJavaScript("document.querySelectorAll('#report .page').length") { pages, _ in
-            print(pages ?? "")
-            if self.count == prints { exit(0) }
-            self.start()
+        // WebKit tells the page that the print has ended a moment after this. Then the maps that were on their way are in their places again.
+        after(1) {
+            self.web.evaluateJavaScript("document.querySelectorAll('#report .page').length + ' ' + document.querySelectorAll('#report image').length") { said, _ in
+                print(said ?? "")
+                if self.count == prints { exit(0) }
+                self.start()
+            }
         }
     }
 }
