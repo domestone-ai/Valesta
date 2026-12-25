@@ -3595,11 +3595,12 @@
     };
     rd.readAsText(file);
   }
-  // A file does not take the place of another version of the same valuation without asking.
+  // A file does not take the place of another version of the same valuation without asking. An example or a new valuation in which
+  // nobody has written is no version: only the archive can have one.
   async function openFile(st, name) {
     await replaced;
     const id = AppCore.ensureId(st);
-    const rec = id === state.meta.id ? recordOf(AppCore.clone(state), null, editedAt, held) : storeOk ? await ValestaStore.get(id).catch(() => null) : null;
+    const rec = id === state.meta.id && !bare ? recordOf(AppCore.clone(state), null, editedAt, held) : storeOk ? await ValestaStore.get(id).catch(() => null) : null;
     const old = rec && AppCore.validateState(rec.state, DEFAULT_STATE);
     if (old && old.ok && !Sync.same(old.state, st)) {
       const answer = await askChoice(t('fileT'), t('fileLead')(rec.title, fmtDate(rec.updated)), [['replace', t('fileReplace')], ['copy', t('fileCopy'), true]]);

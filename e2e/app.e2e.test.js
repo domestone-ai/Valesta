@@ -498,6 +498,26 @@ test('a file with a valuation of the archive never replaces it in silence: both 
   assert.deepEqual(errors, []);
 });
 
+test('the untouched example on the screen is not a version to keep: a file that began from it opens at once', async (t) => {
+  const { page, errors } = await session(t);
+  // In the earlier versions a person could write over the example: the file has the identity of the example.
+  const file = await page.evaluate(() => { const st = JSON.parse(JSON.stringify(window.__valesta.state)); st.subject.address = 'Via Uno 1'; return JSON.stringify(st); });
+  await page.setInputFiles('#file-open', { name: 'valutazione.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await page.waitForFunction(() => window.__valesta.state.subject.address === 'Via Uno 1' || !!document.querySelector('#dlg[open]'));
+  assert.equal(await page.locator('#dlg[open]').count(), 0, 'nobody has written in the example: no question');
+  assert.equal(await page.evaluate(() => window.__valesta.state.meta.id), JSON.parse(file).meta.id);
+  await page.waitForFunction(() => window.ValestaStore.list().then((l) => l.length === 1 && /Via Uno 1/.test(l[0].title)));
+
+  // The untouched example on the screen, and in the archive a version of it with the work of a person: here the question is right.
+  const { page: other, errors: more } = await session(t);
+  await other.evaluate((x) => { const st = JSON.parse(x); return window.ValestaStore.put({ id: st.meta.id, updated: new Date().toISOString(), title: st.subject.address, municipality: '', reportLang: 'it', state: st }); }, file);
+  await other.setInputFiles('#file-open', { name: 'valutazione.json', mimeType: 'application/json', buffer: Buffer.from(file.replace('Via Uno 1', 'Via Tre 3')) });
+  await other.waitForSelector('#dlg[open] [data-action="dlg-pick"]');
+  assert.match(await other.innerText('#dlg'), /Via Uno 1/);
+  assert.deepEqual(more, []);
+  assert.deepEqual(errors, []);
+});
+
 test('until the user picks a language, the interface and the example report follow the browser; a choice is kept', async (t) => {
   const errors = [];
   // [language of the page, report language of the example, stored choice] at the first start in a browser of `locale`.
