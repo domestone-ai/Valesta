@@ -2521,7 +2521,8 @@
     needsAt = setTimeout(() => {
       const used = Report.usedFonts(state);
       if (document.fonts) document.fonts.forEach((f) => { if (f.status === 'unloaded' && used.includes(f.family.replace(/["']/g, ''))) f.load().catch(() => {}); });
-      needsSoon.pictures = Report.ownPictures(state).map(picture); // as long as they are here, the pages find them at once
+      const here = needsSoon.pictures || new Map();
+      needsSoon.pictures = new Map(Report.ownPictures(state).map((src) => [src, here.get(src) || picture(src)])); // as long as they are here, the pages find them at once
     }, 400);
   }
   // The panel with the pages has come on the screen, or its width has changed.
@@ -2548,14 +2549,17 @@
     }
     return '';
   }
+  let onPress = false; // from "beforeprint" to "afterprint"
   function freshPages() {
+    if (onPress) return; // a change of the phone, or of an assistant, in the middle leaves the sheets of Safari white: it is drawn after the print
     if (late) { recompute(); pvStale = true; }
     if (!pvStale) return;
     pvStale = false;
     const sc = $('#pv-scroll');
     const top = sc.scrollTop;
     const place = placeOfPages();
-    $('#css-brand').textContent = Report.brandCss(state, LETTERS.paper);
+    const css = Report.brandCss(state, LETTERS.paper);
+    if ($('#css-brand').textContent !== css) $('#css-brand').textContent = css; // each time that it is written, WebKit loads all the letters again
     $('#report').innerHTML = Report.render(state, res, { letters: LETTERS.paper });
     $('#report').setAttribute('lang', RL());
     applyZoom();
@@ -3531,9 +3535,12 @@
       away.push(() => place.replaceWith(x));
     });
   }
-  function beforePrint() {
+  function beforePrint(e) {
+    onPress = false;
     if (drawing) drawNow(); // what has just been typed: not in the middle of the print
     if (ctxTab !== 'preview') setCtx('preview');
+    // A print takes the pages as they are in this moment: in the middle of the fade of the panel the sheets would be pale, and moved.
+    for (let x = $('#report'); x; x = x.parentElement) if (x.getAnimations) x.getAnimations().forEach((a) => a.finish());
     if (printTitle == null) { printTitle = document.title; document.title = reportName('pdf').replace(/\.pdf$/, ''); }
     document.body.classList.add('printing');
     atFullSize(fitAndCheck);
@@ -3542,13 +3549,16 @@
     rep.classList.remove('spread');
     rep.style.setProperty('--zoom', 1);
     wholePhotos(true);
+    onPress = !!e; // the browser has begun
   }
   function afterPrint() {
+    onPress = false;
     if (printTitle != null) { document.title = printTitle; printTitle = null; }
     document.body.classList.remove('printing');
     wholePhotos(false);
     applyZoom();
     away.splice(0).forEach((back) => back());
+    if (pvStale) renderPreview(); // what came in the meantime
   }
   // In the Windows app the window writes the PDF by itself: the person says only where.
   async function writePdf() {
@@ -3634,8 +3644,9 @@
     onPaper();
   }
   function onPaper() {
+    readying = true; // until the window is open: Ctrl+P once more is not another print
     beforePrint();
-    setTimeout(() => window.print(), 80);
+    setTimeout(() => { try { window.print(); } finally { readying = false; } }, 80);
   }
   function openProject(file) {
     const rd = new FileReader();
@@ -4005,6 +4016,8 @@
     });
     window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('afterprint', afterPrint);
+    // Who touches the page or writes in it is not in front of the window of the print any more, also when the browser has not said so.
+    ['pointerdown', 'keydown'].forEach((x) => window.addEventListener(x, () => { if (onPress) afterPrint(); }, true));
     // The keyboard of a phone that comes or goes changes only the height: a list stays, in its new place. In a page of another width it closes.
     let wide = window.innerWidth;
     window.addEventListener('resize', debounce(() => {

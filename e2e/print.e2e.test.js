@@ -362,6 +362,100 @@ test('safari: the maps on the screen are in the print, also when their service l
   assert.deepEqual(holes, []);
 });
 
+test('what comes from the phone or from an assistant during a print from the menu waits for its end', { skip: asItIs }, async (t) => {
+  const page = await example(t);
+  await page.evaluate(() => window.__valesta.goStep('identity'));
+  await page.waitForSelector('#report .page');
+  await calm(page);
+  const field = '#tab-body [data-bind="meta.client.name"]';
+  const changes = await page.evaluate(async (sel) => {
+    let n = 0;
+    window.dispatchEvent(new Event('beforeprint'));
+    for (let i = 0; i < 5; i += 1) await null;
+    const eye = new MutationObserver((l) => { n += l.length; });
+    eye.observe(document.querySelector('#report'), { subtree: true, childList: true, attributes: true, characterData: true });
+    const f = document.querySelector(sel);
+    f.value = 'Luca Esempio Nuovo';
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 1500));
+    eye.disconnect();
+    window.dispatchEvent(new Event('afterprint'));
+    return n;
+  }, field);
+  assert.equal(changes, 0, 'changes in the pages during the print');
+  await page.waitForFunction(() => document.querySelector('#report').textContent.includes('Luca Esempio Nuovo'), null, { timeout: 5000 });
+});
+
+test('a browser that never says that the print has ended: from the first touch or key the pages follow again', async (t) => {
+  const page = await example(t);
+  await page.evaluate(() => window.__valesta.goStep('identity'));
+  await page.waitForSelector('#report .page');
+  await calm(page);
+  const field = '#tab-body [data-bind="meta.client.name"]';
+  await page.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); });
+  await page.click(field);
+  await page.fill(field, 'Luca Esempio Nuovo');
+  await page.waitForFunction(() => document.querySelector('#report').textContent.includes('Luca Esempio Nuovo'), null, { timeout: 6000 });
+  assert.equal(await page.evaluate(() => document.body.classList.contains('printing')), false);
+});
+
+test('Ctrl+P pressed again while the window of the print is about to open: one print', async (t) => {
+  const page = await example(t);
+  await calm(page);
+  await page.evaluate((mac) => {
+    window.__prints = 0;
+    window.print = () => { window.__prints += 1; };
+    const eye = new MutationObserver(() => {
+      if (!document.body.classList.contains('printing')) return;
+      eye.disconnect();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true }));
+    });
+    eye.observe(document.body, { attributes: true });
+  }, process.platform === 'darwin');
+  await page.keyboard.press(PRINT_KEY);
+  await page.waitForFunction(() => window.__prints > 0);
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => window.__prints), 1);
+});
+
+// A tab of the panel comes in with a fade. The pages come back for the print, and the print does not wait for the end of the fade. In a
+// panel that was closed the fade would begin on the paper.
+for (const tab of ['issues', 'ai', 'closed']) {
+  const where = tab === 'closed' ? 'the panel is closed, after another tab was on it,' : `the panel shows another tab (${tab})`;
+  test(`${where} when the print begins: the pages are not pale and not moved, and there is no sheet more`, async (t) => {
+    const page = await example(t);
+    await page.evaluate(() => window.__valesta.goStep('deliver'));
+    await page.waitForSelector('#report .page');
+    const on = async (x) => { await page.click(`#ctx-tabs [data-ctx="${x}"]`); await page.waitForTimeout(600); };
+    const away = async () => {
+      await on(tab === 'closed' ? 'issues' : tab);
+      if (tab === 'closed') { await on('preview'); await page.click('[data-layout-mode="compile"]'); await page.waitForTimeout(600); }
+      assert.equal(await page.locator('#preview-pane').isVisible(), false);
+    };
+    await away();
+    if (!installed) { // the installed Firefox cannot show a page as on paper
+      await page.emulateMedia({ media: 'print' });
+      const odd = await page.evaluate(() => {
+        window.dispatchEvent(new Event('beforeprint'));
+        const out = [];
+        for (let x = document.querySelector('#report'); x; x = x.parentElement) {
+          const s = getComputedStyle(x);
+          if (s.opacity !== '1' || s.transform !== 'none' || s.animationName !== 'none') out.push(`${x.id || x.className || x.localName}: opacity ${s.opacity}, ${s.transform}, ${s.animationName}`);
+        }
+        window.dispatchEvent(new Event('afterprint'));
+        return out;
+      });
+      await page.emulateMedia({ media: null });
+      assert.deepEqual(odd, []);
+      if (inChrome) return; // the other browsers cannot make a PDF
+      if (tab === 'closed') await page.click('[data-layout-mode="split"]');
+      await away();
+    }
+    const pdf = await page.pdf({ format: 'A4', printBackground: true });
+    assert.equal(sheets(pdf).count, await page.locator('#report .page').count(), 'sheets');
+  });
+}
+
 test('firefox: the report is printed on as many sheets as its pages', { skip: inFirefox }, async (t) => {
   const file = results('firefox.pdf');
   // The settings of its print window as they are the first time, without the window.

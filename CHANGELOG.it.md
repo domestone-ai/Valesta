@@ -164,6 +164,7 @@ Leggi questa parte prima di aprire una valutazione di una versione precedente.
 - Il report scrive solo fatti che qualcuno ha dato, e il suo testo sull'IA dice che cosa hai rivisto.
 - Un report esportato o stampato è lo stesso da ogni schermata, anche con **Ctrl+P** e dal menu del browser. Prima, con
   l'anteprima chiusa, alcune pagine lunghe non ci stavano.
+- Il report non si stampa più sbiadito, con un foglio in più, quando il pannello a destra mostra i controlli o l'IA.
 - **Crea il PDF** aspetta le immagini delle mappe. Prima, con un servizio di mappe lento, una mappa poteva restare senza
   sfondo.
 - Safari stampava due fogli per ogni pagina, e metà dei fogli erano vuoti: su iPhone, su iPad, e su Mac prima di Safari 18.2.
