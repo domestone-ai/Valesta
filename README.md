@@ -16,7 +16,7 @@ solid the value is, and makes an A4 report that you check and sign.
 Valesta works on **Windows**, on **Android** and, as a **web app**, on a Mac, an iPhone, an iPad and every computer with a
 browser. It is free, it needs no account and it works offline.
 
-[Install](#install) · [First valuation](#first-valuation) · [Screenshots](#screenshots) · [Features](#features) ·
+[Install](#install) · [First valuation](#first-valuation) · [Videos](#videos) · [Screenshots](#screenshots) · [Features](#features) ·
 [Phone and computer](#phone-and-computer) · [AI](#ai) · [Method](#method) · [Data and privacy](#data-and-privacy) ·
 [Build](#build) · [Documentation](#documentation)
 
@@ -91,6 +91,47 @@ You can also dictate the data, add a document, take the photos with the phone, o
     <img src="docs/images/app-comparables.en.webp" width="880" alt="The comparables of the short path. Each one has its price, its area, its address, the link of its listing and its price per square metre.">
   </picture>
 </p>
+
+## Videos
+
+Four short videos show who Valesta is for, what it does, the whole way from the first click to the PDF, and how to connect
+your AI. Every sentence comes with the action in the app. A computer voice reads them: GitHub starts a video without sound, so switch
+it on in the player. The words are on the screen too, and you can [read them](docs/videos/text.en.md). The data are invented.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**1. Who it is for** · 1:26
+
+https://github.com/user-attachments/assets/af633bf9-8383-4102-bd5d-2347fc42f303
+
+</td>
+<td width="50%" valign="top">
+
+**2. What it does, and where it stops** · 2:04
+
+https://github.com/user-attachments/assets/d1a0bec0-6cd5-4ddf-b26e-d05b8889ba51
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**3. How it works** · 2:38
+
+https://github.com/user-attachments/assets/9b045adf-f116-478e-b419-31ce9811e552
+
+</td>
+<td width="50%" valign="top">
+
+**4. Connect your AI** · 2:59
+
+https://github.com/user-attachments/assets/f078d5e0-c565-4093-ab1a-462cacbef56a
+
+</td>
+</tr>
+</table>
 
 ## Screenshots
 

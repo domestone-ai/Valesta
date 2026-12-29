@@ -7,7 +7,7 @@ This file records the changes of each version of Valesta that users can see.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.2.0] - 2026-12-25
+## [1.2.0] - 2026-12-29
 
 **On Android, this version cannot replace version 1.0.0 or 1.1.0**, because its signing key is new. In the old app, press **Save** in
 each valuation and send the file to your e-mail. Then uninstall the old app, install this one and open the files. Valesta for Windows

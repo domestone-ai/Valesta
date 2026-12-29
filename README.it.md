@@ -16,7 +16,7 @@ solido il valore e fa un report in A4 che controlli e firmi.
 Valesta funziona su **Windows**, su **Android** e, come **app web**, su Mac, iPhone, iPad e ogni computer con un browser. È
 gratuita, non chiede un account e funziona senza rete.
 
-[Installazione](#installazione) · [La prima valutazione](#la-prima-valutazione) · [Schermate](#schermate) ·
+[Installazione](#installazione) · [La prima valutazione](#la-prima-valutazione) · [Video](#video) · [Schermate](#schermate) ·
 [Che cosa fa](#che-cosa-fa) · [Telefono e computer](#telefono-e-computer) · [IA](#ia) · [Metodo](#metodo) ·
 [Dati e privacy](#dati-e-privacy) · [Compilazione](#compilazione) · [Documentazione](#documentazione)
 
@@ -93,6 +93,47 @@ IA. **Tutti i passi** apre il percorso completo, in 14 passi, per un report comp
     <img src="docs/images/app-comparables.it.webp" width="880" alt="I confronti del percorso breve. Ognuno ha il prezzo, la superficie, l’indirizzo, il link dell’annuncio e il prezzo al metro quadro.">
   </picture>
 </p>
+
+## Video
+
+Quattro video brevi: a chi serve Valesta, che cosa fa, tutto il percorso dal primo clic al PDF, come collegare la tua IA.
+Ogni frase è accompagnata dal gesto nell’app. Le legge una voce sintetica: GitHub avvia i video senza audio, quindi accendilo
+nel lettore. Le parole sono anche sullo schermo, e puoi [leggerle](docs/videos/text.it.md). I dati sono inventati.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**1. A chi serve** · 1:26
+
+https://github.com/user-attachments/assets/afa0365a-da76-48fe-ba21-eb3768d28ab3
+
+</td>
+<td width="50%" valign="top">
+
+**2. Che cosa fa, e dove si ferma** · 2:02
+
+https://github.com/user-attachments/assets/3be5cde6-eaaf-4cdb-8b12-b18ee1662814
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**3. Come funziona** · 2:40
+
+https://github.com/user-attachments/assets/071144cd-989d-4e16-873d-fd2a2521b17b
+
+</td>
+<td width="50%" valign="top">
+
+**4. Collega la tua IA** · 2:58
+
+https://github.com/user-attachments/assets/340a0fb0-f84e-4430-8370-0bdcaf162bc1
+
+</td>
+</tr>
+</table>
 
 ## Schermate
 
